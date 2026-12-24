@@ -16,6 +16,8 @@ Sections are marked with `/* ---------- Name ---------- */`.
   to world axes. `onTilt` uses a gravity vector, not raw beta/gamma, and measures from a saved zero pose.
 - **Tilt level:** `drawLevel` shows raw tilt (`inp.rx/ry`, degrees). The dot moves the way the marble is pushed,
   which is opposite to a real spirit-level bubble. Rim = full power, inner ring = dead zone.
+- **Push arrow:** `drawArrow` drapes an arrow on the terrain, using the same direction math as `stepBall`.
+- **Steering:** `steer` swings velocity toward the push without losing speed (`T.turn`, 0 = pure momentum).
 - **Tuning:** the `TUNE` table drives the sliders and is saved in localStorage.
 - **Testing hook:** `window.proto`; set `window.__manual = true` before load to step frames yourself.
 
