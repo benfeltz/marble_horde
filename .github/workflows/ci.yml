@@ -3,7 +3,6 @@ name: CI
 on:
   pull_request:
     paths-ignore: ['**/*.md']
-  workflow_call: # app.yml runs the same checks before it uploads
 
 permissions:
   contents: read

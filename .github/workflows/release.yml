@@ -1,30 +1,22 @@
-name: App
+name: Release
 
-# Marble Horde (com.benfeltz.marblehorde): uploaded to TestFlight on every merge to main that changes
-# more than notes. Same signing as Skruv; the upload step is Reticle's, since altool broke on newer Xcode.
+# Uploads Marble Horde (com.benfeltz.marblehorde) to TestFlight when a GitHub release is published, as Reticle does.
 on:
-  push:
-    branches: [main]
-    paths-ignore: ['**/*.md']
+  release:
+    types: [published]
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version (e.g. 1.0.1). Defaults to MARKETING_VERSION in the Xcode project'
+        required: false
 
 permissions:
   contents: read
 
-# Two merges in a row each upload; neither is cancelled mid-way.
-concurrency:
-  group: app-testflight
-  cancel-in-progress: false
-
 jobs:
-  checks:
-    uses: ./.github/workflows/ci.yml
-
-  testflight:
-    needs: checks
+  release:
     runs-on: macos-26
     timeout-minutes: 45
-    environment: testflight # holds the secrets, and only main may use it
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -55,9 +47,17 @@ jobs:
           cp "$RUNNER_TEMP/profile.mobileprovision" ~/Library/MobileDevice/Provisioning\ Profiles/${PROFILE_UUID}.mobileprovision
           echo "PROFILE_UUID=$PROFILE_UUID" >> $GITHUB_ENV
 
-      # Minutes since 2026-01-01 (UTC), as in Skruv, so every upload is higher than the last.
-      - name: Set build number
-        run: echo "BUILD_NUMBER=$(( ($(date -u +%s) - 1767225600) / 60 ))" >> $GITHUB_ENV
+      # Minutes since 2026-01-01 (UTC). Reticle uses the run number, but build 1 of 1.0 was already uploaded by hand.
+      - name: Set version and build number
+        env:
+          VERSION: ${{ github.event.inputs.version }}
+        run: |
+          if [ -z "$VERSION" ]; then
+            VERSION=$(sed -n 's/.*MARKETING_VERSION = \(.*\);/\1/p' ios/App/App.xcodeproj/project.pbxproj | head -1)
+          fi
+          echo "$VERSION" | grep -Eq '^[0-9]+(\.[0-9]+){0,2}$' || { echo "Not a version: $VERSION"; exit 1; }
+          echo "VERSION=$VERSION" >> $GITHUB_ENV
+          echo "BUILD_NUMBER=$(( ($(date -u +%s) - 1767225600) / 60 ))" >> $GITHUB_ENV
 
       - run: npm ci
       - run: npm run build
@@ -75,6 +75,7 @@ jobs:
             CODE_SIGN_STYLE=Manual \
             CODE_SIGN_IDENTITY="Apple Distribution" \
             PROVISIONING_PROFILE="$PROFILE_UUID" \
+            MARKETING_VERSION="$VERSION" \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
 
       - name: Export and upload to TestFlight
