@@ -6,11 +6,15 @@
 
 | Id | What | Notes |
 | --- | --- | --- |
-| `sprite.horde` | every regular, big and elite enemy | 4x4 grid of 256px cells. Rows: imp, skeleton, big imp, big skeleton. Columns: front, facing right, back, facing left |
+| `sprite.horde` | every regular, big and elite enemy | 12x4 grid of 256px cells. Rows: imp, skeleton, big imp, big skeleton. Columns: front, facing right, back, facing left; then the same four views for one step, then for the other |
+| `sprite.ranged` | spitters and turrets | same layout. Toad: sit, gather, leap. Gargoyle: rest, aim, fire. `zoom` in the manifest is printed by the cutter |
+| `sprite.bosses` | bosses, one row per move | same layout, 340px cells. Bull: stand, run, run. Toad: sit, gather, leap. Boulder: stand, step, tucked in. Ghost: float, sway, boo |
+| `sprite.traits` | what a boss wears and carries | 4x3 grid. Attack: thunder, mortars, embers, void. Weakness: front shield, target, collar, dizzy star. Twist: split, summon, rage, mines |
+| `back.crystal`, `back.forge`, `back.ruins` | the void below floors 1-3, 4-6, 7-9 (`BACK`) | must tile; keep it darker and calmer than the floor. `scripts/seamless.py` fixes the edges |
 | `sprite.chests` | chests | 4 cells: wood shut, wood open, gold shut, gold open |
 | `sprite.brazier` | room corners | one picture, drawn as seen from above |
 | `enemy.grunt` | 3D stand-in, only if you add it to `core` and remove `sprite.horde` | tinted by the game |
-| `enemy.spit`, `enemy.turret` | ranged enemies | tinted by the game |
+| `enemy.spit`, `enemy.turret` | 3D stand-ins for `sprite.ranged` | tinted by the game |
 | `prop.brazier` | 3D stand-in for `sprite.brazier` | keeps its own colours |
 | `floor.tile` | arena floor, and the stand-in for the ones below | seamless, near-white; multiplied by each floor's colours. Covers 4x4 world units |
 | `floor.cracked`, `floor.flagstone`, `floor.mossy` | dungeon floors 1-3, 4-6, 7-9, then round again (`STONE`) | same rules; `"tile": 8` makes one copy cover 8x8 units. Slabs 2 units wide line up with the checker |
@@ -32,8 +36,10 @@ Other ids need a line of code in `useArt()` first.
 - **Sound:** `.m4a` only. It plays on every iPhone the app supports; `.ogg` needs iOS 18.4 or later.
 - Record where each file came from and its licence here. Most files are made by `scripts/make-starter-*`.
 - `textures/title.webp`: the opening page picture, set in the page's CSS rather than the manifest. Same source as the next line.
-- `textures/horde.webp`, `chests.webp`, `brazier.webp`: generated with Gemini Nano Banana 3 through OpenRouter, December 2026, on a
+- `textures/horde.webp`, `ranged.webp`, `bosses.webp`, `traits.webp`, `back-*.webp`, `chests.webp`, `brazier.webp`: generated with Gemini Nano Banana 3 through OpenRouter, December 2026, on a
   flat green background, then cut out with `scripts/cut-sprites.py`. Ask for a camera looking down 45 degrees and four even views.
+  For movement, send the still picture back as a reference and ask for the same four views in two rows of poses.
+  The iron collar's back half was erased by hand so that it wraps round the body.
 - `textures/floor-*.webp`: generated with FLUX 3 Image (`black-forest-labs/flux-3-image`) through OpenRouter, December 2026, then
   brightened and neutralised so floor colours stay true.
 

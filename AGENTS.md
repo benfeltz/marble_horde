@@ -20,9 +20,12 @@ Sections are marked with `/* ---------- Name ---------- */`.
   contact, tilt force, drag), not a physics engine. Jumps come out of it naturally.
 - **Horde:** `stepCrowd`. Walk toward marble, push apart (O(n^2), fine to about 150), take damage above
   `T.smash`. Flying bodies knock down others for two generations. Enemies fall into pits.
-- **Rendering:** the horde is one `InstancedMesh`, one draw call. Imps, skeletons, chests and braziers are flat pictures that face the
-  camera (`src/sprites.js`), which works because the camera never turns. Spitters, turrets and bosses are still 3D.
+- **Rendering:** the horde is one `InstancedMesh`, one draw call. All enemies, chests and braziers are flat pictures that face the
+  camera (`src/sprites.js`), which works because the camera never turns. Old 3D shapes remain as fallbacks.
   `e.sk` = skeleton (floor 4+, looks only). `src/hats.js` has a hat per class; `drawHat` keeps it upright on the rolling marble.
+- **Animation:** a sheet cell is view + 4 * frame. `stride` picks the walk frame from ground covered, not time, so feet don't slide.
+  Toads hop (`leap`); turrets follow `e.wind` and `e.shot`. All of it is looks only and lives in `render` and `paintBoss`.
+- **Backdrop:** `BACK` picks a picture per floor stone; `slideBack` moves it slower than the floor so the void looks deep.
 - **Input:** tilt, touch and keys all become `inp.sx/sy` (screen right/up, -1..1), then rotate 45 degrees
   to world axes. `onTilt` uses a gravity vector, not raw beta/gamma, and measures from a saved zero pose.
   `setZero` works out the screen's quarter turn from the resting pose, because `screen.orientation` can't be trusted
@@ -50,7 +53,7 @@ Sections are marked with `/* ---------- Name ---------- */`.
   Elites (`el`, floor 4+): quick, bomb, split. Every attack must be marked on the ground first (`drawFoe`).
   Shield reflects bolts, Knockback and Blast clear shots, and shoving into the floor's edge hurts.
 - **Bosses:** every third floor, in the exit room. `rollBoss` picks one trait each from `BT` (move, attack, weak, twist) and
-  re-rolls unfair pairs. Each trait has its own body part (`bossBody`), its own warning, and a line in the health bar.
+  re-rolls unfair pairs. Each trait shows on the body (`paintBoss`; `bossBody` is the 3D fallback) and has its own warning and a line in the health bar.
   `stepBoss` is the state machine; `bossMult` decides how much of a hit gets through. `test/boss.py` fights all 212.
 - **Chests and relics:** a side-room chest gives XP and a heart. The boss chest gives one relic of three (`RELIC`, owned in
   `RL`) and then opens the hole. Relics last one run and bend a rule; effects are inline, search for `RL.<name>`.
