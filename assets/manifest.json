@@ -9,14 +9,21 @@
     "floor.flagstone": { "src": "textures/floor-flagstone.webp", "tile": 8 },
     "floor.mossy":     { "src": "textures/floor-mossy.webp",     "tile": 12 },
     "sprite.horde":   { "src": "textures/horde.webp" },
+    "sprite.ranged":  { "src": "textures/ranged.webp", "zoom": [1.305, 1.052] },
+    "sprite.bosses":  { "src": "textures/bosses.webp", "zoom": [1, 1.361, 1, 1.097] },
+    "sprite.traits":  { "src": "textures/traits.webp" },
+    "back.crystal":   { "src": "textures/back-crystal.webp" },
+    "back.forge":     { "src": "textures/back-forge.webp" },
+    "back.ruins":     { "src": "textures/back-ruins.webp" },
     "sprite.chests":  { "src": "textures/chests.webp" },
     "sprite.brazier": { "src": "textures/brazier.webp" },
     "sfx.slam":     { "src": "sounds/slam.m4a" },
     "sfx.chest":    { "src": "sounds/chest.m4a" }
   },
   "groups": {
-    "core": ["sprite.horde", "sprite.chests", "sprite.brazier", "enemy.spit", "enemy.turret", "floor.tile", "floor.cracked", "sfx.slam", "sfx.chest"],
-    "floor.4": ["floor.flagstone"],
-    "floor.7": ["floor.mossy"]
+    "core": ["sprite.horde", "sprite.ranged", "sprite.chests", "sprite.brazier", "back.crystal", "floor.tile", "floor.cracked", "sfx.slam", "sfx.chest"],
+    "floor.3": ["sprite.bosses", "sprite.traits"],
+    "floor.4": ["floor.flagstone", "back.forge"],
+    "floor.7": ["floor.mossy", "back.ruins"]
   }
 }

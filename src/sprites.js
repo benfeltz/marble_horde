@@ -1,6 +1,7 @@
 /**
  * Picture characters: flat cut-outs that face the camera, drawn as one InstancedMesh per sheet (one draw call for the horde).
  * A sheet is a grid of equal cells. Enemy rows hold four views, in this order: front, facing right, back, facing left.
+ * Then the same four views again for each extra frame of movement, so a cell is view + 4 * frame.
  * The camera never turns, so four views are enough.
  */
 import * as THREE from 'three';
@@ -27,7 +28,11 @@ export class SpriteSheet {
   /** Stand a cut-out with its feet at x,y,z. `turn` tumbles it about its middle. `tint` recolours by `amount` (0..1); 2 means a white flash. */
   add(col, row, x, y, zz, w, h, facing, turn = 0, tint = null, amount = 0) {
     if (this.n >= this.max) return; const n = this.n++;
-    q.copy(facing); p.copy(UP).applyQuaternion(q).multiplyScalar(h / 2); p.x += x; p.y += y; p.z += zz;
+    q.copy(facing); p.copy(UP).applyQuaternion(q).multiplyScalar(h / 2); p.x += x; p.y += y; p.z += zz; this.#set(n, col, row, w, h, turn, tint, amount);
+  }
+  /** The same, but placed by its middle. For things held or worn. */
+  pin(col, row, at, w, h, facing, turn = 0, tint = null, amount = 0) { if (this.n >= this.max) return; q.copy(facing); p.copy(at); this.#set(this.n++, col, row, w, h, turn, tint, amount); }
+  #set(n, col, row, w, h, turn, tint, amount) {
     if (turn) q.multiply(z.setFromAxisAngle(Z, turn));
     this.mesh.setMatrixAt(n, m.compose(p, q, s.set(w, h, 1)));
     this.cell.setXY(n, col, this.rows - 1 - row); this.fx.setXYZW(n, tint ? tint.r : 1, tint ? tint.g : 1, tint ? tint.b : 1, amount);
@@ -40,4 +45,16 @@ export function viewOf(face, last) {
   const a = (face - Math.PI / 4) / (Math.PI / 2);
   if (last !== undefined) { const d = ((a - last) % 4 + 6) % 4 - 2; if (Math.abs(d) < .62) return last; }
   return ((Math.round(a) % 4) + 4) % 4;
+}
+
+/**
+ * Which frame of a walk to show, from ground covered rather than time, so feet don't slide.
+ * Keeps its notes on the enemy: `wk` counts quarter cycles (step, pass, other step, pass), `still` is how long it has stood.
+ * Returns 0 while standing.
+ */
+export function stride(e, dt, length) {
+  const d = Math.hypot(e.x - (e.px ?? e.x), e.z - (e.pz ?? e.z)); e.px = e.x; e.pz = e.z;
+  if (d > 1.5) return 0;                                                    // it was moved, not walking
+  if (d > .15 * dt) { e.wk = (e.wk ?? e.ph ?? 0) + d / length * 4; e.still = 0; } else e.still = (e.still ?? 1) + dt;
+  return e.still > .1 ? 0 : [1, 0, 2, 0][Math.floor(e.wk) & 3];
 }

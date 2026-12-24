@@ -124,7 +124,7 @@ h1{font-size:clamp(54px,17.5vw,84px);line-height:.86;margin:0 0 auto;text-align:
 <script type="module">
 import * as THREE from 'three';
 import { AssetManager } from './src/assets.js';
-import { SpriteSheet, viewOf } from './src/sprites.js';
+import { SpriteSheet, viewOf, stride } from './src/sprites.js';
 import { makeHats } from './src/hats.js';
 import { haptic, mirrorSave, restoreSave } from './src/native.js';
 {
@@ -155,6 +155,7 @@ const R0=.6,G=26;let R=R0; // R grows with the Heavy upgrade
 let N,HALF,F,H,RID,PITS=[],D=null; // cells per side, half of that, floor mask, corner heights, room id per cell, pits, dungeon (null in the arena)
 const cos=(d,r)=>d<r?1+Math.cos(Math.PI*d/r):0;
 const STONE=['floor.cracked','floor.flagstone','floor.mossy']; // a new stone after each boss, then round again
+const BACK={'floor.flagstone':'back.forge','floor.mossy':'back.ruins'};              // what lies below the dungeon; crystal cavern otherwise
 const PAL=[['#ffc531','#d9f5f0','#a6e0d8','#1c8f8a','#5b7bff','#7d97ff'],['#ff9e80','#fff1dc','#ffd9a8','#c2553f','#5b7bff','#7d97ff'],['#8fb8ff','#eaf0ff','#bccfff','#3f5fc0','#ffab2e','#ffc661'],['#c9a6ff','#f5ecff','#dcc6ff','#6b46b8','#ffab2e','#ffc661']]; // background, tile, tile, side, ramp, ramp
 function arenaWorld(){
  const N=48,h=24,H=new Float32Array((N+1)**2),shape=(x,z)=>{
@@ -228,7 +229,7 @@ function groundY(x,z){const p=inPit(x,z);return p?p.y:isFloor(x,z)?ground(x,z).h
 /* ---------- Scene ---------- */
 const canvas=$('c'),ren=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
 ren.setPixelRatio(Math.min(devicePixelRatio||1,2));ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;
-const scene=new THREE.Scene();scene.background=new THREE.Color('#ffc531');
+const scene=new THREE.Scene();const bgC=scene.background=new THREE.Color('#ffc531');
 const cam=new THREE.PerspectiveCamera(35,1,1,200);
 scene.add(new THREE.HemisphereLight('#ffffff','#e0a860',1.9));
 const sun=new THREE.DirectionalLight('#fff3d6',2.3);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
@@ -236,7 +237,7 @@ Object.assign(sun.shadow.camera,{left:-20,right:20,top:20,bottom:-20,near:1,far:
 let land=null;const landMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
 const lid=new THREE.Mesh(new THREE.CylinderGeometry(2.75,2.75,.12,4,1).rotateY(Math.PI/4),new THREE.MeshLambertMaterial({color:'#1f1a45'}));lid.visible=false;scene.add(lid);
 function setWorld(w){
- ({N,H,F,RID,PITS,D}=w);HALF=N/2;const [bg,t1,t2,side,r1,r2]=w.pal;scene.background.set(bg);
+ ({N,H,F,RID,PITS,D}=w);HALF=N/2;const [bg,t1,t2,side,r1,r2]=w.pal;bgC.set(bg);
  const P=[],C=[],UV=[],cc={},col=k=>cc[k]||(cc[k]=new THREE.Color(k));
  const tri=(a,b,c,k)=>{P.push(...a,...b,...c);const q=col(k),up=Math.abs((b[0]-a[0])*(c[2]-a[2])-(b[2]-a[2])*(c[0]-a[0]))>.01;for(const p of[a,b,c]){C.push(q.r,q.g,q.b);if(up)UV.push(p[0]/4,p[2]/4);else UV.push((p[0]+p[2])/4,p[1]/4)}};
  const quad=(a,b,c,d,k)=>{tri(a,b,c,k);tri(a,c,d,k)};
@@ -253,13 +254,24 @@ function setWorld(w){
  g.setAttribute('uv',new THREE.Float32BufferAttribute(UV,2));
  if(land){scene.remove(land);land.geometry.dispose()}land=new THREE.Mesh(g,landMat);land.receiveShadow=true;scene.add(land);
  const x=PITS.find(p=>p.exit);lid.visible=!!x;if(x)lid.position.set((x.x0+x.x1)/2,x.y,(x.z0+x.z1)/2);
- floorId=w.tex;floorArt();placeProps();
+ floorId=w.tex;floorArt();backArt();placeProps();
 }
 /* ---------- Art: everything below works without it, and upgrades itself if the files load (see src/assets.js) ---------- */
 const assets=new AssetManager(ren);let props=null,floorId='floor.tile';
 function floorArt(){ // the plain tile stands in until this floor's own stone has loaded, or for good if it can't
  const t=assets.texture(floorId)||assets.texture('floor.tile');if(t&&landMat.map!==t){landMat.map=t;landMat.needsUpdate=true}
  if(assets.ready&&!assets.has(floorId)){const id=floorId;assets.load(id).then(r=>{if(r&&id===floorId)floorArt()})}
+}
+/* The picture far below. It fills the screen and slides slower than the floor, so it looks deep. Plain colour until it has loaded. */
+let backT=null;
+function backArt(){
+ const id=BACK[floorId]||'back.crystal',t=assets.texture(id);backT=t;scene.background=t||bgC;
+ if(!t&&assets.ready&&!assets.cache.has(id))assets.load(id).then(r=>{if(r)backArt()});
+}
+function slideBack(){
+ if(!backT){if(assets.has(BACK[floorId]||'back.crystal'))backArt();return}
+ const h=2*dist*Math.tan(cam.fov*Math.PI/360)/54,w=h*cam.aspect,k=.45/54;                                              // one copy covers 54 units; it moves at .45 of the floor's speed
+ backT.repeat.set(w,h);backT.offset.set(.5-w/2+(look.x-look.z)*Math.SQRT1_2*k,.5-h/2+(look.y*Math.SQRT1_2-(look.x+look.z)*.5)*k);
 }
 function placeProps(){ // braziers stand just outside the far corners of each room, where they can't block the view or a roll
  if(props)props.count=0;
@@ -271,16 +283,17 @@ function placeProps(){ // braziers stand just outside the far corners of each ro
  const at=[],e=1.1;if(D)for(const m of D.rooms){at.push([m.cx-m.hx-e,m.y,m.cz-m.hz-e],[m.cx+m.hx+e,m.y,m.cz-m.hz-e],[m.cx-m.hx-e,m.y,m.cz+m.hz+e])}else at.push([-HALF-e,0,-HALF-e],[HALF+e,0,-HALF-e],[-HALF-e,0,HALF+e]);
  const M4=new THREE.Matrix4();let n=0;for(const [x,y,z] of at)if(!isFloor(x,z)&&n<40)props.setMatrixAt(n++,M4.makeTranslation(x,y-3.6,z));props.count=n;props.instanceMatrix.needsUpdate=true;
 }
-let hordeS=null,chestS=null;
+let hordeS=null,rangeS=null,chestS=null,bossS=null,partS=null;const zoom=(id,row)=>assets.manifest.assets[id]?.zoom?.[row]??1;
 /* soft round shadows under cut-outs, laid flat on the slope */
 const blobs=new THREE.InstancedMesh(new THREE.CircleGeometry(1,18).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#1f1a45',transparent:true,opacity:.26,depthWrite:false}),360);blobs.frustumCulled=false;blobs.count=0;blobs.renderOrder=1;scene.add(blobs);
 const bUp=new THREE.Vector3(0,1,0),bN=new THREE.Vector3(),bO=new THREE.Object3D();let blobN=0;
 function blob(x,z,r){if(blobN>=360||!isFloor(x,z)||inPit(x,z))return;const g=ground(x,z);bN.set(-g.gx,1,-g.gz).normalize();bO.position.set(x,g.h,z).addScaledVector(bN,.06);bO.quaternion.setFromUnitVectors(bUp,bN);bO.scale.setScalar(r);bO.updateMatrix();blobs.setMatrixAt(blobN++,bO.matrix)}
 function useArt(){
  const ht=assets.texture('sprite.horde'),ct=assets.texture('sprite.chests');
- if(ht&&!hordeS){hordeS=new SpriteSheet(ht,4,4,320);scene.add(hordeS.mesh)}if(ct&&!chestS){chestS=new SpriteSheet(ct,4,1,8);scene.add(chestS.mesh)}
+ const rt=assets.texture('sprite.ranged');
+ if(ht&&!hordeS){hordeS=new SpriteSheet(ht,12,4,320);scene.add(hordeS.mesh)}if(rt&&!rangeS){rangeS=new SpriteSheet(rt,12,2,120);scene.add(rangeS.mesh)}if(ct&&!chestS){chestS=new SpriteSheet(ct,4,1,8);scene.add(chestS.mesh)}
  for(const [id,m] of[['enemy.grunt',crowd],['enemy.spit',spitM],['enemy.turret',turM]]){const f=assets.geometry(id);if(f){m.geometry=f.geometry;m.material=f.material}}
- floorArt();
+ floorArt();backArt();
  placeProps();
 }
 let loaded=0;const artReady=(async()=>{await null;if(new URLSearchParams(location.search).get('art')!=='off'){await assets.init();await assets.preload(assets.group('core'),p=>{loaded=p;const b=$('load');if(b)b.style.transform=`scaleX(${p})`})}useArt();assets.ready=true;$('loading').hidden=true})();
@@ -437,7 +450,7 @@ function hit(e,dmg,vx,vy,vz,gen){
 
 /* ---------- Dungeon play ---------- */
 function descend(){
- S.floor++;assets.preload(assets.group('floor.'+(S.floor+1)));                                                             // next floor's art loads while you play this one
+ S.floor++;for(const k of[0,1])assets.preload(assets.group('floor.'+(S.floor+k)));                                                             // next floor's art loads while you play this one
  setWorld(dungeonWorld(S.floor));E=[];fires.length=drops.length=orbs.length=foe.length=booms.length=chests.length=0;S.slow=S.dbl=0;S.dropT=12;flowT=0;
  const st=D.rooms[0];S.sx=st.cx;S.sz=st.cz;place();look.set(M.x,M.y-6,M.z);
  for(const m of D.rooms)if(m!==st){const n=m===D.exit&&S.floor%3===0?0:(m===D.exit?16:11)+Math.min(14,S.floor*2);if(!n){spawnBoss(m);continue}
@@ -598,11 +611,50 @@ function bossDown(e){
  S.boss=null;S.bosses++;foe.length=0;for(const o of[...E])if(o!==e&&!o.mode&&o.rm===e.rm)smash(o,rnd(-5,5),9,rnd(-5,5),9);                         // its helpers go with it
  pop('Boss smashed!',2);
 }
+/* Picture bosses. The body shows the move (one row each), and every other trait is something it wears or carries:
+   attack on its head, twist in its hand, weakness as a front shield and a target on its back, an iron collar, a bubble, or stars when dizzy. */
+const BROW=Object.keys(BT.move),BTOP=[[.84,.8,.8],[.88,.76,1.2],[.95,.95,.84],[.95,.95,.95]],BHEAD=[.15,.14,0,0],BNECK=[[.48,.62],[.27,.84],[.42,1.02],[.42,.72]]; // by row: top of the head per frame, how far forward the head is, collar height and width
+const dome=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),new THREE.MeshBasicMaterial({color:'#7db4ff',transparent:true,opacity:.3,depthWrite:false})),domes=[dome,dome.clone(),dome.clone()];for(const k of domes){k.visible=false;scene.add(k)}
+const vU=new THREE.Vector3(),vR=new THREE.Vector3(),vF=new THREE.Vector3(),vP=new THREE.Vector3(),vC=new THREE.Vector3(),STEELY=new THREE.Color('#8f9bb5'),MAD=new THREE.Color('#ff3a1a');
+function bossArt(){
+ if(!bossS){const a=assets.texture('sprite.bosses'),b=assets.texture('sprite.traits');if(!a||!b)return false;bossS=new SpriteSheet(a,12,4,6);partS=new SpriteSheet(b,4,3,60);scene.add(bossS.mesh,partS.mesh)}
+ return true;
+}
+function paintBoss(e,i,rd){
+ const b=e.b,row=BROW.indexOf(b.move),T0=S.time,out=e.mode,busy=e.st==='wind'||e.st==='cast',k=out?clamp((1.3-e.t)*2,.001,1):Math.min(1,e.t/.3),H=1.5*e.s*k,z=zoom('sprite.bosses',row);
+ const step=stride(e,rd,(e.st==='run'?1.5:.75)*e.s),walking=!out&&e.still<.1&&e.st!=='leap',rolling=b.move==='roll'&&e.st==='run';let fr=0,up=0,turn=0,flip=1;
+ if(out)fr=b.move==='hop'?2:1;
+ else if(b.move==='charge')fr=e.st==='aim'?(T0*7&1):walking?step:0;                                                           // paws the ground, then runs
+ else if(b.move==='hop'){if(e.st==='leap')fr=1-e.tm/e.T<.1?1:2;else if(busy)fr=1;else if(walking)[fr,up]=leap(e.wk)}
+ else if(b.move==='roll'){if(rolling||e.st==='aim')fr=2;else if(walking){fr=step?1:0;flip=step===2?-1:1}}
+ else{fr=busy?2:Math.sin(T0*4)>0?1:0;up=.5+.25*Math.sin(T0*2.6)}
+ vR.set(1,0,0).applyQuaternion(cam.quaternion);vU.set(0,1,0).applyQuaternion(cam.quaternion);vF.set(0,0,1).applyQuaternion(cam.quaternion);
+ const view=e.vw=rolling?0:viewOf(e.face,e.vw),side=view%2?(view===1?1:-1):0;if(side)flip=1;
+ if(rolling)e.roll=(e.roll||0)-rd*12.5/(.42*H)*((e.ux-e.uz)<0?-1:1);else e.roll=0;
+ turn=out?e.t*6:rolling?e.roll:e.st==='dizzy'?Math.sin(T0*7)*.12:e.st==='aim'&&b.move==='roll'?Math.sin(T0*30)*.06:walking&&!side&&b.move!=='hop'&&b.move!=='blink'?Math.cos(Math.PI/2*(e.wk-.5))*.06:0;
+ const sq=busy||e.st==='aim'?1-.08*Math.abs(Math.sin(T0*16)):1+.02*Math.sin(T0*4),mad=b.twist==='rage'&&e.hp<e.mhp*.55,h=H*z*sq,w=H*z/Math.sqrt(sq),c=Math.cos(turn),s=Math.sin(turn);
+ vC.set(e.x,e.y+up,e.z).addScaledVector(vU,h/2);
+ const flash=e.flash>0,tint=flash?TINT.hit:S.freeze>0?ICE:mad?MAD:b.weak==='thick'?STEELY:null,amt=flash?2:S.freeze>0?.6:mad?.4+.2*Math.sin(T0*12):b.weak==='thick'?.42:0;
+ bossS.pin(view+4*fr,row,vC,w*flip,h,cam.quaternion,turn,tint,amt);
+ // x right, y up from the feet, d toward the camera, all in body heights; everything turns with the body
+ const mid=h/2/H,wear=(col,r,x,y,d,size,a=0,wide=1)=>{const v=y-mid;vP.copy(vC).addScaledVector(vR,(x*c-v*s)*H).addScaledVector(vU,(x*s+v*c)*H).addScaledVector(vF,d*H);partS.pin(col,r,vP,size*H*wide,size*H,cam.quaternion,turn+a,flash?TINT.hit:null,flash?2:0)};
+ const top=BTOP[row][fr]*sq,hx=side*BHEAD[row];
+ wear(Object.keys(BT.attack).indexOf(b.attack),0,hx,top+.13+(busy?.05*Math.abs(Math.sin(T0*14)):0),.12,.36*(busy?1.15:1));
+ wear(Object.keys(BT.twist).indexOf(b.twist),2,side?-side*.05:.43,.3+(up?0:.02*Math.sin(T0*5)),.25,.32,Math.sin(T0*3)*.12);
+ if(b.weak==='back'){const f=(col,m,size)=>{vP.set(Math.sin(e.face)*m,0,Math.cos(e.face)*m);const x=vP.dot(vR),y=vP.dot(vU),d=vP.dot(vF);wear(col,1,x,.42+y*.35,d+Math.sign(d)*.08,size,0,.3+.7*Math.min(1,Math.abs(d)/Math.abs(m)*1.35))};f(0,.42,.5);f(1,-.38,.44+.05*Math.sin(T0*6))}
+ if(b.weak==='thick')wear(2,1,0,BNECK[row][0]+BNECK[row][1]*.2,.1,BNECK[row][1]);
+ if(e.st==='dizzy'&&!out)for(let j=0;j<4;j++){const a=T0*5+j*1.571;wear(3,1,hx+Math.cos(a)*.3,top+.3+Math.sin(a)*-.07,.16+Math.sin(a)*.12,.17)}
+ const u=domes[i];if(u&&b.weak==='shield'&&e.shieldHp>0&&!out){u.visible=true;u.position.copy(vC);u.scale.setScalar(H*.62*(1+.02*Math.sin(T0*5)));u.material.opacity=.14+.06*e.shieldHp}
+ if(e.mode!==2)blob(e.x,e.z,.42*e.s*k*(1-Math.min(.5,(e.yo||0)*.07)));
+}
+let bossAt=0;
 const bossG=new Map();
 function drawBoss(){
- for(const [e,g] of bossG)if(!E.includes(e)||!(S.on||S.dead)){scene.remove(g);g.traverse(k=>{if(k.geometry){k.geometry.dispose();k.material.dispose()}});bossG.delete(e)}
+ const art=bossArt(),rd=clamp(S.time-bossAt,0,.1);bossAt=S.time;for(const k of domes)k.visible=false;
+ if(art){bossS.begin();partS.begin();if(S.on||S.dead){let i=0;for(const e of E)if(e.kind==='boss'&&(e.st!=='gone'||e.mode))paintBoss(e,i++,rd)}bossS.end();partS.end()}
+ for(const [e,g] of bossG)if(art||!E.includes(e)||!(S.on||S.dead)){scene.remove(g);g.traverse(k=>{if(k.geometry){k.geometry.dispose();k.material.dispose()}});bossG.delete(e)}
  if(!S.on&&!S.dead)return;
- for(const e of E)if(e.kind==='boss'){let g=bossG.get(e);if(!g)bossG.set(e,g=bossBody(e.b));const u=g.userData,mad=e.b.twist==='rage'&&e.hp<e.mhp*.55,sq=e.st==='wind'||e.st==='aim'?1-.12*Math.abs(Math.sin(S.time*16)):e.st==='leap'?1.12:1+.03*Math.sin(S.time*4);
+ if(!art)for(const e of E)if(e.kind==='boss'){let g=bossG.get(e);if(!g)bossG.set(e,g=bossBody(e.b));const u=g.userData,mad=e.b.twist==='rage'&&e.hp<e.mhp*.55,sq=e.st==='wind'||e.st==='aim'?1-.12*Math.abs(Math.sin(S.time*16)):e.st==='leap'?1.12:1+.03*Math.sin(S.time*4);
   g.visible=e.st!=='gone'||e.mode;g.position.set(e.x,e.y,e.z);const z=e.s*(e.mode?clamp((1.3-e.t)*2,.001,1):Math.min(1,e.t/.3));g.scale.set(z/Math.sqrt(sq),z*sq,z/Math.sqrt(sq));g.rotation.set(e.mode?e.t*6:e.st==='run'&&e.b.move==='charge'?.25:0,e.face,e.st==='dizzy'?Math.sin(S.time*7)*.14:0);
   u.stars.visible=e.st==='dizzy';u.stars.rotation.y=S.time*5;if(u.sh){u.sh.visible=e.shieldHp>0;u.sh.material.opacity=.14+.1*Math.max(0,e.shieldHp)}
   u.body.material.color.copy(e.flash>0?TINT.hit:u.base);u.body.material.emissive.set(mad?'#ff2a00':'#000000');u.body.material.emissiveIntensity=mad?.35+.3*Math.sin(S.time*12):0}
@@ -829,7 +881,7 @@ function shoot(e,dx,dz,d,dt){
  const seen=!D||roomAt(e.x,e.z)===roomAt(M.x,M.z);if(M.fall||!seen||d>(e.kind==='spit'?15:19)){e.wind=0;return}
  if(e.kind==='spit'){if((e.atk-=dt)>0)return;e.atk=Math.max(1.7,3-.12*deep())*rnd(.85,1.2);
   const T0=1.15,k=rnd(.15,.65),tx=M.x+M.vx*T0*k,tz=M.z+M.vz*T0*k,ok=isFloor(tx,tz);foe.push({k:'lob',x0:e.x,y0:e.y+1.1,z0:e.z,x:e.x,y:e.y+1,z:e.z,tx:ok?tx:M.x,tz:ok?tz:M.z,t:0,T:T0,r:1.6});thump(180,.12,.2);return}
- if(e.wind>0){e.wind-=dt;if(e.wind<=0){for(let i=0;i<3;i++)foe.push({k:'bolt',x:e.x+e.ax*.9,z:e.z+e.az*.9,y:e.y+.7,vx:e.ax*15,vz:e.az*15,t:-i*.13,by:e});e.atk=Math.max(1.6,2.8-.1*deep());thump(420,.12,.1)}return}
+ if(e.wind>0){e.wind-=dt;if(e.wind<=0){for(let i=0;i<3;i++)foe.push({k:'bolt',x:e.x+e.ax*.9,z:e.z+e.az*.9,y:e.y+.7,vx:e.ax*15,vz:e.az*15,t:-i*.13,by:e});e.shot=S.time;e.atk=Math.max(1.6,2.8-.1*deep());thump(420,.12,.1)}return}
  if((e.atk-=dt)<=0){e.wind=.85;e.ax=dx/d;e.az=dz/d}
 }
 const clearShots=r=>{for(const s of foe)if((s.k==='lob'||s.k==='bolt')&&Math.hypot(s.x-M.x,s.z-M.z)<r)s.dead=true};
@@ -993,6 +1045,8 @@ function drawLevel(){
  $('dot').className=m>=.99?'full':m<=(direct?.02:T.dead/T.full)?'idle':'';
  $('flat').hidden=!inp.tilt;const w=24+2*DOT*T.dead/T.full+4;$('flat').style.width=$('flat').style.height=w+'px';
 }
+let drawnAt=0;
+const leap=w=>{const p=((w%4)+4)%4/4;return p<.22?[1,0]:p<.82?[2,Math.sin(Math.PI*(p-.22)/.6)*.55]:[0,0]};                         // a toad's hop: gather, fly, land
 function render(){
  if(sensor&&!$('tune').hidden)$('sensor').textContent=sensor;
  if(S.on)drawLevel();drawArrow();
@@ -1000,26 +1054,33 @@ function render(){
  const sp=speed(),hot=sp>=T.smash;ballMat.emissiveIntensity=S.rush>0?.8+.3*Math.sin(S.time*25):blink?1.2:hot?.45:0;
  for(let i=0;i<TR;i++){const p=tp[i];o.rotation.set(0,0,0);o.position.set(...(p||[0,-50,0]));o.scale.setScalar(p?1-i/TR:.001);o.updateMatrix();trail.setMatrixAt(i,o.matrix)}trail.instanceMatrix.needsUpdate=true;
  drawUps();drawDrops();drawOrbs();drawClass();drawFoe();drawChests();drawBoss();if(S.on)drawMap();
- const cnt=new Map([[crowd,0],[spitM,0],[turM,0]]);let caps=0,bars=0;if(hordeS)hordeS.begin();
- for(const e of E){if(e.kind==='boss')continue;const flat=hordeS&&e.kind!=='spit'&&e.kind!=='turret',m=e.kind==='spit'?spitM:e.kind==='turret'?turM:crowd,n=cnt.get(m);if(n>=(m===crowd?MAX:60))continue;
-  const hop=e.mode||S.freeze>0||!e.awake||e.kind==='turret'||e.stun>0?0:Math.abs(Math.sin(S.time*9*e.sp+e.ph))*.16;
+ const cnt=new Map([[crowd,0],[spitM,0],[turM,0]]);let caps=0,bars=0;for(const h of[hordeS,rangeS])if(h)h.begin();const rd=clamp(S.time-drawnAt,0,.1);drawnAt=S.time;
+ for(const e of E){if(e.kind==='boss')continue;const far=e.kind==='spit'||e.kind==='turret',sheet=far?rangeS:hordeS,flat=!!sheet,m=e.kind==='spit'?spitM:e.kind==='turret'?turM:crowd,n=cnt.get(m);if(n>=(m===crowd?MAX:60))continue;
+  let hop=0,fr=0,sway=0;const idle=e.mode||S.freeze>0||!e.awake||e.kind==='turret'||e.stun>0;
+  if(!flat)hop=idle?0:Math.abs(Math.sin(S.time*9*e.sp+e.ph))*.16;
+  else if(e.mode)fr=e.kind==='turret'?0:e.kind==='spit'?2:1+(e.ph>3?1:0);
+  else if(e.kind==='turret')fr=e.wind>0?1:S.time-(e.shot??-9)<.45?2:0;
+  else{const f=stride(e,rd,(e.kind==='spit'?2.1:1.5)*e.s);if(!idle&&e.still<.1){
+    if(e.kind==='spit')[fr,hop]=leap(e.wk);
+    else{fr=f;const a=Math.PI/2*(e.wk-.5);hop=Math.abs(Math.sin(a))*.1;sway=Math.cos(a)*(e.big?.09:.07)}}                             // up as the legs pass, rocking from foot to foot
+   if(e.kind==='spit'&&e.awake&&e.atk<.4&&!S.freeze&&Math.hypot(e.x-M.x,e.z-M.z)<15){fr=1;hop=0}}                              // cheeks fill before it spits
   const s=e.s*Math.min(1,e.t/.3+(e.mode?1:0))*(e.mode?clamp((1.3-e.t)*3,0.001,1):1);o.position.set(e.x,e.y+hop,e.z);o.rotation.set(e.mode?e.t*e.spin:0,e.face,e.mode?e.t*e.spin*.6:0);o.scale.set(s*(1+hop*.4),s*(1-hop*.4),s*(1+hop*.4));o.updateMatrix();
-  if(flat){const h=(e.big?1.62:1.75)*s,wh=e.flash>0||(e.el==='bomb'&&!e.mode&&Math.sin(S.time*14+e.ph)>.5),ice=S.freeze>0&&!e.mode,turn=e.mode?e.t*e.spin*(e.ph>3?1:-1):0;e.vw=viewOf(e.face,e.vw);
-   hordeS.add(e.vw,(e.big?2:0)+(e.sk?1:0),e.x,e.y+hop,e.z,h*(1+hop*.4),h*(1-hop*.4),cam.quaternion,turn,wh?TINT.hit:ice?ICE:e.c,wh?2:ice?.75:e.el?.8:0);
+  if(flat){const row=far?+(e.kind==='turret'):(e.big?2:0)+(e.sk?1:0),h=(e.big?1.62:e.kind==='spit'?1.55:1.75)*s*zoom(far?'sprite.ranged':'sprite.horde',row),wh=e.flash>0||(e.el==='bomb'&&!e.mode&&Math.sin(S.time*14+e.ph)>.5),ice=S.freeze>0&&!e.mode,view=e.vw=viewOf(e.face,e.vw),turn=e.mode?e.t*e.spin*(e.ph>3?1:-1):view%2?0:sway;
+   sheet.add(view+4*fr,row,e.x,e.y+hop,e.z,h*(1+hop*.4),h*(1-hop*.4),cam.quaternion,turn,wh?TINT.hit:ice?ICE:e.c,wh?2:ice?.75:e.el?.8:0);
    if(e.mode!==2)blob(e.x,e.z,.46*s*(e.mode?.7:1));
-   if(e.arm>0){const t=(e.big?.3:.36)*h;o.position.set(e.x,e.y+hop,e.z).addScaledVector(bN.set(0,1,0).applyQuaternion(cam.quaternion),h/2).addScaledVector(bN.set(-Math.sin(turn),Math.cos(turn),0).applyQuaternion(cam.quaternion),t);
+   if(e.arm>0){const t=(e.big?.3:far?.24:.36)*h;o.position.set(e.x,e.y+hop,e.z).addScaledVector(bN.set(0,1,0).applyQuaternion(cam.quaternion),h/2).addScaledVector(bN.set(-Math.sin(turn),Math.cos(turn),0).applyQuaternion(cam.quaternion),t);
     o.quaternion.copy(cam.quaternion).multiply(bO.quaternion.setFromAxisAngle(bN.set(0,0,1),turn)).multiply(bO.quaternion.setFromAxisAngle(bN.set(1,0,0),.55));o.scale.setScalar(.8*s);o.translateY(-.42*s)}}       // the helmet sits on the brow, clear of the eyes
   else{m.setMatrixAt(n,o.matrix);m.setColorAt(n,e.flash>0||(e.el==='bomb'&&!e.mode&&Math.sin(S.time*14+e.ph)>.5)?TINT.hit:S.freeze>0&&!e.mode?ICE:e.c);cnt.set(m,n+1)}
   if(e.arm>0&&caps<200){if(flat)o.updateMatrix();capM.setMatrixAt(caps,o.matrix);capM.setColorAt(caps++,e.flash>0?TINT.hit:STEEL)}
   if(!e.mode&&e.hp<e.mhp-.01&&bars<200){o.rotation.set(0,Math.PI/4,0);const w=.9*Math.sqrt(e.s),y=e.y+(flat?2.35:1.35)*e.s+.25;for(const b of barM){const k=b.userData.w,l=b===barM[1]?w*Math.max(.05,e.hp/e.mhp):w*k,a=-w/2-(b===barM[0]?w*(k-1)/2:0);o.position.set(e.x+a*Math.SQRT1_2,y,e.z-a*Math.SQRT1_2);o.scale.set(l,1,1);o.updateMatrix();b.setMatrixAt(bars,o.matrix)}bars++}}
- if(hordeS)hordeS.end();blobs.count=blobN;blobs.instanceMatrix.needsUpdate=true;
+ for(const h of[hordeS,rangeS])if(h)h.end();blobs.count=blobN;blobs.instanceMatrix.needsUpdate=true;
  for(const [m,n] of cnt){m.count=n;m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true}capM.count=caps;capM.instanceMatrix.needsUpdate=capM.instanceColor.needsUpdate=true;for(const b of barM){b.count=bars;b.instanceMatrix.needsUpdate=true}
  const gy=M.fall?M.pit.y:groundY(M.x,M.z);want.set(M.x+M.vx*.22,gy+clamp(M.y-gy,0,5)*.5,M.z+M.vz*.22);look.lerp(want,.09);
  const a=cam.aspect,D=clamp(15/(.63*a),30,50)*(1+Math.min(sp,20)*.006);dist+=(D-dist)*.05;const j=calm?0:S.shake*.5;
  cam.position.set(look.x+dist*.5+rnd(-j,j),look.y+dist*.7071+rnd(-j,j),look.z+dist*.5);cam.lookAt(look);
  sun.target.position.copy(look);sun.position.set(look.x-14,look.y+30,look.z+8);
  $('fill').style.transform=`scaleX(${clamp(sp/T.top,0,1)})`;$('fill').style.background=hot?'#f0364f':'#5b8cff';$('mark').style.left=clamp(T.smash/T.top*100,0,99)+'%';const w=hot?'Smashing':'Roll faster';if($('spd').textContent!==w)$('spd').textContent=w;
- ren.render(scene,cam);
+ slideBack();ren.render(scene,cam);
 }
 function size(){const w=innerWidth,h=innerHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 addEventListener('resize',size);size();
@@ -1028,7 +1089,7 @@ for(let i=0;i<46;i++){const a=i*2.4,r=2.6+Math.sqrt(i)*1.15,x=Math.cos(a)*r,z=Ma
 M.y=2.6+R;let prev=0;
 function loop(t){const dt=Math.min(.033,(t-prev)/1000||0);prev=t;if(!window.__manual){if(S.dead){S.time+=dt*.25;stepCrowd(dt*.25)}else if(S.on)update(dt);else S.time+=dt;render()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.proto={get hordeS(){return hordeS},get chestS(){return chestS},hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,useAbility,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return D},get PITS(){return PITS},get N(){return N},get F(){return F},get H(){return H},isFloor,ground,roomAt,nearPit,setWorld,dungeonWorld,arenaWorld,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,arrow,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
+window.proto={get hordeS(){return hordeS},get rangeS(){return rangeS},get bossS(){return bossS},get partS(){return partS},scene,cam,get chestS(){return chestS},hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,useAbility,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return D},get PITS(){return PITS},get N(){return N},get F(){return F},get H(){return H},isFloor,ground,roomAt,nearPit,setWorld,dungeonWorld,arenaWorld,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,arrow,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
 
 /* ---------- Starting, and asking for the tilt sensor ---------- */
 let perms=null,mState='';

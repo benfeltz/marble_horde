@@ -1,8 +1,12 @@
 """Cuts green-screen character sheets into the game's sprite sheets. Needs pillow and numpy.
 
-    python3 scripts/cut-sprites.py out.webp CELL sheet1.png [sheet2.png ...]
+    python3 scripts/cut-sprites.py out.webp CELL row1.png row2.png+row2-moves.png ...
 
-Each input is one row of the output: four evenly spaced figures (enemies: front, facing right, back, facing left) on flat green.
+Each argument is one row of the output: four evenly spaced figures (enemies: front, facing right, back, facing left) on flat green.
+Add "+moves.png" for animation: a picture with the same four views in two rows, which become frames 2 and 3 (columns 5-8, 9-12).
+Write "+~walk.png" for a walk: seen from the front and back, frame 3 is then frame 2 mirrored, which is the opposite step.
+Moves are scaled to match the first picture and lined up by the head, so nothing jitters. The printed "zoom" list goes in the
+manifest: it says how much bigger to draw each row, because room for wide strides makes the figure smaller in its cell.
 Use CELL 0 to cut out a single object at 512 pixels tall instead.
 """
 import sys
@@ -25,6 +29,22 @@ def runs(line, least):
             s = None
     return out
 
+def split(solid, parts, axis):  # cut lines through the emptiest place near each even division
+    line = solid.sum(axis); n = len(line); w = n // (parts * 3); cuts = [0]
+    for k in range(1, parts):
+        c = n * k // parts; seg = line[c - w:c + w]; low = np.where(seg == seg.min())[0]; cuts.append(c - w + int(low[len(low) // 2]))
+    return list(zip(cuts, [*cuts[1:], n]))
+
+def figures(path, rows):  # -> rows of four trimmed (picture, x of the head)
+    im, solid = key(path); out = []
+    for y0, y1 in split(solid, rows, 1):
+        line = []
+        for x0, x1 in split(solid[y0:y1], 4, 0):
+            s = solid[y0:y1, x0:x1]; parts = [q for q in runs(s.sum(0) > 2, 3) if s[:, q[0]:q[1]].sum() > .004 * s.sum()]; xs = [parts[0][0], parts[-1][1] - 1]; ys = np.where(s.sum(1) > 2)[0]; x, y, r, b = xs[0], ys[0], xs[-1] + 1, ys[-1] + 1
+            top = s[y:y + max(1, int((b - y) * .45)), x:r]; line.append((im.crop((x0 + x, y0 + y, x0 + r, y0 + b)), float((top.sum(0) * np.arange(r - x)).sum() / top.sum()), s.sum()))
+        out.append(line)
+    return out
+
 def bleed(im):  # colour the see-through pixels like their neighbours, so edges stay clean when the game shrinks the sheet
     a = np.asarray(im).astype(float); k = a[..., 3] / 255; rgb = a[..., :3].copy(); have = k > .6
     def blur(x, r):  # box average
@@ -43,10 +63,23 @@ out, cell, files = sys.argv[1], int(sys.argv[2]), sys.argv[3:]
 if not cell:
     im, solid = key(files[0]); ys, xs = np.where(solid); im = im.crop((xs.min() - 6, ys.min() - 6, xs.max() + 7, ys.max() + 7)); sheet = im.resize((round(im.width * 512 / im.height), 512), Image.LANCZOS)
 else:
-    sheet = Image.new('RGBA', (cell * 4, cell * len(files)))
-    for row, f in enumerate(files):
-        im, solid = key(f); cols = runs(solid.sum(0) > 3, 60); ys = np.where(solid.sum(1) > 3)[0]; assert len(cols) == 4, (f, cols)
-        q = int(max(ys[-1] + 1 - ys[0], max(b - a for a, b in cols)) * 1.05)
-        for k, (a, b) in enumerate(cols):
-            c = im.crop((a, ys[0], b, ys[-1] + 1)); box = Image.new('RGBA', (q, q)); box.paste(c, ((q - c.width) // 2, q - c.height - q // 60)); sheet.paste(box.resize((cell, cell), Image.LANCZOS), (k * cell, row * cell))
+    data = []
+    for f in files:
+        base, *more = f.split('+'); frames = figures(base, 1); area = sum(x[2] for x in frames[0])
+        for m in more:
+            walk = m[0] == '~'; two = figures(m.lstrip('~'), 2)
+            if walk:
+                for v in (0, 2): c, h, n = two[0][v]; two[1][v] = (c.transpose(Image.FLIP_LEFT_RIGHT), c.width - h, n)
+            for line in two:
+                k = (area / sum(x[2] for x in line)) ** .5; frames.append([(c.resize((round(c.width * k), round(c.height * k)), Image.LANCZOS), h * k, 0) for c, h, _ in line])
+        data.append(frames)
+    sheet = Image.new('RGBA', (cell * 4 * max(map(len, data)), cell * len(files))); zoom = []
+    for row, frames in enumerate(data):
+        mid = [c.width / 2 - h for c, h, _ in frames[0]]                                 # head to middle, per view, as in the still picture
+        size = lambda fs: max(max(c.height, 2 * max(c.width - h - mid[v], h + mid[v])) for line in fs for v, (c, h, _) in enumerate(line)) * 1.04
+        q = int(size(frames)); zoom.append(round(q / size(frames[:1]), 3))
+        for n, line in enumerate(frames):
+            for v, (c, h, _) in enumerate(line):
+                box = Image.new('RGBA', (q, q)); box.paste(c, (round(q / 2 - h - mid[v]), q - c.height - q // 60)); sheet.paste(box.resize((cell, cell), Image.LANCZOS), ((n * 4 + v) * cell, row * cell))
+    print('zoom', zoom)
 bleed(sheet).save(out, quality=86, method=6, exact=True); print(out, sheet.size)
