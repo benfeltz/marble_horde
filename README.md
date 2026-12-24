@@ -21,5 +21,6 @@ get sensor data, so use a tunnel or a static host. Turn on Orientation Lock whil
     npm test
 
 The smoke test checks tilt mapping, a ramp jump, a pit fall, and plays with a simple bot.
-`test/skills.py` checks every ability and skill. `test/dungeon.py` generates 400 floors, rolls through 16 of them and plays with bots.
+`test/skills.py` checks every ability and skill. `test/boss.py` fights every boss.
+`test/dungeon.py` generates 400 floors, rolls through 16 of them and plays with bots.
 All of them fail on a broken check and write screenshots to `shots/`.

@@ -42,6 +42,11 @@ Sections are marked with `/* ---------- Name ---------- */`.
 - **Enemy kinds:** `grunt`, `spit` (floor 2+, lobs at a marked circle), `turret` (floor 3+, marked line then three bolts).
   Elites (`el`, floor 4+): quick, bomb, split. Every attack must be marked on the ground first (`drawFoe`).
   Shield reflects bolts, Knockback and Blast clear shots, and shoving into the floor's edge hurts.
+- **Bosses:** every third floor, in the exit room. `rollBoss` picks one trait each from `BT` (move, attack, weak, twist) and
+  re-rolls unfair pairs. Each trait has its own body part (`bossBody`), its own warning, and a line in the health bar.
+  `stepBoss` is the state machine; `bossMult` decides how much of a hit gets through. `test/boss.py` fights all 212.
+- **Chests and relics:** a side-room chest gives XP and a heart. The boss chest gives one relic of three (`RELIC`, owned in
+  `RL`) and then opens the hole. Relics last one run and bend a rule; effects are inline, search for `RL.<name>`.
 - **Drops:** timed pickups on the ground (`DROP`, `stepDrops`, `take`). Rush and Freeze are timers in `S`; Blast and
   Heart are instant. Icons are drawn to canvas; `.far` elements pin off-screen drops to the screen edge.
 - **Tuning:** the `TUNE` table drives the sliders and is saved in localStorage.
@@ -63,8 +68,8 @@ Sections are marked with `/* ---------- Name ---------- */`.
 
 1. Generated floors, 2. XP and levels, 3. Skill tree and classes: done.
 4. Ranged enemies, health, armor and elites: done.
-5. Next: randomly generated bosses every few floors, each rolling one trait per list (move, attack, weak spot, twist).
-   Every trait needs its own look and warning so a new boss can be read at a glance. No loot or inventory for now.
+5. Random bosses, chests and relics: done.
+6. Suggested next: monster nests that keep spawning until smashed (Ben sees the game as Gauntlet with a marble).
 
 ## Ideas discussed, not built
 
