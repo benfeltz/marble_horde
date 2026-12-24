@@ -708,7 +708,8 @@ function stepCrowd(dt){
   const v=still||e.kind==='turret'?0:(T.espeed+(D?(S.floor-1)*.1+Math.max(0,S.floor-3)*.25:0))*e.sp;follow(e,dx,dz,d);if(e.kind==='spit'){const w=d<6.5?-1:d<11?0:1,o=d<11?.5*Math.sign(Math.sin(e.ph)):0,a=dir[0],b=dir[1];dir[0]=a*w-b*o;dir[1]=b*w+a*o}let mx=dir[0]*v,mz=dir[1]*v;
   if(e.awake)for(let j=0;j<E.length;j++){const o=E[j];if(o===e||o.mode)continue;const qx=e.x-o.x,qz=e.z-o.z,r=.5*(e.s+o.s),q=qx*qx+qz*qz;if(q<r*r&&q>1e-6){const l=Math.sqrt(q),f=(r-l)/l*9;mx+=qx*f;mz+=qz*f}}
   const nx=e.x+(mx+e.kx)*dt,nz=e.z+(mz+e.kz)*dt;let wall=false;if(isFloor(nx+Math.sign(nx-e.x)*.5,e.z))e.x=nx;else wall=true;if(isFloor(e.x,nz+Math.sign(nz-e.z)*.5))e.z=nz;else wall=true;
-  if(wall&&Math.hypot(e.kx,e.kz)>11){const a=-e.kx*.3,b=-e.kz*.3;e.kx=e.kz=0;if(hit(e,2,a,6,b,9))continue}                      // slammed into the edgeconst k=Math.exp(-5*dt);e.kx*=k;e.kz*=k;if(e.awake)e.face=Math.atan2(dx,dz);
+  if(wall&&Math.hypot(e.kx,e.kz)>11){const a=-e.kx*.3,b=-e.kz*.3;e.kx=e.kz=0;if(hit(e,2,a,6,b,9))continue}                      // slammed into the edge
+  const k=Math.exp(-5*dt);e.kx*=k;e.kz*=k;if(e.awake)e.face=Math.atan2(dx,dz);
   if(inPit(e.x,e.z)){smash(e,mx*.5,0,mz*.5,9);e.mode=2;continue}
   e.y=ground(e.x,e.z).h;
   if(!S.on||M.fall)continue;

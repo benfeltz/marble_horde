@@ -39,6 +39,7 @@ with sync_playwright() as p:
     # toughness and ranged enemies
     T('speed is damage',"const f=(v,hp,arm)=>{start();const e=mk(-2,-2);e.hp=e.mhp=hp;e.arm=arm;proto.E.push(e);S.safe=0;M.vx=M.vz=-v*.7071;for(let i=0;i<14;i++){inp.tx=0;update(1/60)}return S.ko};return [f(7,2,0),f(15,2,0),f(7,1,.8),f(15,1,.8)]",lambda v:v==[0,1,0,1])
     T('bounce off, no hurt',"start();const e=mk(-2,-2,1);e.hp=e.mhp=9;proto.E.push(e);M.vx=M.vz=-7;const h=S.hp;run(.3);return [S.hp===h,e.hp<9,M.vx>-3]",lambda v:v==[True,True,True])
+    T('shoves wear off',"start();const e=mk(3,0);e.hp=e.mhp=9;proto.E.push(e);e.kx=12;run(1.5);const a=e.x;run(1);return [a>4,Math.abs(e.x-a)<.05]",lambda v:v==[True,True])
     T('stats by depth',"proto.setMode('dungeon');proto.begin();const g=f=>{S.floor=f;const a=[...Array(400)].map(()=>proto.newEnemy(M.x,M.z,false,-1));return [+a[0].hp.toFixed(2),a.filter(e=>e.arm).length>0,a.filter(e=>e.el).length>0]};return [1,3,5,10].map(g)",lambda v:v[0]==[1,False,False] and v[1][0]>1 and v[2][1] and v[2][2] and v[3][0]>3)
     SP="const e=mk(7,0);e.kind=`spit`;e.atk=.1;e.hp=e.mhp=9;proto.E.push(e);"
     T('spitter: stand still and it hits',"start();"+SP+"const h=S.hp;run(1.5);return h-S.hp",lambda v:v==1)
