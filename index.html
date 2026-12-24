@@ -37,8 +37,10 @@ body:has(#tune:not([hidden])) #level{margin:auto 0 calc(56vh - 20px)}
 </style>
 <canvas id="c" aria-label="Marble arena"></canvas>
 <div id="hud" hidden>
- <div class="row"><div><div id="ko">0</div><div id="wave">Wave 1</div><div id="hp"></div></div>
+ <div class="row"><div><div id="ko">0</div><div id="wave">Wave 1</div><div id="hp"></div><div id="ups"></div></div>
  <div class="row"><button id="recenter">Recenter</button><button id="tuneBtn">Tune</button></div></div>
+ <div id="fx"><div class="rush" hidden><i></i><span>Rush</span></div><div class="freeze" hidden><i></i><span>Freeze</span></div></div>
+ <div class="far" hidden></div><div class="far" hidden></div>
  <div id="pop" role="status"></div>
  <div id="level" aria-hidden="true"><div id="flat"></div><div id="dot"></div></div>
  <div class="row" style="align-items:center"><span id="spd">Roll faster</span><div id="bar"><div id="fill"></div><div id="mark"></div></div></div>
@@ -56,7 +58,7 @@ h1{font:400 clamp(44px,13vw,64px)/.95 "Lilita One",Rubik,sans-serif;margin:0}
 </style>
 <div class="over" id="start"><div>
  <h1>Marble horde</h1>
- <p>Hit them fast and they fly. Get caught slow and they hurt you. Dark ones need more speed.</p>
+ <p>Hit them fast and they fly. Get caught slow and they hurt you. Dark ones need more speed. Clear a wave to pick an upgrade, and grab drops before they vanish.</p>
  <p id="note" role="status" hidden></p>
  <button class="go" id="tiltGo">Play with tilt</button>
  <button id="touchGo">Play with touch or keys</button>
@@ -66,6 +68,17 @@ h1{font:400 clamp(44px,13vw,64px)/.95 "Lilita One",Rubik,sans-serif;margin:0}
  <h1>Swarmed</h1><p id="stats"></p>
  <button class="go" id="again">Play again</button><button id="endTune">Tune the feel</button>
 </div></div>
+<style>
+#pick{position:fixed;left:0;right:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;padding:18px 18px 24px;max-height:80%;overflow:auto}
+#pick>div{max-width:520px;margin:auto;display:grid;gap:10px}#pick h2{font:400 30px/1.05 "Lilita One",Rubik,sans-serif;margin:0 0 2px}
+#cards{display:grid;gap:10px}#cards button{display:grid;grid-template-columns:52px minmax(0,1fr);gap:2px 14px;align-items:center;text-align:left;padding:12px 14px;background:var(--aqua);min-height:84px}
+#cards svg{grid-row:1/3;width:52px;height:52px}#cards b{font-size:18px;align-self:end}#cards span{font-weight:500;font-size:15px;line-height:1.35;align-self:start}
+#ups{font-size:14px;margin-top:6px;white-space:nowrap}
+#fx{position:absolute;left:14px;top:132px;display:grid;gap:6px;width:112px}#fx div{height:24px;border-radius:12px;background:#ffffffb8;position:relative;overflow:hidden;font-size:14px;font-weight:700;line-height:24px;padding-left:10px}
+#fx i{position:absolute;inset:0;transform-origin:0 0}#fx span{position:relative}#fx .rush i{background:#ff9d8a}#fx .freeze i{background:#8ec5ff}
+.far{position:absolute;left:0;top:0;width:40px;height:40px;margin:-20px;background-size:cover}
+</style>
+<div id="pick" role="dialog" aria-labelledby="pickT" hidden><div><h2 id="pickT"></h2><div id="cards"></div></div></div>
 <div id="tune" hidden><div>
  <div class="row" style="align-items:center"><small>Changes apply live. You can't be hurt while this is open.</small><button id="tuneX" style="background:var(--ink);color:#fff">Done</button></div>
  <div id="sliders"></div>
@@ -98,7 +111,7 @@ function drawSliders(){
 drawSliders();
 
 /* ---------- Terrain: a height per grid corner, plus pits ---------- */
-const HALF=24,N=HALF*2,R=.6,G=26;
+const HALF=24,N=HALF*2,R0=.6,G=26;let R=R0; // R grows with the Heavy upgrade
 const PITS=[{x0:12,x1:18,z0:8,z1:12},{x0:-18,x1:-12,z0:-12,z1:-8}];
 function shape(x,z){
  let h=clamp((8-Math.max(Math.abs(x),Math.abs(z)))/4,0,1)*2.6;                    // centre plateau
@@ -150,6 +163,9 @@ const ball=new THREE.Mesh(new THREE.SphereGeometry(R,32,20),ballMat);ball.castSh
 /* trail */
 const TR=22,trail=new THREE.InstancedMesh(new THREE.SphereGeometry(R*.8,10,8),new THREE.MeshBasicMaterial({color:'#f0364f',transparent:true,opacity:.35,depthWrite:false}),TR);trail.frustumCulled=false;scene.add(trail);
 const tp=[];
+/* minis (Split) and flames (Fire) */
+const MINIS=4,RM=.36,miniMesh=new THREE.InstancedMesh(new THREE.SphereGeometry(RM,18,12),new THREE.MeshStandardMaterial({map:tex,roughness:.3}),MINIS);miniMesh.castShadow=true;miniMesh.frustumCulled=false;miniMesh.count=0;scene.add(miniMesh);
+const FMAX=90,flames=new THREE.InstancedMesh(new THREE.ConeGeometry(.42,1.1,7).translate(0,.5,0),new THREE.MeshBasicMaterial({color:'#ff7a1a'}),FMAX);flames.frustumCulled=false;flames.count=0;scene.add(flames);
 /* push arrow: lies on the ground, points where you're tilting, grows with power. Drawn over the crowd, under the marble. */
 const ARN=8,arrow=[['#ffffff',.13,1],['#1f1a45',0,2]].map(([c,pad,ro])=>{
  const g=new THREE.BufferGeometry(),ix=[];g.setAttribute('position',new THREE.BufferAttribute(new Float32Array((ARN*2+5)*3),3));
@@ -173,7 +189,7 @@ const MAX=320,crowd=(()=>{
  const P=[],Q=[],C=[];for(const [g,k] of parts){P.push(...g.attributes.position.array);Q.push(...g.attributes.normal.array);for(let i=0;i<g.attributes.position.count;i++)C.push(k,k,k)}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(Q,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));
  const m=new THREE.InstancedMesh(g,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),MAX);m.castShadow=true;m.frustumCulled=false;m.setColorAt(0,new THREE.Color());scene.add(m);return m})();
-const COLS=['#f0364f','#ff6a4d','#ff4f8b'].map(c=>new THREE.Color(c)),BRUTE=new THREE.Color('#5a3aa8');
+const COLS=['#f0364f','#ff6a4d','#ff4f8b'].map(c=>new THREE.Color(c)),BRUTE=new THREE.Color('#5a3aa8'),ICE=new THREE.Color('#9fd0ff');
 
 /* ---------- Input: everything becomes sx (right) and sy (up), -1..1 ---------- */
 const inp={sx:0,sy:0,tx:0,ty:0,rx:0,ry:0,tilt:false,touch:null,keys:{}};
@@ -228,12 +244,12 @@ const S={on:false,hp:5,ko:0,wave:0,combo:0,best:0,comboT:0,safe:0,time:0,stop:0,
 const M={x:0,y:4,z:0,vx:0,vy:0,vz:0,air:false,fall:0};
 let E=[];
 const speed=()=>Math.hypot(M.vx,M.vy,M.vz);
-const immune=()=>S.safe>0||!$('tune').hidden;
+const immune=()=>S.safe>0||S.rush>0||!$('tune').hidden;
 let popT=0;function pop(t,d=.9){$('pop').textContent=t;$('pop').style.opacity=1;popT=d}
 function hud(){$('ko').textContent=S.ko;$('wave').textContent='Wave '+S.wave;$('hp').innerHTML=Array.from({length:5},(_,i)=>`<i class="${i<S.hp?'':'off'}"></i>`).join('')}
-function place(){Object.assign(M,{x:0,y:6,z:0,vx:0,vy:0,vz:0,fall:0,air:true});tp.length=0;S.safe=2}
+function place(){minis.forEach(m=>{m.x=m.z=0;m.vx=m.vz=0});Object.assign(M,{x:0,y:6,z:0,vx:0,vy:0,vz:0,fall:0,air:true});tp.length=0;S.safe=2}
 function wave(){S.wave++;S.queue=Math.min(MAX-60,Math.round(T.horde+(S.wave-1)*12));S.spawnT=0;pop('Wave '+S.wave,1.3);hud()}
-function begin(){audio();E=[];Object.assign(S,{on:true,hp:5,ko:0,wave:0,combo:0,best:0,comboT:0,time:0,stop:0,shake:0,queue:0,gap:0});place();zero=null;wave();$('start').hidden=$('end').hidden=true;$('hud').hidden=false;try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}}
+function begin(){audio();E=[];Object.assign(S,{on:true,hp:5,ko:0,wave:0,combo:0,best:0,comboT:0,time:0,stop:0,shake:0,queue:0,gap:0,pick:false,rush:0,freeze:0,dropT:6});drops.length=0;ringT=9;LV.heavy=LV.split=LV.fire=0;fires.length=minis.length=0;$('pick').hidden=true;place();applyUps();zero=null;wave();$('start').hidden=$('end').hidden=true;$('hud').hidden=false;try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}}
 function over(){S.on=false;$('hud').hidden=true;$('knob').hidden=true;$('end').hidden=false;$('stats').textContent=`${S.ko} smashed, best combo ${S.best}, reached wave ${S.wave} in ${Math.floor(S.time/60)}:${String(Math.floor(S.time%60)).padStart(2,'0')}.`}
 function spawn(){
  for(let t=0;t<30;t++){const x=rnd(-22,22),z=rnd(-22,22);if(Math.hypot(x-M.x,z-M.z)<11||inPit(x,z))continue;
@@ -250,17 +266,99 @@ function hurt(){
  if(S.hp<=0)over();
 }
 
+/* ---------- Upgrades: each one should change how you want to roll ---------- */
+const UP={
+ heavy:{name:'Heavy',say:['Hits send bodies further. You turn slower.','Crowds barely slow you. Turning gets heavier.','Smash big ones like small ones. Wide turns.'],
+  svg:'<circle cx="26" cy="26" r="22" fill="#2447e0"/><path d="M5 26h42" stroke="#fff" stroke-width="9"/>'},
+ split:{name:'Split',say:['Two small marbles whip around behind you.','A third small marble joins.','A fourth small marble joins.'],
+  svg:'<circle cx="32" cy="18" r="14" fill="#2447e0"/><circle cx="12" cy="34" r="8" fill="#f0364f"/><circle cx="32" cy="43" r="8" fill="#f0364f"/>'},
+ fire:{name:'Fire trail',say:['The ground burns behind you at smashing speed.','Flames are wider and last longer.','Flames last longest and burn faster.'],
+  svg:'<path d="M26 3c3 11 16 15 16 29a16 16 0 0 1-32 0c0-8 5-11 7-18 4 3 5 6 5 9 3-5 5-11 4-20z" fill="#ff7a1a"/><path d="M26 28c2 5 7 7 7 13a7 7 0 0 1-14 0c0-6 5-8 7-13z" fill="#ffc531"/>'}};
+const LV={heavy:0,split:0,fire:0},minis=[],fires=[];let lastFire=[99,99];
+function applyUps(){
+ R=R0*(1+.14*LV.heavy);ball.scale.setScalar(R/R0);
+ const n=LV.split?LV.split+1:0;while(minis.length<n)minis.push({x:M.x,y:M.y,z:M.z,vx:0,vz:0,q:new THREE.Quaternion()});minis.length=n;
+ $('ups').textContent=Object.keys(UP).filter(k=>LV[k]).map(k=>`${UP[k].name} ${LV[k]}`).join(', ');
+}
+function openPick(){
+ const left=Object.keys(UP).filter(k=>LV[k]<3);if(!left.length)return wave();
+ S.pick=true;inp.touch=null;$('knob').hidden=true;$('pickT').textContent=`Wave ${S.wave} cleared. Pick one.`;
+ $('cards').innerHTML=left.map(k=>`<button id="up-${k}"><svg viewBox="0 0 52 52" aria-hidden="true">${UP[k].svg}</svg><b>${UP[k].name}${LV[k]?' '+(LV[k]+1):''}</b><span>${UP[k].say[LV[k]]}</span></button>`).join('');
+ const t0=performance.now();for(const k of left)$('up-'+k).onclick=()=>{if(performance.now()-t0>350)choose(k)};                   // ignore a tap that was already on its way
+ $('pick').hidden=false;
+}
+function choose(k){LV[k]++;S.pick=false;$('pick').hidden=true;S.safe=Math.max(S.safe,2);applyUps();thump(420,.25,.25);wave()}
+function stepUps(dt){
+ const s=Math.hypot(M.vx,M.vz),ux=s>.5?M.vx/s:0,uz=s>.5?M.vz/s:0;
+ minis.forEach((m,i)=>{ // springs to a slot behind you; loose enough to swing wide when you turn
+  const side=(i%2?1:-1)*(1.9+.7*(i>>1)),back=.7+.7*(i>>1),tx=M.x-ux*back-uz*side+(s>.5?0:side),tz=M.z-uz*back+ux*side;
+  m.vx+=((tx-m.x)*34-m.vx*4+M.vx*1.5)*dt;m.vz+=((tz-m.z)*34-m.vz*4+M.vz*1.5)*dt;const v=Math.hypot(m.vx,m.vz);if(v>26){m.vx*=26/v;m.vz*=26/v}
+  m.x=clamp(m.x+m.vx*dt,-HALF+RM,HALF-RM);m.z=clamp(m.z+m.vz*dt,-HALF+RM,HALF-RM);
+  const g=(inPit(m.x,m.z)?0:ground(m.x,m.z).h)+RM;m.y=M.fall?g:Math.max(g,m.y+(M.y-R+RM-m.y)*Math.min(1,dt*14));
+  if(v>.01){ax.set(m.vz/v,0,-m.vx/v);m.q.premultiply(q.setFromAxisAngle(ax,v*dt/RM))}
+  if(v>=T.smash*.6&&!M.fall)for(const e of E)if(!e.mode&&e.t>.35){const dx=e.x-m.x,dz=e.z-m.z,d=Math.hypot(dx,dz)||.01;
+   if(d<RM+.46*e.s&&m.y-RM<e.y+.85*e.s&&m.y+RM>e.y){if(e.big){e.kx+=m.vx*.5;e.kz+=m.vz*.5;m.vx*=-.4;m.vz*=-.4}else{smash(e,m.vx*.7+dx/d*3,5,m.vz*.7+dz/d*3,1);m.vx*=.85;m.vz*=.85}}}
+ });
+ if(LV.fire&&!M.air&&!M.fall&&speed()>=T.smash&&Math.hypot(M.x-lastFire[0],M.z-lastFire[1])>.85){lastFire=[M.x,M.z];fires.push({x:M.x,z:M.z,y:ground(M.x,M.z).h,t:0,life:1.1+.6*LV.fire,p:rnd(0,6)});if(fires.length>FMAX)fires.shift()}
+ for(const f of fires)f.t+=dt;while(fires.length&&fires[0].t>fires[0].life)fires.shift();
+ if(fires.length){const rad=.55+.17*LV.fire;for(const e of E)if(!e.mode&&e.t>.35){let hit=false;for(const f of fires)if(f.t<f.life&&Math.abs(f.x-e.x)<2&&Math.hypot(f.x-e.x,f.z-e.z)<rad+.3*e.s){hit=true;break}
+   e.burn=hit?(e.burn||0)+dt:Math.max(0,(e.burn||0)-dt);if(e.burn>(e.big?.8:.24)-.05*LV.fire)smash(e,rnd(-2,2),6,rnd(-2,2),9)}}
+}
+function drawUps(){
+ miniMesh.count=minis.length;minis.forEach((m,i)=>{o.position.set(m.x,m.y,m.z);o.quaternion.copy(m.q);o.scale.setScalar(1);o.updateMatrix();miniMesh.setMatrixAt(i,o.matrix)});miniMesh.instanceMatrix.needsUpdate=true;
+ flames.count=fires.length;fires.forEach((f,i)=>{const k=clamp((f.life-f.t)*3,0.01,1)*Math.min(1,f.t*12+.2)*(.8+.12*LV.fire),w=Math.sin(S.time*17+f.p)*.16;o.position.set(f.x,f.y,f.z);o.rotation.set(w,f.p,w);o.scale.set(k*(1-w),k*(1+w*1.6),k*(1-w));o.updateMatrix();flames.setMatrixAt(i,o.matrix)});flames.instanceMatrix.needsUpdate=true;
+}
+
+/* ---------- Drops: timed pickups that pull you across the arena ---------- */
+const DROP={rush:{say:'Rush!',bg:'#f0364f'},freeze:{say:'Freeze!',bg:'#2447e0'},blast:{say:'Blast!',bg:'#ff7a1a'},heart:{say:'+1 health',bg:'#ffffff'}};
+const DROPLIFE=12,RUSH=5,FREEZE=4.5,drops=[];
+for(const k in DROP){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),d=DROP[k];
+ x.lineJoin=x.lineCap='round';x.beginPath();x.arc(64,64,56,0,7);x.fillStyle=d.bg;x.fill();x.lineWidth=8;x.strokeStyle='#1f1a45';x.stroke();x.fillStyle=x.strokeStyle='#fff';
+ if(k==='rush'){x.fillStyle='#ffc531';x.beginPath();for(const p of[[74,18],[36,72],[60,72],[52,110],[92,54],[67,54]])x.lineTo(...p);x.fill()}
+ if(k==='freeze'){x.lineWidth=9;for(let i=0;i<3;i++){const a=i*Math.PI/3,u=Math.cos(a)*36,v=Math.sin(a)*36;x.beginPath();x.moveTo(64-u,64-v);x.lineTo(64+u,64+v);x.stroke()}}
+ if(k==='blast'){x.beginPath();for(let i=0;i<16;i++){const a=i*Math.PI/8,l=i%2?18:42;x.lineTo(64+Math.cos(a)*l,64+Math.sin(a)*l)}x.fill()}
+ if(k==='heart'){x.fillStyle='#f0364f';x.beginPath();x.moveTo(64,98);x.bezierCurveTo(8,62,30,22,64,46);x.bezierCurveTo(98,22,120,62,64,98);x.fill()}
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;d.mat=new THREE.SpriteMaterial({map:t});d.url=`url(${c.toDataURL()})`}
+const dropSp=[0,1].map(()=>{const p=new THREE.Sprite(DROP.rush.mat);p.visible=false;p.renderOrder=4;scene.add(p);return p});
+const ring=new THREE.Mesh(new THREE.RingGeometry(.86,1,48).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#ff7a1a',transparent:true,side:THREE.DoubleSide,depthTest:false}));ring.visible=false;scene.add(ring);let ringT=9;
+function addDrop(kind){
+ const all=S.hp<4?['rush','freeze','blast','heart','heart']:['rush','freeze','blast'],free=all.filter(k=>!drops.some(d=>d.kind===k));
+ for(let t=0;t<40;t++){const x=rnd(-20,20),z=rnd(-20,20),d=Math.hypot(x-M.x,z-M.z);if(d<8||d>24||PITS.some(p=>x>p.x0-1.5&&x<p.x1+1.5&&z>p.z0-1.5&&z<p.z1+1.5))continue;
+  drops.push({kind:kind||free[Math.random()*free.length|0],x,z,y:ground(x,z).h,t:0});thump(520,.12,.2);return}
+}
+function take(k){
+ pop(DROP[k].say);thump(620,.3,.3);
+ if(k==='rush')S.rush=RUSH;if(k==='freeze')S.freeze=FREEZE;if(k==='heart'){S.hp=Math.min(5,S.hp+1);hud()}
+ if(k==='blast'){ringT=0;ring.position.set(M.x,M.y,M.z);S.shake=.8;for(const e of E)if(!e.mode){const dx=e.x-M.x,dz=e.z-M.z,d=Math.hypot(dx,dz)||1;if(d<9)smash(e,dx/d*14,rnd(6,10),dz/d*14,9)}}
+}
+function stepDrops(dt){
+ S.rush=Math.max(0,S.rush-dt);S.freeze=Math.max(0,S.freeze-dt);
+ if((S.dropT-=dt)<=0&&drops.length<2){addDrop();S.dropT=rnd(7,11)}
+ for(const d of drops){d.t+=dt;if(!M.fall&&Math.hypot(d.x-M.x,d.z-M.z)<R+1&&Math.abs(M.y-d.y)<3){d.t=99;take(d.kind)}}
+ for(let i=drops.length;i--;)if(drops[i].t>DROPLIFE)drops.splice(i,1);
+}
+const pv=new THREE.Vector3(),fars=[...document.querySelectorAll('.far')];
+function drawDrops(dt){
+ const w=innerWidth,h=innerHeight;
+ dropSp.forEach((p,i)=>{const d=drops[i],f=fars[i];p.visible=!!d&&!(d.t>DROPLIFE-3&&Math.floor(d.t*7)%2);if(!d||!S.on){f.hidden=true;return}
+  p.material=DROP[d.kind].mat;p.scale.setScalar(2*Math.min(1,d.t*4+.05));p.position.set(d.x,d.y+1.4+Math.sin(d.t*4)*.18,d.z);
+  pv.copy(p.position).project(cam);const x=(pv.x+1)/2*w,y=(1-pv.y)/2*h,off=x<10||x>w-10||y<10||y>h-60;f.hidden=!off||!p.visible;                    // off screen: pin its icon to the edge
+  if(off){f.style.backgroundImage=DROP[d.kind].url;f.style.transform=`translate(${clamp(x,28,w-28)}px,${clamp(y,190,h-190)}px)`}});
+ ringT+=1/60;ring.visible=ringT<.45;if(ring.visible){ring.scale.setScalar(.5+ringT/.45*9);ring.material.opacity=1-ringT/.45}
+ for(const [k,m] of [['rush',RUSH],['freeze',FREEZE]]){const el=$('fx').querySelector('.'+k);el.hidden=!(S[k]>0);if(S[k]>0)el.firstChild.style.transform=`scaleX(${S[k]/m})`}
+}
+
 /* ---------- Marble physics: gravity, slope contact, tilt force ---------- */
 /* Turn grip: swing the direction of travel toward the push while keeping speed, so turning doesn't kill momentum. */
 function steer(ax,az,dt){
  const a=Math.hypot(ax,az),s=Math.hypot(M.vx,M.vz);if(M.air||a<.5||s<.5||!T.turn)return;
  const ux=ax/a,uz=az/a;let f=M.vx*ux+M.vz*uz,l=-M.vx*uz+M.vz*ux;
- l*=Math.exp(-T.turn*Math.min(1,a/T.accel)*dt);if(f>=0)f=Math.sqrt(Math.max(0,s*s-l*l));
+ l*=Math.exp(-T.turn*(1-.13*LV.heavy)*Math.min(1,a/T.accel)*dt);if(f>=0)f=Math.sqrt(Math.max(0,s*s-l*l));
  M.vx=f*ux-l*uz;M.vz=f*uz+l*ux;
 }
 function stepBall(dt){
  if(M.fall){M.fall+=dt;M.vy-=G*dt;M.y+=M.vy*dt;const p=M.pit;M.x+=(clamp(M.x,p.x0+R,p.x1-R)-M.x)*.1;M.z+=(clamp(M.z,p.z0+R,p.z1-R)-M.z)*.1;if(M.fall>.7){place();if(!$('tune').hidden)return;S.hp--;S.shake=.6;pop('Mind the pit');hud();if(S.hp<=0)over()}return}
- let ax=(inp.sx-inp.sy)*Math.SQRT1_2*T.accel,az=(-inp.sx-inp.sy)*Math.SQRT1_2*T.accel;                                  // screen to world, camera sits at 45 degrees
+ let ax=(inp.sx-inp.sy)*Math.SQRT1_2*T.accel*(S.rush>0?1.4:1),az=(-inp.sx-inp.sy)*Math.SQRT1_2*T.accel*(S.rush>0?1.4:1);                                  // screen to world, camera sits at 45 degrees
  if(ax*M.vx+az*M.vz<0){ax*=1.6;az*=1.6}                                                                                 // extra bite when turning back
  const grip=M.air?.35:1,drag=T.accel/T.top*grip;
  steer(ax,az,dt);
@@ -283,10 +381,10 @@ function stepCrowd(dt){
   if(e.mode){ // flying or falling
    e.vy-=G*dt;e.x+=e.vx*dt;e.y+=e.vy*dt;e.z+=e.vz*dt;
    if(e.mode===1){const g=ground(e.x,e.z);if(Math.abs(e.x)<HALF&&Math.abs(e.z)<HALF&&!inPit(e.x,e.z)&&e.y<g.h){e.y=g.h;e.vy=Math.abs(e.vy)*.4;e.vx*=.6;e.vz*=.6}
-    if(e.gen<2&&e.t<.5&&Math.hypot(e.vx,e.vz)>5)for(const o of E)if(!o.mode&&!o.big&&Math.hypot(o.x-e.x,o.y-e.y,o.z-e.z)<.95*e.s)smash(o,e.vx*.75,rnd(4,7),e.vz*.75,e.gen+1)} // bowled bodies knock others down
+    if(e.gen<2+LV.heavy&&e.t<.5&&Math.hypot(e.vx,e.vz)>5)for(const o of E)if(!o.mode&&!o.big&&Math.hypot(o.x-e.x,o.y-e.y,o.z-e.z)<(.95+.12*LV.heavy)*e.s)smash(o,e.vx*.75,rnd(4,7),e.vz*.75,e.gen+1)} // bowled bodies knock others down
    if(e.t>1.3)e.dead=true;continue}
   if(e.t<.35)continue;
-  let dx=M.x-e.x,dz=M.z-e.z,d=Math.hypot(dx,dz)||1;const v=T.espeed*e.sp;let mx=dx/d*v,mz=dz/d*v;
+  let dx=M.x-e.x,dz=M.z-e.z,d=Math.hypot(dx,dz)||1;const v=S.freeze>0?0:T.espeed*e.sp;let mx=dx/d*v,mz=dz/d*v;
   for(let j=0;j<E.length;j++){const o=E[j];if(o===e||o.mode)continue;const qx=e.x-o.x,qz=e.z-o.z,r=.5*(e.s+o.s),q=qx*qx+qz*qz;if(q<r*r&&q>1e-6){const l=Math.sqrt(q),f=(r-l)/l*9;mx+=qx*f;mz+=qz*f}}
   e.x=clamp(e.x+(mx+e.kx)*dt,-23.4,23.4);e.z=clamp(e.z+(mz+e.kz)*dt,-23.4,23.4);const k=Math.exp(-5*dt);e.kx*=k;e.kz*=k;e.face=Math.atan2(dx,dz);
   if(inPit(e.x,e.z)){smash(e,mx*.5,0,mz*.5,9);e.mode=2;continue}
@@ -294,10 +392,10 @@ function stepCrowd(dt){
   if(!S.on||M.fall)continue;
   dx=e.x-M.x;dz=e.z-M.z;d=Math.hypot(dx,dz)||.01;const reach=R+.46*e.s;
   if(d<reach&&M.y-R<e.y+.85*e.s&&M.y+R>e.y){
-   const need=T.smash*(e.big?1.7:1)*(S.safe>0?.5:1); // easier to break out right after a hit
-   if(sp>=need){const nx=dx/d,nz=dz/d;smash(e,M.vx*.9+nx*sp*.45,4+sp*.35,M.vz*.9+nz*sp*.45,0);const l=e.big?.72:.965;M.vx*=l;M.vz*=l}
+   const need=S.rush>0?1.5:(S.freeze>0?.6:1)*T.smash*(e.big?Math.max(1,1.7-.25*LV.heavy):1)*(1-.1*LV.heavy)*(S.safe>0?.5:1); // easier to break out right after a hit
+   if(sp>=need){const nx=dx/d,nz=dz/d;smash(e,M.vx*.9+nx*sp*.45,4+sp*.35,M.vz*.9+nz*sp*.45,0);const l=S.rush>0?1:1-(e.big?.28:.035)*(1-.3*LV.heavy);M.vx*=l;M.vz*=l}
    else{const nx=dx/d,nz=dz/d,vn=M.vx*nx+M.vz*nz;if(vn>0){const b=e.big?1.5:1;M.vx-=b*vn*nx;M.vz-=b*vn*nz;e.kx+=nx*vn;e.kz+=nz*vn}
-    if(!immune()){hurt();if(!S.on)return}}
+    if(!immune()&&!(S.freeze>0)){hurt();if(!S.on)return}}
   }}
  E=E.filter(e=>!e.dead);
 }
@@ -305,35 +403,38 @@ function stepCrowd(dt){
 /* ---------- Frame ---------- */
 const o=new THREE.Object3D(),q=new THREE.Quaternion(),ax=new THREE.Vector3(),look=new THREE.Vector3(0,2,0),want=new THREE.Vector3();let dist=45,acc=0,trT=0;
 function update(dt){
+ if(S.pick)return;
  readInput(dt);if(popT>0&&(popT-=dt)<=0)$('pop').style.opacity=0;
  S.shake=Math.max(0,S.shake-dt*2.2);
  if(S.stop>0){S.stop-=dt;return}
  if(S.on){S.time+=dt;S.safe=Math.max(0,S.safe-dt);if(S.comboT>0&&(S.comboT-=dt)<=0)S.combo=0;
   if(S.queue>0){S.spawnT-=dt;while(S.spawnT<=0&&S.queue>0){spawn();S.queue--;S.spawnT+=.04}}
-  else if(!E.some(e=>!e.mode)){S.gap+=dt;if(S.gap>1){S.gap=0;S.hp=Math.min(5,S.hp+1);wave()}}
+  else if(!E.some(e=>!e.mode)){S.gap+=dt;if(S.gap>1){S.gap=0;S.hp=Math.min(5,S.hp+1);hud();openPick();if(S.pick)return}}
   acc+=dt;while(acc>=1/120&&S.on){acc-=1/120;stepBall(1/120)}}
+ if(S.on){stepUps(dt);stepDrops(dt)}
  stepCrowd(dt);
  const hs=Math.hypot(M.vx,M.vz);if(hs>.01){ax.set(M.vz/hs,0,-M.vx/hs);q.setFromAxisAngle(ax,hs*dt/R);ball.quaternion.premultiply(q)}
  if((trT+=dt)>.018){trT=0;tp.unshift(S.on&&!M.fall&&speed()>=T.smash?[M.x,M.y,M.z]:null);tp.length=Math.min(tp.length,TR)}
 }
 /* Tilt level: the dot shows raw tilt, rolling the way the marble is pushed. Edge = full power, inner ring = dead zone. */
-const LV=33;
+const DOT=33;
 function drawLevel(){
  const k=inp.keys,direct=inp.touch||k.u||k.d||k.l||k.r||!inp.tilt;
  let x=direct?inp.sx:inp.rx/T.full,y=direct?inp.sy:inp.ry/T.full;const m=Math.hypot(x,y),c=m>1?1/m:1;
- $('dot').style.transform=`translate(${(x*c*LV).toFixed(1)}px,${(-y*c*LV).toFixed(1)}px)`;
+ $('dot').style.transform=`translate(${(x*c*DOT).toFixed(1)}px,${(-y*c*DOT).toFixed(1)}px)`;
  $('dot').className=m>=.99?'full':m<=(direct?.02:T.dead/T.full)?'idle':'';
- $('flat').hidden=!inp.tilt;const w=24+2*LV*T.dead/T.full+4;$('flat').style.width=$('flat').style.height=w+'px';
+ $('flat').hidden=!inp.tilt;const w=24+2*DOT*T.dead/T.full+4;$('flat').style.width=$('flat').style.height=w+'px';
 }
 function render(){
  if(sensor&&!$('tune').hidden)$('sensor').textContent=sensor;
  if(S.on)drawLevel();drawArrow();
  ball.position.set(M.x,M.y,M.z);const blink=S.safe>0&&S.hp<5&&Math.floor(S.safe*10)%2;
- const sp=speed(),hot=sp>=T.smash;ballMat.emissiveIntensity=blink?1.2:hot?.45:0;
+ const sp=speed(),hot=sp>=T.smash;ballMat.emissiveIntensity=S.rush>0?.8+.3*Math.sin(S.time*25):blink?1.2:hot?.45:0;
  for(let i=0;i<TR;i++){const p=tp[i];o.rotation.set(0,0,0);o.position.set(...(p||[0,-50,0]));o.scale.setScalar(p?1-i/TR:.001);o.updateMatrix();trail.setMatrixAt(i,o.matrix)}trail.instanceMatrix.needsUpdate=true;
+ drawUps();drawDrops();
  crowd.count=Math.min(E.length,MAX);
- for(let i=0;i<crowd.count;i++){const e=E[i],hop=e.mode?0:Math.abs(Math.sin(S.time*9*e.sp+e.ph))*.16;
-  const s=e.s*Math.min(1,e.t/.3+(e.mode?1:0))*(e.mode?clamp((1.3-e.t)*3,0.001,1):1);o.position.set(e.x,e.y+hop,e.z);o.rotation.set(e.mode?e.t*e.spin:0,e.face,e.mode?e.t*e.spin*.6:0);o.scale.set(s*(1+hop*.4),s*(1-hop*.4),s*(1+hop*.4));o.updateMatrix();crowd.setMatrixAt(i,o.matrix);crowd.setColorAt(i,e.c)}
+ for(let i=0;i<crowd.count;i++){const e=E[i],hop=e.mode||S.freeze>0?0:Math.abs(Math.sin(S.time*9*e.sp+e.ph))*.16;
+  const s=e.s*Math.min(1,e.t/.3+(e.mode?1:0))*(e.mode?clamp((1.3-e.t)*3,0.001,1):1);o.position.set(e.x,e.y+hop,e.z);o.rotation.set(e.mode?e.t*e.spin:0,e.face,e.mode?e.t*e.spin*.6:0);o.scale.set(s*(1+hop*.4),s*(1-hop*.4),s*(1+hop*.4));o.updateMatrix();crowd.setMatrixAt(i,o.matrix);crowd.setColorAt(i,S.freeze>0&&!e.mode?ICE:e.c)}
  crowd.instanceMatrix.needsUpdate=true;crowd.instanceColor.needsUpdate=true;
  want.set(M.x+M.vx*.22,clamp(M.y,0,5)*.6,M.z+M.vz*.22);look.lerp(want,.09);
  const a=cam.aspect,D=clamp(15/(.63*a),30,50)*(1+Math.min(sp,20)*.006);dist+=(D-dist)*.05;const j=calm?0:S.shake*.5;
@@ -349,7 +450,7 @@ for(let i=0;i<46;i++){const a=i*2.4,r=2.6+Math.sqrt(i)*1.15,x=Math.cos(a)*r,z=Ma
 M.y=2.6+R;let prev=0;
 function loop(t){const dt=Math.min(.033,(t-prev)/1000||0);prev=t;if(!window.__manual){if(!S.on&&!$('end').hidden)stepCrowd(dt);else if(S.on)update(dt);else S.time+=dt;render()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.proto={arrow,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
+window.proto={drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,arrow,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
 
 /* ---------- Starting, and asking for the tilt sensor ---------- */
 let perms=null,mState='';

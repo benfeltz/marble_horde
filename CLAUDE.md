@@ -20,6 +20,11 @@ Sections are marked with `/* ---------- Name ---------- */`.
   which is opposite to a real spirit-level bubble. Rim = full power, inner ring = dead zone.
 - **Push arrow:** `drawArrow` drapes an arrow on the terrain, using the same direction math as `stepBall`.
 - **Steering:** `steer` swings velocity toward the push without losing speed (`T.turn`, 0 = pure momentum).
+- **Upgrades:** permanent for the run, picked between waves (`openPick`, `choose`). Levels 0-3 live in `LV`, text and
+  icons in `UP`. Heavy changes numbers inline where they apply, Split is `minis`, Fire is `fires` (both in `stepUps`).
+  Each upgrade should change how you want to roll, not just add damage.
+- **Drops:** timed pickups on the ground (`DROP`, `stepDrops`, `take`). Rush and Freeze are timers in `S`; Blast and
+  Heart are instant. Icons are drawn to canvas; `.far` elements pin off-screen drops to the screen edge.
 - **Tuning:** the `TUNE` table drives the sliders and is saved in localStorage.
 - **Testing hook:** `window.proto`; set `window.__manual = true` before load to step frames yourself.
 
@@ -31,13 +36,13 @@ Sections are marked with `/* ---------- Name ---------- */`.
 
 ## Known gaps
 
-- Ben tests on an iPhone Duo. Left/right was broken there; the fix is verified only with simulated rotations.
-- No upgrades, on purpose, until the core ramming is fun.
+- Ben tests on an iPhone Duo. Tilt is confirmed working there, and he likes the default tuning.
+- Upgrades and drops are balanced only against a simple bot (see `npm test` output), not real players.
 - No haptics on iPhone from the web.
 
 ## Ideas discussed, not built
 
-- Physics-changing upgrades: heavier, bouncier, magnetic, split into three, fire trail.
+- More physics-changing upgrades: bouncier, magnetic.
 - Runs of 5 to 8 minutes.
 - iPhone Duo: folding the phone bends the arena into a valley. Likely needs native code.
 - If it is fun: wrap with Capacitor for haptics, or rebuild in Unity, Godot or Swift.

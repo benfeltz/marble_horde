@@ -56,8 +56,30 @@ with sync_playwright() as p:
     if ev('()=>!proto.S.on'): ev("()=>document.getElementById('again').click()")
     ev('''()=>{const {S,M,inp,update,render}=proto;for(let i=0;i<330;i++){let bx=0,bz=0,bd=1e9;for(const e of proto.E)if(!e.mode){const d=Math.hypot(e.x-M.x,e.z-M.z);if(d<bd){bd=d;bx=e.x-M.x;bz=e.z-M.z}}const m=Math.hypot(bx,bz)||1;inp.tx=(bx-bz)/m*.7;inp.ty=(-bx-bz)/m*.7;update(1/60);if(i>250)render()}}'''); pg.screenshot(path='shots/s2.png')
     # ramp jump clears the pit?
-    print('jump',ev('''()=>{const {S,M,inp,update}=proto;proto.E.length=0;S.queue=0;S.gap=-99;S.safe=99;S.hp=5;S.stop=0;Object.assign(M,{x:15,y:1,z:-5,vx:0,vy:0,vz:11,fall:0});inp.tx=-.7071;inp.ty=-.7071;let mx=0;for(let i=0;i<120;i++){update(1/60);mx=Math.max(mx,M.y);if(M.z>13)break}return {z:M.z,maxY:mx,fall:M.fall,hp:S.hp}}'''))
-    print('noramp',ev('''()=>{const {S,M,inp,update}=proto;S.hp=5;S.gap=-99;Object.assign(M,{x:20,y:1,z:10,vx:-9,vy:0,vz:0,fall:0});inp.tx=0;inp.ty=0;for(let i=0;i<90;i++)update(1/60);return {x:M.x,z:M.z,hp:S.hp}}'''))
+    jp=ev('''()=>{const {S,M,inp,update}=proto;proto.E.length=0;proto.S.pick=false;document.getElementById('pick').hidden=true;if(!S.on)proto.begin();proto.E.length=0;S.queue=0;S.gap=-99;S.safe=99;S.hp=5;S.stop=0;Object.assign(M,{x:15,y:1,z:-5,vx:0,vy:0,vz:11,fall:0});inp.tx=-.7071;inp.ty=-.7071;let mx=0;for(let i=0;i<120;i++){update(1/60);mx=Math.max(mx,M.y);if(M.z>13)break}return {z:M.z,maxY:mx,fall:M.fall,hp:S.hp}}''');print('jump',jp);assert jp['z']>12 and not jp['fall']
+    nr=ev('''()=>{const {S,M,inp,update}=proto;S.hp=5;S.gap=-99;Object.assign(M,{x:20,y:1,z:10,vx:-9,vy:0,vz:0,fall:0});inp.tx=0;inp.ty=0;for(let i=0;i<90;i++)update(1/60);return {x:M.x,z:M.z,hp:S.hp}}''');print('noramp',nr);assert nr['hp']==4
+    # upgrades: the pick panel opens on a cleared wave, pauses play, and each card works
+    BOT='''const bot=()=>{const {M,inp}=proto;let bx=0,bz=0,bd=1e9;for(const e of proto.E)if(!e.mode){const d=Math.hypot(e.x-M.x,e.z-M.z);if(d<bd){bd=d;bx=e.x-M.x;bz=e.z-M.z}}const m=Math.hypot(bx,bz)||1;bx/=m;bz/=m;inp.tx=(bx-bz)*.7071;inp.ty=(-bx-bz)*.7071;inp.tilt=true};'''
+    ev('()=>{const {S}=proto;proto.begin();proto.E.length=0;S.queue=0;for(let i=0;i<90;i++)proto.update(1/60);proto.render()}')
+    assert ev('()=>proto.S.pick') and pg.locator('#cards button').count()==3
+    pg.wait_for_timeout(500);pg.screenshot(path='shots/pick.png');pg.click('#up-split')
+    st=ev('()=>({pick:proto.S.pick,wave:proto.S.wave,minis:proto.minis.length})');print('pick',st);assert st=={'pick':False,'wave':2,'minis':2}
+    ev('()=>{'+BOT+'const {LV,S}=proto;LV.fire=2;LV.heavy=1;proto.applyUps();for(let i=0;i<260;i++){S.hp=5;bot();proto.update(1/60);if(i>200)proto.render()}}');pg.screenshot(path='shots/ups.png')
+    # balance: same dumb bot, cannot die, horde topped up; smashes in 20 s at each upgrade level
+    SIM='(o)=>{'+BOT+'''const {S,LV}=proto;let ko=0,hits=0;for(let g=0;g<6;g++){proto.begin();LV.heavy=o.heavy||0;LV.split=o.split||0;LV.fire=o.fire||0;proto.applyUps();S.dropT=1e9;
+      for(let i=0;i<1200;i++){if(proto.E.length<100&&!S.queue)S.queue=20;S.gap=-99;const h=S.hp;bot();proto.update(1/60);if(S.hp<h)hits++;S.hp=5;if(o.drop&&i%600===60)proto.take(o.drop)}ko+=S.ko}return [Math.round(ko/6),+(hits/6).toFixed(1)]}'''
+    base=ev(SIM,{});print('smashes, hits taken: none',base)
+    for k in ['heavy','split','fire']:print(k,[ev(SIM,{k:n}) for n in (1,3)])
+    for k in ['rush','freeze','blast']:print('drop x2',k,ev(SIM,{'drop':k}))
+    # drops
+    dr=ev('''()=>{const {S,M,drops}=proto;proto.begin();S.dropT=1e9;S.queue=0;proto.E.length=0;S.gap=-999;const out={};
+      proto.addDrop('heart');S.hp=2;Object.assign(M,{x:drops[0].x,z:drops[0].z,y:drops[0].y+.6});proto.update(1/60);out.hp=S.hp;out.left=drops.length;
+      proto.addDrop('freeze');Object.assign(drops[0],{x:20,z:-20});Object.assign(M,{x:-15,y:1,z:15});for(let i=0;i<60;i++)proto.render();const f=document.querySelector('.far'),b=f.getBoundingClientRect();out.edge=!f.hidden&&b.left>=0&&b.right<=innerWidth&&b.top>=0&&b.bottom<=innerHeight;drops.length=0;
+      proto.addDrop('rush');proto.addDrop('blast');for(let i=0;i<60*13;i++){M.x=M.z=0;M.y=4;M.vx=M.vz=0;proto.inp.tx=proto.inp.ty=0;S.stop=0;proto.update(1/60)}out.expired=drops.length;return out}''')
+    print('drops',dr);assert dr=={'hp':3,'left':0,'edge':True,'expired':0}
+    ev('()=>{'+BOT+'''const {S,M,LV}=proto;proto.begin();LV.fire=3;LV.split=1;proto.applyUps();for(let i=0;i<200;i++){S.hp=5;bot();proto.update(1/60);proto.render()}proto.take('rush');proto.addDrop('blast');proto.addDrop('heart');for(let i=0;i<70;i++){bot();proto.update(1/60);proto.render()}}''');pg.screenshot(path='shots/rush.png')
+    ev('()=>{'+BOT+'''const {S}=proto;proto.take('freeze');for(let i=0;i<50;i++){bot();proto.update(1/60);proto.render()}}''');pg.screenshot(path='shots/freeze.png')
+    ev('()=>{proto.begin()}')
     pg.click('#tuneBtn');ev('()=>proto.render()');pg.screenshot(path='shots/s3.png')
     pg.set_viewport_size({'width':900,'height':820});pg.click('#tuneX');ev('()=>{for(let i=0;i<80;i++)proto.render()}');pg.screenshot(path='shots/s4.png')
     print('errs',errs); assert not errs;b.close()
