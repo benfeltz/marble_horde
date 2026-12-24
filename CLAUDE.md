@@ -61,6 +61,8 @@ Sections are marked with `/* ---------- Name ---------- */`.
   Heart are instant. Icons are drawn to canvas; `.far` elements pin off-screen drops to the screen edge.
 - **Assets:** look things up by id, never by path. Ids, file rules and the iPhone build are in `ASSETS.md`. Every id must keep a
   built-in fallback. Horde models go through `assets.geometry(id)` (one draw call for all), never a clone per enemy.
+- **Sound:** `src/sound.js` mixes; `sfx(name, volume, rate)||thump(...)` plays, with a beep as fallback. Smashes rise in pitch with the combo, orbs climb a scale.
+  `pickMusic` runs every frame and says what should be playing. The Music and Effects switches live in `SAVE`. Silent mode on the phone mutes it all.
 - **Floor stone:** `STONE` changes the floor texture after each boss (`w.tex`, `floorArt`). Later ones load during the floor before.
 - **Native:** `npm run build` collects `www/` for Capacitor and fails if anything points at another site.
 - **Tuning:** the `TUNE` table drives the sliders and is saved in localStorage.
