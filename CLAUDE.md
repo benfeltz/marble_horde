@@ -20,7 +20,9 @@ Sections are marked with `/* ---------- Name ---------- */`.
   contact, tilt force, drag), not a physics engine. Jumps come out of it naturally.
 - **Horde:** `stepCrowd`. Walk toward marble, push apart (O(n^2), fine to about 150), take damage above
   `T.smash`. Flying bodies knock down others for two generations. Enemies fall into pits.
-- **Rendering:** the horde is one `InstancedMesh`, one draw call.
+- **Rendering:** the horde is one `InstancedMesh`, one draw call. Imps, skeletons, chests and braziers are flat pictures that face the
+  camera (`src/sprites.js`), which works because the camera never turns. Spitters, turrets and bosses are still 3D.
+  `e.sk` = skeleton (floor 4+, looks only). `src/hats.js` has a hat per class; `drawHat` keeps it upright on the rolling marble.
 - **Input:** tilt, touch and keys all become `inp.sx/sy` (screen right/up, -1..1), then rotate 45 degrees
   to world axes. `onTilt` uses a gravity vector, not raw beta/gamma, and measures from a saved zero pose.
   `setZero` works out the screen's quarter turn from the resting pose, because `screen.orientation` can't be trusted

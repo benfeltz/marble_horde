@@ -120,6 +120,8 @@ h1{font:400 clamp(44px,13vw,64px)/.95 "Lilita One",Rubik,sans-serif;margin:0}
 <script type="module">
 import * as THREE from 'three';
 import { AssetManager } from './src/assets.js';
+import { SpriteSheet, viewOf } from './src/sprites.js';
+import { makeHats } from './src/hats.js';
 import { haptic, mirrorSave, restoreSave } from './src/native.js';
 {
 const $=id=>document.getElementById(id), clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), rnd=(a,b)=>a+Math.random()*(b-a);
@@ -256,12 +258,23 @@ function floorArt(){ // the plain tile stands in until this floor's own stone ha
  if(assets.ready&&!assets.has(floorId)){const id=floorId;assets.load(id).then(r=>{if(r&&id===floorId)floorArt()})}
 }
 function placeProps(){ // braziers stand just outside the far corners of each room, where they can't block the view or a roll
- if(props)props.count=0;const f=assets.geometry('prop.brazier');if(!f)return;
- if(!props){props=new THREE.InstancedMesh(f.geometry,f.material,40);props.castShadow=true;props.frustumCulled=false;scene.add(props)}
+ if(props)props.count=0;
+ if(!props){const t=assets.texture('sprite.brazier'),f=t?null:assets.geometry('prop.brazier');if(!t&&!f)return;
+  if(t){const h=8,w=h*Math.SQRT1_2*t.image.width/t.image.height;                                                     // drawn as seen from above, so an upright card is stretched back to full height
+   props=new THREE.InstancedMesh(new THREE.PlaneGeometry(w,h).translate(0,h/2,0).rotateY(Math.PI/4),new THREE.MeshBasicMaterial({map:t,alphaTest:.35,alphaToCoverage:true}),40)}
+  else{props=new THREE.InstancedMesh(f.geometry,f.material,40);props.castShadow=true}
+  props.frustumCulled=false;scene.add(props)}
  const at=[],e=1.1;if(D)for(const m of D.rooms){at.push([m.cx-m.hx-e,m.y,m.cz-m.hz-e],[m.cx+m.hx+e,m.y,m.cz-m.hz-e],[m.cx-m.hx-e,m.y,m.cz+m.hz+e])}else at.push([-HALF-e,0,-HALF-e],[HALF+e,0,-HALF-e],[-HALF-e,0,HALF+e]);
  const M4=new THREE.Matrix4();let n=0;for(const [x,y,z] of at)if(!isFloor(x,z)&&n<40)props.setMatrixAt(n++,M4.makeTranslation(x,y-3.6,z));props.count=n;props.instanceMatrix.needsUpdate=true;
 }
+let hordeS=null,chestS=null;
+/* soft round shadows under cut-outs, laid flat on the slope */
+const blobs=new THREE.InstancedMesh(new THREE.CircleGeometry(1,18).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#1f1a45',transparent:true,opacity:.26,depthWrite:false}),360);blobs.frustumCulled=false;blobs.count=0;blobs.renderOrder=1;scene.add(blobs);
+const bUp=new THREE.Vector3(0,1,0),bN=new THREE.Vector3(),bO=new THREE.Object3D();let blobN=0;
+function blob(x,z,r){if(blobN>=360||!isFloor(x,z)||inPit(x,z))return;const g=ground(x,z);bN.set(-g.gx,1,-g.gz).normalize();bO.position.set(x,g.h,z).addScaledVector(bN,.06);bO.quaternion.setFromUnitVectors(bUp,bN);bO.scale.setScalar(r);bO.updateMatrix();blobs.setMatrixAt(blobN++,bO.matrix)}
 function useArt(){
+ const ht=assets.texture('sprite.horde'),ct=assets.texture('sprite.chests');
+ if(ht&&!hordeS){hordeS=new SpriteSheet(ht,4,4,320);scene.add(hordeS.mesh)}if(ct&&!chestS){chestS=new SpriteSheet(ct,4,1,8);scene.add(chestS.mesh)}
  for(const [id,m] of[['enemy.grunt',crowd],['enemy.spit',spitM],['enemy.turret',turM]]){const f=assets.geometry(id);if(f){m.geometry=f.geometry;m.material=f.material}}
  floorArt();
  placeProps();
@@ -275,6 +288,14 @@ function paint(c){const x=texC.getContext('2d');x.fillStyle=c;x.fillRect(0,0,256
 paint('#2447e0');
 const ballMat=new THREE.MeshStandardMaterial({map:tex,roughness:.25,metalness:.1,emissive:'#f0364f',emissiveIntensity:0});
 const ball=new THREE.Mesh(new THREE.SphereGeometry(R,32,20),ballMat);ball.castShadow=true;ball.renderOrder=3;scene.add(ball);
+/* the class hat: rides on top without rolling, turns to face the way you go, leans into speed and lifts off in a fall */
+const hats=makeHats(),hatG=new THREE.Group();for(const k in hats)hatG.add(hats[k]);scene.add(hatG);let hatYaw=Math.PI/4,hatLean=0,hatUp=0;
+function drawHat(){
+ for(const k in hats)hats[k].visible=k===SAVE.cls;
+ const v=Math.hypot(M.vx,M.vz);if(v>.6){const d=Math.atan2(M.vx,M.vz)-hatYaw;hatYaw+=Math.atan2(Math.sin(d),Math.cos(d))*.14}
+ hatLean+=(Math.min(v,18)*.02-hatLean)*.12;hatUp+=(clamp(-M.vy*.03,0,.4)*(M.air?1:0)-hatUp)*.25;
+ const k=R/R0;hatG.scale.setScalar(k);hatG.rotation.set(hatLean,hatYaw,0,'YXZ');hatG.position.set(Math.sin(hatYaw)*Math.sin(hatLean)*.4*k,(.4+hatUp)*k,Math.cos(hatYaw)*Math.sin(hatLean)*.4*k).add(ball.position);
+}
 /* trail */
 const TR=22,trail=new THREE.InstancedMesh(new THREE.SphereGeometry(R*.8,10,8),new THREE.MeshBasicMaterial({color:'#f0364f',transparent:true,opacity:.35,depthWrite:false}),TR);trail.frustumCulled=false;scene.add(trail);
 const tp=[];
@@ -399,6 +420,7 @@ function newEnemy(x,z,big,rm,kind='grunt',plain){
  const arm=!plain&&!el&&kind!=='spit'&&f>=4&&Math.random()<Math.min(.5,.12*(f-3))?Math.min(1.3,.4+.12*(f-4)):0;
  const hp=big?2+.5*(f-1):kind==='turret'?2+.4*(f-3):1+.28*Math.max(0,f-2);
  const e={x,z,rm,kind,el,arm,hp,mhp:hp,awake:rm<0,y:ground(x,z).h,vx:0,vy:0,vz:0,kx:0,kz:0,s:big?1.7:kind==='turret'?1.35:kind==='spit'?1.2:rnd(.95,1.15),big,mode:0,t:0,gen:0,stun:0,hitT:0,flash:0,atk:rnd(1,2.6),sp:rnd(.8,1.2)*(big?.75:el==='quick'?1.75:1),ph:rnd(0,6),face:rnd(0,6),spin:0,c:el?TINT[el]:TINT[kind]||(big?BRUTE:COLS[E.length%3])};
+ e.sk=(D?S.floor:S.wave)>=4&&Math.random()<.5;                                                                     // skeletons join from floor 4; looks only
  E.push(e);return e;
 }
 /* Every source of damage goes through here. Armor takes a flat bite out of each hit, so one fast hit beats three weak ones. */
@@ -480,7 +502,10 @@ function stepChests(dt){
    if(c.gold)return openRelics();
    pop('Treasure!');for(let i=0;i<10+S.floor*2;i++){const a=rnd(0,7),v=rnd(2,6);orbs.push({x:c.x,y:c.y+1.2,z:c.z,vx:Math.cos(a)*v,vy:rnd(6,11),vz:Math.sin(a)*v,t:0,go:0})}S.hp=Math.min(S.max,S.hp+1);hud()}}
 }
-function drawChests(){chestG.forEach((g,i)=>{const c=chests[i];g.visible=!!c&&(S.on||S.dead);if(!c)return;const u=g.userData;u.b.material=u.lm.material=c.gold?goldM:wood;g.position.set(c.x,c.y,c.z);g.rotation.y=Math.PI/4;const k=c.gold?1.25:1;g.scale.setScalar(k*(c.shut||c.open?1:1+.05*Math.sin(S.time*6)));u.l.rotation.x=c.open?-Math.min(1.9,c.open*7):0})}
+function drawChests(){
+ if(chestS){chestS.begin();if(S.on||S.dead)for(const c of chests){const k=(c.gold?3.1:2.6)*(c.open?1+.28*Math.exp(-c.open*6)*Math.sin(c.open*22):c.shut?1:1+.05*Math.sin(S.time*6));
+   chestS.add((c.gold?2:0)+(c.open?1:0),0,c.x,c.y,c.z,k,k,cam.quaternion,0,TINT.turret,c.shut?.45:0);blob(c.x,c.z,k*.42)}chestS.end();return}
+ chestG.forEach((g,i)=>{const c=chests[i];g.visible=!!c&&(S.on||S.dead);if(!c)return;const u=g.userData;u.b.material=u.lm.material=c.gold?goldM:wood;g.position.set(c.x,c.y,c.z);g.rotation.y=Math.PI/4;const k=c.gold?1.25:1;g.scale.setScalar(k*(c.shut||c.open?1:1+.05*Math.sin(S.time*6)));u.l.rotation.x=c.open?-Math.min(1.9,c.open*7):0})}
 
 /* ---------- Bosses: every third floor, one trait from each list. Each trait has its own part on the body and its own warning ---------- */
 const BT={
@@ -612,7 +637,7 @@ function smash(e,vx,vy,vz,gen){
  if(RL.thirst&&(S.ko+1)%30===0){S.hp=Math.min(S.max,S.hp+1)}
  if(!inPit(e.x,e.z)){
   if(e.el==='bomb')booms.push({x:e.x,z:e.z,y:e.y,t:0,T:.85,r:3});
-  if(e.el==='split'&&E.length<MAX-4)for(const a of[-1,1]){const x=e.x+a*.7;if(!isFloor(x,e.z))continue;const c=newEnemy(x,e.z,false,e.rm,'grunt',true);c.s=.75;c.hp=c.mhp=e.mhp*.5;c.awake=true;c.sp*=1.25;c.c=TINT.split;if(D&&e.rm>=0)D.rooms[e.rm].alive++}
+  if(e.el==='split'&&E.length<MAX-4)for(const a of[-1,1]){const x=e.x+a*.7;if(!isFloor(x,e.z))continue;const c=newEnemy(x,e.z,false,e.rm,'grunt',true);c.sk=e.sk;c.s=.75;c.hp=c.mhp=e.mhp*.5;c.awake=true;c.sp*=1.25;c.c=TINT.split;if(D&&e.rm>=0)D.rooms[e.rm].alive++}
  }
  if(gen<9){ // your own hits, and the bodies they knock over, but not fire or blasts
   if(LV.embers&&Math.random()<.3*LV.embers)flame(e.x,e.z,1.8);
@@ -960,17 +985,23 @@ function drawLevel(){
 function render(){
  if(sensor&&!$('tune').hidden)$('sensor').textContent=sensor;
  if(S.on)drawLevel();drawArrow();
- ball.position.set(M.x,M.y,M.z);const blink=S.safe>0&&S.hp<S.max&&Math.floor(S.safe*10)%2;
+ ball.position.set(M.x,M.y,M.z);drawHat();blobN=0;const blink=S.safe>0&&S.hp<S.max&&Math.floor(S.safe*10)%2;
  const sp=speed(),hot=sp>=T.smash;ballMat.emissiveIntensity=S.rush>0?.8+.3*Math.sin(S.time*25):blink?1.2:hot?.45:0;
  for(let i=0;i<TR;i++){const p=tp[i];o.rotation.set(0,0,0);o.position.set(...(p||[0,-50,0]));o.scale.setScalar(p?1-i/TR:.001);o.updateMatrix();trail.setMatrixAt(i,o.matrix)}trail.instanceMatrix.needsUpdate=true;
  drawUps();drawDrops();drawOrbs();drawClass();drawFoe();drawChests();drawBoss();if(S.on)drawMap();
- const cnt=new Map([[crowd,0],[spitM,0],[turM,0]]);let caps=0,bars=0;
- for(const e of E){if(e.kind==='boss')continue;const m=e.kind==='spit'?spitM:e.kind==='turret'?turM:crowd,n=cnt.get(m);if(n>=(m===crowd?MAX:60))continue;
+ const cnt=new Map([[crowd,0],[spitM,0],[turM,0]]);let caps=0,bars=0;if(hordeS)hordeS.begin();
+ for(const e of E){if(e.kind==='boss')continue;const flat=hordeS&&e.kind!=='spit'&&e.kind!=='turret',m=e.kind==='spit'?spitM:e.kind==='turret'?turM:crowd,n=cnt.get(m);if(n>=(m===crowd?MAX:60))continue;
   const hop=e.mode||S.freeze>0||!e.awake||e.kind==='turret'||e.stun>0?0:Math.abs(Math.sin(S.time*9*e.sp+e.ph))*.16;
   const s=e.s*Math.min(1,e.t/.3+(e.mode?1:0))*(e.mode?clamp((1.3-e.t)*3,0.001,1):1);o.position.set(e.x,e.y+hop,e.z);o.rotation.set(e.mode?e.t*e.spin:0,e.face,e.mode?e.t*e.spin*.6:0);o.scale.set(s*(1+hop*.4),s*(1-hop*.4),s*(1+hop*.4));o.updateMatrix();
-  m.setMatrixAt(n,o.matrix);m.setColorAt(n,e.flash>0||(e.el==='bomb'&&!e.mode&&Math.sin(S.time*14+e.ph)>.5)?TINT.hit:S.freeze>0&&!e.mode?ICE:e.c);cnt.set(m,n+1);
-  if(e.arm>0&&caps<200){capM.setMatrixAt(caps,o.matrix);capM.setColorAt(caps++,e.flash>0?TINT.hit:STEEL)}
-  if(!e.mode&&e.hp<e.mhp-.01&&bars<200){o.rotation.set(0,Math.PI/4,0);const w=.9*Math.sqrt(e.s),y=e.y+1.35*e.s+.25;for(const b of barM){const k=b.userData.w,l=b===barM[1]?w*Math.max(.05,e.hp/e.mhp):w*k,a=-w/2-(b===barM[0]?w*(k-1)/2:0);o.position.set(e.x+a*Math.SQRT1_2,y,e.z-a*Math.SQRT1_2);o.scale.set(l,1,1);o.updateMatrix();b.setMatrixAt(bars,o.matrix)}bars++}}
+  if(flat){const h=(e.big?1.62:1.75)*s,wh=e.flash>0||(e.el==='bomb'&&!e.mode&&Math.sin(S.time*14+e.ph)>.5),ice=S.freeze>0&&!e.mode,turn=e.mode?e.t*e.spin*(e.ph>3?1:-1):0;e.vw=viewOf(e.face,e.vw);
+   hordeS.add(e.vw,(e.big?2:0)+(e.sk?1:0),e.x,e.y+hop,e.z,h*(1+hop*.4),h*(1-hop*.4),cam.quaternion,turn,wh?TINT.hit:ice?ICE:e.c,wh?2:ice?.75:e.el?.8:0);
+   if(e.mode!==2)blob(e.x,e.z,.46*s*(e.mode?.7:1));
+   if(e.arm>0){const t=(e.big?.3:.36)*h;o.position.set(e.x,e.y+hop,e.z).addScaledVector(bN.set(0,1,0).applyQuaternion(cam.quaternion),h/2).addScaledVector(bN.set(-Math.sin(turn),Math.cos(turn),0).applyQuaternion(cam.quaternion),t);
+    o.quaternion.copy(cam.quaternion).multiply(bO.quaternion.setFromAxisAngle(bN.set(0,0,1),turn)).multiply(bO.quaternion.setFromAxisAngle(bN.set(1,0,0),.55));o.scale.setScalar(.8*s);o.translateY(-.42*s)}}       // the helmet sits on the brow, clear of the eyes
+  else{m.setMatrixAt(n,o.matrix);m.setColorAt(n,e.flash>0||(e.el==='bomb'&&!e.mode&&Math.sin(S.time*14+e.ph)>.5)?TINT.hit:S.freeze>0&&!e.mode?ICE:e.c);cnt.set(m,n+1)}
+  if(e.arm>0&&caps<200){if(flat)o.updateMatrix();capM.setMatrixAt(caps,o.matrix);capM.setColorAt(caps++,e.flash>0?TINT.hit:STEEL)}
+  if(!e.mode&&e.hp<e.mhp-.01&&bars<200){o.rotation.set(0,Math.PI/4,0);const w=.9*Math.sqrt(e.s),y=e.y+(flat?2.35:1.35)*e.s+.25;for(const b of barM){const k=b.userData.w,l=b===barM[1]?w*Math.max(.05,e.hp/e.mhp):w*k,a=-w/2-(b===barM[0]?w*(k-1)/2:0);o.position.set(e.x+a*Math.SQRT1_2,y,e.z-a*Math.SQRT1_2);o.scale.set(l,1,1);o.updateMatrix();b.setMatrixAt(bars,o.matrix)}bars++}}
+ if(hordeS)hordeS.end();blobs.count=blobN;blobs.instanceMatrix.needsUpdate=true;
  for(const [m,n] of cnt){m.count=n;m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true}capM.count=caps;capM.instanceMatrix.needsUpdate=capM.instanceColor.needsUpdate=true;for(const b of barM){b.count=bars;b.instanceMatrix.needsUpdate=true}
  const gy=M.fall?M.pit.y:groundY(M.x,M.z);want.set(M.x+M.vx*.22,gy+clamp(M.y-gy,0,5)*.5,M.z+M.vz*.22);look.lerp(want,.09);
  const a=cam.aspect,D=clamp(15/(.63*a),30,50)*(1+Math.min(sp,20)*.006);dist+=(D-dist)*.05;const j=calm?0:S.shake*.5;
@@ -986,7 +1017,7 @@ for(let i=0;i<46;i++){const a=i*2.4,r=2.6+Math.sqrt(i)*1.15,x=Math.cos(a)*r,z=Ma
 M.y=2.6+R;let prev=0;
 function loop(t){const dt=Math.min(.033,(t-prev)/1000||0);prev=t;if(!window.__manual){if(S.dead){S.time+=dt*.25;stepCrowd(dt*.25)}else if(S.on)update(dt);else S.time+=dt;render()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.proto={get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,useAbility,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return D},get PITS(){return PITS},get N(){return N},get F(){return F},get H(){return H},isFloor,ground,roomAt,nearPit,setWorld,dungeonWorld,arenaWorld,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,arrow,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
+window.proto={get hordeS(){return hordeS},get chestS(){return chestS},hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,useAbility,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return D},get PITS(){return PITS},get N(){return N},get F(){return F},get H(){return H},isFloor,ground,roomAt,nearPit,setWorld,dungeonWorld,arenaWorld,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,arrow,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
 
 /* ---------- Starting, and asking for the tilt sensor ---------- */
 let perms=null,mState='';

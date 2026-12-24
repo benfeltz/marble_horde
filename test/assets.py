@@ -14,11 +14,11 @@ with sync_playwright() as p:
         pg.add_init_script('window.__manual=true');pg.goto(url);ready(pg);return pg
     PLAY='()=>{const {S,M}=proto;proto.setMode("dungeon");proto.begin();S.floor=3;proto.descend();const m=proto.D.rooms.find(r=>r.id&&r!==proto.D.exit);Object.assign(M,{x:m.cx+4,z:m.cz+4,y:m.y+2,fall:0});for(let i=0;i<70;i++){S.hp=5;S.safe=9;proto.update(1/60);proto.render()}return S.on}'
     pg=page(U)
-    T('shipped art all loads',pg.evaluate('()=>[proto.assets.problems,proto.assets.done.size]'),lambda v:v==[[],8])
+    T('shipped art all loads',pg.evaluate('()=>[proto.assets.problems,proto.assets.done.size]'),lambda v:v==[[],9])
     T('nothing comes from another site',[u for u in pg.urls if '127.0.0.1' not in u and not u.startswith(('data:','blob:'))],lambda v:v==[])
     T('each file fetched once',max(pg.urls.count(u) for u in pg.urls if '/assets/' in u),lambda v:v==1)
     T('decoders stay home until needed',[u for u in pg.urls if u.endswith('.wasm')],lambda v:v==[])
-    T('horde is instanced',pg.evaluate('()=>[proto.crowd.isInstancedMesh,proto.crowd.geometry===proto.assets.geometry("enemy.grunt").geometry,!!proto.landMat.map]'),lambda v:v==[True,True,True])
+    T('horde is instanced',pg.evaluate('()=>[proto.hordeS.mesh.isInstancedMesh,proto.hordeS.mesh.material.map===proto.assets.texture("sprite.horde"),!!proto.landMat.map]'),lambda v:v==[True,True,True])
     T('props appear',pg.evaluate('()=>{proto.begin();return proto.props.count}'),lambda v:v>=12)
     T('plays with art',pg.evaluate(PLAY),lambda v:v);pg.screenshot(path='shots/a1.png')
     L='''async(o)=>{const A=proto.assets;Object.assign(A.manifest.assets,o);const k=Object.keys(o);let seen=0;await A.preload(k,p=>seen=p);const r={};for(const id of k){const f=A.geometry(id),t=A.texture(id);if(f){f.geometry.computeBoundingBox();const b=f.geometry.boundingBox;r[id]=[f.geometry.attributes.position.count,+(b.max.y-b.min.y).toFixed(2),+Math.abs(b.min.y).toFixed(2),+Math.abs(b.max.x+b.min.x).toFixed(2)]}else r[id]=t?[t.isCompressedTexture===true,t.image.width]:null}return [r,seen]}'''
@@ -29,9 +29,10 @@ with sync_playwright() as p:
     T('decoders come from our own files',sorted({u.split('/marble_horde/')[1] for u in pg.urls if 'decoder' in u or 'transcoder' in u}),lambda v:len(v)>=3 and all(u.startswith('vendor/') for u in v))
     n=pg.evaluate('''async()=>{const {normalize}=await import('./src/assets.js'),T=await import('three');const m=new T.Mesh(new T.BoxGeometry(100,300,50));m.position.set(40,-700,9);const g=normalize(m,{height:1.5,yaw:90});g.updateMatrixWorld(true);const b=new T.Box3().setFromObject(g);return [b.min.x,b.max.x,b.min.y,b.max.y,b.min.z,b.max.z].map(v=>+v.toFixed(3))}''')
     T('a 300-unit off-centre model is fixed',n,lambda v:v==[-.125,.125,0,1.5,-.25,.25])
-    T('model copies share memory',pg.evaluate('()=>{const g=k=>{let r;k.traverse(o=>{if(o.isMesh)r=o.geometry});return r};const a=proto.assets.model("prop.brazier"),b=proto.assets.model("prop.brazier");return [a!==b,g(a)===g(b)]}'),lambda v:v==[True,True])
+    T('model copies share memory',pg.evaluate('async()=>{await proto.assets.load("prop.brazier");const g=k=>{let r;k.traverse(o=>{if(o.isMesh)r=o.geometry});return r};const a=proto.assets.model("prop.brazier"),b=proto.assets.model("prop.brazier");return [a!==b,g(a)===g(b)]}'),lambda v:v==[True,True])
     T('missing and broken files return null',pg.evaluate(L,{'gone':{'src':'models/nope.glb'},'junk':{'src':'manifest.json','type':'model'}}),lambda v:v==[{'gone':None,'junk':None},1])
     T('no page errors',pg.errs,lambda v:v==[])
+    g=page(U,[('**/horde.webp',lambda r:r.fulfill(status=404)),('**/chests.webp',lambda r:r.fulfill(status=404)),('**/brazier.webp',lambda r:r.fulfill(status=404))]);T('missing pictures fall back to built-in shapes',[g.evaluate(PLAY),g.evaluate('()=>[proto.hordeS,proto.chestS,proto.crowd.count>0]'),g.errs],lambda v:v==[True,[None,None,True],[]]);g.close()
     for name,routes,q in [('art switched off',[],'?art=off'),('no manifest',[('**/manifest.json',lambda r:r.abort())],''),('every model corrupt',[('**/*.glb',lambda r:r.fulfill(body='not a model'))],''),('textures and sounds 404',[('**/*.webp',lambda r:r.fulfill(status=404)),('**/*.m4a',lambda r:r.fulfill(status=404))],'')]:
         g=page(U+q,routes);T('still plays: '+name,[g.evaluate(PLAY),g.errs],lambda v:v==[True,[]]);g.screenshot(path='shots/a2.png') if q else None;g.close()
     subprocess.run(['node','scripts/build.mjs'],check=True)
