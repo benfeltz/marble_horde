@@ -45,5 +45,11 @@ Other ids need a line of code in `useArt()` first.
 
 ## iPhone app
 
-On a Mac with Xcode: `npm install`, `npx cap add ios` (once), then `npm run ios`. In Xcode choose your team and limit the app to
-portrait. Change `appId` in `capacitor.config.json` before the first upload; it can't be changed afterwards.
+The Xcode project is in `ios/`. On a Mac with Xcode: `npm install`, then `npm run ios`, choose your team under Signing, pick your
+phone and press Run. After changing the game, `npm run ios` again copies it in.
+
+- Portrait and iPhone only. The screen stays awake while the app is open, because tilting doesn't count as touching.
+- The app id is `app.marblehorde.game`. To change it, edit both `capacitor.config.json` and the Xcode project before the first
+  upload to App Store Connect; it can't be changed afterwards.
+- The icon is cropped from the title art (`ios/App/App/Assets.xcassets`). The launch screen is plain indigo.
+- Tune shows the live frame rate.
