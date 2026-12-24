@@ -20,7 +20,9 @@ Sections are marked with `/* ---------- Name ---------- */`.
   contact, tilt force, drag), not a physics engine. Jumps come out of it naturally.
 - **Horde:** `stepCrowd`. Walk toward marble, push apart (O(n^2), fine to about 150), take damage above
   `T.smash`. Flying bodies knock down others for two generations. Enemies fall into pits.
-- **Rendering:** the horde is one `InstancedMesh`, one draw call.
+- **Rendering:** the horde is one `InstancedMesh`, one draw call. Imps, skeletons, chests and braziers are flat pictures that face the
+  camera (`src/sprites.js`), which works because the camera never turns. Spitters, turrets and bosses are still 3D.
+  `e.sk` = skeleton (floor 4+, looks only). `src/hats.js` has a hat per class; `drawHat` keeps it upright on the rolling marble.
 - **Input:** tilt, touch and keys all become `inp.sx/sy` (screen right/up, -1..1), then rotate 45 degrees
   to world axes. `onTilt` uses a gravity vector, not raw beta/gamma, and measures from a saved zero pose.
   `setZero` works out the screen's quarter turn from the resting pose, because `screen.orientation` can't be trusted
@@ -33,6 +35,8 @@ Sections are marked with `/* ---------- Name ---------- */`.
   level-up draws three cards from: a branch core first, then side skills, then the capstone (core at 2). Effects sit where
   they act: `stepUps`, `closeLoop`, `smash` (Plow, Embers), `stepBall` (Quake), `stepOrbs` (Magnet, Recharge, Collapse).
   Each should change how you want to roll, not just add damage.
+- **Menus:** dark stone panels, gold for what you should press, cream text. Colours are variables on `:root`; icons go through `medal()`.
+  Class portraits are drawn at startup from the real marble and hats. The opening page splits into two columns from 700px wide.
 - **Skill tree:** points from runs (`over`) unlock skills into that pool. By design it adds variety, not starting power.
   Saved with the chosen class in localStorage `marble-save` (`SAVE`). Keep skill ids stable or old saves break.
   It is also the game over screen: `over()` plays a short slow-motion beat on the board, then `openTree(true)`.
@@ -54,6 +58,7 @@ Sections are marked with `/* ---------- Name ---------- */`.
   Heart are instant. Icons are drawn to canvas; `.far` elements pin off-screen drops to the screen edge.
 - **Assets:** look things up by id, never by path. Ids, file rules and the iPhone build are in `ASSETS.md`. Every id must keep a
   built-in fallback. Horde models go through `assets.geometry(id)` (one draw call for all), never a clone per enemy.
+- **Floor stone:** `STONE` changes the floor texture after each boss (`w.tex`, `floorArt`). Later ones load during the floor before.
 - **Native:** `npm run build` collects `www/` for Capacitor and fails if anything points at another site.
 - **Tuning:** the `TUNE` table drives the sliders and is saved in localStorage.
 - **Testing hook:** `window.proto`; set `window.__manual = true` before load to step frames yourself.
