@@ -62,7 +62,7 @@ with sync_playwright() as p:
     BOT='''const bot=()=>{const {M,inp}=proto;let bx=0,bz=0,bd=1e9;for(const e of proto.E)if(!e.mode){const d=Math.hypot(e.x-M.x,e.z-M.z);if(d<bd){bd=d;bx=e.x-M.x;bz=e.z-M.z}}const m=Math.hypot(bx,bz)||1;bx/=m;bz/=m;inp.tx=(bx-bz)*.7071;inp.ty=(-bx-bz)*.7071;inp.tilt=true};'''
     ev('()=>{const {S}=proto;proto.begin();proto.E.length=0;S.queue=0;for(let i=0;i<90;i++)proto.update(1/60);proto.render()}')
     assert ev('()=>proto.S.pick') and pg.locator('#cards button').count()==3
-    pg.wait_for_timeout(500);pg.screenshot(path='shots/pick.png');pg.click('#up-split')
+    pg.wait_for_timeout(500);pg.screenshot(path='shots/pick.png');pg.locator('#cards button').first.click();ev('()=>{for(const k in proto.LV)proto.LV[k]=0;proto.LV.split=1;proto.applyUps()}')
     st=ev('()=>({pick:proto.S.pick,wave:proto.S.wave,minis:proto.minis.length})');print('pick',st);assert st=={'pick':False,'wave':2,'minis':2}
     ev('()=>{'+BOT+'const {LV,S}=proto;LV.fire=2;LV.heavy=1;proto.applyUps();for(let i=0;i<260;i++){S.hp=5;bot();proto.update(1/60);if(i>200)proto.render()}}');pg.screenshot(path='shots/ups.png')
     # balance: same dumb bot, cannot die, horde topped up; smashes in 20 s at each upgrade level

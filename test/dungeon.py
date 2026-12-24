@@ -22,7 +22,7 @@ with sync_playwright() as p:
       proto.E.length=0;const ex=proto.D.exit,hole=proto.PITS.find(p=>p.exit);hole.shut=false;const N=proto.N,h=N/2,d=path(N,proto.F,proto.PITS,ex.cx,ex.cz,2);let t=0,falls=0,wig=0,wx=0,wy=0;const fl=S.floor;
       for(;t<60*60&&S.floor===fl&&!S.pick;t++){S.hp=5;S.dropT=99;let x=M.x,z=M.z;for(let s=0;s<5;s++){const k=Math.floor(z+h)*N+Math.floor(x+h);let bk=k,bd=d[k]<0?1e9:d[k];for(const a of[-1,0,1])for(const b of[-1,0,1]){const n=k+b*N+a;if(proto.F[n]&&d[n]>=0&&d[n]<bd){bd=d[n];bk=n}}x=bk%N-h+.5;z=Math.floor(bk/N)-h+.5}
         const w=M.fall;const gx=x-M.x-M.vx*.18,gz=z-M.z-M.vz*.18,l=Math.hypot(gx,gz)||1,p=.6;inp.tx=(gx-gz)/l*.7071*p;inp.ty=(-gx-gz)/l*.7071*p;if(wig>0){wig--;inp.tx=wx;inp.ty=wy}else if(t>60&&Math.hypot(M.vx,M.vz)<.3){wig=40;const a=Math.random()*7;wx=Math.cos(a);wy=Math.sin(a)}proto.update(1/60);if(M.fall&&!w&&!M.pit.exit)falls++}
-      out.push({floor:fl,rooms:proto.D.rooms.length,sec:+(t/60).toFixed(1),falls,ok:S.pick||S.floor>fl});if(S.pick)proto.choose(['heavy','split','fire'].find(k=>proto.LV[k]<3))}return out}''')
+      out.push({floor:fl,rooms:proto.D.rooms.length,sec:+(t/60).toFixed(1),falls,ok:S.pick||S.floor>fl});if(S.pick)proto.choose(proto.avail()[Math.random()*proto.avail().length|0])}return out}''')
     print('rolled',[(n['floor'],n['rooms'],n['sec'],n['falls']) for n in nav]);assert all(n['ok'] for n in nav),nav
     # real play: hunt the nearest enemy along open floor, then take the exit
     PLAY='(o)=>{'+LIB+'''const {S,M,inp}=proto;proto.setMode('dungeon');proto.begin();inp.tilt=true;let ms=0,n=0,worst=0,hits=0,d,tk=0,i=0,peak=0,tgt=null,ko0=0,koT=0,wig=0,wx=0,wy=0,px=1e9,pz=0;const log=[],stall=[];
@@ -33,11 +33,15 @@ with sync_playwright() as p:
         const gx=x-M.x,gz=z-M.z,l=Math.hypot(gx,gz)||1;inp.tx=(gx-gz)/l*.7071;inp.ty=(-gx-gz)/l*.7071;
         if(S.ko!==ko0){ko0=S.ko;koT=i}if(i-koT===60*25)stall.push({floor:S.floor,room:(proto.D.rooms[proto.roomAt(M.x,M.z)]||{}).kind,at:[M.x,M.y,M.z].map(v=>+v.toFixed(1)),tgt:tgt&&[tgt.x,tgt.z].map(v=>+v.toFixed(1)),awake:tgt&&tgt.awake,d:d[Math.floor(M.z+h)*N+Math.floor(M.x+h)],left:proto.E.length});
         if(wig>0){wig--;inp.tx=wx;inp.ty=wy}else if(i%240===0&&Math.hypot(M.x-px,M.z-pz)<2){wig=50;const a=Math.random()*7;wx=Math.cos(a);wy=Math.sin(a)}if(i%240===0){px=M.x;pz=M.z}
-        const t=performance.now();proto.update(1/60);const q=performance.now()-t;ms+=q;n++;if(q>worst)worst=q;peak=Math.max(peak,proto.E.length);if(o.shots&&i>o.shots-60)proto.render();if(o.shots===i)break;
-        if(S.pick){proto.choose(['heavy','split','fire'].find(k=>proto.LV[k]<3))}}
+        const t=performance.now();if(o.abil&&i%30===0)proto.useAbility();proto.update(1/60);const q=performance.now()-t;ms+=q;n++;if(q>worst)worst=q;peak=Math.max(peak,proto.E.length);if(o.shots&&i>o.shots-60)proto.render();if(o.shots===i)break;
+        if(S.pick){proto.choose(proto.avail()[Math.random()*proto.avail().length|0])}}
       return {stall,floorsDone:log,ko:S.ko,died:!S.on,floor:S.floor,lvl:S.lvl,sec:+S.time.toFixed(0),hits,peak,ms:+(ms/n).toFixed(2),worst:+worst.toFixed(1)}}'''
     gd=ev(PLAY,{'sec':900,'floors':4,'god':True});print('unkillable bot',json.dumps(gd));assert len(gd['floorsDone'])>=3,gd
-    for _ in range(3):print('mortal bot',json.dumps(ev(PLAY,{'sec':600,'floors':9})))
+    for c in ['archer','mage','bruiser','guardian']:
+        ev('c=>proto.setClass(c)',c)
+        for full in (False,True):
+            ev('f=>{proto.SAVE.own=f?Object.keys(proto.UP).filter(k=>proto.UP[k].cost):[]}',full)
+            rs=[ev(PLAY,{'sec':420,'floors':9,'abil':True}) for _ in range(5)];print(c,'all skills' if full else 'starter',[(q['floor'],q['ko'],'died' if q['died'] else 'alive') for q in rs],'ms',max(q['ms'] for q in rs))
     ev(PLAY,{'sec':60,'floors':9,'god':True,'shots':900});pg.screenshot(path='shots/d2.png')
     ev('()=>{proto.descend();proto.descend();const {S,M}=proto,m=proto.D.rooms.find(m=>m.kind==="jump")||proto.D.rooms[2];S.sx=m.cx-7;S.sz=m.cz-7;M.x=S.sx;M.z=S.sz;M.y=m.y+1;M.fall=0;proto.inp.tx=proto.inp.ty=0;for(let i=0;i<50;i++){S.hp=5;proto.update(1/60);proto.render()}}');pg.screenshot(path='shots/d3.png')
     ev('()=>{const {S,M}=proto,m=proto.D.exit;proto.D.rooms.forEach(r=>r.seen=true);for(const e of [...proto.E])if(e.rm===m.id)e.mode||(e.dead=true);const q=proto.PITS.find(p=>p.exit);M.x=m.cx+6;M.z=m.cz+6;M.y=m.y+1;M.vx=M.vz=0;for(let i=0;i<50;i++){S.hp=5;S.safe=9;M.x=m.cx+6;M.z=m.cz+6;proto.update(1/60);proto.render()}}');pg.screenshot(path='shots/d4.png');pg.locator('#map').screenshot(path='shots/map.png')

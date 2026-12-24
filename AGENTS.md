@@ -27,9 +27,15 @@ Sections are marked with `/* ---------- Name ---------- */`.
   which is opposite to a real spirit-level bubble. Rim = full power, inner ring = dead zone.
 - **Push arrow:** `drawArrow` drapes an arrow on the terrain, using the same direction math as `stepBall`.
 - **Steering:** `steer` swings velocity toward the push without losing speed (`T.turn`, 0 = pure momentum).
-- **Upgrades:** permanent for the run, picked on level up in the dungeon and between waves in the arena (`openPick`, `choose`). Levels 0-3 live in `LV`, text and
-  icons in `UP`. Heavy changes numbers inline where they apply, Split is `minis`, Fire is `fires` (both in `stepUps`).
-  Each upgrade should change how you want to roll, not just add damage.
+- **Skills:** the `UP` table (branch, max level, cost, text, icon). Levels for this run live in `LV`. `avail()` is the pool a
+  level-up draws three cards from: a branch core first, then side skills, then the capstone (core at 2). Effects sit where
+  they act: `stepUps`, `closeLoop`, `smash` (Plow, Embers), `stepBall` (Quake), `stepOrbs` (Magnet, Recharge, Collapse).
+  Each should change how you want to roll, not just add damage.
+- **Skill tree:** points from runs (`over`) unlock skills into that pool. By design it adds variety, not starting power.
+  Saved with the chosen class in localStorage `marble-save` (`SAVE`). Keep skill ids stable or old saves break.
+- **Classes:** `CLS`, `useAbility`, `stepClass`. In tilt mode any tap fires; in touch mode a quick tap or second finger does.
+  Space also fires. `aim()` uses the tilt direction, then leans toward an enemy roughly that way.
+- **`burst`** is the shared throw-everyone-in-a-circle effect. Its smashes pass `gen` 9, meaning no chain reactions.
 - **Drops:** timed pickups on the ground (`DROP`, `stepDrops`, `take`). Rush and Freeze are timers in `S`; Blast and
   Heart are instant. Icons are drawn to canvas; `.far` elements pin off-screen drops to the screen edge.
 - **Tuning:** the `TUNE` table drives the sliders and is saved in localStorage.
@@ -49,14 +55,11 @@ Sections are marked with `/* ---------- Name ---------- */`.
 
 ## Plan (theme: a marble RPG roguelike)
 
-1. Generated floors: done. 2. XP and levels: done, but only three skills, so they max out around floor 4.
-3. Next: permanent skill tree (Heavy, Split and Fire as branches), saved on the phone and spent between runs.
-   Death ends the run and the next one is a new dungeon. What the tree keeps between runs is still open.
+1. Generated floors, 2. XP and levels, 3. Skill tree and classes: done.
 4. Bosses every few floors, beaten with ramps and speed. No loot or inventory for now.
 
 ## Ideas discussed, not built
 
-- More physics-changing upgrades: bouncier, magnetic.
 - Runs of 5 to 8 minutes.
 - iPhone Duo: folding the phone bends the arena into a valley. Likely needs native code.
 - If it is fun: wrap with Capacitor for haptics, or rebuild in Unity, Godot or Swift.
