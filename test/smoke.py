@@ -14,6 +14,18 @@ with sync_playwright() as p:
     pg.click('#touchGo')
     # tilt mapping: baseline 40deg, then right / away
     print('tilt',ev('''()=>{const f=(b,g)=>{proto.onTilt({beta:b,gamma:g});return [proto.inp.tx.toFixed(2),proto.inp.ty.toFixed(2)]};return [f(40,0),f(40,15),f(28,0),f(52,0)]}'''))
+    # real rotations, for a display mounted at any quarter turn while screen.orientation says 0
+    ax=ev('''()=>{const r=Math.PI/180,out=[];
+      const down=(h,rx,rp)=>{h=(h+rp)*r;const a=rx*r,y=-Math.sin(h),z=-Math.cos(h);return [-z*Math.sin(a),y,z*Math.cos(a)]};
+      for(const q of [0,90,180,270])for(const h of [25,45,65,75]){
+        const send=(rx,rp)=>{const [x,y,z]=down(h,rx,rp),a=q*r,dx=x*Math.cos(a)+y*Math.sin(a),dy=-x*Math.sin(a)+y*Math.cos(a);
+          proto.onTilt({beta:Math.asin(-dy)/r,gamma:Math.atan2(dx,-z)/r});return [+proto.inp.tx.toFixed(2),+proto.inp.ty.toFixed(2)]};
+        proto.recenter();send(0,0);out.push({q,h,right:send(15,0),left:send(-15,0),away:send(0,-12),toward:send(0,12)})}
+      proto.recenter();return out}''')
+    for o in ax:
+        print(o)
+        assert o['right'][0]>.35 and o['left'][0]<-.35 and abs(o['right'][1])<.2, o
+        assert o['away'][1]>.5 and o['toward'][1]<-.5 and abs(o['away'][0])<.1, o
     lv=ev('''()=>{proto.inp.tilt=true;return [[40,0],[40,9],[22,0],[41,0],[80,0]].map(([b,g])=>{proto.onTilt({beta:b,gamma:g});proto.render();const d=document.getElementById('dot');const m=new DOMMatrix(getComputedStyle(d).transform);return [Math.round(m.e),Math.round(m.f),d.className]})}''')
     print('level',lv)
     assert lv[0]==[0,0,'idle'] and lv[3][2]=='idle' and lv[1][0]>8 and lv[1][2]=='', lv

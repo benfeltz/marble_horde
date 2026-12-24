@@ -69,6 +69,7 @@ h1{font:400 clamp(44px,13vw,64px)/.95 "Lilita One",Rubik,sans-serif;margin:0}
 <div id="tune" hidden><div>
  <div class="row" style="align-items:center"><small>Changes apply live. You can't be hurt while this is open.</small><button id="tuneX" style="background:var(--ink);color:#fff">Done</button></div>
  <div id="sliders"></div>
+ <small id="sensor" style="display:block;margin-top:10px;user-select:text;-webkit-user-select:text"></small>
  <div class="row" style="margin-top:12px;justify-content:flex-start"><button id="reset" style="background:var(--aqua)">Reset</button><button id="mute" style="background:var(--aqua)">Sound on</button></div>
 </div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
@@ -176,23 +177,32 @@ const COLS=['#f0364f','#ff6a4d','#ff4f8b'].map(c=>new THREE.Color(c)),BRUTE=new 
 
 /* ---------- Input: everything becomes sx (right) and sy (up), -1..1 ---------- */
 const inp={sx:0,sy:0,tx:0,ty:0,rx:0,ry:0,tilt:false,touch:null,keys:{}};
-let zero=null,last=null,gotTilt=false;
+/* Tilt from gravity. We don't trust screen.orientation to say which way the screen faces: the iPhone Duo's inner
+   display is mounted a quarter turn from the chassis. The resting pose tells us, since its lowest edge is the bottom. */
+const DEG=180/Math.PI,Q=Math.PI/2;let zero=null,grav=null,quarter=null,gotTilt=false,sensor='';
+const turned=(d,a)=>[d[0]*Math.cos(a)-d[1]*Math.sin(a),d[0]*Math.sin(a)+d[1]*Math.cos(a),d[2]];
+function setZero(){
+ if(Math.hypot(grav[0],grav[1])>.2)quarter=Math.round((-Q-Math.atan2(grav[1],grav[0]))/Q)*Q;
+ else if(quarter===null)quarter=((screen.orientation&&screen.orientation.angle)??window.orientation??0)/DEG;     // lying flat: no lowest edge to go by
+ const [x,y,z]=turned(grav,quarter),lean=Math.atan2(-y,-z);
+ zero={x,lean,gain:1/Math.max(.5,Math.abs(Math.cos(lean)))};                                                      // the more upright the phone, the less gravity shifts sideways
+}
 function onTilt(e){
  if(e.beta==null||e.gamma==null)return;gotTilt=true;
- const b=e.beta*Math.PI/180,g=e.gamma*Math.PI/180;
- const dx=Math.cos(b)*Math.sin(g),dy=-Math.sin(b),dz=-Math.cos(b)*Math.cos(g);      // which way is down, in phone axes
- const a=((screen.orientation&&screen.orientation.angle)??window.orientation??0)*Math.PI/180;
- const x=dx*Math.cos(a)-dy*Math.sin(a),y=dx*Math.sin(a)+dy*Math.cos(a);
- last={roll:Math.asin(clamp(x,-1,1)),pitch:Math.atan2(-y,-dz)};
- if(!zero)zero={...last};
- let dp=last.pitch-zero.pitch;dp=Math.atan2(Math.sin(dp),Math.cos(dp));
- const rx=(last.roll-zero.roll)*180/Math.PI,ry=-dp*180/Math.PI,m=Math.hypot(rx,ry);
+ const b=e.beta/DEG,g=e.gamma/DEG;
+ grav=[Math.cos(b)*Math.sin(g),-Math.sin(b),-Math.cos(b)*Math.cos(g)];                                            // which way is down, in phone axes
+ if(!zero)setZero();
+ const [x,y,z]=turned(grav,quarter),dp=Math.atan2(-y,-z)-zero.lean;
+ const rx=(Math.asin(clamp(x,-1,1))-Math.asin(clamp(zero.x,-1,1)))*DEG*zero.gain,ry=-Math.atan2(Math.sin(dp),Math.cos(dp))*DEG,m=Math.hypot(rx,ry);
  inp.rx=rx;inp.ry=ry;
  const p=clamp((m-T.dead)/Math.max(1,T.full-T.dead),0,1);
  inp.tx=m?rx/m*p:0;inp.ty=m?ry/m*p:0;
+ sensor=`Sensor: side ${rx.toFixed(0)}°, forward ${ry.toFixed(0)}°, lean ${(zero.lean*DEG).toFixed(0)}°, turn ${((Math.round(quarter*DEG)%360)+360)%360}°, screen ${(screen.orientation&&screen.orientation.angle)??'?'}°, raw ${e.beta.toFixed(0)}/${e.gamma.toFixed(0)}`;
 }
-const recenter=()=>{zero=last?{...last}:null};
-addEventListener('orientationchange',()=>setTimeout(()=>{zero=null},400));
+const recenter=()=>{zero=null};
+let wide=innerWidth;const rezero=()=>setTimeout(recenter,500);
+addEventListener('orientationchange',rezero);
+addEventListener('resize',()=>{if(Math.abs(innerWidth-wide)>40){wide=innerWidth;rezero()}});                      // folding or unfolding swaps screens
 canvas.addEventListener('pointerdown',e=>{if(inp.touch)return;inp.touch={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0};try{canvas.setPointerCapture(e.pointerId)}catch(x){}const k=$('knob');k.style.left=e.clientX+'px';k.style.top=e.clientY+'px';k.firstChild.style.transform='';k.hidden=!S.on});
 canvas.addEventListener('pointermove',e=>{const t=inp.touch;if(!t||t.id!==e.pointerId)return;let x=e.clientX-t.x,y=e.clientY-t.y;const m=Math.hypot(x,y),k=m>60?60/m:1;x*=k;y*=k;t.dx=x/60;t.dy=-y/60;$('knob').firstChild.style.transform=`translate(${x}px,${y}px)`});
 for(const n of['pointerup','pointercancel'])canvas.addEventListener(n,e=>{if(inp.touch&&inp.touch.id===e.pointerId){inp.touch=null;$('knob').hidden=true}});
@@ -316,6 +326,7 @@ function drawLevel(){
  $('flat').hidden=!inp.tilt;const w=24+2*LV*T.dead/T.full+4;$('flat').style.width=$('flat').style.height=w+'px';
 }
 function render(){
+ if(sensor&&!$('tune').hidden)$('sensor').textContent=sensor;
  if(S.on)drawLevel();drawArrow();
  ball.position.set(M.x,M.y,M.z);const blink=S.safe>0&&S.hp<5&&Math.floor(S.safe*10)%2;
  const sp=speed(),hot=sp>=T.smash;ballMat.emissiveIntensity=blink?1.2:hot?.45:0;
@@ -338,7 +349,7 @@ for(let i=0;i<46;i++){const a=i*2.4,r=2.6+Math.sqrt(i)*1.15,x=Math.cos(a)*r,z=Ma
 M.y=2.6+R;let prev=0;
 function loop(t){const dt=Math.min(.033,(t-prev)/1000||0);prev=t;if(!window.__manual){if(!S.on&&!$('end').hidden)stepCrowd(dt);else if(S.on)update(dt);else S.time+=dt;render()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.proto={arrow,S,M,T,inp,update,render,onTilt,get E(){return E}};
+window.proto={arrow,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
 
 /* ---------- Starting, and asking for the tilt sensor ---------- */
 let perms=null,mState='';

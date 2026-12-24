@@ -14,6 +14,8 @@ Sections are marked with `/* ---------- Name ---------- */`.
 - **Rendering:** the horde is one `InstancedMesh`, one draw call.
 - **Input:** tilt, touch and keys all become `inp.sx/sy` (screen right/up, -1..1), then rotate 45 degrees
   to world axes. `onTilt` uses a gravity vector, not raw beta/gamma, and measures from a saved zero pose.
+  `setZero` works out the screen's quarter turn from the resting pose, because `screen.orientation` can't be trusted
+  on the iPhone Duo's inner display (mounted 90 degrees from the chassis). The Tune panel shows live sensor values.
 - **Tilt level:** `drawLevel` shows raw tilt (`inp.rx/ry`, degrees). The dot moves the way the marble is pushed,
   which is opposite to a real spirit-level bubble. Rim = full power, inner ring = dead zone.
 - **Push arrow:** `drawArrow` drapes an arrow on the terrain, using the same direction math as `stepBall`.
@@ -29,7 +31,7 @@ Sections are marked with `/* ---------- Name ---------- */`.
 
 ## Known gaps
 
-- Not yet tried on a physical phone: tilt feel, sign in landscape, and frame rate need checking.
+- Ben tests on an iPhone Duo. Left/right was broken there; the fix is verified only with simulated rotations.
 - No upgrades, on purpose, until the core ramming is fun.
 - No haptics on iPhone from the web.
 
