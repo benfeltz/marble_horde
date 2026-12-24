@@ -11,7 +11,7 @@ with sync_playwright() as p:
     pg.goto(''+(pathlib.Path(__file__).parent.parent/'index.html').as_uri()+''); pg.wait_for_timeout(500)
     ev=pg.evaluate
     ev('()=>{for(let i=0;i<60;i++)proto.render()}'); pg.screenshot(path='shots/s1.png')
-    pg.click('#touchGo')
+    pg.click('#mArena');pg.click('#touchGo')
     # tilt mapping: baseline 40deg, then right / away
     print('tilt',ev('''()=>{const f=(b,g)=>{proto.onTilt({beta:b,gamma:g});return [proto.inp.tx.toFixed(2),proto.inp.ty.toFixed(2)]};return [f(40,0),f(40,15),f(28,0),f(52,0)]}'''))
     # real rotations, for a display mounted at any quarter turn while screen.orientation says 0

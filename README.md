@@ -1,6 +1,7 @@
 # Marble horde
 
 Prototype: a horde-survival game where you are a marble and momentum is the weapon.
+Two modes: a generated dungeon with XP and levels, and the original arena with waves.
 Tilt the phone to roll. Hit enemies fast and they fly; get caught slow and you take damage.
 
 The question this answers: **is ramming a crowd with a tilted marble fun within 30 seconds?**
@@ -19,4 +20,5 @@ get sensor data, so use a tunnel or a static host. Turn on Orientation Lock whil
     npm test
 
 The smoke test checks tilt mapping, a ramp jump, a pit fall, and plays with a simple bot.
-It prints results and writes screenshots to `shots/`; it has no assertions yet.
+`test/dungeon.py` generates 400 floors, rolls through 16 of them and plays with bots.
+Both fail on a broken check and write screenshots to `shots/`.
