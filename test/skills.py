@@ -58,7 +58,11 @@ with sync_playwright() as p:
     print('taps',c);assert c==[1,0,[1,True],1,0]
     ev('()=>{const {LV,S}=proto;proto.setClass("archer");Object.assign(LV,{heavy:2,plow:1,split:2,fire:3,loop:1,magnet:1,power:2,twin:1});proto.applyUps();S.chg=2;for(let i=0;i<30;i++)proto.update(1/60);const m=proto.D.rooms[1];Object.assign(proto.M,{x:m.cx+7,z:m.cz+7,y:m.y+1,vx:-6,vz:-6});for(let i=0;i<50;i++){proto.inp.tilt=true;proto.inp.tx=0;proto.inp.ty=.8;S.hp=5;if(i===45)proto.useAbility();proto.update(1/60);proto.render()}}');pg.screenshot(path='shots/k2.png')
     ev('()=>{proto.SAVE.pts=9;proto.SAVE.own=["plow","tough"];proto.S.pick=false;document.getElementById("pick").hidden=true;proto.over()}');pg.screenshot(path='shots/k3.png')
-    pg.click('#treeB');pg.click('[data-k=quake]');pg.screenshot(path='shots/k4.png');pg.click('#buy');print('bought',ev('()=>[proto.SAVE.pts>=1,proto.owned("quake")]'));assert ev('()=>proto.owned("quake")')
+    assert pg.locator('#tree').is_hidden();pg.wait_for_selector('#tree:not([hidden])',timeout=3000);pg.wait_for_timeout(600)
+    assert 'floor' in pg.inner_text('#treeSay') and pg.locator('#treeGo').is_visible() and pg.locator('.br .can').count()>0
+    pg.click('[data-k=quake]');pg.screenshot(path='shots/k4.png');pg.click('#buy');assert ev('()=>proto.owned("quake")') and 'Unlocked' in pg.inner_text('#selO');pg.screenshot(path='shots/k7.png')
+    pg.click('#treeGo');assert ev('()=>proto.S.on') and pg.locator('#tree').is_hidden() and pg.locator('#end').is_hidden()
+    ev('()=>proto.over()');pg.click('#again');pg.wait_for_timeout(1300);assert pg.locator('#tree').is_hidden(),'tree must not open over a new run';print('tree after death ok')
     pg.reload();ready(pg);assert ev('()=>proto.owned("quake")&&proto.SAVE.cls==="archer"')
     pg.set_viewport_size({'width':382,'height':580});ev('()=>proto.render()');pg.screenshot(path='shots/k5.png')
     pg.set_viewport_size({'width':390,'height':780});pg.click('#touchGo');ev('''()=>{const {S,M}=proto;S.floor=6;proto.descend();S.lvl=12;const m=proto.D.rooms.find(r=>r.id&&r.kind!=='jump'&&r!==proto.D.exit);Object.assign(M,{x:m.cx,z:m.cz,y:m.y+3,fall:0});for(let i=0;i<150;i++){S.hp=5;S.safe=9;proto.update(1/60);proto.render()}for(const e of proto.E)if(e.rm===m.id&&Math.random()<.5)e.hp*=.5;proto.render()}''');pg.screenshot(path='shots/k6.png')
