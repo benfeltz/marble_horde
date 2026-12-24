@@ -9,7 +9,8 @@
 | `enemy.grunt` | every regular, big and elite enemy | tinted by the game |
 | `enemy.spit`, `enemy.turret` | ranged enemies | tinted by the game |
 | `prop.brazier` | room corners | keeps its own colours |
-| `floor.tile` | floor and walls | seamless, near-white; multiplied by each floor's colours. Covers 4x4 world units |
+| `floor.tile` | arena floor, and the stand-in for the ones below | seamless, near-white; multiplied by each floor's colours. Covers 4x4 world units |
+| `floor.cracked`, `floor.flagstone`, `floor.mossy` | dungeon floors 1-3, 4-6, 7-9, then round again (`STONE`) | same rules; `"tile": 8` makes one copy cover 8x8 units. Slabs 2 units wide line up with the checker |
 | `sfx.slam`, `sfx.chest` | boss slams, opening a chest | |
 
 Other ids need a line of code in `useArt()` first.
@@ -26,7 +27,9 @@ Other ids need a line of code in `useArt()` first.
 - **Models:** `.glb`, plain or with Meshopt or Draco. Prefer Meshopt: `npx gltf-transform meshopt in.glb out.glb`.
 - **Textures:** `.webp` or `.png` now. `.ktx2` works too and saves GPU memory once there are many large textures.
 - **Sound:** `.m4a` only. It plays on every iPhone the app supports; `.ogg` needs iOS 18.4 or later.
-- Record where each file came from and its licence here. The current files are made by `scripts/make-starter-*`.
+- Record where each file came from and its licence here. Most files are made by `scripts/make-starter-*`.
+- `textures/floor-*.webp`: generated with FLUX 3 Image (`black-forest-labs/flux-3-image`) through OpenRouter, December 2026, then
+  brightened and neutralised so floor colours stay true.
 
 ## iPhone app
 

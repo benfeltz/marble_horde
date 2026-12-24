@@ -91,6 +91,7 @@ export class AssetManager {
     if (kind === 'texture') {
       const t = a.src.endsWith('.ktx2') ? await this.#ktx2().loadAsync(url) : await new THREE.TextureLoader().loadAsync(url);
       t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
+      if (a.tile) t.repeat.setScalar(4 / a.tile); // floor UVs repeat every 4 world units
       if (a.color !== false) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return { texture: t };
     }
     if (kind === 'sound') { const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status); return { data: await r.arrayBuffer() }; }

@@ -14,7 +14,7 @@ with sync_playwright() as p:
         pg.add_init_script('window.__manual=true');pg.goto(url);ready(pg);return pg
     PLAY='()=>{const {S,M}=proto;proto.setMode("dungeon");proto.begin();S.floor=3;proto.descend();const m=proto.D.rooms.find(r=>r.id&&r!==proto.D.exit);Object.assign(M,{x:m.cx+4,z:m.cz+4,y:m.y+2,fall:0});for(let i=0;i<70;i++){S.hp=5;S.safe=9;proto.update(1/60);proto.render()}return S.on}'
     pg=page(U)
-    T('shipped art all loads',pg.evaluate('()=>[proto.assets.problems,proto.assets.done.size]'),lambda v:v==[[],7])
+    T('shipped art all loads',pg.evaluate('()=>[proto.assets.problems,proto.assets.done.size]'),lambda v:v==[[],8])
     T('nothing comes from another site',[u for u in pg.urls if '127.0.0.1' not in u and not u.startswith(('data:','blob:'))],lambda v:v==[])
     T('each file fetched once',max(pg.urls.count(u) for u in pg.urls if '/assets/' in u),lambda v:v==1)
     T('decoders stay home until needed',[u for u in pg.urls if u.endswith('.wasm')],lambda v:v==[])

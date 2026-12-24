@@ -148,6 +148,7 @@ drawSliders();
 const R0=.6,G=26;let R=R0; // R grows with the Heavy upgrade
 let N,HALF,F,H,RID,PITS=[],D=null; // cells per side, half of that, floor mask, corner heights, room id per cell, pits, dungeon (null in the arena)
 const cos=(d,r)=>d<r?1+Math.cos(Math.PI*d/r):0;
+const STONE=['floor.cracked','floor.flagstone','floor.mossy']; // a new stone after each boss, then round again
 const PAL=[['#ffc531','#d9f5f0','#a6e0d8','#1c8f8a','#5b7bff','#7d97ff'],['#ff9e80','#fff1dc','#ffd9a8','#c2553f','#5b7bff','#7d97ff'],['#8fb8ff','#eaf0ff','#bccfff','#3f5fc0','#ffab2e','#ffc661'],['#c9a6ff','#f5ecff','#dcc6ff','#6b46b8','#ffab2e','#ffc661']]; // background, tile, tile, side, ramp, ramp
 function arenaWorld(){
  const N=48,h=24,H=new Float32Array((N+1)**2),shape=(x,z)=>{
@@ -158,7 +159,7 @@ function arenaWorld(){
   const e=Math.max(0,3-(h-Math.max(Math.abs(x),Math.abs(z))))/3;return y+e*e*1.8;   // banked rim
  };
  for(let j=0;j<=N;j++)for(let i=0;i<=N;i++)H[j*(N+1)+i]=shape(i-h,j-h);
- return {N,H,F:new Uint8Array(N*N).fill(1),RID:new Int8Array(N*N).fill(-1),PITS:[{x0:12,x1:18,z0:8,z1:12,y:0},{x0:-18,x1:-12,z0:-12,z1:-8,y:0}],pal:PAL[0],D:null,
+ return {N,H,F:new Uint8Array(N*N).fill(1),RID:new Int8Array(N*N).fill(-1),PITS:[{x0:12,x1:18,z0:8,z1:12,y:0},{x0:-18,x1:-12,z0:-12,z1:-8,y:0}],pal:PAL[0],tex:'floor.tile',D:null,
   ramp:(x,z)=>(x>13&&x<17&&z>1&&z<7)||(x>-17&&x<-13&&z>-7&&z<-1)};
 }
 /* Dungeon: big rooms on a 3x3 layout, joined by half-pipe corridors, each step from the start a bit lower.
@@ -203,7 +204,7 @@ function dungeonWorld(floor){
   let d=3;for(let b=-3;b<3;b++)for(let a=-3;a<3;a++)if(!isF(i+a,j+b))d=Math.min(d,Math.hypot(Math.max(0,a,-a-1),Math.max(0,b,-b-1)));
   const e=(3-d)/3;H[j*(N+1)+i]=y+e*e*1.8;                                                                          // same banked rim as the arena
  }
- return {N,H,F,RID,PITS,pal:PAL[floor%PAL.length],D:{rooms,halls,exit},ramp:(x,z)=>rooms.some(m=>{if(m.kind!=='jump')return false;const [u,v]=spin(m.rot,x-m.cx,z-m.cz);return Math.abs(u)<3&&v>-7&&v<-1})};
+ return {N,H,F,RID,PITS,pal:PAL[floor%PAL.length],tex:STONE[Math.floor((floor-1)/3)%STONE.length],D:{rooms,halls,exit},ramp:(x,z)=>rooms.some(m=>{if(m.kind!=='jump')return false;const [u,v]=spin(m.rot,x-m.cx,z-m.cz);return Math.abs(u)<3&&v>-7&&v<-1})};
 }
 const isFloor=(x,z)=>{const i=Math.floor(x+HALF),j=Math.floor(z+HALF);return i>=0&&j>=0&&i<N&&j<N&&F[j*N+i]===1};
 const roomAt=(x,z)=>isFloor(x,z)?RID[Math.floor(z+HALF)*N+Math.floor(x+HALF)]:-1;
@@ -237,7 +238,7 @@ function setWorld(w){
  for(let j=0;j<N;j++)for(let i=0;i<N;i++){
   const x=i-HALF+.5,z=j-HALF+.5;if(!isFloor(x,z))continue;
   if(!isFloor(x,z-1))wall(at(i,j),at(i+1,j),side);if(!isFloor(x,z+1))wall(at(i,j+1),at(i+1,j+1),side);if(!isFloor(x-1,z))wall(at(i,j),at(i,j+1),side);if(!isFloor(x+1,z))wall(at(i+1,j),at(i+1,j+1),side);
-  if(hole(x,z))continue;const chk=((i>>1)+(j>>1))&1;
+  if(hole(x,z))continue;const chk=(Math.floor((i-HALF)/2)+Math.floor((j-HALF)/2))&1;                       // counted from the world's centre, like the texture, so a slab is one colour
   quad(at(i,j),at(i,j+1),at(i+1,j+1),at(i+1,j),w.ramp(x,z)?(chk?r1:r2):(chk?t1:t2));
  }
  for(const p of PITS){const y=p.y,a=[p.x0,y,p.z0],b=[p.x1,y,p.z0],c=[p.x1,y,p.z1],d=[p.x0,y,p.z1];
@@ -246,10 +247,14 @@ function setWorld(w){
  g.setAttribute('uv',new THREE.Float32BufferAttribute(UV,2));
  if(land){scene.remove(land);land.geometry.dispose()}land=new THREE.Mesh(g,landMat);land.receiveShadow=true;scene.add(land);
  const x=PITS.find(p=>p.exit);lid.visible=!!x;if(x)lid.position.set((x.x0+x.x1)/2,x.y,(x.z0+x.z1)/2);
- placeProps();
+ floorId=w.tex;floorArt();placeProps();
 }
 /* ---------- Art: everything below works without it, and upgrades itself if the files load (see src/assets.js) ---------- */
-const assets=new AssetManager(ren);let props=null;
+const assets=new AssetManager(ren);let props=null,floorId='floor.tile';
+function floorArt(){ // the plain tile stands in until this floor's own stone has loaded, or for good if it can't
+ const t=assets.texture(floorId)||assets.texture('floor.tile');if(t&&landMat.map!==t){landMat.map=t;landMat.needsUpdate=true}
+ if(assets.ready&&!assets.has(floorId)){const id=floorId;assets.load(id).then(r=>{if(r&&id===floorId)floorArt()})}
+}
 function placeProps(){ // braziers stand just outside the far corners of each room, where they can't block the view or a roll
  if(props)props.count=0;const f=assets.geometry('prop.brazier');if(!f)return;
  if(!props){props=new THREE.InstancedMesh(f.geometry,f.material,40);props.castShadow=true;props.frustumCulled=false;scene.add(props)}
@@ -258,7 +263,7 @@ function placeProps(){ // braziers stand just outside the far corners of each ro
 }
 function useArt(){
  for(const [id,m] of[['enemy.grunt',crowd],['enemy.spit',spitM],['enemy.turret',turM]]){const f=assets.geometry(id);if(f){m.geometry=f.geometry;m.material=f.material}}
- const t=assets.texture('floor.tile');if(t){landMat.map=t;landMat.needsUpdate=true}
+ floorArt();
  placeProps();
 }
 let loaded=0;const artReady=(async()=>{await null;if(new URLSearchParams(location.search).get('art')!=='off'){await assets.init();await assets.preload(assets.group('core'),p=>{loaded=p;const b=$('load');if(b)b.style.transform=`scaleX(${p})`})}useArt();assets.ready=true;$('loading').hidden=true})();
@@ -981,7 +986,7 @@ for(let i=0;i<46;i++){const a=i*2.4,r=2.6+Math.sqrt(i)*1.15,x=Math.cos(a)*r,z=Ma
 M.y=2.6+R;let prev=0;
 function loop(t){const dt=Math.min(.033,(t-prev)/1000||0);prev=t;if(!window.__manual){if(S.dead){S.time+=dt*.25;stepCrowd(dt*.25)}else if(S.on)update(dt);else S.time+=dt;render()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.proto={ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,useAbility,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return D},get PITS(){return PITS},get N(){return N},get F(){return F},get H(){return H},isFloor,ground,roomAt,nearPit,setWorld,dungeonWorld,arenaWorld,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,arrow,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
+window.proto={get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,useAbility,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return D},get PITS(){return PITS},get N(){return N},get F(){return F},get H(){return H},isFloor,ground,roomAt,nearPit,setWorld,dungeonWorld,arenaWorld,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,arrow,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
 
 /* ---------- Starting, and asking for the tilt sensor ---------- */
 let perms=null,mState='';
