@@ -31,6 +31,7 @@ Other ids need a line of code in `useArt()` first.
 - **Textures:** `.webp` or `.png` now. `.ktx2` works too and saves GPU memory once there are many large textures.
 - **Sound:** `.m4a` only. It plays on every iPhone the app supports; `.ogg` needs iOS 18.4 or later.
 - Record where each file came from and its licence here. Most files are made by `scripts/make-starter-*`.
+- `textures/title.webp`: the opening page picture, set in the page's CSS rather than the manifest. Same source as the next line.
 - `textures/horde.webp`, `chests.webp`, `brazier.webp`: generated with Gemini Nano Banana 3 through OpenRouter, December 2026, on a
   flat green background, then cut out with `scripts/cut-sprites.py`. Ask for a camera looking down 45 degrees and four even views.
 - `textures/floor-*.webp`: generated with FLUX 3 Image (`black-forest-labs/flux-3-image`) through OpenRouter, December 2026, then

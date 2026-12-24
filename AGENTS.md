@@ -35,6 +35,8 @@ Sections are marked with `/* ---------- Name ---------- */`.
   level-up draws three cards from: a branch core first, then side skills, then the capstone (core at 2). Effects sit where
   they act: `stepUps`, `closeLoop`, `smash` (Plow, Embers), `stepBall` (Quake), `stepOrbs` (Magnet, Recharge, Collapse).
   Each should change how you want to roll, not just add damage.
+- **Menus:** dark stone panels, gold for what you should press, cream text. Colours are variables on `:root`; icons go through `medal()`.
+  Class portraits are drawn at startup from the real marble and hats. The opening page splits into two columns from 700px wide.
 - **Skill tree:** points from runs (`over`) unlock skills into that pool. By design it adds variety, not starting power.
   Saved with the chosen class in localStorage `marble-save` (`SAVE`). Keep skill ids stable or old saves break.
   It is also the game over screen: `over()` plays a short slow-motion beat on the board, then `openTree(true)`.
