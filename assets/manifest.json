@@ -1,0 +1,14 @@
+{
+  "assets": {
+    "enemy.grunt":  { "src": "models/imp.glb",      "height": 1.0 },
+    "enemy.spit":   { "src": "models/toad.glb",     "height": 0.95 },
+    "enemy.turret": { "src": "models/gargoyle.glb", "height": 1.15 },
+    "prop.brazier": { "src": "models/brazier.glb",  "height": 8 },
+    "floor.tile":   { "src": "textures/flagstone.webp" },
+    "sfx.slam":     { "src": "sounds/slam.m4a" },
+    "sfx.chest":    { "src": "sounds/chest.m4a" }
+  },
+  "groups": {
+    "core": ["enemy.grunt", "enemy.spit", "enemy.turret", "prop.brazier", "floor.tile", "sfx.slam", "sfx.chest"]
+  }
+}

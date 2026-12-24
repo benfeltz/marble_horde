@@ -1,4 +1,5 @@
 from playwright.sync_api import sync_playwright
+from page import serve, ready
 import json, os, pathlib
 os.chdir(pathlib.Path(__file__).parent.parent); os.makedirs('shots',exist_ok=True)
 with sync_playwright() as p:
@@ -6,9 +7,9 @@ with sync_playwright() as p:
     pg=b.new_page(viewport={'width':390,'height':780})
     errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e)))
-    pg.route('**/*',lambda r:r.fulfill(path='node_modules/three/build/three.min.js',content_type='text/javascript') if 'three.min.js' in r.request.url else (r.continue_() if r.request.url.startswith('file') else r.abort()))
+    remote=[];pg.on('request',lambda q:remote.append(q.url) if '127.0.0.1' not in q.url and not q.url.startswith(('data:','blob:')) else None)
     pg.add_init_script('window.__manual=true')
-    pg.goto(''+(pathlib.Path(__file__).parent.parent/'index.html').as_uri()+''); pg.wait_for_timeout(500)
+    pg.goto(serve());ready(pg)
     ev=pg.evaluate
     ev('()=>{for(let i=0;i<60;i++)proto.render()}'); pg.screenshot(path='shots/s1.png')
     pg.click('#mArena');pg.click('#touchGo')

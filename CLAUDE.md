@@ -1,6 +1,8 @@
 # Handoff notes for coding agents
 
-Everything is in `index.html` (no build step; three.js r160 UMD from jsDelivr).
+The game is in `index.html`. `src/assets.js` loads art, `src/native.js` covers haptics and saves in the iPhone app.
+No build step: plain ES modules with an import map. **Nothing may load from a CDN**; libraries, decoders and fonts live in
+`vendor/`, refreshed with `npm install && npm run vendor`. It must be served over http, not opened as a file.
 Sections are marked with `/* ---------- Name ---------- */`.
 
 ## How it works
@@ -49,20 +51,22 @@ Sections are marked with `/* ---------- Name ---------- */`.
   `RL`) and then opens the hole. Relics last one run and bend a rule; effects are inline, search for `RL.<name>`.
 - **Drops:** timed pickups on the ground (`DROP`, `stepDrops`, `take`). Rush and Freeze are timers in `S`; Blast and
   Heart are instant. Icons are drawn to canvas; `.far` elements pin off-screen drops to the screen edge.
+- **Assets:** look things up by id, never by path. Ids, file rules and the iPhone build are in `ASSETS.md`. Every id must keep a
+  built-in fallback. Horde models go through `assets.geometry(id)` (one draw call for all), never a clone per enemy.
+- **Native:** `npm run build` collects `www/` for Capacitor and fails if anything points at another site.
 - **Tuning:** the `TUNE` table drives the sliders and is saved in localStorage.
 - **Testing hook:** `window.proto`; set `window.__manual = true` before load to step frames yourself.
 
 ## Constraints
 
 - iOS needs `DeviceOrientationEvent.requestPermission()` called straight from a tap.
-- `claude.use('permissions')` and `<claude-share>` only matter when hosted as a Claude artifact.
-  They are inert elsewhere and can be removed.
+- Capacitor grants motion access itself, but this has not been run on a device yet.
 
 ## Known gaps
 
 - Ben tests on an iPhone Duo. Tilt is confirmed working there, and he likes the default tuning.
 - Upgrades and drops are balanced only against a simple bot (see `npm test` output), not real players.
-- No haptics on iPhone from the web.
+- No haptics on iPhone from the web; `haptic()` works in the Capacitor app.
 
 ## Plan (theme: a marble RPG roguelike)
 
@@ -75,4 +79,3 @@ Sections are marked with `/* ---------- Name ---------- */`.
 
 - Runs of 5 to 8 minutes.
 - iPhone Duo: folding the phone bends the arena into a valley. Likely needs native code.
-- If it is fun: wrap with Capacitor for haptics, or rebuild in Unity, Godot or Swift.

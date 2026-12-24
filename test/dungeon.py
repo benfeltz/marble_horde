@@ -1,14 +1,15 @@
 """Dungeon checks: every generated floor is connected, the marble can really roll from start to exit, and it stays fast."""
 from playwright.sync_api import sync_playwright
+from page import serve, ready
 import json, os, pathlib
 os.chdir(pathlib.Path(__file__).parent.parent); os.makedirs('shots',exist_ok=True)
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chrome',args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox'])
     pg=b.new_page(viewport={'width':390,'height':780});errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e)))
-    pg.route('**/*',lambda r:r.fulfill(path='node_modules/three/build/three.min.js',content_type='text/javascript') if 'three.min.js' in r.request.url else (r.continue_() if r.request.url.startswith('file') else r.abort()))
+    remote=[];pg.on('request',lambda q:remote.append(q.url) if '127.0.0.1' not in q.url and not q.url.startswith(('data:','blob:')) else None)
     pg.add_init_script('window.__manual=true')
-    pg.goto(pathlib.Path('index.html').resolve().as_uri());pg.wait_for_timeout(400);ev=pg.evaluate
+    pg.goto(serve());ready(pg);ev=pg.evaluate
     LIB='''const path=(N,F,PITS,x,z,pad)=>{const h=N/2,d=new Int16Array(N*N).fill(-1),q=[Math.floor(z+h)*N+Math.floor(x+h)];d[q[0]]=0;
       const bad=k=>{const X=k%N-h+.5,Z=Math.floor(k/N)-h+.5;return PITS.some(p=>!p.exit&&X>p.x0-pad&&X<p.x1+pad&&Z>p.z0-pad&&Z<p.z1+pad)};
       for(let a=0;a<q.length;a++){const k=q[a];for(const n of [k+1,k-1,k+N,k-N])if(n>=0&&n<N*N&&F[n]&&d[n]<0&&!bad(n)){d[n]=d[k]+1;q.push(n)}}return d};'''

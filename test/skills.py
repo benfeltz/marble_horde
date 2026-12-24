@@ -1,13 +1,14 @@
 """Each class ability and skill does what its card says."""
 from playwright.sync_api import sync_playwright
+from page import serve, ready
 import os, pathlib
 os.chdir(pathlib.Path(__file__).parent.parent); os.makedirs('shots',exist_ok=True)
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chrome',args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox'])
     pg=b.new_page(viewport={'width':390,'height':780},has_touch=True);errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e)))
-    pg.route('**/*',lambda r:r.fulfill(path='node_modules/three/build/three.min.js',content_type='text/javascript') if 'three.min.js' in r.request.url else (r.continue_() if r.request.url.startswith('file') else r.abort()))
-    pg.add_init_script('window.__manual=true');pg.goto(pathlib.Path('index.html').resolve().as_uri());pg.wait_for_timeout(400);assert not errs,errs
+    remote=[];pg.on('request',lambda q:remote.append(q.url) if '127.0.0.1' not in q.url and not q.url.startswith(('data:','blob:')) else None)
+    pg.add_init_script('window.__manual=true');pg.goto(serve());ready(pg);assert not errs,errs
     ev=pg.evaluate;ev('()=>{for(let i=0;i<60;i++)proto.render()}');pg.screenshot(path='shots/k1.png')
     # flat test bench: arena with hand-placed enemies. pack(n,r) = ring of n at radius r
     B='''const {S,M,LV,E:_,inp,update}=proto,O={x:0,z:0},flat=()=>{const w=proto.arenaWorld();w.H.fill(0);w.PITS=[];w.ramp=()=>false;return w};
@@ -52,13 +53,13 @@ with sync_playwright() as p:
     T('bomb',"start();const e=mk(-2,-2);e.el='bomb';proto.E.push(e,mk(-3.5,-2));M.vx=M.vz=-1;proto.hit(e,5,0,0,0,9);const h=S.hp;S.safe=0;run(.5);const a=h-S.hp;run(.6);return [a,h-S.hp,S.ko]",lambda v:v==[0,1,2])
     T('splitter keeps the room honest',"proto.setMode('dungeon');proto.begin();const m=proto.D.rooms[1],n=m.alive,e=proto.E.find(e=>e.rm===1);e.el='split';proto.hit(e,99,0,0,0,9);return m.alive-n",lambda v:v==1)
     # taps and screens
-    pg.reload();pg.wait_for_timeout(300);pg.click('#c-bruiser');pg.click('#touchGo');ev('()=>{for(let i=0;i<50;i++)proto.update(1/60);proto.render()}')
+    pg.reload();ready(pg);pg.click('#c-bruiser');pg.click('#touchGo');ev('()=>{for(let i=0;i<50;i++)proto.update(1/60);proto.render()}')
     c=[ev('()=>proto.S.chg')];pg.touchscreen.tap(150,400);c.append(ev('()=>proto.S.chg'));ev('()=>{proto.S.chg=1}');pg.mouse.move(150,400);pg.mouse.down();pg.mouse.move(210,400,steps=4);c.append([ev('()=>proto.S.chg'),ev('()=>proto.inp.touch.dx>.9')]);pg.mouse.up();c.append(ev('()=>proto.S.chg'));pg.click('#act');c.append(ev('()=>proto.S.chg'))
     print('taps',c);assert c==[1,0,[1,True],1,0]
     ev('()=>{const {LV,S}=proto;proto.setClass("archer");Object.assign(LV,{heavy:2,plow:1,split:2,fire:3,loop:1,magnet:1,power:2,twin:1});proto.applyUps();S.chg=2;for(let i=0;i<30;i++)proto.update(1/60);const m=proto.D.rooms[1];Object.assign(proto.M,{x:m.cx+7,z:m.cz+7,y:m.y+1,vx:-6,vz:-6});for(let i=0;i<50;i++){proto.inp.tilt=true;proto.inp.tx=0;proto.inp.ty=.8;S.hp=5;if(i===45)proto.useAbility();proto.update(1/60);proto.render()}}');pg.screenshot(path='shots/k2.png')
     ev('()=>{proto.SAVE.pts=9;proto.SAVE.own=["plow","tough"];proto.S.pick=false;document.getElementById("pick").hidden=true;proto.over()}');pg.screenshot(path='shots/k3.png')
     pg.click('#treeB');pg.click('[data-k=quake]');pg.screenshot(path='shots/k4.png');pg.click('#buy');print('bought',ev('()=>[proto.SAVE.pts>=1,proto.owned("quake")]'));assert ev('()=>proto.owned("quake")')
-    pg.reload();pg.wait_for_timeout(300);assert ev('()=>proto.owned("quake")&&proto.SAVE.cls==="archer"')
+    pg.reload();ready(pg);assert ev('()=>proto.owned("quake")&&proto.SAVE.cls==="archer"')
     pg.set_viewport_size({'width':382,'height':580});ev('()=>proto.render()');pg.screenshot(path='shots/k5.png')
     pg.set_viewport_size({'width':390,'height':780});pg.click('#touchGo');ev('''()=>{const {S,M}=proto;S.floor=6;proto.descend();S.lvl=12;const m=proto.D.rooms.find(r=>r.id&&r.kind!=='jump'&&r!==proto.D.exit);Object.assign(M,{x:m.cx,z:m.cz,y:m.y+3,fall:0});for(let i=0;i<150;i++){S.hp=5;S.safe=9;proto.update(1/60);proto.render()}for(const e of proto.E)if(e.rm===m.id&&Math.random()<.5)e.hp*=.5;proto.render()}''');pg.screenshot(path='shots/k6.png')
     print('errs',errs,'bad',bad);assert not errs and not bad;b.close()

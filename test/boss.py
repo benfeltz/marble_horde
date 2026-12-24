@@ -1,13 +1,14 @@
 """Every boss trait works, every fair combination can be beaten, chests and relics do what they say."""
 from playwright.sync_api import sync_playwright
+from page import serve, ready
 import os, pathlib, sys
 os.chdir(pathlib.Path(__file__).parent.parent); os.makedirs('shots',exist_ok=True)
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chrome',args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox'])
     pg=b.new_page(viewport={'width':390,'height':780});errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e)))
-    pg.route('**/*',lambda r:r.fulfill(path='node_modules/three/build/three.min.js',content_type='text/javascript') if 'three.min.js' in r.request.url else (r.continue_() if r.request.url.startswith('file') else r.abort()))
-    pg.add_init_script('window.__manual=true');pg.goto(pathlib.Path('index.html').resolve().as_uri());pg.wait_for_timeout(400);assert not errs,errs
+    remote=[];pg.on('request',lambda q:remote.append(q.url) if '127.0.0.1' not in q.url and not q.url.startswith(('data:','blob:')) else None)
+    pg.add_init_script('window.__manual=true');pg.goto(serve());ready(pg);assert not errs,errs
     ev=pg.evaluate;bad=[]
     B='''const {S,M,LV,RL,inp,update,render}=proto;const run=s=>{for(let i=0;i<s*60;i++)update(1/60)};
       const lair=(t={},fl=3)=>{proto.setMode('dungeon');proto.setClass('archer');proto.begin();S.floor=fl-1;proto.descend();const m=proto.D.exit;for(const e of proto.E)if(e.kind==='boss')m.alive--;proto.E.length=0;const e=proto.spawnBoss(m,{move:'charge',attack:'lobs',weak:'thick',twist:'rage',...t});S.lvl=8;Object.assign(M,{x:m.cx+9,z:m.cz+9,y:m.y+.6,vx:0,vy:0,vz:0,fall:0});e.t=1;S.safe=0;inp.tilt=true;inp.tx=inp.ty=0;S.dropT=999;return e};'''
@@ -61,7 +62,7 @@ with sync_playwright() as p:
         print(n,{k:(round(sum(a for a,_ in v)/len(v)),'s',round(sum(h for _,h in v)/len(v),1),'hits') for k,v in g.items()})
     if len(lost)>3:bad.append('unbeaten bosses')
     # pictures
-    P='''(o)=>{'''+B+'''const e=lair(o.b,o.f||3);const m=e.m;Object.assign(M,{x:m.cx+5,z:m.cz+4});e.x=m.cx-3;e.z=m.cz-3;S.safe=99;let n=0;for(let i=0;i<(o.n||400);i++){S.hp=4;update(1/60);render();if(e.st===o.st&&++n>=(o.k||20))break}}'''
+    P='''(o)=>{'''+B+'''const e=lair(o.b,o.f||3);const m=e.m;Object.assign(M,{x:m.cx+5,z:m.cz+4});e.x=m.cx-3;e.z=m.cz-3;S.safe=99;let n=0;for(let i=0;i<(o.n||400);i++){S.hp=4;update(1/60);if(i%6===0)render();if(e.st===o.st&&++n>=(o.k||20))break}for(let i=0;i<8;i++)render()}'''
     for i,o in enumerate([dict(b=dict(move='charge',attack='lobs',weak='back',twist='rage'),st='aim',k=40),dict(b=dict(move='hop',attack='rings',weak='shield',twist='summon'),st='cast',k=55),dict(b=dict(move='roll',attack='fire',weak='thick',twist='mines'),st='cast',k=78),dict(b=dict(move='blink',attack='fire',weak='dizzy',twist='split'),st='dizzy',k=30)]):
         ev(P,o);pg.screenshot(path=f'shots/b{i+1}.png')
     ev('()=>{'+B+"const e=lair();S.safe=99;M.vx=15;proto.hit(e,999,0,0,0,9);const c=proto.chests.find(c=>c.gold);Object.assign(M,{x:c.x+5,z:c.z+4,y:c.y+.6,vx:0,vz:0});for(let i=0;i<70;i++){update(1/60);render()}}");pg.screenshot(path='shots/b5.png')

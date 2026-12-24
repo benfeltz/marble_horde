@@ -1,0 +1,34 @@
+# Replacing art and sound
+
+1. Drop the file in `assets/models`, `assets/textures` or `assets/sounds`.
+2. Point an id at it in `assets/manifest.json` and add the id to the `core` group (or `floor.4` to load it just before floor 4).
+3. Reload. If the file is missing or broken, the game draws its built-in shape and logs why. `?art=off` shows only built-in shapes.
+
+| Id | What | Notes |
+| --- | --- | --- |
+| `enemy.grunt` | every regular, big and elite enemy | tinted by the game |
+| `enemy.spit`, `enemy.turret` | ranged enemies | tinted by the game |
+| `prop.brazier` | room corners | keeps its own colours |
+| `floor.tile` | floor and walls | seamless, near-white; multiplied by each floor's colours. Covers 4x4 world units |
+| `sfx.slam`, `sfx.chest` | boss slams, opening a chest | |
+
+Other ids need a line of code in `useArt()` first.
+
+## Rules that matter
+
+- **Horde enemies:** one mesh or a few, **one texture at most**, no skeleton needed, under about 1,000 triangles. Hundreds are
+  drawn at once as a single draw call, so their skeletal animation is ignored; the game hops and squashes them itself.
+  Paint them pale: the game multiplies in red, purple, teal and so on.
+- **Bosses, chests and props** can have skeletons, clips and several materials (`assets.model(id)`).
+- **Facing:** forward is +Z. Fix a model that faces elsewhere with `"yaw": 90`.
+- **Size:** `"height"` scales the model to that many units and stands it on the floor. If horns or a raised sword throw that
+  off, use `"scale"` instead. `"pivot": "keep"` leaves the author's origin alone.
+- **Models:** `.glb`, plain or with Meshopt or Draco. Prefer Meshopt: `npx gltf-transform meshopt in.glb out.glb`.
+- **Textures:** `.webp` or `.png` now. `.ktx2` works too and saves GPU memory once there are many large textures.
+- **Sound:** `.m4a` only. It plays on every iPhone the app supports; `.ogg` needs iOS 18.4 or later.
+- Record where each file came from and its licence here. The current files are made by `scripts/make-starter-*`.
+
+## iPhone app
+
+On a Mac with Xcode: `npm install`, `npx cap add ios` (once), then `npm run ios`. In Xcode choose your team and limit the app to
+portrait. Change `appId` in `capacitor.config.json` before the first upload; it can't be changed afterwards.
