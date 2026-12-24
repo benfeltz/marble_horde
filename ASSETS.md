@@ -18,7 +18,8 @@
 | `prop.brazier` | 3D stand-in for `sprite.brazier` | keeps its own colours |
 | `floor.tile` | arena floor, and the stand-in for the ones below | seamless, near-white; multiplied by each floor's colours. Covers 4x4 world units |
 | `floor.cracked`, `floor.flagstone`, `floor.mossy` | dungeon floors 1-3, 4-6, 7-9, then round again (`STONE`) | same rules; `"tile": 8` makes one copy cover 8x8 units. Slabs 2 units wide line up with the checker |
-| `sfx.slam`, `sfx.chest` | boss slams, opening a chest | |
+| `sfx.*` | one per event; search `index.html` for `sfx('name'` | must be in `core`. A missing one falls back to a beep |
+| `music.menu`, `.crystal`, `.forge`, `.ruins`, `.boss` | menu, floors 1-3, 4-6, 7-9, boss fights (`pickMusic`) | `loop` is the loop length in seconds, printed by `scripts/make-sounds.py` |
 
 Other ids need a line of code in `useArt()` first.
 
@@ -34,6 +35,8 @@ Other ids need a line of code in `useArt()` first.
 - **Models:** `.glb`, plain or with Meshopt or Draco. Prefer Meshopt: `npx gltf-transform meshopt in.glb out.glb`.
 - **Textures:** `.webp` or `.png` now. `.ktx2` works too and saves GPU memory once there are many large textures.
 - **Sound:** `.m4a` only. It plays on every iPhone the app supports; `.ogg` needs iOS 18.4 or later.
+- `sounds/*.m4a`: generated with Seed Audio 1.5 (`bytedance-seed/seed-audio-1-5`) through OpenRouter, December 2026, then trimmed, levelled and
+  looped with `scripts/make-sounds.py`. `slam` and `chest` are older starter sounds.
 - Record where each file came from and its licence here. Most files are made by `scripts/make-starter-*`.
 - `textures/title.webp`: the opening page picture, set in the page's CSS rather than the manifest. Same source as the next line.
 - `textures/horde.webp`, `ranged.webp`, `bosses.webp`, `traits.webp`, `back-*.webp`, `chests.webp`, `brazier.webp`: generated with Gemini Nano Banana 3 through OpenRouter, December 2026, on a

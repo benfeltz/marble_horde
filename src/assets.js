@@ -94,7 +94,9 @@ export class AssetManager {
       if (a.tile) t.repeat.setScalar(4 / a.tile); // floor UVs repeat every 4 world units
       if (a.color !== false) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return { texture: t };
     }
-    if (kind === 'sound') { const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status); return { data: await r.arrayBuffer() }; }
+    if (kind === 'sound') { const r = await fetch(url), data = await r.arrayBuffer();
+      if (!(r.ok || r.status === 0) || !data.byteLength) throw new Error('HTTP ' + r.status); return { data }; // inside the iPhone app, Capacitor serves media with no status at all
+    }
     throw new Error('unknown asset type ' + kind);
   }
 

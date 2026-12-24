@@ -18,12 +18,37 @@
     "sprite.chests":  { "src": "textures/chests.webp" },
     "sprite.brazier": { "src": "textures/brazier.webp" },
     "sfx.slam":     { "src": "sounds/slam.m4a" },
-    "sfx.chest":    { "src": "sounds/chest.m4a" }
+    "sfx.chest":    { "src": "sounds/chest.m4a" },
+    "sfx.hit": { "src": "sounds/hit.m4a" },
+    "sfx.bones": { "src": "sounds/bones.m4a" },
+    "sfx.big": { "src": "sounds/big.m4a" },
+    "sfx.hurt": { "src": "sounds/hurt.m4a" },
+    "sfx.wall": { "src": "sounds/wall.m4a" },
+    "sfx.arrow": { "src": "sounds/arrow.m4a" },
+    "sfx.fire": { "src": "sounds/fire.m4a" },
+    "sfx.boom": { "src": "sounds/boom.m4a" },
+    "sfx.pound": { "src": "sounds/pound.m4a" },
+    "sfx.shield": { "src": "sounds/shield.m4a" },
+    "sfx.spit": { "src": "sounds/spit.m4a" },
+    "sfx.shots": { "src": "sounds/shots.m4a" },
+    "sfx.roar": { "src": "sounds/roar.m4a" },
+    "sfx.orb": { "src": "sounds/orb.m4a" },
+    "sfx.level": { "src": "sounds/level.m4a" },
+    "sfx.pickup": { "src": "sounds/pickup.m4a" },
+    "sfx.hatch": { "src": "sounds/hatch.m4a" },
+    "sfx.tap": { "src": "sounds/tap.m4a" },
+    "sfx.over": { "src": "sounds/over.m4a" },
+    "music.menu": { "src": "sounds/music-menu.m4a", "loop": 33.6 },
+    "music.crystal": { "src": "sounds/music-crystal.m4a", "loop": 38.62 },
+    "music.forge": { "src": "sounds/music-forge.m4a", "loop": 38.75 },
+    "music.ruins": { "src": "sounds/music-ruins.m4a", "loop": 31.11 },
+    "music.boss": { "src": "sounds/music-boss.m4a", "loop": 30.0 }
   },
   "groups": {
-    "core": ["sprite.horde", "sprite.ranged", "sprite.chests", "sprite.brazier", "back.crystal", "floor.tile", "floor.cracked", "sfx.slam", "sfx.chest"],
-    "floor.3": ["sprite.bosses", "sprite.traits"],
-    "floor.4": ["floor.flagstone", "back.forge"],
-    "floor.7": ["floor.mossy", "back.ruins"]
+    "core": ["sprite.horde", "sprite.ranged", "sprite.chests", "sprite.brazier", "back.crystal", "floor.tile", "floor.cracked", "sfx.slam", "sfx.chest",
+      "sfx.hit", "sfx.bones", "sfx.big", "sfx.hurt", "sfx.wall", "sfx.arrow", "sfx.fire", "sfx.boom", "sfx.pound", "sfx.shield", "sfx.spit", "sfx.shots", "sfx.roar", "sfx.orb", "sfx.level", "sfx.pickup", "sfx.hatch", "sfx.tap", "sfx.over"],
+    "floor.3": ["sprite.bosses", "sprite.traits", "music.boss"],
+    "floor.4": ["floor.flagstone", "back.forge", "music.forge"],
+    "floor.7": ["floor.mossy", "back.ruins", "music.ruins"]
   }
 }
