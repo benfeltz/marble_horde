@@ -35,7 +35,7 @@ Sections are marked with `/* ---------- Name ---------- */`.
   Each should change how you want to roll, not just add damage.
 - **Skill tree:** points from runs (`over`) unlock skills into that pool. By design it adds variety, not starting power.
   Saved with the chosen class in localStorage `marble-save` (`SAVE`). Keep skill ids stable or old saves break.
-  The tree opens by itself after a run (`openTree(true)`), with Play again inside it.
+  It is also the game over screen: `over()` plays a short slow-motion beat on the board, then `openTree(true)`.
 - **Classes:** `CLS`, `useAbility`, `stepClass`. In tilt mode any tap fires; in touch mode a quick tap or second finger does.
   Space also fires. `aim()` uses the tilt direction, then leans toward an enemy roughly that way.
 - **`burst`** is the shared throw-everyone-in-a-circle effect. Its smashes pass `gen` 9, meaning no chain reactions.

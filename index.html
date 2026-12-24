@@ -72,10 +72,6 @@ h1{font:400 clamp(44px,13vw,64px)/.95 "Lilita One",Rubik,sans-serif;margin:0}
  <button class="go" id="tiltGo">Play with tilt</button>
  <div class="two"><button id="touchGo">Touch or keys</button><button id="treeA">Skill tree</button></div>
  </div></div>
-<div class="over" id="end" hidden><div>
- <h1>Swarmed</h1><p id="stats"></p><p id="won" style="font-weight:700"></p>
- <button class="go" id="again">Play again</button><button id="treeB">Skill tree</button><div class="two"><button id="modeBack">Class and mode</button><button id="endTune">Tune the feel</button></div>
-</div></div>
 <style>
 #pick{position:fixed;left:0;right:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;padding:18px 18px 24px;max-height:80%;overflow:auto}
 #pick>div{max-width:520px;margin:auto;display:grid;gap:10px}#pick h2{font:400 30px/1.05 "Lilita One",Rubik,sans-serif;margin:0 0 2px}
@@ -370,7 +366,7 @@ function sfx(id,vol=.6,rate=1){ // plays a sound file if there is one; says whet
 }
 
 /* ---------- Game state ---------- */
-const S={slow:0,dbl:0,echo:0,boss:null,bosses:0,max:5,cd:0,chg:1,shield:0,orbs:0,quakeT:0,loopT:0,mode:'dungeon',xp:0,lvl:1,floor:0,sx:0,sz:0,on:false,hp:5,ko:0,wave:0,combo:0,best:0,comboT:0,safe:0,time:0,stop:0,shake:0,queue:0,spawnT:0,gap:0};
+const S={dead:false,won:0,slow:0,dbl:0,echo:0,boss:null,bosses:0,max:5,cd:0,chg:1,shield:0,orbs:0,quakeT:0,loopT:0,mode:'dungeon',xp:0,lvl:1,floor:0,sx:0,sz:0,on:false,hp:5,ko:0,wave:0,combo:0,best:0,comboT:0,safe:0,time:0,stop:0,shake:0,queue:0,spawnT:0,gap:0};
 const M={x:0,y:4,z:0,vx:0,vy:0,vz:0,air:false,fall:0};
 let E=[];
 const speed=()=>Math.hypot(M.vx,M.vy,M.vz);
@@ -379,11 +375,13 @@ let popT=0;function pop(t,d=.9){$('pop').textContent=t;$('pop').style.opacity=1;
 function hud(){$('ko').textContent=S.ko;$('wave').textContent=S.mode==='dungeon'?`Floor ${S.floor}, level ${S.lvl}`:'Wave '+S.wave;$('hp').innerHTML=Array.from({length:S.max},(_,i)=>`<i class="${i<S.hp?'':'off'}"></i>`).join('')}
 function place(){const x=D?S.sx:0,z=D?S.sz:0;Object.assign(M,{x,y:(D?ground(x,z).h:0)+6,z,vx:0,vy:0,vz:0,fall:0,air:true});minis.forEach(m=>{m.x=x;m.z=z;m.vx=m.vz=0});tp.length=0;S.safe=2}
 function wave(){S.wave++;S.queue=Math.min(MAX-60,Math.round(T.horde+(S.wave-1)*12));S.spawnT=0;pop('Wave '+S.wave,1.3);hud()}
-function begin(){audio();E=[];orbs.length=0;shots.length=foe.length=booms.length=0;for(const k in LV)LV[k]=0;for(const k in RL)delete RL[k];chests.length=0;Object.assign(S,{slow:0,dbl:0,echo:0,boss:null,bosses:0,max:5,cd:0,chg:1,shield:0,orbs:0,quakeT:0,loopT:0,floor:0,xp:0,lvl:1,on:true,hp:5,ko:0,wave:0,combo:0,best:0,comboT:0,time:0,stop:0,shake:0,queue:0,gap:0,pick:false,rush:0,freeze:0,dropT:6});drops.length=0;ringT=9;fires.length=minis.length=0;$('pick').hidden=true;$('map').hidden=$('xp').hidden=S.mode!=='dungeon';if(S.mode==='dungeon')descend();else{if(D)setWorld(arenaWorld());place();wave()}applyUps();zero=null;$('start').hidden=$('end').hidden=true;$('hud').hidden=false;try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}}
+function begin(){audio();S.dead=false;clearTimeout(deadT);$('pop').style.opacity=0;E=[];orbs.length=0;shots.length=foe.length=booms.length=0;for(const k in LV)LV[k]=0;for(const k in RL)delete RL[k];chests.length=0;Object.assign(S,{slow:0,dbl:0,echo:0,boss:null,bosses:0,max:5,cd:0,chg:1,shield:0,orbs:0,quakeT:0,loopT:0,floor:0,xp:0,lvl:1,on:true,hp:5,ko:0,wave:0,combo:0,best:0,comboT:0,time:0,stop:0,shake:0,queue:0,gap:0,pick:false,rush:0,freeze:0,dropT:6});drops.length=0;ringT=9;fires.length=minis.length=0;$('pick').hidden=true;$('map').hidden=$('xp').hidden=S.mode!=='dungeon';if(S.mode==='dungeon')descend();else{if(D)setWorld(arenaWorld());place();wave()}applyUps();zero=null;$('start').hidden=$('tree').hidden=true;$('hud').hidden=false;try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}}
 function over(){if(RL.wind===1){RL.wind=2;S.hp=Math.min(3,S.max);S.safe=3;hud();pop('Second wind!',1.6);burst(M.x,M.y,M.z,9,3,'#ffc531');return}
- S.on=false;const won=(S.mode==='dungeon'?(S.floor-1)*2:S.wave-1)+Math.floor(S.ko/40)+3*S.bosses;SAVE.pts+=won;S.won=won;store();$('won').textContent=`You earned ${won} point${won===1?'':'s'} for the skill tree.`;$('hud').hidden=true;$('knob').hidden=true;$('end').hidden=false;badge();
- if(Object.keys(UP).some(k=>!owned(k)))setTimeout(()=>{if(S.on||$('end').hidden)return;openTree(true);$('tree').classList.add('wait');setTimeout(()=>$('tree').classList.remove('wait'),500)},900);   // a beat to take it in, and no stray taps
- $('stats').textContent=`${S.mode==='dungeon'?'Level '+S.lvl+', ':''}${S.ko} smashed, best combo ${S.best}, reached ${S.mode==='dungeon'?'floor '+S.floor:'wave '+S.wave} in ${Math.floor(S.time/60)}:${String(Math.floor(S.time%60)).padStart(2,'0')}.`}
+ if(S.dead||!S.on)return;S.on=false;S.dead=true;$('knob').hidden=true;inp.touch=null;haptic('HEAVY');
+ const won=(S.mode==='dungeon'?(S.floor-1)*2:S.wave-1)+Math.floor(S.ko/40)+3*S.bosses;SAVE.pts+=won;S.won=won;store();
+ pop(S.boss?'Flattened!':'Swarmed!',9);clearTimeout(deadT);deadT=setTimeout(()=>{if(!S.dead)return;S.dead=false;$('hud').hidden=true;$('pop').style.opacity=0;openTree(true)},1100);   // a slow-motion beat on the board, then straight to the tree
+}
+let deadT=0;
 function spawn(){
  for(let t=0;t<30;t++){const x=rnd(-22,22),z=rnd(-22,22);if(Math.hypot(x-M.x,z-M.z)<11||inPit(x,z))continue;
   newEnemy(x,z,E.length%9===8,-1);return}
@@ -477,7 +475,7 @@ function stepChests(dt){
    if(c.gold)return openRelics();
    pop('Treasure!');for(let i=0;i<10+S.floor*2;i++){const a=rnd(0,7),v=rnd(2,6);orbs.push({x:c.x,y:c.y+1.2,z:c.z,vx:Math.cos(a)*v,vy:rnd(6,11),vz:Math.sin(a)*v,t:0,go:0})}S.hp=Math.min(S.max,S.hp+1);hud()}}
 }
-function drawChests(){chestG.forEach((g,i)=>{const c=chests[i];g.visible=!!c&&S.on;if(!c)return;const u=g.userData;u.b.material=u.lm.material=c.gold?goldM:wood;g.position.set(c.x,c.y,c.z);g.rotation.y=Math.PI/4;const k=c.gold?1.25:1;g.scale.setScalar(k*(c.shut||c.open?1:1+.05*Math.sin(S.time*6)));u.l.rotation.x=c.open?-Math.min(1.9,c.open*7):0})}
+function drawChests(){chestG.forEach((g,i)=>{const c=chests[i];g.visible=!!c&&(S.on||S.dead);if(!c)return;const u=g.userData;u.b.material=u.lm.material=c.gold?goldM:wood;g.position.set(c.x,c.y,c.z);g.rotation.y=Math.PI/4;const k=c.gold?1.25:1;g.scale.setScalar(k*(c.shut||c.open?1:1+.05*Math.sin(S.time*6)));u.l.rotation.x=c.open?-Math.min(1.9,c.open*7):0})}
 
 /* ---------- Bosses: every third floor, one trait from each list. Each trait has its own part on the body and its own warning ---------- */
 const BT={
@@ -568,8 +566,8 @@ function bossDown(e){
 }
 const bossG=new Map();
 function drawBoss(){
- for(const [e,g] of bossG)if(!E.includes(e)||!S.on){scene.remove(g);g.traverse(k=>{if(k.geometry){k.geometry.dispose();k.material.dispose()}});bossG.delete(e)}
- if(!S.on)return;
+ for(const [e,g] of bossG)if(!E.includes(e)||!(S.on||S.dead)){scene.remove(g);g.traverse(k=>{if(k.geometry){k.geometry.dispose();k.material.dispose()}});bossG.delete(e)}
+ if(!S.on&&!S.dead)return;
  for(const e of E)if(e.kind==='boss'){let g=bossG.get(e);if(!g)bossG.set(e,g=bossBody(e.b));const u=g.userData,mad=e.b.twist==='rage'&&e.hp<e.mhp*.55,sq=e.st==='wind'||e.st==='aim'?1-.12*Math.abs(Math.sin(S.time*16)):e.st==='leap'?1.12:1+.03*Math.sin(S.time*4);
   g.visible=e.st!=='gone'||e.mode;g.position.set(e.x,e.y,e.z);const z=e.s*(e.mode?clamp((1.3-e.t)*2,.001,1):Math.min(1,e.t/.3));g.scale.set(z/Math.sqrt(sq),z*sq,z/Math.sqrt(sq));g.rotation.set(e.mode?e.t*6:e.st==='run'&&e.b.move==='charge'?.25:0,e.face,e.st==='dizzy'?Math.sin(S.time*7)*.14:0);
   u.stars.visible=e.st==='dizzy';u.stars.rotation.y=S.time*5;if(u.sh){u.sh.visible=e.shieldHp>0;u.sh.material.opacity=.14+.1*Math.max(0,e.shieldHp)}
@@ -621,7 +619,7 @@ function smash(e,vx,vy,vz,gen){
  S.shake=Math.min(.7,S.shake+(e.big?.35:.1));if(e.big)S.stop=.05;hud();haptic(e.big?'MEDIUM':'LIGHT')
 }
 function hurt(){
- if(immune())return;
+ if(immune()||!S.on)return;
  S.hp--;S.safe=1.6;S.shake=.8;haptic('HEAVY');thump(90,.5,.35);hud();
  for(const e of E)if(!e.mode){const dx=e.x-M.x,dz=e.z-M.z,d=Math.hypot(dx,dz)||1;if(d<7){e.kx=dx/d*20;e.kz=dz/d*20}}  // shove the crowd back so you can get rolling
  if(S.hp<=0)over();
@@ -767,11 +765,12 @@ cv.addEventListener('pointerup',e=>{if(tapT&&tapT.id===e.pointerId&&performance.
 /* ---------- Skill tree screen ---------- */
 let sel='tough',fresh='';
 const afford=k=>canBuy(k)&&SAVE.pts>=UP[k].cost;
-const badge=()=>{const n=Object.keys(UP).some(afford);for(const k of['treeA','treeB'])$(k).textContent=n?`Skill tree: ${SAVE.pts} to spend`:'Skill tree'};
+const badge=()=>{const n=Object.keys(UP).some(afford);$('treeA').textContent=n?`Skill tree: ${SAVE.pts} to spend`:'Skill tree'};
 function openTree(ran){ // ran: the run just ended, so say how it went and offer the next one from here
  fresh='';const ks=Object.keys(UP);sel=ks.find(afford)||ks.find(canBuy)||'heavy';
  $('treeSay').textContent=(ran?`You reached ${S.mode==='dungeon'?'floor '+S.floor:'wave '+S.wave} and earned ${S.won} point${S.won===1?'':'s'}. `:'')+'Unlocked skills can turn up when you level up.';
  $('treeGo').hidden=!ran;$('treeX').textContent=ran?'Menu':'Done';$('tree').hidden=false;$('branches').scrollTop=0;drawTree();
+ if(ran){$('tree').classList.add('wait');setTimeout(()=>$('tree').classList.remove('wait'),500)}                             // frantic taps from the run don't count
 }
 function drawTree(){
  $('pts').textContent=`${SAVE.pts} point${SAVE.pts===1?'':'s'}`;
@@ -781,7 +780,7 @@ function drawTree(){
  b.hidden=owned(sel);b.disabled=!canBuy(sel)||SAVE.pts<u.cost;b.textContent=!canBuy(sel)?'Unlock a skill before it first':SAVE.pts<u.cost?`Costs ${u.cost} points`:`Unlock for ${u.cost} points`;$('selO').hidden=!owned(sel);$('selO').textContent=fresh===sel?'Unlocked! Now in your runs':'In your runs';badge();
 }
 $('buy').onclick=()=>{const u=UP[sel];if(!canBuy(sel)||SAVE.pts<u.cost)return;SAVE.pts-=u.cost;SAVE.own.push(sel);fresh=sel;store();thump(620,.3,.3);drawTree()};
-$('treeA').onclick=()=>openTree(false);$('treeB').onclick=()=>openTree(true);$('treeGo').onclick=()=>{$('tree').hidden=true;begin()};$('treeX').onclick=()=>{$('tree').hidden=true};
+$('treeA').onclick=()=>openTree(false);$('treeGo').onclick=()=>{$('tree').hidden=true;begin()};$('treeX').onclick=()=>{$('tree').hidden=true;if(!S.on)$('start').hidden=false};
 
 /* ---------- Enemy attacks: always marked on the ground first ---------- */
 const foe=[],booms=[];
@@ -980,7 +979,7 @@ addEventListener('resize',size);size();
 /* a crowd to look at behind the title */
 for(let i=0;i<46;i++){const a=i*2.4,r=2.6+Math.sqrt(i)*1.15,x=Math.cos(a)*r,z=Math.sin(a)*r;E.push({x,z,rm:-1,awake:true,y:ground(x,z).h,vx:0,vy:0,vz:0,kx:0,kz:0,s:i%9===8?1.7:1,big:i%9===8,mode:0,t:1,gen:0,sp:0,ph:i,face:Math.atan2(-x,-z),spin:0,c:i%9===8?BRUTE:COLS[i%3]})}
 M.y=2.6+R;let prev=0;
-function loop(t){const dt=Math.min(.033,(t-prev)/1000||0);prev=t;if(!window.__manual){if(!S.on&&!$('end').hidden)stepCrowd(dt);else if(S.on)update(dt);else S.time+=dt;render()}requestAnimationFrame(loop)}
+function loop(t){const dt=Math.min(.033,(t-prev)/1000||0);prev=t;if(!window.__manual){if(S.dead){S.time+=dt*.25;stepCrowd(dt*.25)}else if(S.on)update(dt);else S.time+=dt;render()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 window.proto={ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,useAbility,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return D},get PITS(){return PITS},get N(){return N},get F(){return F},get H(){return H},isFloor,ground,roomAt,nearPit,setWorld,dungeonWorld,arenaWorld,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,arrow,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
 
@@ -1002,13 +1001,12 @@ $('tiltGo').onclick=async()=>{
   const w=artOrTimeout();if(w)await w;inp.tilt=true;$('note').hidden=true;begin();
  }catch(e){note(NO)}
 };
-$('touchGo').onclick=async()=>{audio();inp.tilt=false;const w=artOrTimeout();if(w)await w;begin()};$('again').onclick=begin;
+$('touchGo').onclick=async()=>{audio();inp.tilt=false;const w=artOrTimeout();if(w)await w;begin()};
 function setMode(m){S.mode=m;$('mDungeon').ariaPressed=m==='dungeon';$('mArena').ariaPressed=m==='arena';$('modeSay').textContent=m==='dungeon'?'Explore the floor, clear the exit room, then drop down the hole. Grab XP to level up.':'One arena, endless waves.'}
 $('mDungeon').onclick=()=>setMode('dungeon');$('mArena').onclick=()=>setMode('arena');setMode(S.mode);
-$('modeBack').onclick=()=>{$('end').hidden=true;$('start').hidden=false};
 $('recenter').onclick=()=>{recenter();pop('Centered',.6)};
 const tune=v=>{$('tune').hidden=!v;if(!v)S.safe=Math.max(S.safe,1)};
-$('tuneBtn').onclick=()=>tune($('tune').hidden);$('endTune').onclick=()=>tune(true);$('tuneX').onclick=()=>tune(false);
+$('tuneBtn').onclick=()=>tune($('tune').hidden);$('tuneX').onclick=()=>tune(false);
 $('reset').onclick=()=>{for(const t of TUNE)T[t[0]]=t[5];try{localStorage.removeItem('marble-tune')}catch(e){}drawSliders()};
 $('mute').onclick=()=>{mute=!mute;$('mute').textContent=mute?'Sound off':'Sound on'};
 let had=null;try{had=localStorage.getItem('marble-save')}catch(e){}

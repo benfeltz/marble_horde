@@ -43,7 +43,7 @@ with sync_playwright() as p:
     print('turn',tn)
     assert tn['out'][1]['sec']<tn['out'][0]['sec']*.75, tn
     a=tn['a'];assert a[0][1]>3 and abs(a[0][2])<.01 and a[1][2]>3 and .5<a[2][1]<a[0][1]-1 and not a[3][0], a
-    pg.click('#tuneBtn');pg.click('#tuneX');ev("()=>{proto.S.on=false;document.getElementById('again').click()}")
+    pg.click('#tuneBtn');pg.click('#tuneX');ev("()=>{proto.begin()}")
     # bot: circle through the horde / chase nearest
     r=ev('''()=>{const {S,M,inp,update}=proto;const log=[];let top=0,air=0,nan=0,n=0;
       inp.tilt=true;
@@ -54,7 +54,7 @@ with sync_playwright() as p:
       return {log,S:{...S},M:{...M,pit:0},top,air:air/n,nan,left:proto.E.length}}''')
     print(json.dumps(r))
     # visual mid-smash
-    if ev('()=>!proto.S.on'): ev("()=>document.getElementById('again').click()")
+    if ev('()=>!proto.S.on'): ev("()=>proto.begin()")
     ev('''()=>{const {S,M,inp,update,render}=proto;for(let i=0;i<330;i++){let bx=0,bz=0,bd=1e9;for(const e of proto.E)if(!e.mode){const d=Math.hypot(e.x-M.x,e.z-M.z);if(d<bd){bd=d;bx=e.x-M.x;bz=e.z-M.z}}const m=Math.hypot(bx,bz)||1;inp.tx=(bx-bz)/m*.7;inp.ty=(-bx-bz)/m*.7;update(1/60);if(i>250)render()}}'''); pg.screenshot(path='shots/s2.png')
     # ramp jump clears the pit?
     jp=ev('''()=>{const {S,M,inp,update}=proto;proto.E.length=0;proto.S.pick=false;document.getElementById('pick').hidden=true;if(!S.on)proto.begin();proto.E.length=0;S.queue=0;S.gap=-99;S.safe=99;S.hp=5;S.stop=0;Object.assign(M,{x:15,y:1,z:-5,vx:0,vy:0,vz:11,fall:0});inp.tx=-.7071;inp.ty=-.7071;let mx=0;for(let i=0;i<120;i++){update(1/60);mx=Math.max(mx,M.y);if(M.z>13)break}return {z:M.z,maxY:mx,fall:M.fall,hp:S.hp}}''');print('jump',jp);assert jp['z']>12 and not jp['fall']
