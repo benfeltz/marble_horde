@@ -11,7 +11,7 @@ with sync_playwright() as p:
     ev=pg.evaluate;ev('()=>{for(let i=0;i<60;i++)proto.render()}');pg.screenshot(path='shots/k1.png')
     # flat test bench: arena with hand-placed enemies. pack(n,r) = ring of n at radius r
     B='''const {S,M,LV,E:_,inp,update}=proto,O={x:0,z:0},flat=()=>{const w=proto.arenaWorld();w.H.fill(0);w.PITS=[];w.ramp=()=>false;return w};
-      const mk=(x,z,big)=>({x:O.x+x,z:O.z+z,rm:-1,awake:true,y:proto.ground(O.x+x,O.z+z).h,vx:0,vy:0,vz:0,kx:0,kz:0,s:big?1.7:1,big:!!big,mode:0,t:1,gen:0,sp:0,ph:0,face:0,spin:0,c:{r:1,g:0,b:0,isColor:true}});
+      const mk=(x,z,big)=>({x:O.x+x,z:O.z+z,rm:-1,awake:true,y:proto.ground(O.x+x,O.z+z).h,vx:0,vy:0,vz:0,kx:0,kz:0,s:big?1.7:1,kind:'grunt',arm:0,hp:big?2:1,mhp:big?2:1,stun:0,hitT:0,flash:0,atk:9,big:!!big,mode:0,t:1,gen:0,sp:0,ph:0,face:0,spin:0,c:{r:1,g:0,b:0,isColor:true}});
       const start=(o={},max)=>{proto.setMode('arena');proto.begin();proto.setWorld(flat());proto.E.length=0;S.queue=0;S.gap=-999;S.dropT=999;S.safe=0;for(const k in o)LV[k]=o[k];proto.applyUps();S.hp=S.max;S.chg=1+LV.twin;Object.assign(M,{x:O.x,z:O.z,y:proto.ground(O.x,O.z).h+.6,vx:0,vy:0,vz:0,fall:0,air:false});inp.tilt=true;inp.tx=inp.ty=inp.sx=inp.sy=0};
       const run=s=>{for(let i=0;i<s*60;i++)update(1/60)},ring=(n,r,big)=>{for(let i=0;i<n;i++){const a=i/n*6.283;proto.E.push(mk(Math.cos(a)*r,Math.sin(a)*r,big))}};'''
     def T(name,js,ok):
@@ -36,6 +36,20 @@ with sync_playwright() as p:
     T('undertow',"const f=o=>{start(o);for(let i=3;i<9;i++)proto.E.push(mk(-i*.707+1.6,-i*.707-1.6));M.vx=M.vz=-8;run(.7);return S.ko};return [f({}),f({drag:2})]",lambda v:v[1]>v[0]+1)
     T('tree rules',"const {SAVE}=proto,K=proto.UP,o=SAVE.own;SAVE.own=[];const a=[proto.canBuy('quake'),proto.canBuy('plow'),proto.canBuy('twin')];start();const pool=proto.avail().sort().join();SAVE.own=['plow','quake'];LV.heavy=1;const x=proto.avail(),b=[proto.canBuy('quake'),x.includes('plow'),x.includes('quake')];LV.heavy=2;b.push(proto.avail().includes('quake'));SAVE.own=o;return [a,b,pool]",lambda v:v==[[False,True,True],[False,True,False,True],'fire,heavy,magnet,power,split'])
     T('magnet, recharge, collapse',"proto.setMode('dungeon');proto.setClass('guardian');proto.begin();proto.E.length=0;const st=proto.D.rooms[0],f=()=>{proto.orbs.length=0;proto.orbs.push({x:st.cx+8,y:st.y+.4,z:st.cz,vx:0,vy:0,vz:0,t:1,go:0});Object.assign(M,{x:st.cx,z:st.cz,y:st.y+.6,vx:0,vy:0,vz:0,fall:0});const x=S.xp;run(1);return S.xp-x};const a=f();LV.magnet=3;const b=f();LV.recharge=2;LV.hole=1;S.orbs=24;S.chg=0;S.cd=5;f();return [a,b,S.cd<3.85,S.rush>0]",lambda v:v==[0,1,True,True])
+    # toughness and ranged enemies
+    T('speed is damage',"const f=(v,hp,arm)=>{start();const e=mk(-2,-2);e.hp=e.mhp=hp;e.arm=arm;proto.E.push(e);S.safe=0;M.vx=M.vz=-v*.7071;for(let i=0;i<14;i++){inp.tx=0;update(1/60)}return S.ko};return [f(7,2,0),f(15,2,0),f(7,1,.8),f(15,1,.8)]",lambda v:v==[0,1,0,1])
+    T('bounce off, no hurt',"start();const e=mk(-2,-2,1);e.hp=e.mhp=9;proto.E.push(e);M.vx=M.vz=-7;const h=S.hp;run(.3);return [S.hp===h,e.hp<9,M.vx>-3]",lambda v:v==[True,True,True])
+    T('stats by depth',"proto.setMode('dungeon');proto.begin();const g=f=>{S.floor=f;const a=[...Array(400)].map(()=>proto.newEnemy(M.x,M.z,false,-1));return [+a[0].hp.toFixed(2),a.filter(e=>e.arm).length>0,a.filter(e=>e.el).length>0]};return [1,3,5,10].map(g)",lambda v:v[0]==[1,False,False] and v[1][0]>1 and v[2][1] and v[2][2] and v[3][0]>3)
+    SP="const e=mk(7,0);e.kind=`spit`;e.atk=.1;e.hp=e.mhp=9;proto.E.push(e);"
+    T('spitter: stand still and it hits',"start();"+SP+"const h=S.hp;run(1.5);return h-S.hp",lambda v:v==1)
+    T('spitter: keep rolling and it misses',"let k=0;for(let g=0;g<20;g++){start();"+SP+"M.vz=-9;inp.ty=.7071;inp.tx=.7071;const h=S.hp;M.z=9;for(let i=0;i<84;i++)update(1/60);k+=h-S.hp}return k",lambda v:v<=3)
+    TU="const e=mk(8,0);e.kind='turret';e.atk=.1;e.hp=e.mhp=2;proto.E.push(e);"
+    T('turret hits, warns first',"start();"+TU+"const h=S.hp;run(.6);const w=e.wind>0,a=h-S.hp;run(1);return [w,a,h-S.hp]",lambda v:v==[True,0,1])
+    T('shield sends shots back',"proto.setClass('guardian');start();"+TU+"run(1.05);const h=S.hp;proto.useAbility();run(1.4);return [h===S.hp,e.mode]",lambda v:v==[True,1])
+    T('knockback clears shots',"proto.setClass('bruiser');start();"+TU+"run(1.25);const n=proto.foe.length;proto.useAbility();return [n>0,proto.foe.filter(s=>!s.dead).length]",lambda v:v==[True,0])
+    T('knockback slams the edge',"proto.setClass('bruiser');start();M.x=20;const e=mk(22.6,0);e.hp=e.mhp=3;proto.E.push(e);S.safe=9;proto.useAbility();run(.5);return S.ko",lambda v:v==1)
+    T('bomb',"start();const e=mk(-2,-2);e.el='bomb';proto.E.push(e,mk(-3.5,-2));M.vx=M.vz=-1;proto.hit(e,5,0,0,0,9);const h=S.hp;S.safe=0;run(.5);const a=h-S.hp;run(.6);return [a,h-S.hp,S.ko]",lambda v:v==[0,1,2])
+    T('splitter keeps the room honest',"proto.setMode('dungeon');proto.begin();const m=proto.D.rooms[1],n=m.alive,e=proto.E.find(e=>e.rm===1);e.el='split';proto.hit(e,99,0,0,0,9);return m.alive-n",lambda v:v==1)
     # taps and screens
     pg.reload();pg.wait_for_timeout(300);pg.click('#c-bruiser');pg.click('#touchGo');ev('()=>{for(let i=0;i<50;i++)proto.update(1/60);proto.render()}')
     c=[ev('()=>proto.S.chg')];pg.touchscreen.tap(150,400);c.append(ev('()=>proto.S.chg'));ev('()=>{proto.S.chg=1}');pg.mouse.move(150,400);pg.mouse.down();pg.mouse.move(210,400,steps=4);c.append([ev('()=>proto.S.chg'),ev('()=>proto.inp.touch.dx>.9')]);pg.mouse.up();c.append(ev('()=>proto.S.chg'));pg.click('#act');c.append(ev('()=>proto.S.chg'))
@@ -45,4 +59,5 @@ with sync_playwright() as p:
     pg.click('#treeB');pg.click('[data-k=quake]');pg.screenshot(path='shots/k4.png');pg.click('#buy');print('bought',ev('()=>[proto.SAVE.pts>=1,proto.owned("quake")]'));assert ev('()=>proto.owned("quake")')
     pg.reload();pg.wait_for_timeout(300);assert ev('()=>proto.owned("quake")&&proto.SAVE.cls==="archer"')
     pg.set_viewport_size({'width':382,'height':580});ev('()=>proto.render()');pg.screenshot(path='shots/k5.png')
+    pg.set_viewport_size({'width':390,'height':780});pg.click('#touchGo');ev('''()=>{const {S,M}=proto;S.floor=6;proto.descend();S.lvl=12;const m=proto.D.rooms.find(r=>r.id&&r.kind!=='jump'&&r!==proto.D.exit);Object.assign(M,{x:m.cx,z:m.cz,y:m.y+3,fall:0});for(let i=0;i<150;i++){S.hp=5;S.safe=9;proto.update(1/60);proto.render()}for(const e of proto.E)if(e.rm===m.id&&Math.random()<.5)e.hp*=.5;proto.render()}''');pg.screenshot(path='shots/k6.png')
     print('errs',errs,'bad',bad);assert not errs and not bad;b.close()

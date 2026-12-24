@@ -16,7 +16,7 @@ Sections are marked with `/* ---------- Name ---------- */`.
 - **XP (dungeon):** `orbs` drop from smashed enemies, fade after `ORBLIFE`, and home in within `PULL`. A level opens the pick.
 - **Marble:** `stepBall` runs at a fixed 120 Hz. It is custom heightfield physics (gravity, slope
   contact, tilt force, drag), not a physics engine. Jumps come out of it naturally.
-- **Horde:** `stepCrowd`. Walk toward marble, push apart (O(n^2), fine to about 150), get smashed above
+- **Horde:** `stepCrowd`. Walk toward marble, push apart (O(n^2), fine to about 150), take damage above
   `T.smash`. Flying bodies knock down others for two generations. Enemies fall into pits.
 - **Rendering:** the horde is one `InstancedMesh`, one draw call.
 - **Input:** tilt, touch and keys all become `inp.sx/sy` (screen right/up, -1..1), then rotate 45 degrees
@@ -36,6 +36,12 @@ Sections are marked with `/* ---------- Name ---------- */`.
 - **Classes:** `CLS`, `useAbility`, `stepClass`. In tilt mode any tap fires; in touch mode a quick tap or second finger does.
   Space also fires. `aim()` uses the tilt direction, then leans toward an enemy roughly that way.
 - **`burst`** is the shared throw-everyone-in-a-circle effect. Its smashes pass `gen` 9, meaning no chain reactions.
+- **Damage:** everything goes through `hit(e,dmg,...)`, which calls `smash` when health runs out. Contact damage is
+  speed / `T.smash`, so speed stays the weapon. Armor is a flat cut per hit; fire ignores it; pits ignore everything.
+  Health, armor and elites scale by floor in `newEnemy`. You scale by level (`power()`). A survivor bounces you off.
+- **Enemy kinds:** `grunt`, `spit` (floor 2+, lobs at a marked circle), `turret` (floor 3+, marked line then three bolts).
+  Elites (`el`, floor 4+): quick, bomb, split. Every attack must be marked on the ground first (`drawFoe`).
+  Shield reflects bolts, Knockback and Blast clear shots, and shoving into the floor's edge hurts.
 - **Drops:** timed pickups on the ground (`DROP`, `stepDrops`, `take`). Rush and Freeze are timers in `S`; Blast and
   Heart are instant. Icons are drawn to canvas; `.far` elements pin off-screen drops to the screen edge.
 - **Tuning:** the `TUNE` table drives the sliders and is saved in localStorage.
@@ -56,7 +62,9 @@ Sections are marked with `/* ---------- Name ---------- */`.
 ## Plan (theme: a marble RPG roguelike)
 
 1. Generated floors, 2. XP and levels, 3. Skill tree and classes: done.
-4. Bosses every few floors, beaten with ramps and speed. No loot or inventory for now.
+4. Ranged enemies, health, armor and elites: done.
+5. Next: randomly generated bosses every few floors, each rolling one trait per list (move, attack, weak spot, twist).
+   Every trait needs its own look and warning so a new boss can be read at a glance. No loot or inventory for now.
 
 ## Ideas discussed, not built
 
