@@ -27,12 +27,20 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-o
 #mark{position:absolute;top:0;bottom:0;width:3px;background:#fff}
 #knob{position:fixed;width:120px;height:120px;margin:-60px;border-radius:50%;border:3px solid #1f1a4566;pointer-events:none}
 #knob i{position:absolute;left:35px;top:35px;width:44px;height:44px;border-radius:50%;background:var(--ink)}
+#level{align-self:center;margin:auto 0 12px;width:96px;height:96px;border-radius:50%;background:#ffffffb8;border:3px solid var(--ink);position:relative}
+#level::before,#level::after{content:"";position:absolute;background:#1f1a4540}
+#level::before{left:50%;top:6px;bottom:6px;width:2px;margin-left:-1px}#level::after{top:50%;left:6px;right:6px;height:2px;margin-top:-1px}
+#flat{position:absolute;left:50%;top:50%;border:2px solid var(--ink);border-radius:50%;transform:translate(-50%,-50%)}
+#dot{position:absolute;z-index:1;left:50%;top:50%;width:24px;height:24px;margin:-12px;border-radius:50%;background:var(--blue);border:2px solid #fff}
+body:has(#tune:not([hidden])) #level{margin:auto 0 calc(56vh - 20px)}
+#dot.idle{background:#8d8aa6}#dot.full{background:var(--hot)}
 </style>
 <canvas id="c" aria-label="Marble arena"></canvas>
 <div id="hud" hidden>
  <div class="row"><div><div id="ko">0</div><div id="wave">Wave 1</div><div id="hp"></div></div>
  <div class="row"><button id="recenter">Recenter</button><button id="tuneBtn">Tune</button></div></div>
  <div id="pop" role="status"></div>
+ <div id="level" aria-hidden="true"><div id="flat"></div><div id="dot"></div></div>
  <div class="row" style="align-items:center"><span id="spd">Roll faster</span><div id="bar"><div id="fill"></div><div id="mark"></div></div></div>
 </div>
 <div id="knob" hidden><i></i></div>
@@ -150,7 +158,7 @@ const MAX=320,crowd=(()=>{
 const COLS=['#f0364f','#ff6a4d','#ff4f8b'].map(c=>new THREE.Color(c)),BRUTE=new THREE.Color('#5a3aa8');
 
 /* ---------- Input: everything becomes sx (right) and sy (up), -1..1 ---------- */
-const inp={sx:0,sy:0,tx:0,ty:0,tilt:false,touch:null,keys:{}};
+const inp={sx:0,sy:0,tx:0,ty:0,rx:0,ry:0,tilt:false,touch:null,keys:{}};
 let zero=null,last=null,gotTilt=false;
 function onTilt(e){
  if(e.beta==null||e.gamma==null)return;gotTilt=true;
@@ -162,6 +170,7 @@ function onTilt(e){
  if(!zero)zero={...last};
  let dp=last.pitch-zero.pitch;dp=Math.atan2(Math.sin(dp),Math.cos(dp));
  const rx=(last.roll-zero.roll)*180/Math.PI,ry=-dp*180/Math.PI,m=Math.hypot(rx,ry);
+ inp.rx=rx;inp.ry=ry;
  const p=clamp((m-T.dead)/Math.max(1,T.full-T.dead),0,1);
  inp.tx=m?rx/m*p:0;inp.ty=m?ry/m*p:0;
 }
@@ -272,7 +281,17 @@ function update(dt){
  const hs=Math.hypot(M.vx,M.vz);if(hs>.01){ax.set(M.vz/hs,0,-M.vx/hs);q.setFromAxisAngle(ax,hs*dt/R);ball.quaternion.premultiply(q)}
  if((trT+=dt)>.018){trT=0;tp.unshift(S.on&&!M.fall&&speed()>=T.smash?[M.x,M.y,M.z]:null);tp.length=Math.min(tp.length,TR)}
 }
+/* Tilt level: the dot shows raw tilt, rolling the way the marble is pushed. Edge = full power, inner ring = dead zone. */
+const LV=33;
+function drawLevel(){
+ const k=inp.keys,direct=inp.touch||k.u||k.d||k.l||k.r||!inp.tilt;
+ let x=direct?inp.sx:inp.rx/T.full,y=direct?inp.sy:inp.ry/T.full;const m=Math.hypot(x,y),c=m>1?1/m:1;
+ $('dot').style.transform=`translate(${(x*c*LV).toFixed(1)}px,${(-y*c*LV).toFixed(1)}px)`;
+ $('dot').className=m>=.99?'full':m<=(direct?.02:T.dead/T.full)?'idle':'';
+ $('flat').hidden=!inp.tilt;const w=24+2*LV*T.dead/T.full+4;$('flat').style.width=$('flat').style.height=w+'px';
+}
 function render(){
+ if(S.on)drawLevel();
  ball.position.set(M.x,M.y,M.z);const blink=S.safe>0&&S.hp<5&&Math.floor(S.safe*10)%2;
  const sp=speed(),hot=sp>=T.smash;ballMat.emissiveIntensity=blink?1.2:hot?.45:0;
  for(let i=0;i<TR;i++){const p=tp[i];o.rotation.set(0,0,0);o.position.set(...(p||[0,-50,0]));o.scale.setScalar(p?1-i/TR:.001);o.updateMatrix();trail.setMatrixAt(i,o.matrix)}trail.instanceMatrix.needsUpdate=true;

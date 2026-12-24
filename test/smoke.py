@@ -14,6 +14,11 @@ with sync_playwright() as p:
     pg.click('#touchGo')
     # tilt mapping: baseline 40deg, then right / away
     print('tilt',ev('''()=>{const f=(b,g)=>{proto.onTilt({beta:b,gamma:g});return [proto.inp.tx.toFixed(2),proto.inp.ty.toFixed(2)]};return [f(40,0),f(40,15),f(28,0),f(52,0)]}'''))
+    lv=ev('''()=>{proto.inp.tilt=true;return [[40,0],[40,9],[22,0],[41,0],[80,0]].map(([b,g])=>{proto.onTilt({beta:b,gamma:g});proto.render();const d=document.getElementById('dot');const m=new DOMMatrix(getComputedStyle(d).transform);return [Math.round(m.e),Math.round(m.f),d.className]})}''')
+    print('level',lv)
+    assert lv[0]==[0,0,'idle'] and lv[3][2]=='idle' and lv[1][0]>8 and lv[1][2]=='', lv
+    assert lv[2][1]==-33 and lv[2][2]=='full' and lv[4][1]==33, lv   # away = up, toward = down, clamped at the rim
+    ev('()=>proto.onTilt({beta:32,gamma:8})');pg.wait_for_timeout(300);ev('()=>proto.render()');pg.screenshot(path='shots/level.png')
     # bot: circle through the horde / chase nearest
     r=ev('''()=>{const {S,M,inp,update}=proto;const log=[];let top=0,air=0,nan=0,n=0;
       inp.tilt=true;
@@ -31,4 +36,4 @@ with sync_playwright() as p:
     print('noramp',ev('''()=>{const {S,M,inp,update}=proto;S.hp=5;S.gap=-99;Object.assign(M,{x:20,y:1,z:10,vx:-9,vy:0,vz:0,fall:0});inp.tx=0;inp.ty=0;for(let i=0;i<90;i++)update(1/60);return {x:M.x,z:M.z,hp:S.hp}}'''))
     pg.click('#tuneBtn');ev('()=>proto.render()');pg.screenshot(path='shots/s3.png')
     pg.set_viewport_size({'width':900,'height':820});pg.click('#tuneX');ev('()=>{for(let i=0;i<80;i++)proto.render()}');pg.screenshot(path='shots/s4.png')
-    print('errs',errs);b.close()
+    print('errs',errs); assert not errs;b.close()

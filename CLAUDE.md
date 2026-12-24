@@ -14,6 +14,8 @@ Sections are marked with `/* ---------- Name ---------- */`.
 - **Rendering:** the horde is one `InstancedMesh`, one draw call.
 - **Input:** tilt, touch and keys all become `inp.sx/sy` (screen right/up, -1..1), then rotate 45 degrees
   to world axes. `onTilt` uses a gravity vector, not raw beta/gamma, and measures from a saved zero pose.
+- **Tilt level:** `drawLevel` shows raw tilt (`inp.rx/ry`, degrees). The dot moves the way the marble is pushed,
+  which is opposite to a real spirit-level bubble. Rim = full power, inner ring = dead zone.
 - **Tuning:** the `TUNE` table drives the sliders and is saved in localStorage.
 - **Testing hook:** `window.proto`; set `window.__manual = true` before load to step frames yourself.
 
