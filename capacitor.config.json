@@ -1,5 +1,5 @@
 {
-  "appId": "app.marblehorde.game",
+  "appId": "com.benfeltz.marblehorde",
   "appName": "Marble Horde",
   "webDir": "www",
   "ios": { "contentInset": "never", "backgroundColor": "#1f1a45" }
