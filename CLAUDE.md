@@ -69,7 +69,7 @@ Sections are marked with `/* ---------- Name ---------- */`.
 ## Constraints
 
 - iOS needs `DeviceOrientationEvent.requestPermission()` called straight from a tap.
-- Capacitor grants motion access itself, but this has not been run on a device yet.
+- Capacitor grants motion access itself. The page draws under the notch, so anything at a screen edge needs `env(safe-area-inset-*)`.
 
 ## Known gaps
 
