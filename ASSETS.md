@@ -56,3 +56,5 @@ phone and press Run. After changing the game, `npm run ios` again copies it in.
   upload to App Store Connect; it can't be changed afterwards.
 - The icon is cropped from the title art (`ios/App/App/Assets.xcassets`). The launch screen is plain indigo.
 - Tune shows the live frame rate.
+- Every merge to `main` uploads a TestFlight build (`.github/workflows/app.yml`) once the tests pass. Its secrets are in the GitHub
+  environment `testflight`. After a version is released on the App Store, raise `MARKETING_VERSION` in the Xcode project.
