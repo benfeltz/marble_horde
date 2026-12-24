@@ -1,0 +1,37 @@
+# Handoff notes for coding agents
+
+Everything is in `index.html` (no build step; three.js r160 UMD from jsDelivr).
+Sections are marked with `/* ---------- Name ---------- */`.
+
+## How it works
+
+- **Terrain:** `shape(x,z)` fills a 49x49 height grid. `ground()` samples height and gradient. The
+  mesh and the physics share that grid, so changing `shape` changes both. `PITS` are rectangles on flat ground.
+- **Marble:** `stepBall` runs at a fixed 120 Hz. It is custom heightfield physics (gravity, slope
+  contact, tilt force, drag), not a physics engine. Jumps come out of it naturally.
+- **Horde:** `stepCrowd`. Walk toward marble, push apart (O(n^2), fine to about 150), get smashed above
+  `T.smash`. Flying bodies knock down others for two generations. Enemies fall into pits.
+- **Rendering:** the horde is one `InstancedMesh`, one draw call.
+- **Input:** tilt, touch and keys all become `inp.sx/sy` (screen right/up, -1..1), then rotate 45 degrees
+  to world axes. `onTilt` uses a gravity vector, not raw beta/gamma, and measures from a saved zero pose.
+- **Tuning:** the `TUNE` table drives the sliders and is saved in localStorage.
+- **Testing hook:** `window.proto`; set `window.__manual = true` before load to step frames yourself.
+
+## Constraints
+
+- iOS needs `DeviceOrientationEvent.requestPermission()` called straight from a tap.
+- `claude.use('permissions')` and `<claude-share>` only matter when hosted as a Claude artifact.
+  They are inert elsewhere and can be removed.
+
+## Known gaps
+
+- Not yet tried on a physical phone: tilt feel, sign in landscape, and frame rate need checking.
+- No upgrades, on purpose, until the core ramming is fun.
+- No haptics on iPhone from the web.
+
+## Ideas discussed, not built
+
+- Physics-changing upgrades: heavier, bouncier, magnetic, split into three, fire trail.
+- Runs of 5 to 8 minutes.
+- iPhone Duo: folding the phone bends the arena into a valley. Likely needs native code.
+- If it is fun: wrap with Capacitor for haptics, or rebuild in Unity, Godot or Swift.

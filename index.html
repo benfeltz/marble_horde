@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Marble horde prototype</title>
+<meta name="claude:search" content="A tilt-controlled 3D marble game prototype. You roll a heavy marble around a small arena with ramps, a bowl and pits, and smash waves of little creatures by hitting them at speed. Plays with phone tilt, touch drag or keyboard, with live tuning sliders. A cross between a horde survival game and a marble-rolling game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Rubik:wght@500;700&display=swap">
+<style>
+:root{--sun:#ffc531;--ink:#1f1a45;--hot:#f0364f;--aqua:#d9f5f0;--blue:#2447e0}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--sun);color:var(--ink);font:500 16px/1.45 Rubik,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+button{font:700 16px Rubik,system-ui,sans-serif;color:var(--ink);background:#fff;border:0;border-radius:12px;min-height:44px;padding:0 16px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#hud{position:fixed;inset:0;pointer-events:none;padding:12px 14px;display:flex;flex-direction:column;justify-content:space-between}
+#hud button{pointer-events:auto}
+.row{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+#ko{font:400 44px/1 "Lilita One",Rubik,sans-serif}
+#hp{display:flex;gap:5px;margin-top:8px}#hp i{width:18px;height:18px;border-radius:50%;background:var(--blue)}#hp i.off{background:#1f1a4530}
+#pop{position:absolute;top:21%;left:0;right:0;text-align:center;font:400 40px/1.05 "Lilita One",Rubik,sans-serif;opacity:0;transition:opacity .25s}
+#bar{height:16px;border-radius:8px;background:#1f1a4530;position:relative;overflow:hidden;flex:1}
+#fill{position:absolute;inset:0;background:var(--ink);transform-origin:0 0;transform:scaleX(0)}
+#mark{position:absolute;top:0;bottom:0;width:3px;background:#fff}
+#knob{position:fixed;width:120px;height:120px;margin:-60px;border-radius:50%;border:3px solid #1f1a4566;pointer-events:none}
+#knob i{position:absolute;left:35px;top:35px;width:44px;height:44px;border-radius:50%;background:var(--ink)}
+</style>
+<canvas id="c" aria-label="Marble arena"></canvas>
+<div id="hud" hidden>
+ <div class="row"><div><div id="ko">0</div><div id="wave">Wave 1</div><div id="hp"></div></div>
+ <div class="row"><button id="recenter">Recenter</button><button id="tuneBtn">Tune</button></div></div>
+ <div id="pop" role="status"></div>
+ <div class="row" style="align-items:center"><span id="spd">Roll faster</span><div id="bar"><div id="fill"></div><div id="mark"></div></div></div>
+</div>
+<div id="knob" hidden><i></i></div>
+<style>
+.over{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:24px 20px 28px;background:linear-gradient(#ffc53100 25%,#ffc531f2 62%)}
+.over>div{width:100%;max-width:440px;margin:0 auto;display:grid;gap:12px}
+h1{font:400 clamp(44px,13vw,64px)/.95 "Lilita One",Rubik,sans-serif;margin:0}
+.over p{margin:0}.go{background:var(--ink);color:#fff;min-height:56px;font-size:18px}
+#note{font-weight:700}
+#tune{position:fixed;left:0;right:0;bottom:0;max-height:56%;overflow:auto;background:#fff;border-radius:18px 18px 0 0;padding:14px 18px 20px}
+#tune>div{max-width:520px;margin:auto}#tune label{display:grid;grid-template-columns:1fr auto;font-weight:700;margin-top:8px}
+#tune input{grid-column:1/-1;width:100%;height:34px;margin:0;accent-color:var(--blue)}#tune small{font-size:13px}
+</style>
+<div class="over" id="start"><div>
+ <h1>Marble horde</h1>
+ <p>Hit them fast and they fly. Get caught slow and they hurt you. Dark ones need more speed.</p>
+ <p id="note" role="status" hidden></p>
+ <button class="go" id="tiltGo">Play with tilt</button>
+ <button id="touchGo">Play with touch or keys</button>
+ <claude-share></claude-share>
+</div></div>
+<div class="over" id="end" hidden><div>
+ <h1>Swarmed</h1><p id="stats"></p>
+ <button class="go" id="again">Play again</button><button id="endTune">Tune the feel</button>
+</div></div>
+<div id="tune" hidden><div>
+ <div class="row" style="align-items:center"><small>Changes apply live. You can't be hurt while this is open.</small><button id="tuneX" style="background:var(--ink);color:#fff">Done</button></div>
+ <div id="sliders"></div>
+ <div class="row" style="margin-top:12px;justify-content:flex-start"><button id="reset" style="background:var(--aqua)">Reset</button><button id="mute" style="background:var(--aqua)">Sound on</button></div>
+</div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id), clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), rnd=(a,b)=>a+Math.random()*(b-a);
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ---------- Tuning: the numbers worth playing with ---------- */
+const TUNE=[
+ ['full','Tilt for full power',8,40,1,18,'°'],
+ ['dead','Dead zone',0,6,.5,1.5,'°'],
+ ['smooth','Tilt smoothing',0,200,10,50,' ms'],
+ ['accel','Acceleration',6,40,1,20,''],
+ ['top','Top speed',8,26,1,16,''],
+ ['smash','Speed needed to smash',2,12,.5,5.5,''],
+ ['horde','Enemies in first wave',10,150,5,50,''],
+ ['espeed','Enemy speed',1,7,.25,3,'']];
+const T={};let saved={};try{saved=JSON.parse(localStorage.getItem('marble-tune')||'{}')}catch(e){}
+for(const t of TUNE)T[t[0]]=typeof saved[t[0]]==='number'?saved[t[0]]:t[5];
+function drawSliders(){
+ $('sliders').innerHTML=TUNE.map(([k,n,a,b,s,,u])=>`<label for="t-${k}">${n}<output id="o-${k}">${T[k]}${u}</output><input type="range" id="t-${k}" min="${a}" max="${b}" step="${s}" value="${T[k]}"></label>`).join('');
+ for(const [k,,,,,,u] of TUNE)$('t-'+k).oninput=e=>{T[k]=+e.target.value;$('o-'+k).textContent=T[k]+u;try{localStorage.setItem('marble-tune',JSON.stringify(T))}catch(x){}}
+}
+drawSliders();
+
+/* ---------- Terrain: a height per grid corner, plus pits ---------- */
+const HALF=24,N=HALF*2,R=.6,G=26;
+const PITS=[{x0:12,x1:18,z0:8,z1:12},{x0:-18,x1:-12,z0:-12,z1:-8}];
+function shape(x,z){
+ let h=clamp((8-Math.max(Math.abs(x),Math.abs(z)))/4,0,1)*2.6;                    // centre plateau
+ if(x>=13&&x<=17&&z>=1&&z<=7)h+=(z-1)/6*1.7;                                       // jump ramps before each pit
+ if(x<=-13&&x>=-17&&z<=-1&&z>=-7)h+=(-z-1)/6*1.7;
+ const bowl=Math.hypot(x+13,z-13);if(bowl<8)h-=1.2*(1+Math.cos(Math.PI*bowl/8));   // bowl
+ const hill=Math.hypot(x-13,z+13);if(hill<7)h+=1.1*(1+Math.cos(Math.PI*hill/7));   // round hill
+ const e=Math.max(0,3-(HALF-Math.max(Math.abs(x),Math.abs(z))))/3;return h+e*e*1.8; // banked rim
+}
+const H=new Float32Array((N+1)*(N+1));
+for(let j=0;j<=N;j++)for(let i=0;i<=N;i++)H[j*(N+1)+i]=shape(i-HALF,j-HALF);
+const inPit=(x,z)=>PITS.find(p=>x>p.x0&&x<p.x1&&z>p.z0&&z<p.z1);
+const gs={h:0,gx:0,gz:0};
+function ground(x,z){
+ const u=clamp(x+HALF,0,N-.001),v=clamp(z+HALF,0,N-.001),i=u|0,j=v|0,a=u-i,b=v-j,k=j*(N+1)+i;
+ const p=H[k],q=H[k+1],r=H[k+N+1],s=H[k+N+2];
+ gs.h=(p*(1-a)+q*a)*(1-b)+(r*(1-a)+s*a)*b;gs.gx=(q-p)*(1-b)+(s-r)*b;gs.gz=(r-p)*(1-a)+(s-q)*a;return gs;
+}
+
+/* ---------- Scene ---------- */
+const canvas=$('c'),ren=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+ren.setPixelRatio(Math.min(devicePixelRatio||1,2));ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();scene.background=new THREE.Color('#ffc531');
+const cam=new THREE.PerspectiveCamera(35,1,1,200);
+scene.add(new THREE.HemisphereLight('#ffffff','#e0a860',1.9));
+const sun=new THREE.DirectionalLight('#fff3d6',2.3);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{left:-20,right:20,top:20,bottom:-20,near:1,far:80});sun.shadow.normalBias=.06;scene.add(sun,sun.target);
+{
+ const P=[],C=[],col=new THREE.Color();
+ const tri=(a,b,c,k)=>{P.push(...a,...b,...c);col.set(k);for(let i=0;i<3;i++)C.push(col.r,col.g,col.b)};
+ const quad=(a,b,c,d,k)=>{tri(a,b,c,k);tri(a,c,d,k)};
+ const at=(i,j)=>[i-HALF,H[j*(N+1)+i],j-HALF];
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+  const x=i-HALF,z=j-HALF;if(inPit(x+.5,z+.5))continue;
+  const chk=((i>>1)+(j>>1))&1,ramp=(x>=13&&x<17&&z>=1&&z<7)||(x>=-17&&x<-13&&z>=-7&&z<-1);
+  quad(at(i,j),at(i,j+1),at(i+1,j+1),at(i+1,j),ramp?(chk?'#5b7bff':'#7d97ff'):(chk?'#d9f5f0':'#a6e0d8'));
+ }
+ const B=-5,edge=(a,b,k)=>quad(a,b,[b[0],B,b[2]],[a[0],B,a[2]],k);
+ for(let i=0;i<N;i++){edge(at(i,0),at(i+1,0),'#1c8f8a');edge(at(i,N),at(i+1,N),'#1c8f8a');edge(at(0,i),at(0,i+1),'#167a78');edge(at(N,i),at(N,i+1),'#167a78')}
+ for(const p of PITS){const a=[p.x0,0,p.z0],b=[p.x1,0,p.z0],c=[p.x1,0,p.z1],d=[p.x0,0,p.z1];
+  edge(a,b,'#3a2f74');edge(b,c,'#2f2663');edge(c,d,'#3a2f74');edge(d,a,'#2f2663');const f=q=>[q[0],-4.9,q[2]];quad(f(a),f(d),f(c),f(b),'#1f1a45')}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.computeVertexNormals();
+ const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));m.receiveShadow=true;scene.add(m);
+}
+/* marble, striped so you can see it roll */
+const tex=(()=>{const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');x.fillStyle='#2447e0';x.fillRect(0,0,256,128);x.fillStyle='#fff';x.fillRect(0,52,256,24);x.fillStyle='#ffc531';for(let i=0;i<4;i++)x.fillRect(i*64+8,0,16,128);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
+const ballMat=new THREE.MeshStandardMaterial({map:tex,roughness:.25,metalness:.1,emissive:'#f0364f',emissiveIntensity:0});
+const ball=new THREE.Mesh(new THREE.SphereGeometry(R,32,20),ballMat);ball.castShadow=true;scene.add(ball);
+/* trail */
+const TR=22,trail=new THREE.InstancedMesh(new THREE.SphereGeometry(R*.8,10,8),new THREE.MeshBasicMaterial({color:'#f0364f',transparent:true,opacity:.35,depthWrite:false}),TR);trail.frustumCulled=false;scene.add(trail);
+const tp=[];
+/* enemies: one gumdrop with eyes, one draw call */
+const MAX=320,crowd=(()=>{
+ const body=new THREE.LatheGeometry([[0,0],[.46,0],[.5,.14],[.46,.42],[.32,.72],[.14,.86],[0,.9]].map(p=>new THREE.Vector2(...p)),14).toNonIndexed();
+ const parts=[[body,1]];for(const s of[-1,1]){const e=new THREE.SphereGeometry(.095,8,6).toNonIndexed();e.translate(s*.16,.55,.38);parts.push([e,.03])}
+ const P=[],Q=[],C=[];for(const [g,k] of parts){P.push(...g.attributes.position.array);Q.push(...g.attributes.normal.array);for(let i=0;i<g.attributes.position.count;i++)C.push(k,k,k)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(Q,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));
+ const m=new THREE.InstancedMesh(g,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),MAX);m.castShadow=true;m.frustumCulled=false;m.setColorAt(0,new THREE.Color());scene.add(m);return m})();
+const COLS=['#f0364f','#ff6a4d','#ff4f8b'].map(c=>new THREE.Color(c)),BRUTE=new THREE.Color('#5a3aa8');
+
+/* ---------- Input: everything becomes sx (right) and sy (up), -1..1 ---------- */
+const inp={sx:0,sy:0,tx:0,ty:0,tilt:false,touch:null,keys:{}};
+let zero=null,last=null,gotTilt=false;
+function onTilt(e){
+ if(e.beta==null||e.gamma==null)return;gotTilt=true;
+ const b=e.beta*Math.PI/180,g=e.gamma*Math.PI/180;
+ const dx=Math.cos(b)*Math.sin(g),dy=-Math.sin(b),dz=-Math.cos(b)*Math.cos(g);      // which way is down, in phone axes
+ const a=((screen.orientation&&screen.orientation.angle)??window.orientation??0)*Math.PI/180;
+ const x=dx*Math.cos(a)-dy*Math.sin(a),y=dx*Math.sin(a)+dy*Math.cos(a);
+ last={roll:Math.asin(clamp(x,-1,1)),pitch:Math.atan2(-y,-dz)};
+ if(!zero)zero={...last};
+ let dp=last.pitch-zero.pitch;dp=Math.atan2(Math.sin(dp),Math.cos(dp));
+ const rx=(last.roll-zero.roll)*180/Math.PI,ry=-dp*180/Math.PI,m=Math.hypot(rx,ry);
+ const p=clamp((m-T.dead)/Math.max(1,T.full-T.dead),0,1);
+ inp.tx=m?rx/m*p:0;inp.ty=m?ry/m*p:0;
+}
+const recenter=()=>{zero=last?{...last}:null};
+addEventListener('orientationchange',()=>setTimeout(()=>{zero=null},400));
+canvas.addEventListener('pointerdown',e=>{if(inp.touch)return;inp.touch={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0};try{canvas.setPointerCapture(e.pointerId)}catch(x){}const k=$('knob');k.style.left=e.clientX+'px';k.style.top=e.clientY+'px';k.firstChild.style.transform='';k.hidden=!S.on});
+canvas.addEventListener('pointermove',e=>{const t=inp.touch;if(!t||t.id!==e.pointerId)return;let x=e.clientX-t.x,y=e.clientY-t.y;const m=Math.hypot(x,y),k=m>60?60/m:1;x*=k;y*=k;t.dx=x/60;t.dy=-y/60;$('knob').firstChild.style.transform=`translate(${x}px,${y}px)`});
+for(const n of['pointerup','pointercancel'])canvas.addEventListener(n,e=>{if(inp.touch&&inp.touch.id===e.pointerId){inp.touch=null;$('knob').hidden=true}});
+const KEY={ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r'};
+addEventListener('keydown',e=>{if(KEY[e.code]&&e.target.tagName!=='INPUT'){inp.keys[KEY[e.code]]=1;e.preventDefault()}});
+addEventListener('keyup',e=>{if(KEY[e.code])inp.keys[KEY[e.code]]=0});
+addEventListener('blur',()=>{inp.keys={}});
+function readInput(dt){
+ const k=inp.keys;let x=(k.r||0)-(k.l||0),y=(k.u||0)-(k.d||0),raw=true;
+ if(x||y){const m=Math.hypot(x,y);x/=m;y/=m}
+ else if(inp.touch){x=inp.touch.dx;y=inp.touch.dy}
+ else if(inp.tilt){x=inp.tx;y=inp.ty;raw=false}
+ const f=raw||!T.smooth?1:1-Math.exp(-dt*1000/T.smooth);inp.sx+=(x-inp.sx)*f;inp.sy+=(y-inp.sy)*f;
+}
+
+/* ---------- Sound ---------- */
+let ac=null,mute=false;
+function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
+function thump(f,v=.3,d=.16){if(!ac||mute||ac.state!=='running')return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.35,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+
+/* ---------- Game state ---------- */
+const S={on:false,hp:5,ko:0,wave:0,combo:0,best:0,comboT:0,safe:0,time:0,stop:0,shake:0,queue:0,spawnT:0,gap:0};
+const M={x:0,y:4,z:0,vx:0,vy:0,vz:0,air:false,fall:0};
+let E=[];
+const speed=()=>Math.hypot(M.vx,M.vy,M.vz);
+const immune=()=>S.safe>0||!$('tune').hidden;
+let popT=0;function pop(t,d=.9){$('pop').textContent=t;$('pop').style.opacity=1;popT=d}
+function hud(){$('ko').textContent=S.ko;$('wave').textContent='Wave '+S.wave;$('hp').innerHTML=Array.from({length:5},(_,i)=>`<i class="${i<S.hp?'':'off'}"></i>`).join('')}
+function place(){Object.assign(M,{x:0,y:6,z:0,vx:0,vy:0,vz:0,fall:0,air:true});tp.length=0;S.safe=2}
+function wave(){S.wave++;S.queue=Math.min(MAX-60,Math.round(T.horde+(S.wave-1)*12));S.spawnT=0;pop('Wave '+S.wave,1.3);hud()}
+function begin(){audio();E=[];Object.assign(S,{on:true,hp:5,ko:0,wave:0,combo:0,best:0,comboT:0,time:0,stop:0,shake:0,queue:0,gap:0});place();zero=null;wave();$('start').hidden=$('end').hidden=true;$('hud').hidden=false;try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}}
+function over(){S.on=false;$('hud').hidden=true;$('knob').hidden=true;$('end').hidden=false;$('stats').textContent=`${S.ko} smashed, best combo ${S.best}, reached wave ${S.wave} in ${Math.floor(S.time/60)}:${String(Math.floor(S.time%60)).padStart(2,'0')}.`}
+function spawn(){
+ for(let t=0;t<30;t++){const x=rnd(-22,22),z=rnd(-22,22);if(Math.hypot(x-M.x,z-M.z)<11||inPit(x,z))continue;
+  const big=E.length%9===8;E.push({x,z,y:ground(x,z).h,vx:0,vy:0,vz:0,kx:0,kz:0,s:big?1.7:rnd(.95,1.15),big,mode:0,t:0,gen:0,sp:rnd(.8,1.2)*(big?.75:1),ph:rnd(0,6),face:0,spin:0,c:big?BRUTE:COLS[E.length%3]});return}
+}
+function smash(e,vx,vy,vz,gen){
+ e.mode=1;e.t=0;e.gen=gen;e.vx=vx;e.vy=vy;e.vz=vz;e.spin=rnd(6,14);S.ko++;S.combo++;S.comboT=1.3;S.best=Math.max(S.best,S.combo);
+ thump(150+Math.min(S.combo,24)*16,.28);if(S.combo>=5&&S.combo%5===0)pop(S.combo+' combo');
+ S.shake=Math.min(.7,S.shake+(e.big?.35:.1));if(e.big)S.stop=.05;hud();try{navigator.vibrate&&navigator.vibrate(12)}catch(x){}
+}
+function hurt(){
+ S.hp--;S.safe=1.6;S.shake=.8;thump(90,.5,.35);hud();
+ for(const e of E)if(!e.mode){const dx=e.x-M.x,dz=e.z-M.z,d=Math.hypot(dx,dz)||1;if(d<7){e.kx=dx/d*20;e.kz=dz/d*20}}  // shove the crowd back so you can get rolling
+ if(S.hp<=0)over();
+}
+
+/* ---------- Marble physics: gravity, slope contact, tilt force ---------- */
+function stepBall(dt){
+ if(M.fall){M.fall+=dt;M.vy-=G*dt;M.y+=M.vy*dt;const p=M.pit;M.x+=(clamp(M.x,p.x0+R,p.x1-R)-M.x)*.1;M.z+=(clamp(M.z,p.z0+R,p.z1-R)-M.z)*.1;if(M.fall>.7){place();if(!$('tune').hidden)return;S.hp--;S.shake=.6;pop('Mind the pit');hud();if(S.hp<=0)over()}return}
+ let ax=(inp.sx-inp.sy)*Math.SQRT1_2*T.accel,az=(-inp.sx-inp.sy)*Math.SQRT1_2*T.accel;                                  // screen to world, camera sits at 45 degrees
+ if(ax*M.vx+az*M.vz<0){ax*=1.6;az*=1.6}                                                                                 // extra bite when turning back
+ const grip=M.air?.35:1,drag=T.accel/T.top*grip;
+ M.vx+=(ax*grip-M.vx*drag)*dt;M.vz+=(az*grip-M.vz*drag)*dt;M.vy-=G*dt;
+ M.x+=M.vx*dt;M.y+=M.vy*dt;M.z+=M.vz*dt;
+ const L=HALF-R;for(const a of['x','z'])if(Math.abs(M[a])>L){M[a]=Math.sign(M[a])*L;if(Math.abs(M['v'+a])>3)thump(70,.2,.1);M['v'+a]*=-.6}
+ const p=inPit(M.x,M.z);
+ if(p){M.air=true;if(M.y<R-.45){M.fall=.001;M.pit=p;M.vx*=.3;M.vz*=.3;thump(200,.3,.6)}return}
+ const g=ground(M.x,M.z),h=g.h+R;
+ if(M.y<=h){const l=1/Math.hypot(g.gx,1,g.gz),nx=-g.gx*l,ny=l,nz=-g.gz*l,vn=M.vx*nx+M.vy*ny+M.vz*nz;
+  if(vn<0){const b=vn<-7?1.25:1;M.vx-=b*vn*nx;M.vy-=b*vn*ny;M.vz-=b*vn*nz;if(vn<-7){thump(60,.35,.14);S.shake=Math.min(.6,S.shake+.2)}}
+  M.y=h;M.air=false}
+ else if(M.y>h+.12)M.air=true;
+}
+
+/* ---------- Horde ---------- */
+function stepCrowd(dt){
+ const sp=speed();
+ for(let i=0;i<E.length;i++){const e=E[i];e.t+=dt;
+  if(e.mode){ // flying or falling
+   e.vy-=G*dt;e.x+=e.vx*dt;e.y+=e.vy*dt;e.z+=e.vz*dt;
+   if(e.mode===1){const g=ground(e.x,e.z);if(Math.abs(e.x)<HALF&&Math.abs(e.z)<HALF&&!inPit(e.x,e.z)&&e.y<g.h){e.y=g.h;e.vy=Math.abs(e.vy)*.4;e.vx*=.6;e.vz*=.6}
+    if(e.gen<2&&e.t<.5&&Math.hypot(e.vx,e.vz)>5)for(const o of E)if(!o.mode&&!o.big&&Math.hypot(o.x-e.x,o.y-e.y,o.z-e.z)<.95*e.s)smash(o,e.vx*.75,rnd(4,7),e.vz*.75,e.gen+1)} // bowled bodies knock others down
+   if(e.t>1.3)e.dead=true;continue}
+  if(e.t<.35)continue;
+  let dx=M.x-e.x,dz=M.z-e.z,d=Math.hypot(dx,dz)||1;const v=T.espeed*e.sp;let mx=dx/d*v,mz=dz/d*v;
+  for(let j=0;j<E.length;j++){const o=E[j];if(o===e||o.mode)continue;const qx=e.x-o.x,qz=e.z-o.z,r=.5*(e.s+o.s),q=qx*qx+qz*qz;if(q<r*r&&q>1e-6){const l=Math.sqrt(q),f=(r-l)/l*9;mx+=qx*f;mz+=qz*f}}
+  e.x=clamp(e.x+(mx+e.kx)*dt,-23.4,23.4);e.z=clamp(e.z+(mz+e.kz)*dt,-23.4,23.4);const k=Math.exp(-5*dt);e.kx*=k;e.kz*=k;e.face=Math.atan2(dx,dz);
+  if(inPit(e.x,e.z)){smash(e,mx*.5,0,mz*.5,9);e.mode=2;continue}
+  e.y=ground(e.x,e.z).h;
+  if(!S.on||M.fall)continue;
+  dx=e.x-M.x;dz=e.z-M.z;d=Math.hypot(dx,dz)||.01;const reach=R+.46*e.s;
+  if(d<reach&&M.y-R<e.y+.85*e.s&&M.y+R>e.y){
+   const need=T.smash*(e.big?1.7:1)*(S.safe>0?.5:1); // easier to break out right after a hit
+   if(sp>=need){const nx=dx/d,nz=dz/d;smash(e,M.vx*.9+nx*sp*.45,4+sp*.35,M.vz*.9+nz*sp*.45,0);const l=e.big?.72:.965;M.vx*=l;M.vz*=l}
+   else{const nx=dx/d,nz=dz/d,vn=M.vx*nx+M.vz*nz;if(vn>0){const b=e.big?1.5:1;M.vx-=b*vn*nx;M.vz-=b*vn*nz;e.kx+=nx*vn;e.kz+=nz*vn}
+    if(!immune()){hurt();if(!S.on)return}}
+  }}
+ E=E.filter(e=>!e.dead);
+}
+
+/* ---------- Frame ---------- */
+const o=new THREE.Object3D(),q=new THREE.Quaternion(),ax=new THREE.Vector3(),look=new THREE.Vector3(0,2,0),want=new THREE.Vector3();let dist=45,acc=0,trT=0;
+function update(dt){
+ readInput(dt);if(popT>0&&(popT-=dt)<=0)$('pop').style.opacity=0;
+ S.shake=Math.max(0,S.shake-dt*2.2);
+ if(S.stop>0){S.stop-=dt;return}
+ if(S.on){S.time+=dt;S.safe=Math.max(0,S.safe-dt);if(S.comboT>0&&(S.comboT-=dt)<=0)S.combo=0;
+  if(S.queue>0){S.spawnT-=dt;while(S.spawnT<=0&&S.queue>0){spawn();S.queue--;S.spawnT+=.04}}
+  else if(!E.some(e=>!e.mode)){S.gap+=dt;if(S.gap>1){S.gap=0;S.hp=Math.min(5,S.hp+1);wave()}}
+  acc+=dt;while(acc>=1/120&&S.on){acc-=1/120;stepBall(1/120)}}
+ stepCrowd(dt);
+ const hs=Math.hypot(M.vx,M.vz);if(hs>.01){ax.set(M.vz/hs,0,-M.vx/hs);q.setFromAxisAngle(ax,hs*dt/R);ball.quaternion.premultiply(q)}
+ if((trT+=dt)>.018){trT=0;tp.unshift(S.on&&!M.fall&&speed()>=T.smash?[M.x,M.y,M.z]:null);tp.length=Math.min(tp.length,TR)}
+}
+function render(){
+ ball.position.set(M.x,M.y,M.z);const blink=S.safe>0&&S.hp<5&&Math.floor(S.safe*10)%2;
+ const sp=speed(),hot=sp>=T.smash;ballMat.emissiveIntensity=blink?1.2:hot?.45:0;
+ for(let i=0;i<TR;i++){const p=tp[i];o.rotation.set(0,0,0);o.position.set(...(p||[0,-50,0]));o.scale.setScalar(p?1-i/TR:.001);o.updateMatrix();trail.setMatrixAt(i,o.matrix)}trail.instanceMatrix.needsUpdate=true;
+ crowd.count=Math.min(E.length,MAX);
+ for(let i=0;i<crowd.count;i++){const e=E[i],hop=e.mode?0:Math.abs(Math.sin(S.time*9*e.sp+e.ph))*.16;
+  const s=e.s*Math.min(1,e.t/.3+(e.mode?1:0))*(e.mode?clamp((1.3-e.t)*3,0.001,1):1);o.position.set(e.x,e.y+hop,e.z);o.rotation.set(e.mode?e.t*e.spin:0,e.face,e.mode?e.t*e.spin*.6:0);o.scale.set(s*(1+hop*.4),s*(1-hop*.4),s*(1+hop*.4));o.updateMatrix();crowd.setMatrixAt(i,o.matrix);crowd.setColorAt(i,e.c)}
+ crowd.instanceMatrix.needsUpdate=true;crowd.instanceColor.needsUpdate=true;
+ want.set(M.x+M.vx*.22,clamp(M.y,0,5)*.6,M.z+M.vz*.22);look.lerp(want,.09);
+ const a=cam.aspect,D=clamp(15/(.63*a),30,50)*(1+Math.min(sp,20)*.006);dist+=(D-dist)*.05;const j=calm?0:S.shake*.5;
+ cam.position.set(look.x+dist*.5+rnd(-j,j),look.y+dist*.7071+rnd(-j,j),look.z+dist*.5);cam.lookAt(look);
+ sun.target.position.copy(look);sun.position.set(look.x-14,30,look.z+8);
+ $('fill').style.transform=`scaleX(${clamp(sp/T.top,0,1)})`;$('fill').style.background=hot?'#f0364f':'#1f1a45';$('mark').style.left=clamp(T.smash/T.top*100,0,99)+'%';const w=hot?'Smashing':'Roll faster';if($('spd').textContent!==w)$('spd').textContent=w;
+ ren.render(scene,cam);
+}
+function size(){const w=innerWidth,h=innerHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+addEventListener('resize',size);size();
+/* a crowd to look at behind the title */
+for(let i=0;i<46;i++){const a=i*2.4,r=2.6+Math.sqrt(i)*1.15,x=Math.cos(a)*r,z=Math.sin(a)*r;E.push({x,z,y:ground(x,z).h,vx:0,vy:0,vz:0,kx:0,kz:0,s:i%9===8?1.7:1,big:i%9===8,mode:0,t:1,gen:0,sp:0,ph:i,face:Math.atan2(-x,-z),spin:0,c:i%9===8?BRUTE:COLS[i%3]})}
+M.y=2.6+R;let prev=0;
+function loop(t){const dt=Math.min(.033,(t-prev)/1000||0);prev=t;if(!window.__manual){if(!S.on&&!$('end').hidden)stepCrowd(dt);else if(S.on)update(dt);else S.time+=dt;render()}requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+window.proto={S,M,T,inp,update,render,onTilt,get E(){return E}};
+
+/* ---------- Starting, and asking for the tilt sensor ---------- */
+let perms=null,mState='';
+(async()=>{try{perms=window.claude&&claude.use?await claude.use('permissions'):null;if(perms&&perms.state)mState=await perms.state('motion')}catch(e){}})();
+const note=t=>{$('note').textContent=t;$('note').hidden=false};
+const NO="Tilt isn't available in this view. On iPhone, open this page's link in Safari. Touch works here.";
+$('tiltGo').onclick=async()=>{
+ audio();
+ try{
+  if(mState==='unavailable')return note(NO);
+  if(perms&&mState!=='granted'){note('Allow motion when asked, then tap Play with tilt again.');await perms.request(['motion']);mState=await perms.state('motion');if(mState==='unavailable'||mState==='denied')return note(NO)}
+  const D=window.DeviceOrientationEvent;if(!D)return note(NO);
+  if(D.requestPermission){let r;try{r=await D.requestPermission()}catch(e){return note(e&&e.name==='NotAllowedError'?'Tap Play with tilt once more to turn on the sensor.':NO)}if(r!=='granted')return note('Motion access was turned down. Close and reopen the page in Safari to be asked again, or play with touch.')}
+  gotTilt=false;removeEventListener('deviceorientation',onTilt);addEventListener('deviceorientation',onTilt);
+  note('Hold your phone at a comfortable angle…');await new Promise(r=>setTimeout(r,1000));
+  if(!gotTilt)return note(NO);
+  inp.tilt=true;$('note').hidden=true;begin();
+ }catch(e){note(NO)}
+};
+$('touchGo').onclick=()=>{inp.tilt=false;begin()};$('again').onclick=begin;
+$('recenter').onclick=()=>{recenter();pop('Centered',.6)};
+const tune=v=>{$('tune').hidden=!v;if(!v)S.safe=Math.max(S.safe,1)};
+$('tuneBtn').onclick=()=>tune($('tune').hidden);$('endTune').onclick=()=>tune(true);$('tuneX').onclick=()=>tune(false);
+$('reset').onclick=()=>{for(const t of TUNE)T[t[0]]=t[5];try{localStorage.removeItem('marble-tune')}catch(e){}drawSliders()};
+$('mute').onclick=()=>{mute=!mute;$('mute').textContent=mute?'Sound off':'Sound on'};
+hud();
+}
+</script>
+</body></html>

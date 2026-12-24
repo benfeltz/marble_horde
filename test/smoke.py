@@ -1,0 +1,34 @@
+from playwright.sync_api import sync_playwright
+import json, os, pathlib
+os.chdir(pathlib.Path(__file__).parent.parent); os.makedirs('shots',exist_ok=True)
+with sync_playwright() as p:
+    b=p.chromium.launch(channel='chrome',args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox'])
+    pg=b.new_page(viewport={'width':390,'height':780})
+    errs=[]
+    pg.on('pageerror',lambda e:errs.append(str(e)))
+    pg.route('**/*',lambda r:r.fulfill(path='node_modules/three/build/three.min.js',content_type='text/javascript') if 'three.min.js' in r.request.url else (r.continue_() if r.request.url.startswith('file') else r.abort()))
+    pg.add_init_script('window.__manual=true')
+    pg.goto(''+(pathlib.Path(__file__).parent.parent/'index.html').as_uri()+''); pg.wait_for_timeout(500)
+    ev=pg.evaluate
+    ev('()=>{for(let i=0;i<60;i++)proto.render()}'); pg.screenshot(path='shots/s1.png')
+    pg.click('#touchGo')
+    # tilt mapping: baseline 40deg, then right / away
+    print('tilt',ev('''()=>{const f=(b,g)=>{proto.onTilt({beta:b,gamma:g});return [proto.inp.tx.toFixed(2),proto.inp.ty.toFixed(2)]};return [f(40,0),f(40,15),f(28,0),f(52,0)]}'''))
+    # bot: circle through the horde / chase nearest
+    r=ev('''()=>{const {S,M,inp,update}=proto;const log=[];let top=0,air=0,nan=0,n=0;
+      inp.tilt=true;
+      for(let i=0;i<60*60&&S.on;i++){let bx=0,bz=0,bd=1e9;for(const e of proto.E)if(!e.mode){const d=Math.hypot(e.x-M.x,e.z-M.z);if(d<bd){bd=d;bx=e.x-M.x;bz=e.z-M.z}}
+        const m=Math.hypot(bx,bz)||1;bx/=m;bz/=m;inp.tx=(bx-bz)*.7071;inp.ty=(-bx-bz)*.7071;
+        update(1/60);n++;const s=Math.hypot(M.vx,M.vy,M.vz);top=Math.max(top,s);if(M.air)air++;if(!isFinite(s+M.x+M.y))nan++;
+        if(i===240)log.push('t4 ko '+S.ko)}
+      return {log,S:{...S},M:{...M,pit:0},top,air:air/n,nan,left:proto.E.length}}''')
+    print(json.dumps(r))
+    # visual mid-smash
+    if ev('()=>!proto.S.on'): ev("()=>document.getElementById('again').click()")
+    ev('''()=>{const {S,M,inp,update,render}=proto;for(let i=0;i<330;i++){let bx=0,bz=0,bd=1e9;for(const e of proto.E)if(!e.mode){const d=Math.hypot(e.x-M.x,e.z-M.z);if(d<bd){bd=d;bx=e.x-M.x;bz=e.z-M.z}}const m=Math.hypot(bx,bz)||1;inp.tx=(bx-bz)/m*.7;inp.ty=(-bx-bz)/m*.7;update(1/60);if(i>250)render()}}'''); pg.screenshot(path='shots/s2.png')
+    # ramp jump clears the pit?
+    print('jump',ev('''()=>{const {S,M,inp,update}=proto;proto.E.length=0;S.queue=0;S.gap=-99;S.safe=99;S.hp=5;S.stop=0;Object.assign(M,{x:15,y:1,z:-5,vx:0,vy:0,vz:11,fall:0});inp.tx=-.7071;inp.ty=-.7071;let mx=0;for(let i=0;i<120;i++){update(1/60);mx=Math.max(mx,M.y);if(M.z>13)break}return {z:M.z,maxY:mx,fall:M.fall,hp:S.hp}}'''))
+    print('noramp',ev('''()=>{const {S,M,inp,update}=proto;S.hp=5;S.gap=-99;Object.assign(M,{x:20,y:1,z:10,vx:-9,vy:0,vz:0,fall:0});inp.tx=0;inp.ty=0;for(let i=0;i<90;i++)update(1/60);return {x:M.x,z:M.z,hp:S.hp}}'''))
+    pg.click('#tuneBtn');ev('()=>proto.render()');pg.screenshot(path='shots/s3.png')
+    pg.set_viewport_size({'width':900,'height':820});pg.click('#tuneX');ev('()=>{for(let i=0;i<80;i++)proto.render()}');pg.screenshot(path='shots/s4.png')
+    print('errs',errs);b.close()
