@@ -31,4 +31,7 @@ with sync_playwright() as p:
     pg.click('#snds [data-snd=music]');now('music.menu');print('switches work and are remembered')
     pg.click('#touchGo');now('music.crystal');ev('()=>{proto.S.hp=0;proto.over()}');now(None);ev('()=>{proto.S.dead=false}');now('music.menu')
     print('errors',errs);assert not errs
+    # the iPhone app answers requests for media with status 0, which is not `ok`
+    pg=b.new_page();pg.add_init_script('window.__manual=true;const f=fetch;window.fetch=async(u,o)=>{const r=await f(u,o);return /m4a/.test(u)?{ok:false,status:0,arrayBuffer:()=>r.arrayBuffer()}:r}');pg.goto(serve());ready(pg)
+    bad=pg.evaluate('()=>proto.assets.problems');print('as served in the app',bad);assert not bad
     b.close()
