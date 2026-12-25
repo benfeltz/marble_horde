@@ -1,0 +1,29 @@
+"""Pausing: time stops, recentring and sound work from the menu, and quitting takes two taps and keeps your points."""
+from playwright.sync_api import sync_playwright
+from page import serve, ready, ROOT
+import os
+os.chdir(ROOT); os.makedirs('shots',exist_ok=True)
+with sync_playwright() as p:
+    b=p.chromium.launch(channel='chrome',args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox']);bad=[];errs=[]
+    def T(name,v,ok):
+        print(('ok  ' if ok(v) else 'FAIL'),name,v);bad.append(name) if not ok(v) else None
+    pg=b.new_page(viewport={'width':390,'height':780});pg.on('pageerror',lambda e:errs.append(str(e)));pg.add_init_script('window.__manual=true');pg.goto(serve());ready(pg);ev=pg.evaluate
+    T('nothing to pause on the title screen',ev("()=>{proto.rest(true);return proto.S.rest}"),lambda v:not v)
+    ev("()=>{proto.begin();proto.inp.tilt=true;for(let i=0;i<120;i++)proto.update(1/60);proto.render()}")
+    T('the button clears the map and the health panel',ev('''()=>{const r=k=>document.getElementById(k).getBoundingClientRect(),a=r('pause'),hit=k=>{const q=r(k);return a.left<q.right&&a.right>q.left&&a.top<q.bottom&&a.bottom>q.top};return [hit('map'),hit('info'),hit('act'),a.width>=44&&a.height>=44]}'''),lambda v:v==[False,False,False,True])
+    pg.click('#pause')
+    T('time stops',ev('''()=>{const {S,M}=proto,a=[S.time,M.x,M.y,proto.E.length].join();proto.inp.tx=1;for(let i=0;i<60;i++)proto.update(1/60);proto.render();return [S.rest,a===[S.time,M.x,M.y,proto.E.length].join()]}'''),lambda v:v==[True,True])
+    pg.screenshot(path='shots/pause.png')
+    pg.click('#center');T('recentring says so',pg.inner_text('#center'),lambda v:v=='Centered')
+    pg.click('#rest [data-snd=music]');T('music switch',ev("()=>[proto.SAVE.music,document.querySelector('#rest [data-snd=music]').textContent]"),lambda v:v==[False,'Music off'])
+    pg.click('#resume');T('resume carries on',ev("()=>{const t=proto.S.time;proto.update(1/60);return [proto.S.rest,proto.S.time>t]}"),lambda v:v==[False,True])
+    pg.keyboard.press('Escape');a=ev('()=>proto.S.rest');pg.keyboard.press('Escape');T('Escape pauses and resumes',[a,ev('()=>proto.S.rest')],lambda v:v==[True,False])
+    ev("()=>{proto.inp.tilt=false;proto.rest(true)}");T('no recentring in touch mode',pg.is_visible('#center'),lambda v:not v);ev("()=>proto.rest(false)")
+    T('a card on screen keeps the pause menu away',ev("()=>{const {S}=proto;S.pick=true;proto.rest(true);const r=S.rest;S.pick=false;return r}"),lambda v:not v)
+    for where in('the dungeon','the arena','downhill'):
+        ev("w=>{const {S}=proto;proto.begin();S.floor=4;proto.descend();S.ko=200;proto.RL.wind=1;if(w==='downhill'){S.floor=3;proto.bonus()}if(w==='the arena'){for(;!proto.D.door;){S.floor=4;proto.descend()}proto.enterDen()}proto.render();window.p0=proto.SAVE.pts;proto.rest(true)}",where)
+        pg.click('#quitRun');one=ev('()=>[proto.S.on,proto.S.rest]');pg.click('#quitRun');pg.wait_for_selector('#tree:not([hidden])',timeout=3000)
+        T(f'quit from {where}: two taps, points kept, on to the skill tree',[one,ev("()=>{proto.render();return [proto.S.on,proto.S.rest,proto.SAVE.pts-p0>=5,document.getElementById('rest').hidden,document.getElementById('hud').hidden]}")],lambda v:v==[[True,True],[False,False,True,True,True]])
+    pg.wait_for_timeout(600);pg.click('#treeGo');T('and play again works',ev("()=>[proto.S.on,proto.S.floor,proto.S.den,proto.S.run]"),lambda v:v==[True,1,None,None])
+    print('errors',errs);assert not errs and not bad,bad
+    b.close()

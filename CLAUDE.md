@@ -39,6 +39,7 @@ Sections are marked with `/* ---------- Name ---------- */`.
 - **Tilt level:** `drawLevel` shows raw tilt (`inp.rx/ry`, degrees). The dot moves the way the marble is pushed,
   which is opposite to a real spirit-level bubble. Rim = full power, inner ring = dead zone.
 - **Beam:** `drawBeam` lays a soft light on the ground where you push, longer with more tilt, orange at smashing speed. Same direction math as `stepBall`.
+- **Pause:** `rest(true)` stops `update` and shows `#rest`. The button, Escape and leaving the app all call it. Quitting goes through `endRun`, like dying, so points are kept. `test/pause.py`.
 - **Debug flag:** `DEBUG` shows Tune, Recenter and the tilt level: `?debug` on the web, `npm run ios:debug` for the phone. Without it, saved tuning is ignored.
 - **Steering:** `steer` swings velocity toward the push without losing speed (`T.turn`, 0 = pure momentum).
 - **Skills:** the `UP` table (branch, max level, cost, text, icon). Levels for this run live in `LV`. `avail()` is the pool a
