@@ -272,7 +272,7 @@ function buildKerb(side,tile){
  const touch=(i,j)=>i>=0&&j>=0&&i<=N&&j<=N&&(fl(i,j)||fl(i-1,j)||fl(i,j-1)||fl(i-1,j-1));
  const base=(i,j)=>{if(touch(i,j))return H[j*(N+1)+i];let y=-1e9;for(let b=-1;b<2;b++)for(let a=-1;a<2;a++)if(touch(i+a,j+b))y=Math.max(y,H[(j+b)*(N+1)+i+a]);return y};
  for(let j=-1;j<=N;j++)for(let i=-1;i<=N;i++){if(fl(i,j))continue;let by=false,behind=false;
-  for(let b=-1;b<2;b++)for(let a=-1;a<2;a++)if((a||b)&&fl(i+a,j+b)){by=true;if(a<0||b<0)behind=true}
+  for(let b=-1;b<2;b++)for(let a=-1;a<2;a++)if((a||b)&&fl(i+a,j+b)){by=true;if(a<1&&b<1)behind=true}
   if(by)top.set(i+','+j,behind||fl(i-2,j)||fl(i,j-2)||fl(i-2,j-2)?LOW:TALL)}
  const quad=(a,b,c,d,q,flat)=>{for(const v of[a,b,c,a,c,d]){P.push(...v);C.push(q.r,q.g,q.b);UV.push(...(flat?[v[0]/4,v[2]/4]:[(v[0]+v[2])/4,v[1]/4]))}};
  for(const [k,h] of top){const [i,j]=k.split(',').map(Number),y=(a,b,up)=>[a-HALF,base(a,b)+up,b-HALF];
