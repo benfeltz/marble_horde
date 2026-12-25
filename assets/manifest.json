@@ -19,6 +19,7 @@
     "back.ruins":     { "src": "textures/back-ruins.webp" },
     "sprite.chests":  { "src": "textures/chests.webp" },
     "sprite.pickups": { "src": "textures/pickups.webp" },
+    "sprite.bits":    { "src": "textures/bits.webp" },
     "sprite.brazier": { "src": "textures/brazier.webp" },
     "sfx.slam":     { "src": "sounds/slam.m4a" },
     "sfx.chest":    { "src": "sounds/chest.m4a" },
@@ -48,7 +49,7 @@
     "music.boss": { "src": "sounds/music-boss.m4a", "loop": 30.0 }
   },
   "groups": {
-    "core": ["sprite.horde", "sprite.ranged", "sprite.chests", "sprite.pickups", "sprite.brazier", "sprite.decor", "back.crystal", "floor.tile", "floor.cracked", "sfx.slam", "sfx.chest",
+    "core": ["sprite.horde", "sprite.ranged", "sprite.chests", "sprite.pickups", "sprite.bits", "sprite.brazier", "sprite.decor", "back.crystal", "floor.tile", "floor.cracked", "sfx.slam", "sfx.chest",
       "sfx.hit", "sfx.bones", "sfx.big", "sfx.hurt", "sfx.wall", "sfx.arrow", "sfx.fire", "sfx.boom", "sfx.pound", "sfx.shield", "sfx.spit", "sfx.shots", "sfx.roar", "sfx.orb", "sfx.level", "sfx.pickup", "sfx.hatch", "sfx.tap", "sfx.over"],
     "floor.3": ["sprite.bosses", "sprite.traits", "music.boss"],
     "floor.4": ["sprite.deep", "floor.flagstone", "back.forge", "music.forge"],
