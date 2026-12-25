@@ -10,6 +10,8 @@ Sections are marked with `/* ---------- Name ---------- */`.
 - **World:** `setWorld(w)` swaps the level. A world is a floor mask `F` (cells), corner heights `H`, room ids `RID`, `PITS`,
   a palette and, for dungeons, `D` (rooms, halls, exit). Mesh and physics share the same data. Off the mask is void: the
   marble bounces at the edge, and `ground()` is only meaningful where `isFloor()`; use `groundY()` for drawing.
+- **Walls:** `buildKerb` puts stone round every edge, outside the floor: `TALL` on the far sides, `LOW` wherever it could hide the marble.
+  Looks only; the bounce is in `stepBall`.
 - **Modes:** `S.mode` is `dungeon` (default) or `arena` (`arenaWorld`, the original waves mode; keep it working).
 - **Dungeon:** `dungeonWorld(floor)` puts 5-8 rooms on a 3x3 layout as a tree plus one shortcut. Rooms are built round
   something to roll on (`feature`, `KINDS`), corridors are half-pipes, and each step from the start is lower. Keep rooms
