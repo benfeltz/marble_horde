@@ -81,7 +81,7 @@ h1{font-size:clamp(54px,17.5vw,84px);line-height:.86;margin:0 0 auto;text-align:
  <p id="note" role="status" hidden></p>
  <div id="loading" aria-label="Loading art"><i id="load"></i></div>
  <button class="go" id="tiltGo">Play with tilt</button>
- <div class="two"><button id="touchGo">Touch or keys</button><button id="treeA">Skill tree</button></div>
+ <div class="two"><button id="sheetGo">Your marble</button><button id="treeA">Skill tree</button><button id="touchGo">Touch or keys</button></div>
  </div></div>
 <style>
 #pause{position:absolute;right:10px;top:136px;width:44px;height:44px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--plate);border:2px solid #ffffff2b;box-shadow:none}#pause svg{width:22px;height:22px;stroke:var(--cream);stroke-width:4;stroke-linecap:round}#map[hidden]~#pause{top:8px}body.debug #pause{top:194px}body.debug #map[hidden]~#pause{top:66px}
@@ -106,7 +106,7 @@ h1{font-size:clamp(54px,17.5vw,84px);line-height:.86;margin:0 0 auto;text-align:
 <div id="pick" role="dialog" aria-labelledby="pickT" hidden><div><h2 id="pickT"></h2><div id="cards"></div></div></div>
 <style>
 #start{background:linear-gradient(#1f1a4500 30%,#1f1a45e0 56%,#1f1a45 70%),url(assets/textures/title.webp) center top/max(100%,54vh) auto no-repeat var(--ink)}.over{overflow:auto}#start>div{flex:1 0 auto;display:flex;flex-direction:column}#modeSay,#clsSay{font-size:15px;line-height:1.35;color:var(--dim)}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}#start .two>:last-child:nth-child(odd){grid-column:1/-1}
 #classes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#classes button{padding:4px 2px 8px;font-size:13px;display:grid;justify-items:center;gap:0;background:var(--panel);color:var(--dim)}#classes svg,#classes img{display:block;width:62px;height:62px;object-fit:contain}#classes svg{padding:9px}#classes button[aria-pressed=true]{background:var(--raise);color:#fff;box-shadow:inset 0 0 0 3px var(--sun),0 4px 0 #1a1340}
 #clsSay{min-height:2.7em}
 @media(max-height:700px) and (max-width:699px){#start{padding:12px 16px 16px;background-position:center top,center -34px}#start>div{gap:9px}#start h1{font-size:46px}#start h1 br{display:none}#start .go{min-height:52px}#classes svg,#classes img{width:52px;height:52px}}
@@ -118,6 +118,15 @@ h1{font-size:clamp(54px,17.5vw,84px);line-height:.86;margin:0 0 auto;text-align:
 #act{--k:0deg;--c:#0c8a5b;position:absolute;right:16px;bottom:62px;width:84px;height:84px;padding:0;border-radius:50%;background:conic-gradient(var(--sun) var(--k),#1f1a45d0 0);box-shadow:0 4px 0 #1a1340;touch-action:none}
 #actI{position:absolute;inset:8px;opacity:.45}#act.ready #actI{opacity:1}#actI svg{width:100%;height:100%;display:block}#chg{position:absolute;right:0;top:0;min-width:26px;line-height:26px;border-radius:13px;background:#fff;color:var(--ink);font-size:15px}#chg:empty{display:none}
 #ups{display:flex;flex-wrap:wrap;gap:4px}#ups span{position:relative;width:26px;height:26px}#ups svg{width:26px;height:26px;display:block}#ups b{position:absolute;right:-3px;bottom:-4px;font-size:13px;line-height:15px;background:#fff;color:var(--ink);border-radius:7px;padding:0 3px}
+#sheet{position:fixed;inset:0;display:flex;flex-direction:column;gap:10px;padding:calc(12px + env(safe-area-inset-top)) max(14px,calc(50vw - 280px)) calc(14px + env(safe-area-inset-bottom));background:radial-gradient(120% 60% at 50% 26%,#4b3c99,#2b2358 55%,#1f1a45)}
+#sheet header{display:flex;align-items:center;justify-content:space-between;gap:10px}#sheet h2{margin:0;font-size:30px;line-height:1}#sheetX{width:44px;padding:0;border-radius:50%;display:grid;place-items:center}#sheetX svg{width:24px;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.gold{display:flex;align-items:center;gap:7px;font-weight:700;font-size:18px;background:#0f0a2c;border-radius:22px;padding:0 14px 0 9px;height:44px}
+#sheetV{position:relative;flex:0 1 330px;min-height:190px;touch-action:none}#sheetV canvas{position:absolute;left:50%;top:0;height:100%;aspect-ratio:1;transform:translateX(-50%)}#sheetC{position:absolute;bottom:0;left:0;right:0;margin:0;text-align:center;font-weight:700;pointer-events:none}
+#slots{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;flex-wrap:wrap;gap:10px;align-content:space-between}#slots button{pointer-events:auto;position:relative;z-index:1;width:72px;height:82px;padding:2px 0 6px;font-size:13px;display:grid;justify-items:center;align-content:end;color:var(--cream);background:#1a1440;border:2px solid #ffffff2b;border-radius:16px;box-shadow:none}#slots img{width:54px;height:54px}
+#slots [aria-pressed=true],.item[aria-pressed=true]{border-color:var(--sun)!important;background:var(--raise)!important}
+#sheet section{flex:1 1 auto;min-height:0;overflow:auto;background:var(--panel);border:2px solid #ffffff22;border-radius:18px;padding:13px;display:flex;flex-direction:column;gap:11px}#sheet h3{margin:0;font-size:17px}#items{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:9px}
+.item{display:grid;justify-items:center;align-content:start;padding:3px 2px 8px;font-size:13px;line-height:1.2;color:var(--cream);background:#1a1440;border:2px solid #ffffff1c;border-radius:14px;box-shadow:none}.item img{width:72px;height:72px}.item small{display:flex;align-items:center;gap:4px;font-weight:500;font-size:12.5px;color:var(--dim);margin-top:3px}.item[aria-pressed=true] small{color:var(--sun);font-weight:700}
+#stats{margin-top:auto;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;font-size:12px;line-height:1.25;color:var(--dim)}#stats b{display:block;font:400 22px/1.2 "Lilita One",Rubik,sans-serif;color:var(--cream)}
+#start .two button{padding:0 6px}@media(max-height:680px){#purse{top:calc(env(safe-area-inset-top) + 58px);height:36px;font-size:16px}}@media(min-width:700px){#purse{top:auto;bottom:calc(env(safe-area-inset-bottom) + 14px)}}
 #tree{position:fixed;inset:0;background:url(assets/textures/floor-cracked.webp) center/420px #2f2662;background-blend-mode:multiply;display:flex;flex-direction:column}
 #tree header,#sel{padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}#tree header{background:var(--panel)}#tree h2{font-size:32px;line-height:1;margin:0}#pts{padding:5px 13px;border-radius:16px;background:#0f0a2c;color:var(--sun)}
 #branches{flex:1;overflow:auto;padding:4px 14px 14px}#branches>*{max-width:560px;margin:0 auto}
@@ -132,6 +141,9 @@ h1{font-size:clamp(54px,17.5vw,84px);line-height:.86;margin:0 0 auto;text-align:
 #pick,#tune{padding-bottom:calc(22px + env(safe-area-inset-bottom))}
 #tree{padding-top:env(safe-area-inset-top)}#tree header{box-shadow:0 -90px 0 90px var(--panel);clip-path:inset(-90px 0 0)}#sel:has(+#treeGo[hidden]){padding-bottom:calc(14px + env(safe-area-inset-bottom))}#treeGo{min-height:calc(60px + env(safe-area-inset-bottom))}
 </style>
+<div id="sheet" role="dialog" aria-label="Your marble" hidden><header><button id="sheetX" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none"/></svg></button><h2 id="sheetH">Your marble</h2><div class="gold" aria-label="Your gold"><i class="coin"></i><span id="sheetGold"></span></div></header>
+ <div id="sheetV"><div id="slots" role="group" aria-label="Slots"></div><p id="sheetC"></p></div>
+ <section><h3 id="sheetT"></h3><div id="items" role="group" aria-label="What you own"></div><div id="stats"></div></section></div>
 <div id="tree" role="dialog" aria-label="Skill tree" hidden><header><h2>Skill tree</h2><b id="pts"></b><button id="treeX">Done</button></header><p id="treeSay"></p><div id="branches"></div>
  <div id="sel"><div><b id="selT"></b><p id="selS"></p></div><button class="go" id="buy"></button><span id="selO"></span></div>
  <button class="go" id="treeGo" hidden>Play again</button></div>
@@ -147,6 +159,7 @@ import { AssetManager } from './src/assets.js';
 import { SpriteSheet, viewOf, stride } from './src/sprites.js';
 import {Bits,BONE,SKULL,HORN,SHARD,STONE} from './src/bits.js';
 import { makeHats } from './src/hats.js';
+import { Wardrobe, worn, tidy } from './src/wardrobe.js';
 import { Sound } from './src/sound.js';
 import { haptic, mirrorSave, restoreSave } from './src/native.js';
 {
@@ -553,7 +566,7 @@ const ball=new THREE.Mesh(new THREE.SphereGeometry(R,32,20),ballMat);ball.castSh
 /* the class hat: rides on top without rolling, turns to face the way you go, leans into speed and lifts off in a fall */
 const hats=makeHats(),hatG=new THREE.Group();for(const k in hats)hatG.add(hats[k]);scene.add(hatG);let hatYaw=Math.PI/4,hatLean=0,hatUp=0;
 function drawHat(){
- for(const k in hats)hats[k].visible=k===SAVE.cls;
+ const wearing=worn(SAVE,'hat');for(const k in hats)hats[k].visible=k===wearing;
  const v=Math.hypot(M.vx,M.vz);if(v>.6){const d=Math.atan2(M.vx,M.vz)-hatYaw;hatYaw+=Math.atan2(Math.sin(d),Math.cos(d))*.14}
  hatLean+=(Math.min(v,18)*.02-hatLean)*.12;hatUp+=(clamp(-M.vy*.03,0,.4)*(M.air?1:0)-hatUp)*.25;
  const k=R/R0;hatG.scale.setScalar(k);hatG.rotation.set(hatLean,hatYaw,0,'YXZ');hatG.position.set(Math.sin(hatYaw)*Math.sin(hatLean)*.4*k,(.4+hatUp)*k,Math.cos(hatYaw)*Math.sin(hatLean)*.4*k).add(ball.position);
@@ -756,9 +769,10 @@ function begin(){audio();goldT=0;$('gold').classList.remove('on');S.dead=S.rest=
 function over(){if(S.den)return leaveDen(false);if(RL.wind===1){RL.wind=2;S.hp=Math.min(3,S.max);S.safe=3;hud();pop('Second wind!',1.6);burst(M.x,M.y,M.z,9,3,'#ffc531');return}
  endRun(S.boss?'Flattened!':'Swarmed!');
 }
+const tally=()=>{if(S.mode==='lab')return;const t=SAVE.stats;t.floor=Math.max(t.floor||0,S.mode==='dungeon'?S.floor:0);t.combo=Math.max(t.combo||0,S.best||0);t.bosses=(t.bosses||0)+S.bosses;t.ko=(t.ko||0)+S.ko;t.runs=(t.runs||0)+1};   // for the character sheet
 function endRun(say,wait=1100){ // also how you quit: the points you earned are kept
  if(S.dead||!S.on)return;S.on=false;S.dead=true;$('knob').hidden=true;inp.touch=null;haptic('HEAVY');sfx('over',.8);
- const won=S.mode==='lab'?0:(S.mode==='dungeon'?(S.floor-1)*2:S.wave-1)+Math.floor(S.ko/40)+3*S.bosses;SAVE.pts+=won;S.won=won;if(S.mode==='arena')gain(5*Math.max(0,S.wave-1));store();
+ const won=S.mode==='lab'?0:(S.mode==='dungeon'?(S.floor-1)*2:S.wave-1)+Math.floor(S.ko/40)+3*S.bosses;SAVE.pts+=won;S.won=won;if(S.mode==='arena')gain(5*Math.max(0,S.wave-1));tally();store();
  pop(say,9);clearTimeout(deadT);deadT=setTimeout(()=>{if(!S.dead)return;S.dead=false;$('hud').hidden=true;$('pop').style.opacity=0;openTree(true)},wait);   // a slow-motion beat on the board, then straight to the tree
 }
 let deadT=0;
@@ -1131,6 +1145,7 @@ const icon=(k,off)=>off?medal('#6b6592',UP[k].g,'#a9a4c4','#6f6a8f'):medal(BR[UP
 const inBr=b=>Object.keys(UP).filter(k=>UP[k].b===b);
 /* saved between runs */
 const SAVE={pts:0,gold:0,own:[],cls:'archer'};try{Object.assign(SAVE,JSON.parse(localStorage.getItem('marble-save')||'{}'))}catch(e){}
+tidy(SAVE);
 const store=()=>{try{localStorage.setItem('marble-save',JSON.stringify(SAVE))}catch(e){}mirrorSave('marble-save',JSON.stringify(SAVE))};
 const owned=k=>!UP[k].cost||SAVE.own.includes(k);
 const canBuy=k=>!owned(k)&&(!UP[k].cap||UP[k].b==='cls'||inBr(UP[k].b).some(j=>UP[j].cost&&!UP[j].cap&&owned(j)));
@@ -1234,7 +1249,7 @@ function drawClass(){
  bubble.visible=S.shield>0&&(S.shield>.7||Math.floor(S.shield*12)%2===0);bubble.position.set(M.x,M.y,M.z);bubble.scale.setScalar(R+.55);
  const full=1+LV.twin,el=$('act'),k=S.chg>=full?1:clamp(1-S.cd/cdFor(),0,1);el.style.setProperty('--k',k*360+'deg');el.classList.toggle('ready',S.chg>0);$('chg').textContent=full>1?S.chg:'';
 }
-function setClass(k){if(!CLS[k])k='archer';SAVE.cls=k;store();paint(CLS[k].col);$('act').style.setProperty('--c',CLS[k].col);$('actI').innerHTML=clsIcon(k);$('act').ariaLabel=CLS[k].act;for(const j in CLS)$('c-'+j).ariaPressed=j===k;$('clsSay').textContent=CLS[k].say}
+function setClass(k){if(!CLS[k])k='archer';SAVE.cls=k;store();paint(CLS[k].col);hats.tint(CLS[k].col);$('act').style.setProperty('--c',CLS[k].col);$('actI').innerHTML=clsIcon(k);$('act').ariaLabel=CLS[k].act;for(const j in CLS)$('c-'+j).ariaPressed=j===k;$('clsSay').textContent=CLS[k].say}
 const clsIcon=k=>medal(CLS[k].col,CLS[k].g,'#fff3d8','#c9b88a');
 $('classes').innerHTML=Object.keys(CLS).map(k=>`<button id="c-${k}"><span>${clsIcon(k)}</span>${CLS[k].name}</button>`).join('');for(const k in CLS)$('c-'+k).onclick=()=>setClass(k);
 $('act').addEventListener('pointerdown',e=>{e.preventDefault();useAbility()});addEventListener('keydown',e=>{if(e.code==='Space'&&S.on){e.preventDefault();if(!e.repeat)useAbility()}});
@@ -1266,6 +1281,7 @@ function drawTree(){
  b.hidden=owned(sel);b.disabled=!canBuy(sel)||SAVE.pts<u.cost;b.textContent=!canBuy(sel)?'Unlock a skill before it first':SAVE.pts<u.cost?`Costs ${u.cost} points`:`Unlock for ${u.cost} points`;$('selO').hidden=!owned(sel);$('selO').textContent=fresh===sel?'Unlocked! Now in your runs':'In your runs';badge();
 }
 $('buy').onclick=()=>{const u=UP[sel];if(!canBuy(sel)||SAVE.pts<u.cost)return;SAVE.pts-=u.cost;SAVE.own.push(sel);fresh=sel;store();sfx('level',.5)||thump(620,.3,.3);drawTree()};
+const wardrobe=new Wardrobe({save:SAVE,store,classes:CLS,skin:tex,changed(){}});$('sheetGo').onclick=()=>wardrobe.open();
 $('treeA').onclick=()=>openTree(false);$('treeGo').onclick=()=>{$('tree').hidden=true;begin()};$('treeX').onclick=()=>{$('tree').hidden=true;if(!S.on)$('start').hidden=false};
 
 /* ---------- Enemy attacks: always marked on the ground first ---------- */
@@ -1592,7 +1608,7 @@ for(let i=0;i<46;i++){const a=i*2.4,r=2.6+Math.sqrt(i)*1.15,x=Math.cos(a)*r,z=Ma
 M.y=2.6+R;let prev=0;
 function loop(t){const dt=Math.min(.033,(t-prev)/1000||0);if(t>prev)fps+=(1000/(t-prev)-fps)*.03;prev=t;if(!window.__manual){if(S.dead){S.time+=dt*.25;stepCrowd(dt*.25)}else if(S.on)update(dt);else S.time+=dt;render()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.proto={endRun,coins,gain,spill,heat,labWorld,dungeonWorld,mudAt,iceAt,useAbility,get held(){return held},get WORLD(){return WORLD},rest,gate,shaft,far:()=>far,enterDen,leaveDen,denDone,doorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes,runTime,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return kerb},get PILLARS(){return PILLARS},get posts(){return posts},lamps,get torchM(){return torchM},get deepS(){return deepS},DEEP,deepPack,slime,graves,rises,get bossS(){return bossS},get partS(){return partS},scene,cam,get chestS(){return chestS},get pickS(){return pickS},get bits(){return bits},glowM,hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,useAbility,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return D},get PITS(){return PITS},get N(){return N},get F(){return F},get H(){return H},isFloor,ground,roomAt,nearPit,setWorld,dungeonWorld,arenaWorld,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
+window.proto={wardrobe,worn,endRun,coins,gain,spill,heat,labWorld,dungeonWorld,mudAt,iceAt,useAbility,get held(){return held},get WORLD(){return WORLD},rest,gate,shaft,far:()=>far,enterDen,leaveDen,denDone,doorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes,runTime,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return kerb},get PILLARS(){return PILLARS},get posts(){return posts},lamps,get torchM(){return torchM},get deepS(){return deepS},DEEP,deepPack,slime,graves,rises,get bossS(){return bossS},get partS(){return partS},scene,cam,get chestS(){return chestS},get pickS(){return pickS},get bits(){return bits},glowM,hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,useAbility,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return D},get PITS(){return PITS},get N(){return N},get F(){return F},get H(){return H},isFloor,ground,roomAt,nearPit,setWorld,dungeonWorld,arenaWorld,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
 
 /* ---------- Starting, and asking for the tilt sensor ---------- */
 let perms=null,mState='';
@@ -1637,7 +1653,7 @@ addEventListener('click',e=>{if(e.target.closest('button:not(#buy):not(#cards bu
 artReady.then(()=>{snd.prime();snd.set();return assets.load('music.menu')}).then(()=>assets.load('music.crystal'));                 // after the art, so music never holds up the game
 let had=null;try{had=localStorage.getItem('marble-save')}catch(e){}
 if(!(SAVE.gold>=0))SAVE.gold=0;setClass(SAVE.cls);hud();badge();purse();
-if(!had)restoreSave('marble-save').then(v=>{if(v)try{Object.assign(SAVE,JSON.parse(v));setClass(SAVE.cls);badge();purse();soundButtons()}catch(e){}});
+if(!had)restoreSave('marble-save').then(v=>{if(v)try{Object.assign(SAVE,JSON.parse(v));tidy(SAVE);setClass(SAVE.cls);badge();purse();soundButtons()}catch(e){}});
 }
 </script>
 </body></html>
