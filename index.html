@@ -695,7 +695,7 @@ const speed=()=>Math.hypot(M.vx,M.vy,M.vz);
 const immune=()=>S.safe>0||S.shield>0||S.rush>0||!$('tune').hidden;
 let popT=0;function pop(t,d=.9){$('pop').textContent=t;$('pop').style.opacity=1;popT=d}
 function hud(){$('info').classList.toggle('run',!!S.run);$('ko').textContent=S.run?`${S.run.smashed()} of ${S.run.n}`:S.ko;$('wave').textContent=S.run?clock(runTime()):S.den?(S.den.wave?'Wave '+S.den.wave:'Arena'):S.mode==='dungeon'?`Floor ${S.floor}, level ${S.lvl}`:'Wave '+S.wave;$('hp').innerHTML=Array.from({length:S.max},(_,i)=>`<i class="${i<S.hp?'':'off'}"></i>`).join('')}
-function place(){const x=D?S.sx:0,z=D?S.sz:0;Object.assign(M,{x,y:(D?ground(x,z).h:0)+6,z,vx:0,vy:0,vz:0,fall:0,air:true});minis.forEach(m=>{m.x=x;m.z=z;m.vx=m.vz=0});heat.clear();S.safe=2}
+function place(){gear.moved();const x=D?S.sx:0,z=D?S.sz:0;Object.assign(M,{x,y:(D?ground(x,z).h:0)+6,z,vx:0,vy:0,vz:0,fall:0,air:true});minis.forEach(m=>{m.x=x;m.z=z;m.vx=m.vz=0});heat.clear();S.safe=2}
 function wave(){S.wave++;S.queue=Math.min(MAX-60,Math.round(T.horde+(S.wave-1)*12));S.spawnT=0;pop('Wave '+S.wave,1.3);hud()}
 /* ---------- The arena behind the door ---------- */
 /* Waves until you leave or drop. After each wave the way out opens, and it stays open until you smash something or get hurt.

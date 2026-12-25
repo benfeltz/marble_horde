@@ -166,6 +166,8 @@ export class Gear {
       for (const p of m.roll || []) { this.ball.add(p); this.parts.push(p); if (p.material?.uniforms?.hot) this.glass.push(p.material); } if (m.shell) { this.ball.material = m.shell; this.glass.push(m.shell); }
     }
   }
+  /** The marble was put somewhere else: start the tails afresh there instead of dragging them over. */
+  moved() { for (const [r] of this.ropes) r.fresh = true; }
   /** at: { t: seconds, dt, v: how fast you look, 0 to 1, k: size, floor(x, z): height there, wind: blows the tails back when you stand still, hot: how red the marble glows, trim: shortens the tails so they fit a picture } */
   tick(at) {
     for (const g of this.glass) g.uniforms.hot.value = at.hot || 0;
