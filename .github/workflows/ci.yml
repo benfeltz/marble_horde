@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  pull_request:
+    paths-ignore: ['**/*.md']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [assets, sound, floors, sprites, skills, boss, smoke, dungeon]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24 # Capacitor 9 needs it
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright # drives the Chrome that is already on the runner
+      - run: python3 test/${{ matrix.suite }}.py
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: shots-${{ matrix.suite }}
+          path: shots
+          if-no-files-found: ignore
+
+  app:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24 # Capacitor 9 needs it
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync ios
+      - name: Build the iPhone app, unsigned
+        run: |
+          xcodebuild build -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO -quiet
