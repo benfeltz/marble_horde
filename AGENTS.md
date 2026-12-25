@@ -56,6 +56,8 @@ Sections are marked with `/* ---------- Name ---------- */`.
 - **Classes:** `CLS`, `useAbility`, `stepClass`. In tilt mode any tap fires; in touch mode a quick tap or second finger does.
   Space also fires. `aim()` uses the tilt direction, then leans toward an enemy roughly that way.
 - **`burst`** is the shared throw-everyone-in-a-circle effect. Its smashes pass `gen` 9, meaning no chain reactions.
+- **Impact bits:** `src/bits.js` is one capped pool of bones, dust, sparks and flashes in one draw call. `shatter` (it died), `clang` (it survived), `chip` (wall or column), landings in `stepBall` and `take` feed it.
+  It has its own random numbers: never use `Math.random` there, or looks would change how a run plays.
 - **Damage:** everything goes through `hit(e,dmg,...)`, which calls `smash` when health runs out. Contact damage is
   speed / `T.smash`, so speed stays the weapon. Armor is a flat cut per hit; fire ignores it; pits ignore everything.
   Health, armor and elites scale by floor in `newEnemy`. You scale by level (`power()`). A survivor bounces you off.
