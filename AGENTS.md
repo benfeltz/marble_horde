@@ -65,6 +65,9 @@ Sections are marked with `/* ---------- Name ---------- */`.
 - **Bosses:** every third floor, in the exit room. `rollBoss` picks one trait each from `BT` (move, attack, weak, twist) and
   re-rolls unfair pairs. Each trait shows on the body (`paintBoss`; `bossBody` is the 3D fallback) and has its own warning and a line in the health bar.
   `stepBoss` is the state machine; `bossMult` decides how much of a hit gets through. `test/boss.py` fights all 212.
+- **Arena door:** `descend` sets `wantDoor` on about a third of floors; `hangDoor` puts a gate on a side room's tall wall, open once the room is clear. `enterDen` swaps in `denWorld`
+  (the old arena as a one-room floor); `S.den` is the visit, else null, and `denDone` puts the old floor back. After each wave the hole opens (`denHole`) and stays open until
+  `commit`: you smash something or get hurt. `PRIZE` is the ladder; leaving keeps it all, dropping keeps half and never ends the run. `test/arena.py`.
 - **Downhill:** falling out of a boss room calls `bonus`, a race down `slopeWorld` (zigzag of `ramp`, `stairs`, `slalom`, `jump`; add a stretch in `DROP_AT` and `LONG`, enemies in `bonus`).
   `S.run` is the run in progress, else null. Nothing hurts, enemies don't chase, no orbs or drops. Misses and pits add time, combos take it off; `finish` gives a medal and
   `prizeFor` pays it (relic, level, heart), then `descend`. `D.pads` are speed pads. `test/downhill.py`.
