@@ -33,6 +33,8 @@
     "sfx.big": { "src": "sounds/big.m4a" },
     "sfx.hurt": { "src": "sounds/hurt.m4a" },
     "sfx.wall": { "src": "sounds/wall.m4a" },
+    "sfx.boing": { "src": "sounds/boing.m4a" },
+    "sfx.twang": { "src": "sounds/twang.m4a" },
     "sfx.arrow": { "src": "sounds/arrow.m4a" },
     "sfx.fire": { "src": "sounds/fire.m4a" },
     "sfx.boom": { "src": "sounds/boom.m4a" },
@@ -55,7 +57,7 @@
   },
   "groups": {
     "core": ["sprite.horde", "sprite.ranged", "sprite.chests", "sprite.pickups", "sprite.bits", "sprite.vinecolumn", "sprite.vinewall", "sprite.webwall", "sprite.mud", "sprite.ice", "sprite.brazier", "sprite.decor", "back.crystal", "floor.tile", "floor.cracked", "sfx.slam", "sfx.chest",
-      "sfx.hit", "sfx.bones", "sfx.big", "sfx.hurt", "sfx.wall", "sfx.arrow", "sfx.fire", "sfx.boom", "sfx.pound", "sfx.shield", "sfx.spit", "sfx.shots", "sfx.roar", "sfx.orb", "sfx.level", "sfx.pickup", "sfx.hatch", "sfx.tap", "sfx.over"],
+      "sfx.hit", "sfx.bones", "sfx.big", "sfx.hurt", "sfx.wall", "sfx.boing", "sfx.twang", "sfx.arrow", "sfx.fire", "sfx.boom", "sfx.pound", "sfx.shield", "sfx.spit", "sfx.shots", "sfx.roar", "sfx.orb", "sfx.level", "sfx.pickup", "sfx.hatch", "sfx.tap", "sfx.over"],
     "floor.3": ["sprite.bosses", "sprite.traits", "music.boss"],
     "floor.4": ["sprite.deep", "floor.flagstone", "back.forge", "music.forge"],
     "floor.7": ["floor.mossy", "back.ruins", "music.ruins"]
