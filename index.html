@@ -890,7 +890,7 @@ function drawMap(){ // turned 45 degrees to match the camera
  const rect=(a,f)=>{c.fillStyle=f;c.fillRect(a.x0,a.z0,a.x1-a.x0,a.z1-a.z0)};
  for(const h of D.halls)if(h.a.seen||h.b.seen)rect(h,'#ffffff33');
  for(const m of D.rooms){const linked=D.slope||D.halls.some(h=>(h.a===m&&h.b.seen)||(h.b===m&&h.a.seen));if(!m.seen&&!linked)continue;rect({x0:m.cx-m.hx,x1:m.cx+m.hx,z0:m.cz-m.hz,z1:m.cz+m.hz},m.seen?(m.alive?'#f0364f':'#8d8aa6'):'#ffffff33');
-  if(m===D.exit&&m.seen){c.fillStyle=lid.visible?'#1f1a45':'#ff7a1a';c.beginPath();c.arc(m.cx,m.cz,7,0,7);c.fill()}}
+  if(m===D.exit&&m.seen){c.fillStyle=lid.visible?'#1f1a45':'#ff7a1a';const p=PITS.find(p=>p.exit);c.beginPath();c.arc((p.x0+p.x1)/2,(p.z0+p.z1)/2,7,0,7);c.fill()}}
  for(const q of chests)if(q.m.seen&&!q.open){c.fillStyle='#ffb800';c.strokeStyle='#1f1a45';c.lineWidth=1.5;c.fillRect(q.x-4,q.z-4,8,8);c.strokeRect(q.x-4,q.z-4,8,8)}
  const g=D.door;if(g&&!g.used&&D.rooms[g.id].seen){c.fillStyle='#c46bff';c.beginPath();c.arc(g.x,g.z,5,0,7);c.fill()}
  c.fillStyle='#2447e0';c.strokeStyle='#fff';c.lineWidth=2.5;c.beginPath();c.arc(M.x,M.z,5,0,7);c.fill();c.stroke();
