@@ -9,9 +9,9 @@
     { "id": "party",  "slot": "hat", "name": "Party hat", "cost": 150, "mesh": "party.glb" },
     { "id": "cap",    "slot": "hat", "name": "Cap",       "cost": 250, "mesh": "cap.glb" },
     { "id": "santa",  "slot": "hat", "name": "Santa hat", "cost": 400, "mesh": "santa.glb" },
-    { "id": "pirate", "slot": "hat", "name": "Pirate",    "cost": 550, "mesh": "pirate.glb" },
+    { "id": "pirate", "slot": "hat", "name": "Pirate",    "cost": 550, "mesh": { "src": "pirate.glb", "height": 0.72, "at": [0.14, 0.07, 0.03] } },
     { "id": "halo",   "slot": "hat", "name": "Halo",      "cost": 800, "mesh": "halo.glb" },
-    { "id": "crown",  "slot": "hat", "name": "Crown",     "earn": "arena10", "mesh": "crown.glb" },
+    { "id": "crown",  "slot": "hat", "name": "Crown",     "earn": "arena10", "mesh": { "src": "crown.glb", "height": 0.696, "at": [0, -0.045, 0] } },
 
     { "id": "cape_red",   "slot": "back", "name": "Red cape",   "cost": 500, "kind": "cape", "colour": "#d8263c", "trim": "#ffc531" },
     { "id": "cape_race",  "slot": "back", "name": "Race cape",  "cost": 650, "kind": "cape", "checks": ["#1f1a45", "#f4f1ff"] },
