@@ -77,7 +77,7 @@ Sections are marked with `/* ---------- Name ---------- */`.
 - **Chests and relics:** a side-room chest gives XP and a heart. The boss chest gives one relic of three (`RELIC`, owned in
   `RL`) and then opens the hole. Relics last one run and bend a rule; effects are inline, search for `RL.<name>`.
 - **Drops:** timed pickups on the ground (`DROP`, `stepDrops`, `take`). Rush and Freeze are timers in `S`; Blast and
-  Heart are instant. Icons are drawn to canvas; `.far` elements pin off-screen drops to the screen edge.
+  Heart are instant. Pictures come from `sprite.pickups` (`pickArt`; the canvas icons are the fallback), and XP gems share that sheet's draw call: `drawDrops` begins it, `drawOrbs` ends it; `.far` elements pin off-screen drops to the screen edge.
 - **Assets:** look things up by id, never by path. Ids, file rules and the iPhone build are in `ASSETS.md`. Every id must keep a
   built-in fallback. Horde models go through `assets.geometry(id)` (one draw call for all), never a clone per enemy.
 - **Sound:** `src/sound.js` mixes; `sfx(name, volume, rate)||thump(...)` plays, with a beep as fallback. Smashes rise in pitch with the combo, orbs climb a scale.

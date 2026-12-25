@@ -423,7 +423,7 @@ function placeProps(){ // braziers stand just outside the far corners of each ro
  const at=[],e=2;if(D&&D.slope)for(const m of D.rooms)at.push([m.cx-m.hx-e,m.y,m.cz-m.hz-e]);else if(D)for(const m of D.rooms){at.push([m.cx-m.hx-e,m.y,m.cz-m.hz-e],[m.cx+m.hx+e,m.y,m.cz-m.hz-e],[m.cx-m.hx-e,m.y,m.cz+m.hz+e])}else at.push([-HALF-e,0,-HALF-e],[HALF+e,0,-HALF-e],[-HALF-e,0,HALF+e]);
  const M4=new THREE.Matrix4();let n=0;for(const [x,y,z] of at)if(!isFloor(x,z)&&n<40)props.setMatrixAt(n++,M4.makeTranslation(x,y-3.6,z));props.count=n;props.instanceMatrix.needsUpdate=true;
 }
-let hordeS=null,rangeS=null,chestS=null,bossS=null,partS=null,deepS=null;const zoom=(id,row)=>assets.manifest.assets[id]?.zoom?.[row]??1;
+let hordeS=null,rangeS=null,chestS=null,bossS=null,partS=null,deepS=null,pickS=null;const zoom=(id,row)=>assets.manifest.assets[id]?.zoom?.[row]??1;
 /* soft round shadows under cut-outs, laid flat on the slope */
 const blobs=new THREE.InstancedMesh(new THREE.CircleGeometry(1,18).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#1f1a45',transparent:true,opacity:.26,depthWrite:false}),360);blobs.frustumCulled=false;blobs.count=0;blobs.renderOrder=1;scene.add(blobs);
 const bUp=new THREE.Vector3(0,1,0),bN=new THREE.Vector3(),bO=new THREE.Object3D();let blobN=0;
@@ -431,7 +431,7 @@ function blob(x,z,r){if(blobN>=360||!isFloor(x,z)||inPit(x,z))return;const g=gro
 function useArt(){
  const ht=assets.texture('sprite.horde'),ct=assets.texture('sprite.chests');
  const rt=assets.texture('sprite.ranged');
- if(ht&&!hordeS){hordeS=new SpriteSheet(ht,12,4,320);scene.add(hordeS.mesh)}if(rt&&!rangeS){rangeS=new SpriteSheet(rt,12,2,120);scene.add(rangeS.mesh)}if(ct&&!chestS){chestS=new SpriteSheet(ct,4,1,8);scene.add(chestS.mesh)}
+ if(ht&&!hordeS){hordeS=new SpriteSheet(ht,12,4,320);scene.add(hordeS.mesh)}if(rt&&!rangeS){rangeS=new SpriteSheet(rt,12,2,120);scene.add(rangeS.mesh)}if(ct&&!chestS){chestS=new SpriteSheet(ct,4,1,8);scene.add(chestS.mesh)}pickArt();
  for(const [id,m] of[['enemy.grunt',crowd],['enemy.spit',spitM],['enemy.turret',turM]]){const f=assets.geometry(id);if(f){m.geometry=f.geometry;m.material=f.material}}
  floorArt();backArt();
  placeProps();dress();
@@ -692,7 +692,9 @@ function stepOrbs(dt){
  if(S.xp>=xpNeed()&&!M.fall){S.xp-=xpNeed();S.lvl++;if(S.lvl%2===0||S.floor<4)S.hp=Math.min(S.max,S.hp+1); // heal every level early on, then every other
   hud();sfx('level',.6)||thump(700,.3,.4);if(avail().length)openPick();else pop('Level '+S.lvl)}
 }
-function drawOrbs(){orbMesh.count=orbs.length;orbs.forEach((b,i)=>{const k=b.t>ORBLIFE-3&&!b.go?(Math.floor(b.t*8)%2?.45:.9):1;o.position.set(b.x,b.y+(b.go?0:Math.sin(b.t*5)*.08),b.z);o.rotation.set(0,b.t*3,0);o.scale.setScalar(k);o.updateMatrix();orbMesh.setMatrixAt(i,o.matrix)});orbMesh.instanceMatrix.needsUpdate=true}
+function drawOrbs(){
+ if(pickS){orbMesh.count=0;orbs.forEach((b,i)=>{const k=1.02*(b.t>ORBLIFE-3&&!b.go?(Math.floor(b.t*8)%2?.5:.95):1);bN.set(b.x,b.y+(b.go?0:Math.sin(b.t*5)*.08),b.z);pickS.pin(Math.floor(b.t*9+i*1.7)&3,1,bN,k,k,cam.quaternion,0,GEM,.6)});pickS.end();return}   // drawDrops began the sheet
+ orbMesh.count=orbs.length;orbs.forEach((b,i)=>{const k=b.t>ORBLIFE-3&&!b.go?(Math.floor(b.t*8)%2?.45:.9):1;o.position.set(b.x,b.y+(b.go?0:Math.sin(b.t*5)*.08),b.z);o.rotation.set(0,b.t*3,0);o.scale.setScalar(k);o.updateMatrix();orbMesh.setMatrixAt(i,o.matrix)});orbMesh.instanceMatrix.needsUpdate=true}
 
 const openExit=()=>{PITS.find(p=>p.exit).shut=false;lid.visible=false;D.exit.seen=true;pop('The way down is open',1.8);sfx('hatch',.8)||thump(330,.35,.5)};
 function roomCleared(m){
@@ -1218,7 +1220,7 @@ function drawDeep(){
 }
 
 /* ---------- Drops: timed pickups that pull you across the arena ---------- */
-const DROP={rush:{say:'Rush!',bg:'#f0364f'},freeze:{say:'Freeze!',bg:'#2447e0'},blast:{say:'Blast!',bg:'#ff7a1a'},heart:{say:'+1 health',bg:'#ffffff'}};
+const DROP={rush:{say:'Rush!',bg:'#f0364f',glow:'#ffc531'},freeze:{say:'Freeze!',bg:'#2447e0',glow:'#3fa8ff'},blast:{say:'Blast!',bg:'#ff7a1a',glow:'#ff7a1a'},heart:{say:'+1 health',bg:'#ffffff',glow:'#ff4a6a'}};
 const DROPLIFE=12,RUSH=5,FREEZE=4.5,drops=[];
 for(const k in DROP){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),d=DROP[k];
  x.lineJoin=x.lineCap='round';x.beginPath();x.arc(64,64,56,0,7);x.fillStyle=d.bg;x.fill();x.lineWidth=8;x.strokeStyle='#1f1a45';x.stroke();x.fillStyle=x.strokeStyle='#fff';
@@ -1227,6 +1229,13 @@ for(const k in DROP){const c=document.createElement('canvas');c.width=c.height=1
  if(k==='blast'){x.beginPath();for(let i=0;i<16;i++){const a=i*Math.PI/8,l=i%2?18:42;x.lineTo(64+Math.cos(a)*l,64+Math.sin(a)*l)}x.fill()}
  if(k==='heart'){x.fillStyle='#f0364f';x.beginPath();x.moveTo(64,98);x.bezierCurveTo(8,62,30,22,64,46);x.bezierCurveTo(98,22,120,62,64,98);x.fill()}
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;d.mat=new THREE.SpriteMaterial({map:t});d.url=`url(${c.toDataURL()})`}
+/* The painted versions: row 0 is the four pickups in DROP's order, row 1 the XP gem turning. */
+const glowM=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(.5,'#777');g.addColorStop(1,'#000');x.fillStyle=g;x.fillRect(0,0,64,64);const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;
+ const m=new THREE.InstancedMesh(new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map,opacity:.75,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6}),6);m.frustumCulled=false;m.count=0;m.renderOrder=2;scene.add(m);return m})(),glowC=new THREE.Color(),COLD=new THREE.Color('#1f8dff'),GEM=new THREE.Color('#ff35e0');   // the last two push the ice and gems away from blue and purple stone
+function pickArt(){
+ const t=assets.texture('sprite.pickups');if(!t||pickS)return;pickS=new SpriteSheet(t,4,2,ORBS+6);scene.add(pickS.mesh);const im=t.image,q=im.width/4;
+ Object.keys(DROP).forEach((k,i)=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.beginPath();x.arc(64,64,58,0,7);x.fillStyle='#1f1a45';x.fill();x.lineWidth=7;x.strokeStyle=DROP[k].glow;x.stroke();x.drawImage(im,i*q,0,q,q,18,18,92,92);DROP[k].url=`url(${c.toDataURL()})`});   // for the edge of the screen
+}
 const dropSp=[0,1,2,3,4,5].map(()=>{const p=new THREE.Sprite(DROP.rush.mat);p.visible=false;p.renderOrder=4;scene.add(p);return p});
 const ring=new THREE.Mesh(new THREE.RingGeometry(.86,1,48).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#ff7a1a',transparent:true,side:THREE.DoubleSide,depthTest:false}));ring.visible=false;scene.add(ring);let ringT=9,ringR=9;
 function addDrop(kind){
@@ -1247,11 +1256,14 @@ function stepDrops(dt){
 }
 const pv=new THREE.Vector3(),fars=[...document.querySelectorAll('.far')];
 function drawDrops(dt){
- const w=innerWidth,h=innerHeight;
+ const w=innerWidth,h=innerHeight,kinds=Object.keys(DROP);let lit=0;pickS?.begin();
  dropSp.forEach((p,i)=>{const d=drops[i],f=fars[i];p.visible=!!d&&!(d.t>d.life-3&&Math.floor(d.t*7)%2);if(!d||!S.on){f.hidden=true;return}
   p.material=DROP[d.kind].mat;p.scale.setScalar(2*Math.min(1,d.t*4+.05));p.position.set(d.x,d.y+1.4+Math.sin(d.t*4)*.18,d.z);
+  if(pickS&&p.visible){const k=2.1*Math.min(1,d.t*4+.05),sq=1+.05*Math.sin(d.t*4+1);pickS.pin(kinds.indexOf(d.kind),0,p.position,k/sq,k*sq,cam.quaternion,Math.sin(d.t*2.3)*.1,d.kind==='freeze'?COLD:null,d.kind==='freeze'?.55:0);
+   const g=ground(d.x,d.z);bN.set(-g.gx,1,-g.gz).normalize();bO.position.set(d.x,g.h,d.z).addScaledVector(bN,.12);bO.quaternion.setFromUnitVectors(bUp,bN);bO.scale.setScalar(2.1+.2*Math.sin(d.t*4));bO.updateMatrix();glowM.setMatrixAt(lit,bO.matrix);glowM.setColorAt(lit++,glowC.set(DROP[d.kind].glow));blob(d.x,d.z,.5)}
   pv.copy(p.position).project(cam);const x=(pv.x+1)/2*w,y=(1-pv.y)/2*h,off=x<10||x>w-10||y<10||y>h-60;f.hidden=!off||!p.visible;                    // off screen: pin its icon to the edge
-  if(off){f.style.backgroundImage=DROP[d.kind].url;f.style.transform=`translate(${clamp(x,28,w-28)}px,${clamp(y,190,h-190)}px)`}});
+  if(off){f.style.backgroundImage=DROP[d.kind].url;f.style.transform=`translate(${clamp(x,28,w-28)}px,${clamp(y,190,h-190)}px)`}if(pickS)p.visible=false});
+ glowM.count=lit;if(lit){glowM.instanceMatrix.needsUpdate=true;glowM.instanceColor.needsUpdate=true}
  ringT+=1/60;ring.visible=ringT<.45;if(ring.visible){ring.scale.setScalar(.5+ringT/.45*ringR);ring.material.opacity=1-ringT/.45}
  for(const [k,m] of [['rush',RUSH],['freeze',FREEZE]]){const el=$('fx').querySelector('.'+k);el.hidden=!(S[k]>0);if(S[k]>0)el.firstChild.style.transform=`scaleX(${S[k]/m})`}
 }
@@ -1398,7 +1410,7 @@ for(let i=0;i<46;i++){const a=i*2.4,r=2.6+Math.sqrt(i)*1.15,x=Math.cos(a)*r,z=Ma
 M.y=2.6+R;let prev=0;
 function loop(t){const dt=Math.min(.033,(t-prev)/1000||0);if(t>prev)fps+=(1000/(t-prev)-fps)*.03;prev=t;if(!window.__manual){if(S.dead){S.time+=dt*.25;stepCrowd(dt*.25)}else if(S.on)update(dt);else S.time+=dt;render()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.proto={rest,gate,shaft,far:()=>far,enterDen,leaveDen,denDone,doorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes,runTime,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return kerb},get PILLARS(){return PILLARS},get posts(){return posts},lamps,get torchM(){return torchM},get deepS(){return deepS},DEEP,deepPack,slime,graves,rises,get bossS(){return bossS},get partS(){return partS},scene,cam,get chestS(){return chestS},hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,useAbility,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return D},get PITS(){return PITS},get N(){return N},get F(){return F},get H(){return H},isFloor,ground,roomAt,nearPit,setWorld,dungeonWorld,arenaWorld,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
+window.proto={rest,gate,shaft,far:()=>far,enterDen,leaveDen,denDone,doorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes,runTime,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return kerb},get PILLARS(){return PILLARS},get posts(){return posts},lamps,get torchM(){return torchM},get deepS(){return deepS},DEEP,deepPack,slime,graves,rises,get bossS(){return bossS},get partS(){return partS},scene,cam,get chestS(){return chestS},get pickS(){return pickS},glowM,hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,useAbility,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return D},get PITS(){return PITS},get N(){return N},get F(){return F},get H(){return H},isFloor,ground,roomAt,nearPit,setWorld,dungeonWorld,arenaWorld,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
 
 /* ---------- Starting, and asking for the tilt sensor ---------- */
 let perms=null,mState='';
