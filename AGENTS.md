@@ -52,6 +52,9 @@ Sections are marked with `/* ---------- Name ---------- */`.
 - **Enemy kinds:** `grunt`, `spit` (floor 2+, lobs at a marked circle), `turret` (floor 3+, marked line then three bolts).
   Elites (`el`, floor 4+): quick, bomb, split. Every attack must be marked on the ground first (`drawFoe`).
   Shield reflects bolts, Knockback and Blast clear shots, and shoving into the floor's edge hurts.
+- **Deep enemies:** `DEEP` (floor it starts on, size, health, picture row, pose); `prowl` is their thinking, `quit` drops whatever they were doing.
+  Knight (4) blocks the front, ram (5) charges a marked line, spider (6) leaps to a mark, mole (7) comes up at a mark, snake (7) leaves
+  slime that saps speed, caller (8) raises `graves` until smashed. `e.gone` = untouchable. `deepPack` picks each room's kinds; `test/deep.py`.
 - **Bosses:** every third floor, in the exit room. `rollBoss` picks one trait each from `BT` (move, attack, weak, twist) and
   re-rolls unfair pairs. Each trait shows on the body (`paintBoss`; `bossBody` is the 3D fallback) and has its own warning and a line in the health bar.
   `stepBoss` is the state machine; `bossMult` decides how much of a hit gets through. `test/boss.py` fights all 212.
