@@ -8,7 +8,7 @@ the marble plays. Packs ship with the game; nothing is downloaded from anywhere 
 
 ## Swap a mesh for a better one
 
-1. Get one. `scripts/generate-mesh.py` makes a model from a description, for about $1.40. Then shrink it; this line gets it small enough for a phone. It leaves about 5,000 of 200,000 triangles; raise the ratio if it looks rough:
+1. Get one. `scripts/generate-mesh.py` makes a model from a description, for about $1.40. Then shrink it; this line gets it small enough for a phone. It leaves about 5,000 of 200,000 triangles; if big smooth curves turn into flat facets, try `--simplify-ratio 0.045 --simplify-error 0.004`:
    `npx gltf-transform optimize big.glb assets/packs/classic/crown.glb --simplify-ratio 0.025 --simplify-error 0.03 --compress meshopt --texture-compress webp --texture-size 512`
 2. In `pack.json`, say how big it is and where it sits: `"mesh": { "src": "crown.glb", "height": 0.55, "at": [0, 0, 0] }`. If something sticks out on one side, like a feather, move it back to the middle with `at`. The character sheet steps back for tall hats by itself
 3. Take that mesh out of `scripts/make-classic-pack.mjs`, which built the first ones and would write over yours.

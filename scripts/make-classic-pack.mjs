@@ -1,5 +1,5 @@
-// Builds the meshes of the first cosmetic pack from code, into assets/packs/classic/. To replace one with a better model, just replace its .glb (see PACKS.md)
-// and take it out of here, or the next run writes over it. Name one or more to make only those: node scripts/make-classic-pack.mjs cap scarf-band
+// Builds the small moving pieces of the first cosmetic pack from code (its hats are generated models, see ASSETS.md), into assets/packs/classic/. To replace one with a better model, just replace its .glb (see PACKS.md)
+// and take it out of here, or the next run writes over it. Name one or more to make only those: node scripts/make-classic-pack.mjs scarf-band stars
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -7,15 +7,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 globalThis.FileReader = class { readAsArrayBuffer(b) { b.arrayBuffer().then(r => { this.result = r; this.onloadend(); }); } };
 const OUT = 'assets/packs/classic/', only = process.argv.slice(2); mkdirSync(OUT, { recursive: true });
 
-const lathe = (pts, n = 22) => new THREE.LatheGeometry(pts.map(a => new THREE.Vector2(...a)), n), dome = (r, sy = 1) => new THREE.SphereGeometry(r, 22, 9, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, sy, 1);
 const CLASS = 'class';
-const brim = () => { const s = new THREE.Shape(); s.absellipse(0, 0, .44, .5, 0, Math.PI); return new THREE.ExtrudeGeometry(s, { depth: .05, bevelEnabled: false, curveSegments: 20 }).rotateX(Math.PI / 2); };
-// [geometry, colour, position, rotation, anything else for the material]
-const HATS = {
-  cap: () => [[dome(.5, .84), CLASS], [new THREE.CylinderGeometry(.505, .505, .07, 28, 1, true), '#fff3d8', [0, .03, 0]], [new THREE.SphereGeometry(.06, 10, 8), '#ffc531', [0, .43, 0]], [brim(), '#ffc531', [0, .07, .36], [.16, 0, 0]]]
-};
-
-/* parts: [geometry, colour, position, rotation, material]. Parts with the same material become one mesh, so a hat is one or two draw calls.
+/* parts: [geometry, colour, position, rotation, material]. Parts with the same material become one mesh, so an item is one or two draw calls.
    Parts in the colour CLASS get a material named "class", which the game dyes. */
 async function save(name, parts) {
   if (only.length && !only.includes(name)) return;
@@ -34,7 +27,6 @@ async function save(name, parts) {
   }
   const out = Buffer.from(await new GLTFExporter().parseAsync(root, { binary: true })); writeFileSync(OUT + name + '.glb', out); console.log(name.padEnd(12), String(tris).padStart(5), 'triangles', (out.length / 1024).toFixed(0).padStart(4), 'KB');
 }
-for (const k in HATS) await save(k, HATS[k]());
 
 /* wraps: the band round the middle, and the small things scattered along the band and tail */
 const CLOTH = { roughness: .8 }, SHINY = { metalness: .5, roughness: .25 };
