@@ -146,11 +146,13 @@ const MAKE = {
 const scrap = o => { o.removeFromParent(); o.traverse(m => { const s = m.userData.shared; if (!s) m.geometry?.dispose(); if (!s || m.userData.dyed) { if (!s) m.material?.map?.dispose(); m.material?.dispose(); } if (m.isInstancedMesh) m.dispose(); }); };
 
 /** The hat on its own group, because it leans and lifts off. `on` is the id being shown. */
+/** How far back a 26 degree camera must stand, and how high it must look, to show the marble and everything up to `top`, with `room` below the middle. Never closer than asked. */
+export const frame = (top, far, aim, room = .72) => { far = Math.max(far, (top + room) / .462); return [far, Math.max(aim, top + .06 - far * .231)]; };
 export class Rack {
-  constructor(group, closet) { this.group = group; this.closet = closet; this.on = this.part = null; this.key = ''; }
+  constructor(group, closet) { this.group = group; this.closet = closet; this.on = this.part = null; this.key = ''; this.top = 0; }
   set(id, cls, col) {
-    const key = id ? id + cls : ''; if (key === this.key || id && !this.closet.ready(id)) return; this.key = key; this.on = id; if (this.part) scrap(this.part); this.part = null; if (!id) return;
-    const it = ITEMS[id]; this.part = it && this.closet.model(it, it.mesh, col) || mesh(new THREE.SphereGeometry(.48, 22, 9, 0, Math.PI * 2, 0, Math.PI / 2), cloth({ color: col })); this.group.add(this.part);      // a plain cap when the real one is missing
+    const key = id ? id + cls : ''; if (key === this.key || id && !this.closet.ready(id)) return; this.key = key; this.on = id; if (this.part) scrap(this.part); this.part = null; this.top = 0; if (!id) return;
+    const it = ITEMS[id]; this.part = it && this.closet.model(it, it.mesh, col) || mesh(new THREE.SphereGeometry(.48, 22, 9, 0, Math.PI * 2, 0, Math.PI / 2), cloth({ color: col })); this.top = .4 + new THREE.Box3().setFromObject(this.part).max.y; this.group.add(this.part);      // a plain cap when the real one is missing
   }
 }
 const BACK = new THREE.Vector3(), HOLD = new THREE.Vector3();

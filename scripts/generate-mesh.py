@@ -6,7 +6,7 @@ Writes OUTDIR/NAME.glb (several MB: keep OUTDIR outside the repo, then shrink th
 running the same NAME again picks up the job already paid for instead of buying another. Files stay on their server for 24 hours.
 Ask for clean, bright colours and "no head, no stand, no base"; asking for wear or dark creases gives something that looks brown in the game."""
 import json, os, sys, time, urllib.error, urllib.request as web
-API, FACES, WAIT = 'https://openrouter.ai/api/alpha/3d', 30000, 900
+API, FACES, WAIT = 'https://openrouter.ai/api/alpha/3d', 200000, 900   # asking for few faces turns smooth metal into flat facets; shrink it afterwards instead
 
 class Stay(web.HTTPRedirectHandler):                       # the download link is a redirect that must be followed without the key
     def redirect_request(self, req, fp, code, msg, headers, newurl): return None

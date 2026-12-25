@@ -61,7 +61,10 @@ with sync_playwright() as p:
     # the crown
     q=page({'cls':'mage','gold':99999});e=q.evaluate;q.click('#shopGo');tap(q,'crown');T('gold can\'t buy the crown',e("()=>{const b=document.getElementById('sheetB');b.disabled=false;b.click();return [proto.SAVE.have.length,proto.SAVE.gold,document.getElementById('sheetC').textContent]}"),lambda v:v[:2]==[0,99999] and 'wave 10' in v[2])
     T('it is not in your inventory until you win it',e("()=>{const w=proto.wardrobe,n=()=>{w.close();w.open();return !!document.querySelector('[data-item=crown]')};return [n(),w.award('arena10').join(),w.award('arena10').join(),n()]}"),lambda v:v==[False,'Crown','',True])
-    tap(q,'crown');T('then you can wear it',e(HAT),lambda v:v==['crown']);q.close()
+    tap(q,'crown');T('then you can wear it',e(HAT),lambda v:v==['crown'])
+    # tall hats: the whole of every hat is in its picture, so none of the top row of pixels is painted
+    T('no hat is cut off at the top of its picture',e('''async()=>{const P=proto,w=P.wardrobe,ids=['archer','mage','bruiser','guardian','party','cap','santa','pirate','halo','crown'],bad=[];await P.closet.load(ids);w.open();
+      for(const id of ids){const i=new Image();i.src=w.shot('hat',id);await i.decode();const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d');x.drawImage(i,0,0);const d=x.getImageData(0,0,c.width,2).data;let n=0;for(let k=3;k<d.length;k+=4)n+=d[k]>20;if(n)bad.push(id)}return bad}'''),lambda v:v==[]);q.close()
     # inside
     q=page({'cls':'mage','have':['swirl','stars','fireworks'],'gold':5});e=q.evaluate
     q.click('#sheetGo');q.click('[data-slot=inside]');tap(q,'stars');T('the marble turns to glass',e("()=>{proto.render();return [proto.worn(proto.SAVE,'inside'),proto.gear.glass.length,proto.gear.ball.material!==proto.gear.skin]}"),lambda v:v==['stars',2,True])

@@ -1,7 +1,7 @@
 /** What the marble can wear, the character sheet where you choose, and the shop where you buy with gold you earned. Looks only: nothing here may change how the marble plays. */
 import * as THREE from 'three';
 import { ITEMS, SLOTS, FEATS } from './packs.js';
-import { Gear, Rack, loadEmblems } from './gear.js';
+import { Gear, Rack, frame, loadEmblems } from './gear.js';
 
 const NONE = 'none', FACE = { back: 2.6, wrap: 2.2 };                                                       // FACE: which way to turn the marble to show a slot off
 const owns = (save, id) => !!ITEMS[id] && (!!ITEMS[id].free || save.have.includes(id));
@@ -52,7 +52,7 @@ export class Wardrobe {
   #pose(look, yaw, far, aim, { still = false, t = 0, dt = 0, wide = 1 } = {}) {
     this.gear.set(gearOf(look), this.save.cls, this.classes[this.save.cls].col); this.up.rotation.set(.1, yaw, 0, 'YXZ');
     const air = { v: .3, k: 1, floor: () => -9, wind: 26, trim: .55 }; if (still) for (let i = 0; i < 70; i++) this.gear.tick({ ...air, t: i / 60, dt: 1 / 60 }); else this.gear.tick({ ...air, t, dt });
-    this.hats.set(look.hat, this.save.cls, this.classes[this.save.cls].col);
+    this.hats.set(look.hat, this.save.cls, this.classes[this.save.cls].col); if (still) [far, aim] = frame(this.hats.top, far, aim); else { this.tall = (this.tall || 0) + (this.hats.top - (this.tall || 0)) * Math.min(1, dt * 8); [far, aim] = frame(this.tall, far, aim, 1); }      // step back for a tall hat
     this.ball.rotation.set(.25, .5 + yaw, .2); this.cam.aspect = wide; this.cam.updateProjectionMatrix(); this.cam.position.set(0, 1.5, far); this.cam.lookAt(0, aim, 0); this.ren.render(this.scene, this.cam);
   }
   /* A small picture of one item on your marble. Each is drawn once per class and kept. */
