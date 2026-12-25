@@ -18,7 +18,7 @@
 | `sprite.bits` | what flies off when you hit things (`src/bits.js`) | 4x2 grid of 256px cells. Top: bone, skull, horn, armour shard. Bottom: dust, stone chip, hit flash, spark (pointing up). Dust and horns are tinted by the game |
 | `sprite.vinecolumn` | bouncy columns | One 512px cell, the column in the same place and size as in `sprite.decor` |
 | `sprite.vinewall` | bouncy walls | 1024x256, repeats left to right, see-through along the top and bottom |
-| `sprite.webwall` | sticky walls | Same shape and rules as `sprite.vinewall` |
+| `sprite.webwall` | slingshot webs on walls | Same shape and rules as `sprite.vinewall` |
 | `sprite.mud` | mud on the floor | 512x512, seen from straight above |
 | `sprite.brazier` | room corners | one picture, drawn as seen from above |
 | `enemy.grunt` | 3D stand-in, only if you add it to `core` and remove `sprite.horde` | tinted by the game |

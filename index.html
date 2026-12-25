@@ -319,7 +319,7 @@ function drawPads(){
  padM.geometry.dispose();padM.geometry=new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(P,3));
 }
 let WORLD=null;
-/* ---------- Terrain: vines bounce, webs stick, mud slows, flat walls give most of your speed back ---------- */
+/* ---------- Terrain: vines bounce, webs catch and fling, mud slows, flat walls give most of your speed back ---------- */
 /* `strips` are stretches of unbanked edge ({a: axis they face, at, from, to, vine or web}); `muds` lie on the floor. Edges in no strip behave as they always have. */
 const strip=(a,at,t)=>WORLD?.strips?.find(s=>s.a===a&&Math.abs(s.at-at)<.6&&t>=s.from&&t<=s.to),SPRING=1.15,KICK=8,LEAF=new THREE.Color('#7fe03a'),SILK=new THREE.Color('#e8f4ff');
 let growth=[],loose=0;
@@ -341,16 +341,23 @@ let inMud=0;const MUD=new THREE.Color('#7a4a26');
 function mudDrag(dt){                                                                                          // too slow to smash while you're in it, but speed carries you through and a jump clears it
  const w=mudAt(M.x,M.z);inMud=clamp(inMud+(w?6:-6)*dt,0,1);if(!w||M.y>groundY(M.x,M.z)+R+.4)return;const v=speed(),k=Math.exp(-2.5*dt);M.vx*=k;M.vz*=k;
  if(v>3&&S.time>(w.next||0)){w.next=S.time+.09;if(bits){bits.power=1;bits.chunks([4],1+v*.15,M.x,M.y-.3,M.z,-M.vx/v,-M.vz/v,3,.4,MUD)}}if(!w.on){thump(80,.35,.2);haptic('LIGHT')}w.on=S.time}
-/* A web on a wall holds the marble for a moment, then lets go. It won't grab again until you've rolled clear. A dash tears you off early. */
-let held=null;
-function stickBall(s){held={s,t:.6,x:M.x,z:M.z};s.hit=S.time;M.vx=M.vy=M.vz=0;if(bits){bits.power=1;bits.dust(6,M.x,M.y,M.z,3,.9,SILK,.9)}sfx('wall',.3,.5);thump(110,.35,.3);haptic('MEDIUM')}
-function stuck(dt){if(!held)return false;if(held.t>0){held.t-=dt;if(speed()>6)held.t=0;else{M.vx=M.vy=M.vz=0;return true}}
- if(Math.hypot(M.x-held.x,M.z-held.z)>1.2)held=null;return false}
+/* A web on a wall is a slingshot: it catches the marble, stretches while you aim, then fires you off. It won't grab again until you've rolled clear. A dash tears you off early. */
+const HOLD=.5,FLING=1.35,LEAST=13;let held=null;
+function stickBall(s,nx,nz){held={s,nx,nz,t:HOLD,x:M.x,z:M.z,vx:M.vx,vz:M.vz,v:speed()};s.hit=-9;M.vx=M.vy=M.vz=0;if(bits){bits.power=1;bits.dust(6,M.x,M.y,M.z,3,.9,SILK,.9)}sfx('wall',.3,.5);thump(110,.35,.3);haptic('MEDIUM')}
+/* Where it will fire: the way you push, turned back into the room if you push at the wall, or a plain rebound if you don't push. Never flat along the wall. */
+function slingWay(){const h=held;let x=inp.sx-inp.sy,z=-inp.sx-inp.sy;if(Math.hypot(inp.sx,inp.sy)<.15){x=h.vx;z=h.vz}
+ const l=Math.hypot(x,z)||1,n=Math.max(.35,Math.abs(x*h.nx+z*h.nz)/l),side=(x*-h.nz+z*h.nx)/l,k=Math.sqrt(Math.max(0,1-n*n))*Math.sign(side);return [h.nx*n-h.nz*k,h.nz*n+h.nx*k]}
+function stuck(dt){if(!held)return false;const h=held;if(h.t>0){if(speed()>6){h.t=0;h.s.hit=S.time;return false}
+  h.t-=dt;M.vx=M.vy=M.vz=0;if(h.t>0)return true;
+  const [x,z]=slingWay(),v=Math.min(T.top*1.35,Math.max(LEAST,h.v*FLING));M.vx=x*v;M.vz=z*v;M.vy=2;loose=.5;h.s.hit=S.time;if(bits){bits.power=1;bits.dust(7,M.x,M.y,M.z,4,1,SILK,.9);bits.sparks(8,M.x,M.y,M.z,x,z,9,SILK)}sfx('wall',.45,1.6);thump(260,.4,.25);haptic('HEAVY');S.shake=Math.min(.5,S.shake+.2);return false}
+ if(Math.hypot(M.x-h.x,M.z-h.z)>1.2)held=null;return false}
+const aimM=new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute([-.4,0,0,.4,0,0,0,0,1],3)),new THREE.MeshBasicMaterial({color:'#ffc531',transparent:true,opacity:.95,depthWrite:false,side:THREE.DoubleSide}));aimM.visible=false;aimM.renderOrder=3;scene.add(aimM);
 function drawTerrain(){
  const wob=t=>t<.6?Math.sin(t*34)*Math.exp(-t*7):0;
- for(const s of WORLD.strips||[])if(s.mesh){const k=wob(S.time-s.hit)*(s.web?-.25:.4);s.mesh.position.set(s.a==='x'?k:0,0,s.a==='z'?k:0)}
+ for(const s of WORLD.strips||[])if(s.mesh){const pull=held&&held.t>0&&held.s===s?-.3*Math.sin((1-held.t/HOLD)*1.57):0,k=pull||wob(S.time-s.hit)*.4;s.mesh.position.set(s.a==='x'?k:0,0,s.a==='z'?k:0)}
  for(const p of posts)if(p.c.vine){const k=wob(S.time-(p.c.hit??-9));p.mesh.scale.set(1+k*.35,1-k*.18,1)}
  for(const w of WORLD.muds||[]){const k=1+Math.sin(S.time*1.6+w.x)*.012;w.mesh.scale.set(k,1,k);if(w.on&&S.time-w.on>.3)w.on=0}
+ aimM.visible=!!held&&held.t>0;if(aimM.visible){const [x,z]=slingWay(),u=1-held.t/HOLD;aimM.position.set(M.x+x*.9,M.y-R+.12,M.z+z*.9);aimM.rotation.y=Math.atan2(x,z);aimM.scale.set(1,1,1.5+4*u);ball.position.x-=held.nx*.25*u;ball.position.z-=held.nz*.25*u}
  if(inMud)ball.position.y-=.22*inMud;
 }
 /* Bodies and shoved enemies bounce off vines and stick to webs too. Returns which way is out and what they met, or null for bare stone. */
@@ -1346,7 +1353,7 @@ function stepBall(dt){
  M.x+=M.vx*dt;M.y+=M.vy*dt;M.z+=M.vz*dt;
  for(const a of['x','z']){const v=M['v'+a],s=Math.sign(v);if(!s||isFloor(M.x+(a==='x'?s*R:0),M.z+(a==='z'?s*R:0)))continue; // bounce off the edge of the floor
   const st=strip(a,M[a]+s*R,a==='x'?M.z:M.x),va=Math.abs(v);
-  if(st?.web&&!held&&va>1){M[a]=st.at-s*(R+.001);stickBall(st);return}
+  if(st?.web&&!held&&va>2){M[a]=st.at-s*(R+.001);stickBall(st,a==='x'?-s:0,a==='z'?-s:0);return}
   if(st?.vine&&va>1.5){M[a]=st.at-s*(R+.001);M['v'+a]=-s*sprung(va);st.hit=S.time;boing(M.x+(a==='x'?s*R:0),M.z+(a==='z'?s*R:0),a==='x'?-s:0,a==='z'?-s:0,va);continue}
   if(a==='x')chip(M.x+s*R,M.z,-s,0,Math.abs(v));else chip(M.x,M.z+s*R,0,-s,Math.abs(v));
   M[a]=(s>0?Math.floor(M[a]+R+HALF):Math.ceil(M[a]-R+HALF))-HALF-s*(R+.001);if(Math.abs(v)>3)sfx('wall',Math.min(.6,Math.abs(v)*.035),rnd(.94,1.06))||thump(70,.2,.1);if(RL.rubber&&Math.abs(v)>3)S.dbl=2.5;M['v'+a]*=RL.rubber?-.95:st?-.85:-.6;if(st&&va>4)loose=.2}
@@ -1502,7 +1509,7 @@ $('tiltGo').onclick=async()=>{
  }catch(e){note(NO)}
 };
 $('touchGo').onclick=async()=>{audio();inp.tilt=false;const w=artOrTimeout();if(w)await w;begin()};
-function setMode(m){S.mode=m;$('mDungeon').ariaPressed=m==='dungeon';$('mArena').ariaPressed=m==='arena';$('mLab').ariaPressed=m==='lab';$('mLab').hidden=!DEBUG;$('modeSay').textContent=m==='dungeon'?'Hit them fast and they fly. Clear the exit room, then drop down the hole.':m==='lab'?'Vines bounce, webs stick, mud slows. Brass edging means a flat wall.':'One arena, endless waves.'}
+function setMode(m){S.mode=m;$('mDungeon').ariaPressed=m==='dungeon';$('mArena').ariaPressed=m==='arena';$('mLab').ariaPressed=m==='lab';$('mLab').hidden=!DEBUG;$('modeSay').textContent=m==='dungeon'?'Hit them fast and they fly. Clear the exit room, then drop down the hole.':m==='lab'?'Vines bounce, webs fling you where you tilt, mud slows. Brass edging means a flat wall.':'One arena, endless waves.'}
 $('mDungeon').onclick=()=>setMode('dungeon');$('mArena').onclick=()=>setMode('arena');$('mLab').onclick=()=>setMode('lab');setMode(S.mode);
 /* ---------- Pause ---------- */
 let sureT=0;const unsure=()=>{clearTimeout(sureT);$('quitRun').textContent='Quit run';$('quitRun').className=''};

@@ -5,6 +5,9 @@ No build step: plain ES modules with an import map. **Nothing may load from a CD
 `vendor/`, refreshed with `npm install && npm run vendor`. It must be served over http, not opened as a file.
 Sections are marked with `/* ---------- Name ---------- */`.
 
+**Read `DESIGN.md` before adding or changing terrain, enemies, skills or rooms.** In short: speed is the reward, slowing down is the price of a mistake.
+Anything that slows the player must be visible, beatable by skill, over in about a second, and usable against enemies.
+
 ## How it works
 
 - **World:** `setWorld(w)` swaps the level. A world is a floor mask `F` (cells), corner heights `H`, room ids `RID`, `PITS`,
@@ -58,7 +61,7 @@ Sections are marked with `/* ---------- Name ---------- */`.
 - **`burst`** is the shared throw-everyone-in-a-circle effect. Its smashes pass `gen` 9, meaning no chain reactions.
 - **Impact bits:** `src/bits.js` is one capped pool of bones, dust, sparks and flashes in one draw call. `shatter` (it died), `clang` (it survived), `chip` (wall or column), landings in `stepBall` and `take` feed it.
   It has its own random numbers: never use `Math.random` there, or looks would change how a run plays.
-- **Terrain (test room only so far):** vines always bounce, webs (on walls) always stick, mud (on the floor) slows, flat walls (brass edging) keep most of your speed. A world can carry `strips` (unbanked edges: `vine`, `web` or bare), `muds`, and `PILLARS` with `vine`.
+- **Terrain (test room only so far):** vines always bounce, webs (on walls) catch you and fire you where you tilt (`slingWay`), and hold enemies, mud (on the floor) slows, flat walls (brass edging) keep most of your speed. A world can carry `strips` (unbanked edges: `vine`, `web` or bare), `muds`, and `PILLARS` with `vine`.
   `labWorld` is the test room: the third mode button, shown only with `DEBUG`. Bounces are in `stepBall`, webs in `stuck`, mud in `mudDrag`, enemies in `stepCrowd`. `test/terrain.py`.
 - **Damage:** everything goes through `hit(e,dmg,...)`, which calls `smash` when health runs out. Contact damage is
   speed / `T.smash`, so speed stays the weapon. Armor is a flat cut per hit; fire ignores it; pits ignore everything.
