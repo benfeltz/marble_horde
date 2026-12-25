@@ -11,6 +11,7 @@
     "sprite.horde":   { "src": "textures/horde.webp" },
     "sprite.ranged":  { "src": "textures/ranged.webp", "zoom": [1.305, 1.052] },
     "sprite.deep":    { "src": "textures/deep.webp", "zoom": [0.999, 1.144, 1.213, 1.065, 1.001, 1.241] },
+    "sprite.decor":   { "src": "textures/decor.webp" },
     "sprite.bosses":  { "src": "textures/bosses.webp", "zoom": [1, 1.361, 1, 1.097] },
     "sprite.traits":  { "src": "textures/traits.webp" },
     "back.crystal":   { "src": "textures/back-crystal.webp" },
@@ -46,7 +47,7 @@
     "music.boss": { "src": "sounds/music-boss.m4a", "loop": 30.0 }
   },
   "groups": {
-    "core": ["sprite.horde", "sprite.ranged", "sprite.chests", "sprite.brazier", "back.crystal", "floor.tile", "floor.cracked", "sfx.slam", "sfx.chest",
+    "core": ["sprite.horde", "sprite.ranged", "sprite.chests", "sprite.brazier", "sprite.decor", "back.crystal", "floor.tile", "floor.cracked", "sfx.slam", "sfx.chest",
       "sfx.hit", "sfx.bones", "sfx.big", "sfx.hurt", "sfx.wall", "sfx.arrow", "sfx.fire", "sfx.boom", "sfx.pound", "sfx.shield", "sfx.spit", "sfx.shots", "sfx.roar", "sfx.orb", "sfx.level", "sfx.pickup", "sfx.hatch", "sfx.tap", "sfx.over"],
     "floor.3": ["sprite.bosses", "sprite.traits", "music.boss"],
     "floor.4": ["sprite.deep", "floor.flagstone", "back.forge", "music.forge"],
