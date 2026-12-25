@@ -99,6 +99,7 @@ Anything that slows the player must be visible, beatable by skill, over in about
 
 - iOS needs `DeviceOrientationEvent.requestPermission()` called straight from a tap.
 - Capacitor grants motion access itself. The page draws under the notch, so anything at a screen edge needs `env(safe-area-inset-*)`.
+  Sides too (`--l`, `--r`): the iPhone Duo's camera is in the right-hand strip, 84 points wide.
 
 ## Known gaps
 

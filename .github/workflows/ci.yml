@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [assets, sound, floors, columns, terrain, downhill, arena, pause, sprites, deep, skills, boss, smoke, dungeon, site]
+        suite: [assets, sound, floors, columns, terrain, downhill, arena, pause, insets, sprites, deep, skills, boss, smoke, dungeon, site]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
