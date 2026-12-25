@@ -1642,7 +1642,7 @@ $('center').onclick=()=>{recenter();$('center').textContent='Centered'};
 $('quitRun').onclick=()=>{if($('quitRun').className!=='sure'){$('quitRun').className='sure';$('quitRun').textContent='Tap again to quit';sureT=setTimeout(unsure,3000);return}   // one stray tap can't end a run
  rest(false);S.den=S.run=S.boss=null;endRun('Run over',350)};
 addEventListener('keydown',e=>{if((e.code==='Escape'||e.code==='KeyP')&&S.on&&!e.repeat){e.preventDefault();rest(!S.rest)}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&!window.__manual)rest(true)});                                    // a call or a swipe home shouldn't cost you the run
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(saveT);store();if(!window.__manual)rest(true)}});                                    // a call or a swipe home shouldn't cost you the run
 $('recenter').onclick=()=>{recenter();pop('Centered',.6)};
 const tune=v=>{$('tune').hidden=!v;if(!v)S.safe=Math.max(S.safe,1)};
 $('tuneBtn').onclick=()=>tune($('tune').hidden);$('tuneX').onclick=()=>tune(false);
