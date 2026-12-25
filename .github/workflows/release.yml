@@ -63,6 +63,8 @@ jobs:
       - run: npm run build
       - run: npx cap sync ios
 
+      # The profile goes in through APP_PROFILE_UUID, which only the app target reads. Setting PROVISIONING_PROFILE here
+      # would hand it to the Capacitor packages too, and they refuse one.
       - name: Archive
         run: |
           xcodebuild archive \
@@ -74,7 +76,7 @@ jobs:
             DEVELOPMENT_TEAM=P48A4S4YXT \
             CODE_SIGN_STYLE=Manual \
             CODE_SIGN_IDENTITY="Apple Distribution" \
-            PROVISIONING_PROFILE="$PROFILE_UUID" \
+            APP_PROFILE_UUID="$PROFILE_UUID" \
             MARKETING_VERSION="$VERSION" \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
 
