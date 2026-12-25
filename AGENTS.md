@@ -38,7 +38,8 @@ Sections are marked with `/* ---------- Name ---------- */`.
   on the iPhone Duo's inner display (mounted 90 degrees from the chassis). The Tune panel shows live sensor values.
 - **Tilt level:** `drawLevel` shows raw tilt (`inp.rx/ry`, degrees). The dot moves the way the marble is pushed,
   which is opposite to a real spirit-level bubble. Rim = full power, inner ring = dead zone.
-- **Push arrow:** `drawArrow` drapes an arrow on the terrain, using the same direction math as `stepBall`.
+- **Beam:** `drawBeam` lays a soft light on the ground where you push, longer with more tilt, orange at smashing speed. Same direction math as `stepBall`.
+- **Debug flag:** `DEBUG` shows Tune, Recenter and the tilt level: `?debug` on the web, `npm run ios:debug` for the phone. Without it, saved tuning is ignored.
 - **Steering:** `steer` swings velocity toward the push without losing speed (`T.turn`, 0 = pure momentum).
 - **Skills:** the `UP` table (branch, max level, cost, text, icon). Levels for this run live in `LV`. `avail()` is the pool a
   level-up draws three cards from: a branch core first, then side skills, then the capstone (core at 2). Effects sit where

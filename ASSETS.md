@@ -57,6 +57,6 @@ phone and press Run. After changing the game, `npm run ios` again copies it in.
 - The app id is `com.benfeltz.marblehorde`. To change it, edit both `capacitor.config.json` and the Xcode project before the first
   upload to App Store Connect; it can't be changed afterwards.
 - The icon is cropped from the title art (`ios/App/App/Assets.xcassets`). The launch screen is plain indigo.
-- Tune shows the live frame rate.
+- `npm run ios:debug` builds with Tune, Recenter and the tilt level showing. Tune has the live frame rate. On the web, add `?debug`.
 - Publishing a GitHub release uploads a TestFlight build (`.github/workflows/release.yml`); it can also be run by hand with a version.
   After a version is out on the App Store, raise `MARKETING_VERSION` in the Xcode project.
