@@ -57,6 +57,10 @@ with sync_playwright() as p:
     for w in('scarf','ribbons','tinsel','flowers'):T(f'{w}: streams out, never stretches, and settles on the floor',e(ROLL,w),lambda v:v['bad']==0 and v['longest']<6 and v['fast']>1 and -.05<v['low']<.5)
     T('changing wraps leaves nothing behind',e('''()=>{const P=proto,n=()=>{P.render();return P.scene.children.length},put=w=>{P.SAVE.wear=w;return n()},a=put({});P.render();const g=P.ren.info.memory.geometries;for(let i=0;i<4;i++)for(const w of['scarf','ribbons','tinsel','flowers'])put({wrap:w});return [put({})-a,P.ren.info.memory.geometries-g]}'''),lambda v:v[0]==0 and v[1]<=1)
     T('the busiest outfit is cheap to draw',e('''()=>{const P=proto,cost=w=>{P.SAVE.wear=w;P.render();const c=P.ren.info.render.calls;let t=performance.now();for(let i=0;i<300;i++)P.gear.tick({t:i/60,dt:1/60,v:1,k:1,floor:()=>-9});return [c,(performance.now()-t)/300]};const a=cost({}),b=cost({back:'cape_red',wrap:'flowers'}),c=cost({back:'cape_red',wrap:'tinsel'});return {calls:Math.max(b[0],c[0])-a[0],ms:+Math.max(b[1],c[1]).toFixed(2)}}'''),lambda v:v['calls']<=30 and v['ms']<2);q.close()
+    # the crown
+    q=page({'cls':'mage','gold':99999});e=q.evaluate;q.click('#shopGo');tap(q,'crown');T('gold can\'t buy the crown',e("()=>{const b=document.getElementById('sheetB');b.disabled=false;b.click();return [proto.SAVE.have.length,proto.SAVE.gold,document.getElementById('sheetC').textContent]}"),lambda v:v[:2]==[0,99999] and 'wave 10' in v[2])
+    T('it is not in your inventory until you win it',e("()=>{const w=proto.wardrobe,n=()=>{w.close();w.open();return !!document.querySelector('[data-item=crown]')};return [n(),w.award('crown'),w.award('crown'),n()]}"),lambda v:v==[False,True,False,True])
+    tap(q,'crown');T('then you can wear it',e(HAT),lambda v:v==['crown']);q.close()
     # inside
     q=page({'cls':'mage','have':['swirl','stars','fireworks'],'gold':5});e=q.evaluate
     q.click('#sheetGo');q.click('[data-slot=inside]');tap(q,'stars');T('the marble turns to glass',e("()=>{proto.render();return [proto.worn(proto.SAVE,'inside'),proto.gear.glass.length,proto.gear.ball.material!==proto.gear.skin]}"),lambda v:v==['stars',2,True])

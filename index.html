@@ -724,14 +724,14 @@ function stepDen(dt){
  if(d.rest>0){if((d.rest-=dt)<=0)denWave();return}
  if(d.queue>0){d.spawnT-=dt;while(d.spawnT<=0&&d.queue>0){denSpawn();d.queue--;d.spawnT+=.05}return}
  if(E.some(e=>!e.mode))return;
- const k=prizeAt(d.wave),won=d.boss?[k,'level']:[k];d.bank.push(...won);d.done++;const pay=WAVEGOLD*(d.boss?5:1);gain(pay);d.rest=3.5;d.want=true;fires.length=foe.length=graves.length=rises.length=0;pop(`Wave ${d.wave} cleared: ${won.map(k=>NAMES[k]).join(' and ')}, +${pay} gold`,1.8);sfx('level',.5)||thump(520,.3,.4);
+ const k=prizeAt(d.wave),won=d.boss?[k,'level']:[k];d.bank.push(...won);d.done++;const pay=WAVEGOLD*(d.boss?5:1);gain(pay);const crown=d.boss&&wardrobe.award('crown');if(crown)d.crown=true;d.rest=3.5;d.want=true;fires.length=foe.length=graves.length=rises.length=0;pop(crown?'You won the crown!':`Wave ${d.wave} cleared: ${won.map(k=>NAMES[k]).join(' and ')}, +${pay} gold`,crown?2.8:1.8);sfx('level',.5)||thump(520,.3,.4);
 }
 const NAMES={xp:'bonus XP',heart:'a heart',level:'a level',relic:'a relic'};
 function leaveDen(alive){
  const d=S.den,n=d.done,keep=alive?d.bank:d.bank.slice(0,d.bank.length>>1),cnt={},say=[];for(const k of keep)cnt[k]=(cnt[k]||0)+1;for(const k in cnt)say.push(k==='xp'||cnt[k]===1?NAMES[k]:`${cnt[k]} ${k}s`);d.keep=keep;S.combo=0;S.boss=null;(alive?sfx('level',.6):sfx('over',.5))||thump(alive?700:90,.4,.4);haptic('HEAVY');
  const waves=k=>`${k} wave${k===1?'':'s'}`,star='<path d="M26 14l4 8 9 1-6.500 6 1.500 9-8-4.500-8 4.500 1.500-9-6.500-6 9-1z"/>';
  showPick(alive?`Out alive! ${waves(n)}`:`Thrown out on wave ${d.wave}`,[{id:'denGo',icon:medal(alive?'#ffc531':'#8d8aa6',star),name:keep.length?(alive?'Take it all':'Take what is left'):'Back to the dungeon',
-  say:keep.length?`You keep ${say.join(', ')}.${alive?'':` You lost the rest of ${waves(n)}.`}`:n?'One wave is not enough to keep a prize. Leave by the hole next time.':'Clear a wave to win a prize.',go:denDone}]);
+  say:(d.crown?'The crown is yours: put it on under Your marble. ':'')+(keep.length?`You keep ${say.join(', ')}.${alive?'':` You lost the rest of ${waves(n)}.`}`:n?'One wave is not enough to keep a prize. Leave by the hole next time.':'Clear a wave to win a prize.'),go:denDone}]);
 }
 function denDone(){
  const d=S.den,b=d.back;S.pick=false;$('pick').hidden=true;S.den=null;sweep();E=b.E;for(const [a,k] of[[orbs,'orbs'],[coins,'coins'],[drops,'drops'],[chests,'chests'],[graves,'graves'],[slime,'slime']])a.push(...b[k]);

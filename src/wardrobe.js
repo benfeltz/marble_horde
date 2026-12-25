@@ -5,10 +5,10 @@ import { Gear, loadEmblems } from './gear.js';
 
 /* Each slot, and what its default look is called. The default is always there, so you can always go back. */
 export const SLOTS = { hat: ['Hat', 'Hats', 'No hat'], back: ['Back', 'Back', 'Nothing'], wrap: ['Wrap', 'Wraps', 'Nothing'], inside: ['Inside', 'Inside', 'Solid'] };
-/* id: slot, name, price in gold. Ids are in people's saves, so never rename or reuse one. A class hat belongs to everybody. */
+/* id: slot, name, price in gold, or `earn`: how to win something that gold can't buy. Ids are in people's saves, so never rename or reuse one. A class hat belongs to everybody. */
 export const ITEMS = {
   archer: { slot: 'hat', name: 'Archer', free: true }, mage: { slot: 'hat', name: 'Mage', free: true }, bruiser: { slot: 'hat', name: 'Bruiser', free: true }, guardian: { slot: 'hat', name: 'Guardian', free: true },
-  party: { slot: 'hat', name: 'Party hat', cost: 150 }, cap: { slot: 'hat', name: 'Cap', cost: 250 }, santa: { slot: 'hat', name: 'Santa hat', cost: 400 }, pirate: { slot: 'hat', name: 'Pirate', cost: 550 }, halo: { slot: 'hat', name: 'Halo', cost: 800 },
+  party: { slot: 'hat', name: 'Party hat', cost: 150 }, cap: { slot: 'hat', name: 'Cap', cost: 250 }, santa: { slot: 'hat', name: 'Santa hat', cost: 400 }, pirate: { slot: 'hat', name: 'Pirate', cost: 550 }, halo: { slot: 'hat', name: 'Halo', cost: 800 }, crown: { slot: 'hat', name: 'Crown', earn: 'Beat the arena boss on wave 10' },
   cape_red: { slot: 'back', name: 'Red cape', cost: 500 }, cape_race: { slot: 'back', name: 'Race cape', cost: 650 }, banner: { slot: 'back', name: 'Banner', cost: 750 }, cape_royal: { slot: 'back', name: 'Royal cape', cost: 900 },
   tinsel: { slot: 'wrap', name: 'Tinsel', cost: 350 }, scarf: { slot: 'wrap', name: 'Scarf', cost: 450 }, ribbons: { slot: 'wrap', name: 'Ribbons', cost: 600 }, flowers: { slot: 'wrap', name: 'Flowers', cost: 700 },
   swirl: { slot: 'inside', name: 'Glass swirl', cost: 600 }, stars: { slot: 'inside', name: 'Stars', cost: 900 }, fireworks: { slot: 'inside', name: 'Fireworks', cost: 1200 }
@@ -77,6 +77,8 @@ export class Wardrobe {
     const px = Math.min(2, devicePixelRatio || 1), w = $('sheetV').clientWidth, h = $('sheetV').clientHeight, look = this.look(), back = look.back || look.wrap ? 1 : 0; if (!h) return;
     this.far = (this.far || 0) + (back - (this.far || 0)) * Math.min(1, dt * 6); this.ren.setPixelRatio(px); this.ren.setSize(w, h, false); this.#pose(look, this.yaw, 5.1 + 1.2 * this.far, .16 + .14 * this.far, { t: t / 1000, dt, wide: w / h });      // step back for a cape or banner
   }
+  /** Something won by playing. True the first time. */
+  award(id) { if (owns(this.save, id)) return false; this.save.have.push(id); this.store(); return true; }
   wear(id) {
     const w = this.save.wear, slot = id === NONE ? this.slot : ITEMS[id].slot;
     if (id !== NONE && !owns(this.save, id)) return;
@@ -93,10 +95,10 @@ export class Wardrobe {
   #shelf() {
     const { save, tab, trying } = this, now = this.look(), kinds = Object.keys(SLOTS).filter(s => Object.values(ITEMS).some(i => i.slot === s && !i.free)), it = ITEMS[trying], mine = trying && owns(save, trying), short = it ? it.cost - save.gold : 0;
     $('tabs').innerHTML = kinds.length < 2 ? '' : ['', ...kinds].map(s => `<button data-tab="${s}" aria-pressed="${s === tab}">${s ? SLOTS[s][1] : 'All'}</button>`).join('');
-    $('items').innerHTML = Object.keys(ITEMS).filter(k => !ITEMS[k].free && (!tab || ITEMS[k].slot === tab)).map(k => { const on = now[ITEMS[k].slot] === k; return this.card(k, owns(save, k) ? (on && worn(save, ITEMS[k].slot) === k ? 'Wearing' : 'Yours') : COIN + ITEMS[k].cost.toLocaleString(), k === trying); }).join('');
-    $('sheetC').textContent = it ? (mine ? it.name : `Trying on: ${it.name}`) : 'Tap anything to try it on';
-    const b = $('sheetB'); b.disabled = !it || (!mine && short > 0) || (mine && worn(save, it.slot) === trying);
-    b.innerHTML = !it ? 'Choose something' : mine ? (worn(save, it.slot) === trying ? 'Wearing it' : 'Wear it') : short > 0 ? `${COIN}${short.toLocaleString()} more to go` : `Buy for ${COIN}${it.cost.toLocaleString()}`;
+    $('items').innerHTML = Object.keys(ITEMS).filter(k => !ITEMS[k].free && (!tab || ITEMS[k].slot === tab)).map(k => { const on = now[ITEMS[k].slot] === k; return this.card(k, owns(save, k) ? (on && worn(save, ITEMS[k].slot) === k ? 'Wearing' : 'Yours') : ITEMS[k].earn ? 'Earned only' : COIN + ITEMS[k].cost.toLocaleString(), k === trying); }).join('');
+    $('sheetC').textContent = it ? (mine ? it.name : it.earn ? `${it.name}: ${it.earn.toLowerCase()}` : `Trying on: ${it.name}`) : 'Tap anything to try it on';
+    const b = $('sheetB'); b.disabled = !it || (!mine && (it.earn || short > 0)) || (mine && worn(save, it.slot) === trying);
+    b.innerHTML = !it ? 'Choose something' : mine ? (worn(save, it.slot) === trying ? 'Wearing it' : 'Wear it') : it.earn ? 'Gold can\'t buy this' : short > 0 ? `${COIN}${short.toLocaleString()} more to go` : `Buy for ${COIN}${it.cost.toLocaleString()}`;
     for (const b of $('tabs').children) b.onclick = () => { this.tab = b.dataset.tab; this.draw(); };
     for (const b of $('items').children) b.onclick = () => { this.trying = b.dataset.item; this.#face(ITEMS[this.trying].slot); this.draw(); };
   }
