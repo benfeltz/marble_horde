@@ -30,7 +30,8 @@ export class AssetManager {
 
   async init() {
     try {
-      const r = await fetch(this.base + 'manifest.json'); if (!r.ok) throw new Error('HTTP ' + r.status);
+      // always ask for the newest list: an old one kept by the browser would hide art added since
+      const r = await fetch(this.base + 'manifest.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('HTTP ' + r.status);
       const m = await r.json(); this.manifest = { assets: m.assets || {}, groups: m.groups || {} };
     } catch (e) { this.#warn('manifest.json', e); }
     return this;

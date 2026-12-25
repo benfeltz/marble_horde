@@ -9,6 +9,7 @@
     "ios": "npm run build && npx cap sync ios && npx cap open ios",
     "ios:debug": "npm run build -- --debug && npx cap sync ios && npx cap open ios",
     "dev": "npx --yes serve .",
+    "phone": "python3 scripts/phone.py",
     "test": "python3 test/assets.py && python3 test/sound.py && python3 test/floors.py && python3 test/columns.py && python3 test/terrain.py && python3 test/downhill.py && python3 test/arena.py && python3 test/pause.py && python3 test/sprites.py && python3 test/deep.py && python3 test/skills.py && python3 test/boss.py && python3 test/smoke.py && python3 test/dungeon.py && python3 test/site.py"
   },
   "devDependencies": {
