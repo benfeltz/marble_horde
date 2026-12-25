@@ -8,3 +8,5 @@ DerivedData/
 .swiftpm/config/registries.json
 .swiftpm/xcode/package.xcworkspace/contents.xcworkspacedata
 .netrc
+# Made by `npx cap sync ios`. Committed, it points nowhere and breaks the GitHub Pages build
+/symlinks
