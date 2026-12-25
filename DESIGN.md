@@ -25,11 +25,20 @@ Each kind of terrain always does the same thing, so a player learns it once and 
 
 | | You | Enemies |
 |---|---|---|
-| **Vines** (walls, columns) | Bounce you back faster than you came | Bounce off |
-| **Webs** (walls) | Catch you, stretch, and fire you where you tilt | Held still, ready to be smashed |
+| **Vines** (walls, columns) | Bounce you back faster than you came; flick away right after for a harder throw | Bounce off |
+| **Webs** (walls) | Catch you and stretch: tilt to aim, tap to launch | Held still, ready to be smashed |
 | **Mud** (floor) | Too slow to smash; a fast roll or a jump gets you across | Wade slowly |
+| **Ice** (floor) | Keeps all your speed, but you can hardly turn | Slide a long way when shoved |
 | **Flat walls** (brass edging) | Give most of your speed back | Hurt when thrown into them |
 | **Banked edges** | Carry your speed round a corner | Hurt when thrown into them |
+
+## Skill shots
+
+The best terrain gives more to a player who times it well, and still works for one who doesn't. A plain bounce off vines is fine; flicking away at the right moment is better. A web lets go by itself; a tap at full stretch throws hardest.
+
+## Go easy on mud and ice
+
+They change how the marble handles, so they stay special. At most one patch in a room, in no more than two rooms on a floor, never where you arrive, and always with a clean way round.
 
 ## For monsters, skills and rooms too
 

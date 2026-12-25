@@ -3,6 +3,7 @@
 The game is in `index.html`. `src/assets.js` loads art, `src/native.js` covers haptics and saves in the iPhone app.
 No build step: plain ES modules with an import map. **Nothing may load from a CDN**; libraries, decoders and fonts live in
 `vendor/`, refreshed with `npm install && npm run vendor`. It must be served over http, not opened as a file.
+`npm run phone` serves the working copy over https so tilt works on a phone without merging (`scripts/phone.py`).
 Sections are marked with `/* ---------- Name ---------- */`.
 
 **Read `DESIGN.md` before adding or changing terrain, enemies, skills or rooms.** In short: speed is the reward, slowing down is the price of a mistake.
@@ -43,7 +44,7 @@ Anything that slows the player must be visible, beatable by skill, over in about
   which is opposite to a real spirit-level bubble. Rim = full power, inner ring = dead zone.
 - **Beam:** `drawBeam` lays a soft light on the ground where you push, longer with more tilt, orange at smashing speed. Same direction math as `stepBall`.
 - **Pause:** `rest(true)` stops `update` and shows `#rest`. The button, Escape and leaving the app all call it. Quitting goes through `endRun`, like dying, so points are kept. `test/pause.py`.
-- **Website:** `site/` is the public page (how to play, support, privacy policy). Plain HTML, not part of the game or the app. `npm run web` puts it in `_site/` with the game under `/play`, and `web.yml` publishes that to marblehorde.app on every push to `main`; its Play links only work there. `test/site.py`. `scripts/screenshots.py OUTDIR` takes the App Store pictures from the real game;
+- **Website:** `site/` is the public page (how to play, support, privacy policy). Plain HTML, not part of the game or the app. `npm run web` puts it in `_site/`, stamps the script names so browsers never mix versions, with the game under `/play`, and `web.yml` publishes that to marblehorde.app on every push to `main`; its Play links only work there. `test/site.py`. `scripts/screenshots.py OUTDIR` takes the App Store pictures from the real game;
   the site's `shot-*.webp` are smaller copies. Keep the privacy text true if the game ever stores or sends anything new.
 - **Debug flag:** `DEBUG` shows Tune, Recenter and the tilt level: `?debug` on the web, `npm run ios:debug` for the phone. Without it, saved tuning is ignored.
 - **Steering:** `steer` swings velocity toward the push without losing speed (`T.turn`, 0 = pure momentum).
@@ -61,7 +62,7 @@ Anything that slows the player must be visible, beatable by skill, over in about
 - **`burst`** is the shared throw-everyone-in-a-circle effect. Its smashes pass `gen` 9, meaning no chain reactions.
 - **Impact bits:** `src/bits.js` is one capped pool of bones, dust, sparks and flashes in one draw call. `shatter` (it died), `clang` (it survived), `chip` (wall or column), landings in `stepBall` and `take` feed it.
   It has its own random numbers: never use `Math.random` there, or looks would change how a run plays.
-- **Terrain (test room only so far):** vines always bounce, webs (on walls) catch you and fire you where you tilt (`slingWay`), and hold enemies, mud (on the floor) slows, flat walls (brass edging) keep most of your speed. A world can carry `strips` (unbanked edges: `vine`, `web` or bare), `muds`, and `PILLARS` with `vine`.
+- **Terrain (test room only so far):** vines always bounce, flicking away within `FLICK` seconds of the hit (`flicked`) throws you harder. Webs (on walls) catch you: tilt to aim, tap to launch (`slingWay`, `letFly`); they hold enemies. Mud slows, ice keeps your speed but takes your grip, flat walls (brass edging) keep most of your speed. A world can carry `strips` (unbanked edges: `vine`, `web` or bare), `muds`, `ices`, and `PILLARS` with `vine`.
   `labWorld` is the test room: the third mode button, shown only with `DEBUG`. Bounces are in `stepBall`, webs in `stuck`, mud in `mudDrag`, enemies in `stepCrowd`. `test/terrain.py`.
 - **Damage:** everything goes through `hit(e,dmg,...)`, which calls `smash` when health runs out. Contact damage is
   speed / `T.smash`, so speed stays the weapon. Armor is a flat cut per hit; fire ignores it; pits ignore everything.

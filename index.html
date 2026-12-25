@@ -195,7 +195,7 @@ function labWorld(){
  for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const e=Math.max(0,3-Math.min(N-i,N-j))/3;H[j*(N+1)+i]=e*e*1.8}
  return {N,H,F:new Uint8Array(N*N).fill(1),RID:new Int8Array(N*N).fill(-1),PITS:[],pal:PAL[0],tex:'floor.mossy',D:null,ramp:()=>false,lab:true,
   PILLARS:[{x:-9,z:-3,r:.95,vine:true},{x:-3,z:-9,r:.95,vine:true},{x:-10,z:-10,r:.95,vine:true},{x:11,z:3,r:.95},{x:2,z:12,r:.95}],
-  muds:[{x:15,z:-13,r:3.8},{x:-14,z:13,r:3.8},{x:12,z:12,r:3.8}],
+  muds:[{x:15,z:-13,r:3.8},{x:-14,z:13,r:3.8}],ices:[{x:12,z:12,r:5}],
   strips:[{a:'x',at:-24,from:-9,to:9,vine:true},{a:'x',at:-24,from:-24,to:-9},{a:'x',at:-24,from:9,to:21},{a:'z',at:-24,from:-6,to:10,web:true},{a:'z',at:-24,from:-24,to:-6},{a:'z',at:-24,from:10,to:21}]};
 }
 /* Dungeon: big rooms on a 3x3 layout, joined by half-pipe corridors, each step from the start a bit lower.
@@ -321,43 +321,51 @@ function drawPads(){
 let WORLD=null;
 /* ---------- Terrain: vines bounce, webs catch and fling, mud slows, flat walls give most of your speed back ---------- */
 /* `strips` are stretches of unbanked edge ({a: axis they face, at, from, to, vine or web}); `muds` lie on the floor. Edges in no strip behave as they always have. */
-const strip=(a,at,t)=>WORLD?.strips?.find(s=>s.a===a&&Math.abs(s.at-at)<.6&&t>=s.from&&t<=s.to),SPRING=1.15,KICK=8,LEAF=new THREE.Color('#7fe03a'),SILK=new THREE.Color('#e8f4ff');
+const strip=(a,at,t)=>WORLD?.strips?.find(s=>s.a===a&&Math.abs(s.at-at)<.6&&t>=s.from&&t<=s.to),SPRING=1.15,KICK=8,LEAF=new THREE.Color('#7fe03a'),SILK=new THREE.Color('#e8f4ff'),GOLD=new THREE.Color('#ffc531');
 let growth=[],loose=0;
 const sprung=v=>Math.max(KICK,v*SPRING);                                                                        // how fast vines throw you back
-function boing(x,z,nx,nz,v){loose=.4;const s=speed(),c=T.top*1.35;if(s>c){M.vx*=c/s;M.vz*=c/s}                     // two vines can't pump you up for ever
+/* Flick away from the vines within a quarter second of hitting them and they throw you harder: a shot worth learning. Leaning away early also counts, but costs you speed on the way in. */
+const FLICK=.25;let whip=null;
+function flicked(dt){const f=whip;if(!f)return;if((f.t-=dt)<0){whip=null;return}if(((inp.sx-inp.sy)*f.nx+(-inp.sx-inp.sy)*f.nz)*Math.SQRT1_2<.4)return;whip=null;
+ const k=Math.min(1.3,T.top*1.35/speed());if(k>1){M.vx*=k;M.vz*=k}if(bits){bits.power=1;bits.flash(M.x,M.y,M.z,2,GOLD);bits.sparks(9,M.x,M.y,M.z,f.nx,f.nz,10,GOLD)}thump(640,.25,.25);haptic('HEAVY');if(S.comboT>0)S.comboT=1.3}
+function boing(x,z,nx,nz,v){loose=.4;if(v>3)whip={nx,nz,t:FLICK};const s=speed(),c=T.top*1.35;if(s>c){M.vx*=c/s;M.vz*=c/s}                     // two vines can't pump you up for ever
  if(bits){bits.power=1;bits.chunks([2],4+v*.4,x,M.y+.4,z,nx,nz,6,.42,LEAF);bits.dust(4,x,M.y,z,3,1,LEAF,.8)}thump(190+v*9,.4,.22);thump(420+v*14,.16,.12);haptic('MEDIUM');S.shake=Math.min(.5,S.shake+.12)}
 function dressTerrain(){
- for(const g of growth){scene.remove(g);g.geometry.dispose();g.material.dispose()}growth=[];loose=inMud=0;held=null;
- const vt=assets.texture('sprite.vinewall'),wt=assets.texture('sprite.webwall'),mt=assets.texture('sprite.mud');for(const t of[vt,wt])if(t)t.wrapS=THREE.RepeatWrapping;
+ for(const g of growth){scene.remove(g);g.geometry.dispose();g.material.dispose()}growth=[];loose=inMud=0;held=whip=null;
+ const vt=assets.texture('sprite.vinewall'),wt=assets.texture('sprite.webwall'),mt=assets.texture('sprite.mud'),it=assets.texture('sprite.ice');for(const t of[vt,wt])if(t)t.wrapS=THREE.RepeatWrapping;
  for(const s of WORLD.strips||[]){const n=s.to-s.from,put=(t,d,y)=>s.a==='x'?[s.at+d,y,t]:[t,y,s.at+d];
   const card=(d0,y0,d1,y1,mat,u)=>{const g=new THREE.BufferGeometry(),a=put(s.from,d0,y0),b=put(s.to,d0,y0),c=put(s.to,d1,y1),e=put(s.from,d1,y1);g.setAttribute('position',new THREE.Float32BufferAttribute([...a,...b,...c,...a,...c,...e],3));g.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,u,0,u,1,0,0,u,1,0,1],2));const m=new THREE.Mesh(g,mat);scene.add(m);growth.push(m);return m};
   if(s.vine||s.web){const t=s.vine?vt:wt;s.mesh=card(.75,-.15,-.35,2.6,new THREE.MeshBasicMaterial({map:t,color:t?'#cfd0da':s.vine?'#5fae2e':'#dfe6f5',transparent:true,alphaTest:.05,side:THREE.DoubleSide}),Math.max(1,Math.round(n/9)));s.mesh.renderOrder=2;s.hit=-9}
   else card(.02,.05,.42,.05,new THREE.MeshBasicMaterial({color:'#b98a3e',side:THREE.DoubleSide}),1)}                                  // a brass edging says: flat wall, no bank
- for(const w of WORLD.muds||[]){const g=new THREE.PlaneGeometry(w.r*2.1,w.r*2.1,12,12).rotateX(-Math.PI/2).rotateY(w.x),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,groundY(clamp(w.x+p.getX(i),.1-HALF,HALF-.1),clamp(w.z+p.getZ(i),.1-HALF,HALF-.1))+.09);
-  w.mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:mt,color:mt?'#c4bfd0':'#6b4223',transparent:true,depthWrite:false}));w.mesh.position.set(w.x,0,w.z);w.mesh.renderOrder=1;scene.add(w.mesh);growth.push(w.mesh)}
+ for(const w of [...WORLD.muds||[],...WORLD.ices||[]]){const ice=WORLD.ices?.includes(w),pic=ice?it:mt,g=new THREE.PlaneGeometry(w.r*2.1,w.r*2.1,12,12).rotateX(-Math.PI/2).rotateY(w.x),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,groundY(clamp(w.x+p.getX(i),.1-HALF,HALF-.1),clamp(w.z+p.getZ(i),.1-HALF,HALF-.1))+.09);
+  w.mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:pic,color:pic?(ice?'#dfe4f2':'#c4bfd0'):ice?'#bfeaf7':'#6b4223',transparent:true,depthWrite:false}));w.mesh.position.set(w.x,0,w.z);w.mesh.renderOrder=1;scene.add(w.mesh);growth.push(w.mesh)}
 }
 const mudAt=(x,z)=>WORLD.muds?.find(w=>Math.abs(x-w.x)<w.r&&Math.hypot(x-w.x,z-w.z)<w.r*.92);
 let inMud=0;const MUD=new THREE.Color('#7a4a26');
 function mudDrag(dt){                                                                                          // too slow to smash while you're in it, but speed carries you through and a jump clears it
  const w=mudAt(M.x,M.z);inMud=clamp(inMud+(w?6:-6)*dt,0,1);if(!w||M.y>groundY(M.x,M.z)+R+.4)return;const v=speed(),k=Math.exp(-2.5*dt);M.vx*=k;M.vz*=k;
  if(v>3&&S.time>(w.next||0)){w.next=S.time+.09;if(bits){bits.power=1;bits.chunks([4],1+v*.15,M.x,M.y-.3,M.z,-M.vx/v,-M.vz/v,3,.4,MUD)}}if(!w.on){thump(80,.35,.2);haptic('LIGHT')}w.on=S.time}
-/* A web on a wall is a slingshot: it catches the marble, stretches while you aim, then fires you off. It won't grab again until you've rolled clear. A dash tears you off early. */
-const HOLD=.5,FLING=1.35,LEAST=13;let held=null;
-function stickBall(s,nx,nz){held={s,nx,nz,t:HOLD,x:M.x,z:M.z,vx:M.vx,vz:M.vz,v:speed()};s.hit=-9;M.vx=M.vy=M.vz=0;if(bits){bits.power=1;bits.dust(6,M.x,M.y,M.z,3,.9,SILK,.9)}sfx('wall',.3,.5);thump(110,.35,.3);haptic('MEDIUM')}
+/* A web on a wall is a slingshot: it catches the marble and stretches while you aim, and a tap fires you off. A full stretch throws hardest; wait too long and it lets go by itself, softly.
+   It won't grab again until you've rolled clear. Being knocked off it ends the hold. */
+const FULL=.6,WAIT=1.5,FLING=1.35,LEAST=13;let held=null;
+function stickBall(s,nx,nz){held={s,nx,nz,on:true,go:false,age:0,x:M.x,z:M.z,vx:M.vx,vz:M.vz,v:speed()};s.hit=-9;M.vx=M.vy=M.vz=0;if(bits){bits.power=1;bits.dust(6,M.x,M.y,M.z,3,.9,SILK,.9)}sfx('wall',.3,.5);thump(110,.35,.3);haptic('MEDIUM');if(!stickBall.told){stickBall.told=true;pop('Tap to launch!',1.2)}}
+const letFly=()=>!!held?.on&&(held.go=true);                                                                    // a tap while held launches, and doesn't spend your ability
 /* Where it will fire: the way you push, turned back into the room if you push at the wall, or a plain rebound if you don't push. Never flat along the wall. */
 function slingWay(){const h=held;let x=inp.sx-inp.sy,z=-inp.sx-inp.sy;if(Math.hypot(inp.sx,inp.sy)<.15){x=h.vx;z=h.vz}
  const l=Math.hypot(x,z)||1,n=Math.max(.35,Math.abs(x*h.nx+z*h.nz)/l),side=(x*-h.nz+z*h.nx)/l,k=Math.sqrt(Math.max(0,1-n*n))*Math.sign(side);return [h.nx*n-h.nz*k,h.nz*n+h.nx*k]}
-function stuck(dt){if(!held)return false;const h=held;if(h.t>0){if(speed()>6){h.t=0;h.s.hit=S.time;return false}
-  h.t-=dt;M.vx=M.vy=M.vz=0;if(h.t>0)return true;
-  const [x,z]=slingWay(),v=Math.min(T.top*1.35,Math.max(LEAST,h.v*FLING));M.vx=x*v;M.vz=z*v;M.vy=2;loose=.5;h.s.hit=S.time;if(bits){bits.power=1;bits.dust(7,M.x,M.y,M.z,4,1,SILK,.9);bits.sparks(8,M.x,M.y,M.z,x,z,9,SILK)}sfx('wall',.45,1.6);thump(260,.4,.25);haptic('HEAVY');S.shake=Math.min(.5,S.shake+.2);return false}
+function stuck(dt){if(!held)return false;const h=held;if(h.on){if(speed()>6){h.on=false;h.s.hit=S.time;return false}
+  h.age+=dt;M.vx=M.vy=M.vz=0;if(!h.go&&h.age<WAIT)return true;
+  const [x,z]=slingWay(),pow=h.go?.8+.35*Math.min(1,h.age/FULL):.75,v=Math.min(T.top*1.35,Math.max(LEAST,h.v*FLING)*pow);h.on=false;M.vx=x*v;M.vz=z*v;M.vy=2;loose=.5;h.s.hit=S.time;if(bits){bits.power=1;bits.dust(7,M.x,M.y,M.z,4,1,SILK,.9);bits.sparks(8,M.x,M.y,M.z,x,z,9,SILK)}sfx('wall',.45,1.6);thump(180+pow*90,.4,.25);haptic('HEAVY');S.shake=Math.min(.5,S.shake+.2);return false}
  if(Math.hypot(M.x-h.x,M.z-h.z)>1.2)held=null;return false}
+/* Ice: no drag and hardly any grip, so you keep your speed but can't change your mind. Shoved enemies slide a long way on it. */
+const iceAt=(x,z)=>WORLD.ices?.find(w=>Math.abs(x-w.x)<w.r&&Math.hypot(x-w.x,z-w.z)<w.r*.92);let onIce=false;
 const aimM=new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute([-.4,0,0,.4,0,0,0,0,1],3)),new THREE.MeshBasicMaterial({color:'#ffc531',transparent:true,opacity:.95,depthWrite:false,side:THREE.DoubleSide}));aimM.visible=false;aimM.renderOrder=3;scene.add(aimM);
 function drawTerrain(){
  const wob=t=>t<.6?Math.sin(t*34)*Math.exp(-t*7):0;
- for(const s of WORLD.strips||[])if(s.mesh){const pull=held&&held.t>0&&held.s===s?-.3*Math.sin((1-held.t/HOLD)*1.57):0,k=pull||wob(S.time-s.hit)*.4;s.mesh.position.set(s.a==='x'?k:0,0,s.a==='z'?k:0)}
+ for(const s of WORLD.strips||[])if(s.mesh){const pull=held&&held.on&&held.s===s?-.3*Math.sin(Math.min(1,held.age/FULL)*1.57):0,k=pull||wob(S.time-s.hit)*.4;s.mesh.position.set(s.a==='x'?k:0,0,s.a==='z'?k:0)}
  for(const p of posts)if(p.c.vine){const k=wob(S.time-(p.c.hit??-9));p.mesh.scale.set(1+k*.35,1-k*.18,1)}
  for(const w of WORLD.muds||[]){const k=1+Math.sin(S.time*1.6+w.x)*.012;w.mesh.scale.set(k,1,k);if(w.on&&S.time-w.on>.3)w.on=0}
- aimM.visible=!!held&&held.t>0;if(aimM.visible){const [x,z]=slingWay(),u=1-held.t/HOLD;aimM.position.set(M.x+x*.9,M.y-R+.12,M.z+z*.9);aimM.rotation.y=Math.atan2(x,z);aimM.scale.set(1,1,1.5+4*u);ball.position.x-=held.nx*.25*u;ball.position.z-=held.nz*.25*u}
+ aimM.visible=!!held&&held.on;if(aimM.visible){const [x,z]=slingWay(),u=Math.min(1,held.age/FULL);aimM.material.color.set(u<1?'#ffc531':'#ff7a1a');aimM.position.set(M.x+x*.9,M.y-R+.12,M.z+z*.9);aimM.rotation.y=Math.atan2(x,z);aimM.scale.set(1,1,1.5+4*u);ball.position.x-=held.nx*.25*u;ball.position.z-=held.nz*.25*u}
  if(inMud)ball.position.y-=.22*inMud;
 }
 /* Bodies and shoved enemies bounce off vines and stick to webs too. Returns which way is out and what they met, or null for bare stone. */
@@ -680,7 +688,7 @@ function prizeFor(){
  if((m===0||m===1)&&avail().length){S.lvl++;return openPick()}
  if(m>=0)S.hp=Math.min(S.max,S.hp+1);descend();
 }
-function begin(){audio();S.dead=S.rest=false;$('rest').hidden=true;S.run=S.den=null;clearTimeout(deadT);$('pop').style.opacity=0;E=[];orbs.length=0;shots.length=foe.length=booms.length=slime.length=graves.length=rises.length=0;for(const k in LV)LV[k]=0;for(const k in RL)delete RL[k];chests.length=0;Object.assign(S,{slow:0,dbl:0,echo:0,boss:null,bosses:0,max:5,cd:0,chg:1,shield:0,orbs:0,quakeT:0,loopT:0,floor:0,xp:0,lvl:1,on:true,hp:5,ko:0,wave:0,combo:0,best:0,comboT:0,time:0,stop:0,shake:0,queue:0,gap:0,pick:false,rush:0,freeze:0,dropT:6});drops.length=0;ringT=9;fires.length=minis.length=0;$('pick').hidden=true;$('map').hidden=$('xp').hidden=S.mode!=='dungeon';if(S.mode==='dungeon')descend();else{if(D||!!WORLD.lab!==(S.mode==='lab'))setWorld(S.mode==='lab'?labWorld():arenaWorld());place();wave()}applyUps();zero=null;$('start').hidden=$('tree').hidden=true;$('hud').hidden=false;try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}}
+function begin(){audio();S.dead=S.rest=false;$('rest').hidden=true;S.run=S.den=null;clearTimeout(deadT);$('pop').style.opacity=0;E=[];orbs.length=0;shots.length=foe.length=booms.length=slime.length=graves.length=rises.length=0;for(const k in LV)LV[k]=0;for(const k in RL)delete RL[k];chests.length=0;Object.assign(S,{slow:0,dbl:0,echo:0,boss:null,bosses:0,max:5,cd:0,chg:1,shield:0,orbs:0,quakeT:0,loopT:0,floor:0,xp:0,lvl:1,on:true,hp:5,ko:0,wave:0,combo:0,best:0,comboT:0,time:0,stop:0,shake:0,queue:0,gap:0,pick:false,rush:0,freeze:0,dropT:6});drops.length=0;ringT=9;fires.length=minis.length=0;$('pick').hidden=true;$('map').hidden=$('xp').hidden=S.mode!=='dungeon';if(S.mode==='dungeon')descend();else{if(D||!!WORLD.lab!==(S.mode==='lab'))setWorld(S.mode==='lab'?labWorld():arenaWorld());place();wave();if(WORLD.lab)assets.preload(['floor.mossy','back.ruins']).then(()=>{if(WORLD.lab){floorArt();backArt()}})}applyUps();zero=null;$('start').hidden=$('tree').hidden=true;$('hud').hidden=false;try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}}
 function over(){if(S.den)return leaveDen(false);if(RL.wind===1){RL.wind=2;S.hp=Math.min(3,S.max);S.safe=3;hud();pop('Second wind!',1.6);burst(M.x,M.y,M.z,9,3,'#ffc531');return}
  endRun(S.boss?'Flattened!':'Swarmed!');
 }
@@ -1104,6 +1112,7 @@ function aim(){ // where you're tilting, else where you're rolling; then lean to
  return {x,z,e:best};
 }
 function useAbility(){
+ if(letFly())return false;
  if(!S.on||S.pick||M.fall||S.chg<1)return false;
  if(S.chg===1+LV.twin)S.cd=cdFor();S.chg--;if(RL.clock)S.slow=2;if(RL.echo)S.echo=.5;cast();return true;
 }
@@ -1337,17 +1346,18 @@ function drawDrops(dt){
 /* ---------- Marble physics: gravity, slope contact, tilt force ---------- */
 /* Turn grip: swing the direction of travel toward the push while keeping speed, so turning doesn't kill momentum. */
 function steer(ax,az,dt){
- const a=Math.hypot(ax,az),s=Math.hypot(M.vx,M.vz);if(M.air||loose>0||a<.5||s<.5||!T.turn)return;
+ const a=Math.hypot(ax,az),s=Math.hypot(M.vx,M.vz);if(M.air||onIce||loose>0||a<.5||s<.5||!T.turn)return;
  const ux=ax/a,uz=az/a;let f=M.vx*ux+M.vz*uz,l=-M.vx*uz+M.vz*ux;
  l*=Math.exp(-T.turn*(1-.13*LV.heavy)*Math.min(1,a/T.accel)*dt);if(f>=0)f=Math.sqrt(Math.max(0,s*s-l*l));
  M.vx=f*ux-l*uz;M.vz=f*uz+l*ux;
 }
 function stepBall(dt){
  if(M.fall){M.fall+=dt;M.vy-=G*dt;M.y+=M.vy*dt;const p=M.pit;M.x+=(clamp(M.x,p.x0+R,p.x1-R)-M.x)*.1;M.z+=(clamp(M.z,p.z0+R,p.z1-R)-M.z)*.1;if(M.fall>.7){if(p.exit){if(S.run)return finish();if(S.den)return leaveDen(true);S.hp=Math.min(S.max,S.hp+1);hud();return S.floor%3?descend():bonus()}if(S.run){S.run.pen+=2;[S.sx,S.sz]=p.out;pop('Pit! +2 seconds');return place()}place();if(!$('tune').hidden)return;S.hp--;commit();S.shake=.6;pop('Mind the pit');hud();if(S.hp<=0)over()}return}
- if(stuck(dt))return;
+ if(stuck(dt))return;flicked(dt);
  let ax=(inp.sx-inp.sy)*Math.SQRT1_2*T.accel*(S.rush>0?1.4:1),az=(-inp.sx-inp.sy)*Math.SQRT1_2*T.accel*(S.rush>0?1.4:1);                                  // screen to world, camera sits at 45 degrees
  if(ax*M.vx+az*M.vz<0){ax*=1.6;az*=1.6}                                                                                 // extra bite when turning back
- if(loose>0)loose-=dt;const grip=M.air||loose>0?.35:1,drag=T.accel/T.top*grip;
+ if(loose>0)loose-=dt;const was=onIce;onIce=!M.air&&!!iceAt(M.x,M.z);if(onIce&&!was){thump(900,.12,.2);haptic('LIGHT')}
+ const grip=onIce?.28:M.air||loose>0?.35:1,drag=onIce?0:T.accel/T.top*grip;
  steer(ax,az,dt);
  M.vx+=(ax*grip-M.vx*drag)*dt;M.vz+=(az*grip-M.vz*drag)*dt;M.vy-=G*(RL.feather?.62:1)*dt;
  M.x+=M.vx*dt;M.y+=M.vy*dt;M.z+=M.vz*dt;
@@ -1394,7 +1404,7 @@ function stepCrowd(dt){
   const vb=wall&&Math.hypot(e.kx,e.kz)>4&&vineAt(e.x,e.z,.6+.4*e.s);if(vb){const v=e.kx*vb.nx+e.kz*vb.nz;if(vb.o.web){e.kx=e.kz=0;e.stun=Math.max(e.stun,e.big?1.5:3)}else if(v<0){e.kx-=2.1*v*vb.nx;e.kz-=2.1*v*vb.nz}vb.o.hit=S.time;wall=false}
   if(wall&&Math.hypot(e.kx,e.kz)>11){const a=-e.kx*.3,b=-e.kz*.3;e.kx=e.kz=0;if(hit(e,2,a,6,b,9))continue}                      // slammed into the edge
   if(wall&&e.st==='run'){quit(e);e.stun=1.7;S.shake=Math.min(.6,S.shake+.25);sfx('wall',.6,.7)||thump(70,.4,.2)}                 // a ram that finds the edge knocks itself silly
-  const k=Math.exp(-5*dt);e.kx*=k;e.kz*=k;if(e.awake&&!DEEP[e.kind])e.face=Math.atan2(dx,dz);
+  const k=Math.exp(-(iceAt(e.x,e.z)?1:5)*dt);e.kx*=k;e.kz*=k;if(e.awake&&!DEEP[e.kind])e.face=Math.atan2(dx,dz);
   if(!e.gone&&inPit(e.x,e.z)){e.fell=Math.hypot(e.kx,e.kz)<3;smash(e,mx*.5,0,mz*.5,9);e.mode=2;continue}
   e.y=ground(e.x,e.z).h}
   if(!S.on||M.fall||e.gone)continue;
@@ -1488,7 +1498,7 @@ for(let i=0;i<46;i++){const a=i*2.4,r=2.6+Math.sqrt(i)*1.15,x=Math.cos(a)*r,z=Ma
 M.y=2.6+R;let prev=0;
 function loop(t){const dt=Math.min(.033,(t-prev)/1000||0);if(t>prev)fps+=(1000/(t-prev)-fps)*.03;prev=t;if(!window.__manual){if(S.dead){S.time+=dt*.25;stepCrowd(dt*.25)}else if(S.on)update(dt);else S.time+=dt;render()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.proto={labWorld,mudAt,get held(){return held},get WORLD(){return WORLD},rest,gate,shaft,far:()=>far,enterDen,leaveDen,denDone,doorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes,runTime,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return kerb},get PILLARS(){return PILLARS},get posts(){return posts},lamps,get torchM(){return torchM},get deepS(){return deepS},DEEP,deepPack,slime,graves,rises,get bossS(){return bossS},get partS(){return partS},scene,cam,get chestS(){return chestS},get pickS(){return pickS},get bits(){return bits},glowM,hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,useAbility,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return D},get PITS(){return PITS},get N(){return N},get F(){return F},get H(){return H},isFloor,ground,roomAt,nearPit,setWorld,dungeonWorld,arenaWorld,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
+window.proto={labWorld,mudAt,iceAt,useAbility,get held(){return held},get WORLD(){return WORLD},rest,gate,shaft,far:()=>far,enterDen,leaveDen,denDone,doorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes,runTime,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return kerb},get PILLARS(){return PILLARS},get posts(){return posts},lamps,get torchM(){return torchM},get deepS(){return deepS},DEEP,deepPack,slime,graves,rises,get bossS(){return bossS},get partS(){return partS},scene,cam,get chestS(){return chestS},get pickS(){return pickS},get bits(){return bits},glowM,hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,useAbility,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return D},get PITS(){return PITS},get N(){return N},get F(){return F},get H(){return H},isFloor,ground,roomAt,nearPit,setWorld,dungeonWorld,arenaWorld,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
 
 /* ---------- Starting, and asking for the tilt sensor ---------- */
 let perms=null,mState='';
@@ -1509,7 +1519,7 @@ $('tiltGo').onclick=async()=>{
  }catch(e){note(NO)}
 };
 $('touchGo').onclick=async()=>{audio();inp.tilt=false;const w=artOrTimeout();if(w)await w;begin()};
-function setMode(m){S.mode=m;$('mDungeon').ariaPressed=m==='dungeon';$('mArena').ariaPressed=m==='arena';$('mLab').ariaPressed=m==='lab';$('mLab').hidden=!DEBUG;$('modeSay').textContent=m==='dungeon'?'Hit them fast and they fly. Clear the exit room, then drop down the hole.':m==='lab'?'Vines bounce, webs fling you where you tilt, mud slows. Brass edging means a flat wall.':'One arena, endless waves.'}
+function setMode(m){S.mode=m;$('mDungeon').ariaPressed=m==='dungeon';$('mArena').ariaPressed=m==='arena';$('mLab').ariaPressed=m==='lab';$('mLab').hidden=!DEBUG;$('modeSay').textContent=m==='dungeon'?'Hit them fast and they fly. Clear the exit room, then drop down the hole.':m==='lab'?'Vines: flick away as you hit. Webs: tilt to aim, tap to launch. Mud slows, ice slides.':'One arena, endless waves.'}
 $('mDungeon').onclick=()=>setMode('dungeon');$('mArena').onclick=()=>setMode('arena');$('mLab').onclick=()=>setMode('lab');setMode(S.mode);
 /* ---------- Pause ---------- */
 let sureT=0;const unsure=()=>{clearTimeout(sureT);$('quitRun').textContent='Quit run';$('quitRun').className=''};

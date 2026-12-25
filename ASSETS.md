@@ -19,7 +19,7 @@
 | `sprite.vinecolumn` | bouncy columns | One 512px cell, the column in the same place and size as in `sprite.decor` |
 | `sprite.vinewall` | bouncy walls | 1024x256, repeats left to right, see-through along the top and bottom |
 | `sprite.webwall` | slingshot webs on walls | Same shape and rules as `sprite.vinewall` |
-| `sprite.mud` | mud on the floor | 512x512, seen from straight above |
+| `sprite.mud`, `sprite.ice` | patches on the floor | 512x512, seen from straight above |
 | `sprite.brazier` | room corners | one picture, drawn as seen from above |
 | `enemy.grunt` | 3D stand-in, only if you add it to `core` and remove `sprite.horde` | tinted by the game |
 | `enemy.spit`, `enemy.turret` | 3D stand-ins for `sprite.ranged` | tinted by the game |
@@ -47,7 +47,7 @@ Other ids need a line of code in `useArt()` first.
   looped with `scripts/make-sounds.py`. `slam` and `chest` are older starter sounds.
 - Record where each file came from and its licence here. Most files are made by `scripts/make-starter-*`.
 - `textures/title.webp`: the opening page picture, set in the page's CSS rather than the manifest. Same source as the next line.
-- `textures/horde.webp`, `ranged.webp`, `deep.webp`, `decor.webp`, `bosses.webp`, `traits.webp`, `back-*.webp`, `chests.webp`, `pickups.webp`, `bits.webp`, `vine-column.webp`, `vine-wall.webp`, `web-wall.webp`, `mud.webp`, `brazier.webp`: generated with Gemini Nano Banana 3 through OpenRouter, December 2026, on a
+- `textures/horde.webp`, `ranged.webp`, `deep.webp`, `decor.webp`, `bosses.webp`, `traits.webp`, `back-*.webp`, `chests.webp`, `pickups.webp`, `bits.webp`, `vine-column.webp`, `vine-wall.webp`, `web-wall.webp`, `mud.webp`, `ice.webp`, `brazier.webp`: generated with Gemini Nano Banana 3 through OpenRouter, December 2026, on a
   flat green background, then cut out with `scripts/cut-sprites.py`. Ask for a camera looking down 45 degrees and four even views.
   For movement, send the still picture back as a reference and ask for the same four views in two rows of poses.
   The iron collar's back half was erased by hand so that it wraps round the body.

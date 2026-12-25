@@ -6,3 +6,4 @@ ios/App/Pods/
 ios/App/App/public/
 __pycache__/
 .DS_Store
+.phone/
