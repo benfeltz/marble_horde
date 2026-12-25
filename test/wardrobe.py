@@ -29,6 +29,16 @@ with sync_playwright() as p:
     pg.reload();ready(pg);T('your choice is kept',ev(HAT),lambda v:v==['cap'])
     ev("()=>{const P=proto;P.setMode('dungeon');P.begin();Object.assign(P.S,{floor:6,ko:50,best:12,bosses:1});P.endRun('x',0);P.begin();Object.assign(P.S,{floor:2,ko:10,best:4});P.endRun('x',0)}")
     T('lifetime numbers add up',ev("()=>proto.SAVE.stats"),lambda v:v=={'floor':6,'combo':12,'bosses':1,'ko':60,'runs':2})
+    q=page({'pts':9,'gold':500,'cls':'archer'});e=q.evaluate;GO="()=>[document.getElementById('sheetB').textContent,document.getElementById('sheetB').disabled]"
+    q.click('#shopGo');T('the shop asks you to choose first',e(GO),lambda v:v==['Choose something',True])
+    tap(q,'santa');T('trying on is free and does not change what you wear',[e(HAT),e("()=>[proto.SAVE.gold,proto.wardrobe.look().hat]"),e(GO)],lambda v:v==[['archer'],[500,'santa'],['Buy for 400',False]])
+    q.click('#sheetB');T('buying takes the gold once and puts it on',[e(HAT),e("()=>[proto.SAVE.gold,proto.SAVE.have,proto.SAVE.pts,document.getElementById('sheetGold').textContent]"),e(GO)],lambda v:v==[['santa'],[100,['santa'],9,'100'],['Wearing it',True]])
+    tap(q,'pirate');T('what you cannot afford says how much more',e(GO),lambda v:v==['450 more to go',True]);e("()=>{const b=document.getElementById('sheetB');b.disabled=false;b.click()}")
+    T('and cannot be bought',e("()=>[proto.SAVE.gold,proto.SAVE.have]"),lambda v:v==[100,['santa']])
+    q.click('#sheetX');q.reload();ready(q);T('bought things are kept',e("()=>[proto.SAVE.gold,proto.SAVE.have,proto.SAVE.wear]"),lambda v:v==[100,['santa'],{'hat':'santa'}])
+    q.click('#sheetGo');tap(q,'archer');q.click('#sheetB');tap(q,'santa');T('something you own can be put on from the shop, free',e(GO),lambda v:v==['Wear it',False]);q.click('#sheetB');T('it goes on',[e(HAT),e("()=>proto.SAVE.gold")],lambda v:v==[['santa'],100])
+    T('every item has a picture',e("()=>[...document.querySelectorAll('#items img')].every(i=>i.src.length>3000)"),lambda v:v)
+    T('gold cannot be made up by tapping, outside debug',e("()=>{document.getElementById('purse').click();return proto.SAVE.gold}"),lambda v:v==100);q.close()
     for s in({'have':'x','wear':[1],'stats':None,'cls':'mage'},{'wear':{'hat':'gone'},'have':['gone']},{'wear':{'hat':'cap'}}):
         q=page(s);T(f'an odd save falls back to the class hat {s}',q.evaluate(HAT),lambda v:v in(['mage'],['archer']));q.close()
     for w,h in((375,667),(440,956),(844,390)):

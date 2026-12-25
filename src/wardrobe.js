@@ -1,4 +1,4 @@
-/** What the marble can wear, and the character sheet where you choose. Looks only: nothing here may change how the marble plays. */
+/** What the marble can wear, the character sheet where you choose, and the shop where you buy with gold you earned. Looks only: nothing here may change how the marble plays. */
 import * as THREE from 'three';
 import { makeHats } from './hats.js';
 
@@ -7,7 +7,7 @@ export const SLOTS = { hat: ['Hat', 'Hats', 'No hat'] };
 /* id: slot, name, price in gold. Ids are in people's saves, so never rename or reuse one. A class hat belongs to everybody. */
 export const ITEMS = {
   archer: { slot: 'hat', name: 'Archer', free: true }, mage: { slot: 'hat', name: 'Mage', free: true }, bruiser: { slot: 'hat', name: 'Bruiser', free: true }, guardian: { slot: 'hat', name: 'Guardian', free: true },
-  cap: { slot: 'hat', name: 'Cap', cost: 250 }
+  party: { slot: 'hat', name: 'Party hat', cost: 150 }, cap: { slot: 'hat', name: 'Cap', cost: 250 }, santa: { slot: 'hat', name: 'Santa hat', cost: 400 }, pirate: { slot: 'hat', name: 'Pirate', cost: 550 }, halo: { slot: 'hat', name: 'Halo', cost: 800 }
 };
 const NONE = 'none';
 const owns = (save, id) => !!ITEMS[id] && (!!ITEMS[id].free || save.have.includes(id));
@@ -24,18 +24,19 @@ export function tidy(save) {
   if (!save.stats || typeof save.stats !== 'object') save.stats = {};
 }
 
+const COIN = '<i class="coin" aria-hidden="true"></i>';
 const $ = id => document.getElementById(id);
 /** The screen. `classes` is the game's class table, `skin` the marble's own striped picture, `changed` is called after every choice. */
 export class Wardrobe {
-  constructor({ save, store, classes, skin, changed }) {
-    Object.assign(this, { save, store, classes, skin, changed, slot: 'hat', shots: {}, yaw: .45, spin: 0 });
-    $('sheetX').onclick = () => this.close();
+  constructor({ save, store, classes, skin, changed, bought }) {
+    Object.assign(this, { save, store, classes, skin, changed, bought, slot: 'hat', shop: false, tab: '', trying: null, shots: {}, yaw: .45, spin: 0 });
+    $('sheetX').onclick = () => this.close(); $('sheetB').onclick = () => this.#press();
     const v = $('sheetV'); let from = null;                                                  // drag to turn the marble round
     v.addEventListener('pointerdown', e => { from = e.clientX; v.setPointerCapture(e.pointerId); });
     v.addEventListener('pointermove', e => { if (from === null) return; this.yaw += (e.clientX - from) * .012; from = e.clientX; this.held = 2; });
     for (const n of ['pointerup', 'pointercancel']) v.addEventListener(n, () => { from = null; });
   }
-  open() { $('sheet').hidden = false; this.#light(); this.draw(); const go = t => { if ($('sheet').hidden) return; this.#turn(t); this.raf = requestAnimationFrame(go); }; this.raf = requestAnimationFrame(go); }
+  open(shop = false) { this.shop = shop; this.trying = null; this.tab = ''; $('sheet').hidden = false; if (this.ren) return this.draw(); this.#light(); this.draw(); const go = t => { if ($('sheet').hidden) return; this.#turn(t); this.raf = requestAnimationFrame(go); }; this.raf = requestAnimationFrame(go); }
   close() {
     $('sheet').hidden = true; cancelAnimationFrame(this.raf); const r = this.ren; this.ren = null;
     if (r) { r.dispose(); r.forceContextLoss(); r.domElement.remove(); }                     // a phone only allows a few of these at once
@@ -60,7 +61,7 @@ export class Wardrobe {
     const key = [this.save.cls, slot, id].join(); if (this.shots[key]) return this.shots[key]; if (!this.ren) return '';
     this.ren.setPixelRatio(1); this.ren.setSize(176, 176, false); this.#pose({ [slot]: id }, .45, 4.7, .2); return this.shots[key] = this.ren.domElement.toDataURL();
   }
-  look() { const o = {}; for (const s in SLOTS) o[s] = worn(this.save, s); return o; }
+  look() { const o = {}; for (const s in SLOTS) o[s] = worn(this.save, s); if (this.shop && this.trying) o[ITEMS[this.trying].slot] = this.trying; return o; }      // trying on costs nothing
   #turn(t) {
     if (!this.ren) return; const dt = Math.min(.05, (t - (this.last || t)) / 1000); this.last = t; this.held = Math.max(0, (this.held || 0) - dt);
     if (!this.held && !matchMedia('(prefers-reduced-motion:reduce)').matches) this.yaw += dt * .5;
@@ -72,10 +73,29 @@ export class Wardrobe {
     if (slot === 'hat' ? id === this.save.cls : id === NONE) delete w[slot]; else w[slot] = id;             // the hat of your own class is "no choice made", so it follows the class
     this.store(); this.changed(); this.draw();
   }
+  /* The big button: to the shop from the sheet; in the shop it buys what you are trying on, or puts it on if it is yours. */
+  #press() {
+    if (!this.shop) return this.open(true);
+    const id = this.trying, it = ITEMS[id]; if (!it) return;
+    if (!owns(this.save, id)) { if (!it.cost || this.save.gold < it.cost) return; this.save.gold -= it.cost; this.save.have.push(id); this.bought(id); }
+    this.slot = it.slot; this.wear(id);
+  }
+  #shelf() {
+    const { save, tab, trying } = this, now = this.look(), kinds = Object.keys(SLOTS).filter(s => Object.values(ITEMS).some(i => i.slot === s && !i.free)), it = ITEMS[trying], mine = trying && owns(save, trying), short = it ? it.cost - save.gold : 0;
+    $('tabs').innerHTML = kinds.length < 2 ? '' : ['', ...kinds].map(s => `<button data-tab="${s}" aria-pressed="${s === tab}">${s ? SLOTS[s][1] : 'All'}</button>`).join('');
+    $('items').innerHTML = Object.keys(ITEMS).filter(k => !ITEMS[k].free && (!tab || ITEMS[k].slot === tab)).map(k => { const on = now[ITEMS[k].slot] === k; return this.card(k, owns(save, k) ? (on && worn(save, ITEMS[k].slot) === k ? 'Wearing' : 'Yours') : COIN + ITEMS[k].cost.toLocaleString(), k === trying); }).join('');
+    $('sheetC').textContent = it ? (mine ? it.name : `Trying on: ${it.name}`) : 'Tap anything to try it on';
+    const b = $('sheetB'); b.disabled = !it || (!mine && short > 0) || (mine && worn(save, it.slot) === trying);
+    b.innerHTML = !it ? 'Choose something' : mine ? (worn(save, it.slot) === trying ? 'Wearing it' : 'Wear it') : short > 0 ? `${COIN}${short.toLocaleString()} more to go` : `Buy for ${COIN}${it.cost.toLocaleString()}`;
+    for (const b of $('tabs').children) b.onclick = () => { this.tab = b.dataset.tab; this.draw(); };
+    for (const b of $('items').children) b.onclick = () => { this.trying = b.dataset.item; this.draw(); };
+  }
   card(id, note, on) { const s = id === NONE ? this.slot : ITEMS[id].slot, pic = this.shot(s, id === NONE ? null : id); return `<button class="item" data-item="${id}" aria-pressed="${on}">${pic ? `<img src="${pic}" alt="">` : ''}<b>${id === NONE ? SLOTS[s][2] : ITEMS[id].name}</b><small>${note}</small></button>`; }
   draw() {
     const { save, slot } = this, now = this.look(), st = save.stats;
-    $('sheetGold').textContent = save.gold.toLocaleString(); $('sheetC').textContent = this.classes[save.cls].name;
+    $('sheetGold').textContent = save.gold.toLocaleString(); $('sheetH').textContent = this.shop ? 'Shop' : 'Your marble'; for (const n of ['slots', 'stats', 'sheetT']) $(n).hidden = this.shop; $('tabs').hidden = !this.shop;
+    if (this.shop) return this.#shelf();
+    $('sheetB').disabled = false; $('sheetB').textContent = 'Visit the shop'; $('sheetC').textContent = this.classes[save.cls].name;
     $('slots').innerHTML = Object.keys(SLOTS).map(s => { const pic = this.shot(s, now[s]); return `<button data-slot="${s}" aria-pressed="${s === slot}">${pic ? `<img src="${pic}" alt="">` : ''}${SLOTS[s][0]}</button>`; }).join('');
     $('sheetT').textContent = SLOTS[slot][1];
     $('items').innerHTML = [NONE, ...Object.keys(ITEMS).filter(k => ITEMS[k].slot === slot && owns(save, k))].map(k => { const on = (now[slot] || NONE) === k; return this.card(k, on ? 'Wearing' : k === NONE || ITEMS[k].free ? 'Stock' : 'Owned', on); }).join('');
