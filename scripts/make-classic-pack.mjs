@@ -1,5 +1,5 @@
 // Builds the small moving pieces of the first cosmetic pack from code (its hats are generated models, see ASSETS.md), into assets/packs/classic/. To replace one with a better model, just replace its .glb (see PACKS.md)
-// and take it out of here, or the next run writes over it. Name one or more to make only those: node scripts/make-classic-pack.mjs scarf-band stars
+// and take it out of here, or the next run writes over it. Name one or more to make only those: node scripts/make-classic-pack.mjs bauble stars
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -30,9 +30,6 @@ async function save(name, parts) {
 
 /* wraps: the band round the middle, and the small things scattered along the band and tail */
 const CLOTH = { roughness: .8 }, SHINY = { metalness: .5, roughness: .25 };
-await save('scarf-band', [...Array.from({ length: 16 }, (_, i) => [new THREE.TorusGeometry(.6, .1, 8, 4, Math.PI / 8).rotateX(Math.PI / 2).scale(1, 1.35, 1).rotateY(i * Math.PI / 8), i % 2 ? '#fff3d8' : '#f0364f', null, null, CLOTH]), [new THREE.SphereGeometry(.16, 12, 9), '#f0364f', [0, 0, -.68], null, CLOTH]]);
-await save('gold-band', [[new THREE.TorusGeometry(.62, .05, 8, 48).rotateX(Math.PI / 2), '#ffc531', null, null, { metalness: .3, roughness: .25 }]]);
-await save('stem-band', [[new THREE.TorusGeometry(.63, .04, 8, 48).rotateX(Math.PI / 2), '#3d8f3a', null, null, CLOTH]]);
 await save('spike', [[new THREE.ConeGeometry(.015, .2, 3), '#fff', [0, .08, 0], null, { ...SHINY, emissive: '#5a3c00', emissiveIntensity: .55 }]]);
 await save('bauble', [[new THREE.SphereGeometry(.095, 12, 9), '#fff', null, null, { metalness: .3, roughness: .15 }]]);
 await save('petals', [0, 1, 2, 3, 4].map(i => [new THREE.SphereGeometry(.085, 9, 6).scale(1, .35, .75).translate(.095, 0, 0).rotateY(i * Math.PI * .4), '#fff', null, null, CLOTH]));

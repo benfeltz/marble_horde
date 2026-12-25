@@ -11,6 +11,7 @@ the marble plays. Packs ship with the game; nothing is downloaded from anywhere 
 1. Get one. `scripts/generate-mesh.py` makes a model from a description, for about $1.40. Then shrink it; this line gets it small enough for a phone. It leaves about 5,000 of 200,000 triangles; if big smooth curves turn into flat facets, try `--simplify-ratio 0.045 --simplify-error 0.004`:
    `npx gltf-transform optimize big.glb assets/packs/classic/crown.glb --simplify-ratio 0.025 --simplify-error 0.03 --compress meshopt --texture-compress webp --texture-size 512`
 2. In `pack.json`, say how big it is and where it sits: `"mesh": { "src": "crown.glb", "height": 0.55, "at": [0, 0, 0] }`. If something sticks out on one side, like a feather, move it back to the middle with `at`. The character sheet steps back for tall hats by itself
+   Rings (anything with many overlapping leaves, stitches or gems) crumple when shrunk this way. Lay a clean ring over them and paint the colours onto it instead.
 3. Take that mesh out of `scripts/make-classic-pack.mjs`, which built the first ones and would write over yours.
 4. Note where it came from, and its licence, in `ASSETS.md`.
 
@@ -48,19 +49,25 @@ the marble plays. Packs ship with the game; nothing is downloaded from anywhere 
 
 **`mesh`** (hat, back, wrap): one fixed model, in `mesh`. For anything that doesn't bend.
 
-**`cape`** (back): `colour` and `trim`, or `checks` with two colours.
+**`cape`** (back): `colour` and `trim`, or `checks` with two colours. A `picture` covers the whole cape and is used instead of them; a `mesh`, such as a collar, sits still while the cloth moves.
 
 **`banner`** (back): `trim`, `pole`, and `colour` if it shouldn't be the class colour. The class emblem is added by the game.
+A `picture` goes over the colour, so leave it see-through where the colour should show. A `mesh` replaces the pole.
 
 **`wrap`** (wrap): a `band` round the middle and one to three `tails` that stream behind.
 - `band`: a `mesh`, `pieces`, or both. The marble has a radius of 0.6, so a band sits at about 0.62.
 - Each tail: `length` (up to 4), `side` (-1, 0 or 1), and `cloth`, `pieces`, or both.
-- `cloth`: `width`, `colours`, and `stripe`, the length of each colour (44 is the whole tail).
+- `cloth`: `width`, `colours`, and `stripe`, the length of each colour (44 is the whole tail). A `picture` is repeated along it `repeat` times and tinted by the colours, so paint it white.
 - `pieces`: small meshes repeated along it, all drawn at once. `mesh` and `count`; `colours`, used in turn (paint the mesh white); `size`, or `[first, last]`;
   `lay`: `any` (every which way), `out` (pointing outwards) or `spin` (turning as they go). On a tail `from` and `to` (0 to 1); on a band `radius`, `y`, `rise` and `start`.
 
 **`glass`** (inside): the marble turns to clear glass in the class colour, with a `mesh` inside, a `pulse`, or both. Keep it within 0.5 of the middle.
 - `pulse`: a white `mesh` that opens and fades in several places, one after another. `at` lists `[x, y, z, colour]`; `speed`.
+
+## Cloth pictures
+
+- A `.webp` beside `pack.json`, up to 150 KB, lit evenly and seen straight on. Capes: 512 x 512, top edge at the shoulders. Banners: 512 x 256, pole on the left. Tails: 512 x 128 or a square, matching at the left and right ends.
+- Keep the colours as well: they show if the picture is missing. Bold shapes only; the marble is small on a phone.
 
 ## Meshes
 

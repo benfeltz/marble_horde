@@ -11,14 +11,14 @@ classic=json.load(open('assets/packs/classic/pack.json'));IDS=['archer','mage','
 T('nothing people may own has gone or changed its id',[i for i in IDS if i not in [x['id'] for x in classic['items']]],lambda v:v==[])
 # the checker notices each kind of mistake
 D=tempfile.mkdtemp()
-for f in('src','scripts','assets'):shutil.copytree(f,D+'/'+f,ignore=shutil.ignore_patterns('*.m4a','*.webp'))
+for f in('src','scripts','assets'):shutil.copytree(f,D+'/'+f,ignore=lambda d,n:[x for x in n if x.endswith(('.m4a','.webp')) and 'packs' not in d])
 def check(items,files=()):
     d=D+'/assets/packs/demo';shutil.rmtree(d,ignore_errors=True);os.makedirs(d);json.dump({'format':1,'name':'Demo','items':items},open(d+'/pack.json','w'))
     for f in files:shutil.copy('assets/packs/classic/cap.glb',d+'/'+f)
     r=subprocess.run(['node','scripts/check-packs.mjs','demo'],cwd=D,capture_output=True,text=True);return r.stderr if r.returncode else 'fine'
 H={'id':'demo.hat','slot':'hat','name':'Hat','cost':10,'mesh':'a.glb'}
 for n,items,files,say in[('a good item',[H],['a.glb'],'fine'),('a missing file',[H],[],'a.glb is missing'),('a file nothing uses',[H],['a.glb','b.glb'],'nothing uses b.glb'),('an id without the pack name',[{**H,'id':'hat'}],['a.glb'],'must start with'),('the same id twice',[H,H],['a.glb'],'id is taken'),
-    ('no price',[{k:v for k,v in H.items() if k!='cost'}],['a.glb'],'exactly one of'),('a file somewhere else',[{**H,'mesh':'../classic/cap.glb'}],[],'must be a .glb beside'),('a bad colour',[{'id':'demo.c','slot':'back','name':'C','cost':1,'kind':'cape','colour':'red','trim':'#ffffff'}],[],'not a colour'),('too many triangles',[{'id':'demo.w','slot':'wrap','name':'W','cost':1,'kind':'wrap','tails':[{'length':3,'pieces':[{'mesh':'a.glb','count':100}]}]}],['a.glb'],'triangles, over')]:
+    ('no price',[{k:v for k,v in H.items() if k!='cost'}],['a.glb'],'exactly one of'),('a file somewhere else',[{**H,'mesh':'../classic/cap.glb'}],[],'must be a .glb beside'),('a cloth picture that is missing',[{'id':'demo.c','slot':'back','name':'C','cost':1,'kind':'cape','colour':'#ffffff','trim':'#ffffff','picture':'c.webp'}],[],'c.webp is missing'),('a picture of the wrong sort',[{'id':'demo.c','slot':'back','name':'C','cost':1,'kind':'cape','colour':'#ffffff','trim':'#ffffff','picture':'c.png'}],[],'must be a .webp'),('a bad colour',[{'id':'demo.c','slot':'back','name':'C','cost':1,'kind':'cape','colour':'red','trim':'#ffffff'}],[],'not a colour'),('too many triangles',[{'id':'demo.w','slot':'wrap','name':'W','cost':1,'kind':'wrap','tails':[{'length':3,'pieces':[{'mesh':'a.glb','count':100}]}]}],['a.glb'],'triangles, over')]:
     T('the check: '+n,check(items,files).strip()[-90:],lambda v,say=say:say in check(items,files))
 shutil.rmtree(D)
 with sync_playwright() as p:
@@ -49,6 +49,10 @@ with sync_playwright() as p:
     T('a missing mesh becomes a plain cap',ev("()=>{const P=proto;P.SAVE.wear={hat:'demo.lost'};P.render();return [P.hats.on,P.hats.group.children.length]}"),lambda v:v==['demo.lost',1])
     T('no page errors',pg.er,lambda v:v==[]);pg.close()
     # packs that can't be read at all
+    # cloth pictures: worn when there, plain colours when not
+    CLOTH="async()=>{const P=proto,o=[];await P.closet.load(['cape_red','ribbons']);for(const w of[{back:'cape_red'},{wrap:'ribbons'}]){P.SAVE.wear=w;P.render();let n=0,plain=0;for(const p of P.gear.parts)p.traverse(m=>{if(m.isMesh&&m.material.vertexColors){m.material.map?n++:plain++}});o.push([n,plain])}return o}"
+    for n,routes,ok in[('cloth wears its picture',[],lambda v:v==[[1,0],[3,0]]),('without the pictures it keeps its plain colours',[('**/classic/*.webp',lambda r:r.fulfill(status=404))],lambda v:v==[[0,1],[0,3]])]:
+        pg=page({'cls':'mage','have':['cape_red','ribbons']},routes);T(n,pg.evaluate(CLOTH),ok);T('no page errors',pg.er,lambda v:v==[]);pg.close()
     S={'cls':'archer','gold':7,'have':['cap','crown'],'wear':{'hat':'cap'}};pg=page(S,[('**/pack.json',lambda r:r.fulfill(status=404))])
     T('without any packs the game still plays, and nothing you own is lost',pg.evaluate("()=>{const P=proto;P.setMode('dungeon');P.begin();for(let i=0;i<30;i++){P.update(1/60);P.render()}P.wardrobe.open();P.wardrobe.close();P.endRun('x',0);const s=JSON.parse(localStorage.getItem('marble-save'));return [s.have,s.wear,P.hats.group.children.length]}"),lambda v:v==[['cap','crown'],{'hat':'cap'},1]);T('no page errors',pg.er,lambda v:v==[]);pg.close()
     b.close()

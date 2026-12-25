@@ -6,12 +6,12 @@ import { ITEMS } from './packs.js';
 const cloth = (o = {}) => new THREE.MeshStandardMaterial({ color: '#fff', roughness: .8, side: THREE.DoubleSide, ...o });
 const mesh = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = true; return o; };
 
-/* A cape: held at the collar, blown back and lifted by speed `v` (0 to 1). `paint` picks the colour of each patch. */
-function cape(paint) {
-  const N = 20, M = 14, P = new Float32Array(N * M * 12), C = new Float32Array(N * M * 12), I = [], g = new THREE.BufferGeometry(), c = new THREE.Color(), V = new Float32Array((N + 1) * (M + 1) * 3);
-  for (let j = 0, q = 0; j < M; j++) for (let i = 0; i < N; i++, q += 4) { c.set(paint(i, j, N, M)); for (let k = 0; k < 4; k++) C.set([c.r, c.g, c.b], (q + k) * 3); I.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); }   // every patch has its own corners, so colours stay crisp
-  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(P.length), 3)); g.setIndex(I);
-  const m = mesh(g, cloth({ vertexColors: true })); m.frustumCulled = false; const nrm = g.attributes.normal, W = new Float32Array(V.length);
+/* A cape: held at the collar, blown back and lifted by speed `v` (0 to 1). `paint` picks the colour of each patch, unless there is a picture, `map`. */
+function cape(paint, map) {
+  const N = 20, M = 14, P = new Float32Array(N * M * 12), C = new Float32Array(N * M * 12), U = [], I = [], g = new THREE.BufferGeometry(), c = new THREE.Color(), V = new Float32Array((N + 1) * (M + 1) * 3);
+  for (let j = 0, q = 0; j < M; j++) for (let i = 0; i < N; i++, q += 4) { c.set(map ? '#fff' : paint(i, j, N, M)); for (const [a, b] of [[i, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]]) U.push(1 - a / N, 1 - b / M); for (let k = 0; k < 4; k++) C.set([c.r, c.g, c.b], (q + k) * 3); I.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); }   // every patch has its own corners, so colours stay crisp
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(P.length), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I);
+  const m = mesh(g, cloth({ vertexColors: true, map })); m.frustumCulled = false; const nrm = g.attributes.normal, W = new Float32Array(V.length);
   m.tick = ({ t, v }) => {
     for (let j = 0; j <= M; j++) for (let i = 0; i <= N; i++) {
       const u = i / N * 2 - 1, w = j / M, y = .44 - w * (1 - .55 * v), a = u * (1.15 - .35 * v * w), k = (j * (N + 1) + i) * 3;
@@ -36,12 +36,12 @@ export function loadEmblems(classes) {
   for (const k in classes) { const im = new Image(); im.onload = () => { emblems[k] = im; }; im.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 52 52"><g fill="#fff">${classes[k].g}</g></svg>`); }
 }
 /* A banner on a pole at your back. The pole stays upright, the cloth blows out behind. */
-function banner(cls, col, { trim, pole: wood }) {
-  const G = new THREE.Group(), pole = mesh(new THREE.CylinderGeometry(.03, .036, 1.75, 8), cloth({ color: wood })), tip = mesh(new THREE.OctahedronGeometry(.09), cloth({ color: trim, metalness: .3, roughness: .4 })); pole.position.y = .62; tip.position.y = 1.56;
-  const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d'); x.fillStyle = trim; x.fillRect(0, 0, 256, 128); x.fillStyle = col; x.fillRect(0, 12, 256, 104);
-  if (emblems[cls]) x.drawImage(emblems[cls], 34, 14, 100, 100); else { x.fillStyle = '#fff'; x.beginPath(); x.arc(84, 64, 32, 0, 7); x.fill(); }
+function banner(cls, col, { trim, pole: wood, map: art, staff }) {
+  const G = new THREE.Group(); if (staff) G.add(staff); else { const pole = mesh(new THREE.CylinderGeometry(.03, .036, 1.75, 8), cloth({ color: wood })), tip = mesh(new THREE.OctahedronGeometry(.09), cloth({ color: trim, metalness: .3, roughness: .4 })); pole.position.y = .62; tip.position.y = 1.56; G.add(pole, tip); }
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d'); x.scale(2, 2); x.fillStyle = trim; x.fillRect(0, 0, 256, 128); x.fillStyle = col; if (art) { x.fillRect(0, 0, 256, 128); x.drawImage(art.image, 0, 0, 256, 128); } else x.fillRect(0, 12, 256, 104);      // the picture is see-through where the class colour goes
+  if (emblems[cls]) x.drawImage(emblems[cls], 36, 18, 92, 92); else { x.fillStyle = '#fff'; x.beginPath(); x.arc(84, 64, 32, 0, 7); x.fill(); }
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
-  const L = 1.35, g = new THREE.PlaneGeometry(L, 1, 18, 6), p = g.attributes.position, b = p.array.slice(), f = mesh(g, cloth({ map })); f.frustumCulled = false; G.add(pole, tip, f); G.position.set(0, .12, -.56); G.rotation.x = -.28;
+  const L = 1.35, g = new THREE.PlaneGeometry(L, 1, 18, 6), p = g.attributes.position, b = p.array.slice(), f = mesh(g, cloth({ map })); f.frustumCulled = false; G.add(f); G.position.set(0, .12, -.56); G.rotation.x = -.28;
   G.tick = ({ t, v }) => {
     for (let i = 0; i < p.count; i++) {
       const u = b[i * 3] / L + .5, y = b[i * 3 + 1], cut = u > .76 ? (u - .76) * 1.5 * (1 - Math.abs(y) / .5) : 0;                 // cut: the swallow tail
@@ -77,11 +77,11 @@ class Rope {
   }
   at(u, out) { const f = Math.min(.9999, Math.max(0, u)) * (this.n - 1), i = Math.floor(f); return out.copy(this.p[i]).lerp(this.p[i + 1], f - i); }
 }
-/* A strip of cloth along a rope, twisting as it goes. */
-function strip(rope, wide, colours, every) {
-  const N = 44, P = new Float32Array(N * 12), C = [], I = [], E = new Float32Array((N + 1) * 6), g = new THREE.BufferGeometry(), c = colours.map(x => new THREE.Color(x)), a = new THREE.Vector3(), b = new THREE.Vector3(), s = new THREE.Vector3();
-  for (let i = 0; i < N; i++) { const k = c[Math.floor(i / every) % c.length], q = i * 4; for (let j = 0; j < 4; j++) C.push(k.r, k.g, k.b); I.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); }
-  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); const m = mesh(g, cloth({ vertexColors: true })); m.frustumCulled = false;
+/* A strip of cloth along a rope, twisting as it goes. `map` is a picture repeated `times` along it, tinted by the colours. */
+function strip(rope, wide, colours, every, map, times = 1) {
+  const N = 44, P = new Float32Array(N * 12), C = [], U = [], I = [], E = new Float32Array((N + 1) * 6), g = new THREE.BufferGeometry(), c = colours.map(x => new THREE.Color(x)), a = new THREE.Vector3(), b = new THREE.Vector3(), s = new THREE.Vector3();
+  for (let i = 0; i < N; i++) { const k = c[Math.floor(i / every) % c.length], q = i * 4; for (let j = 0; j < 4; j++) { C.push(k.r, k.g, k.b); U.push((i + (j >> 1)) / N * times, j & 1); } I.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); }
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); const m = mesh(g, cloth({ vertexColors: true, map })); m.frustumCulled = false;
   m.tick = ({ t, k }) => {
     for (let i = 0; i <= N; i++) {
       const u = i / N, tw = .45 + .6 * Math.sin(u * 6 - t * 6), w = wide * k * (.75 + .35 * u) / 2; rope.at(u, a); rope.at(Math.min(1, u + .03), b); if (i > N - 2) { b.copy(a); rope.at(u - .03, s); b.sub(s); } else b.sub(a);
@@ -112,7 +112,7 @@ function spread(p, dye, rope) {
 function wrap(it, { closet, col, dye }) {
   const { band = {}, tails } = it, ring = new THREE.Group(), ropes = [], world = [], scattered = (list, rope) => (list || []).map(p => { const g = closet.piece(it, p.mesh); return g && scatter(g.geometry, g.material, spread(p, dye, rope), rope); }).filter(Boolean);
   const m = band.mesh && closet.model(it, band.mesh, col); if (m) ring.add(m); ring.add(...scattered(band.pieces), new THREE.Object3D()); ring.rotation.x = .16; ring.position.y = .02;
-  for (const { length, side = 0, cloth: c, pieces } of tails) { const r = new Rope(20, length); ropes.push([r, side]); if (c) world.push(strip(r, c.width, c.colours.map(dye), c.stripe || 4)); world.push(...scattered(pieces, r)); }
+  for (const { length, side = 0, cloth: c, pieces } of tails) { const r = new Rope(20, length); ropes.push([r, side]); if (c) world.push(strip(r, c.width, c.colours.map(dye), c.stripe || 4, closet.picture(it, c.picture), c.repeat)); world.push(...scattered(pieces, r)); }
   return { up: [ring], ropes, world };
 }
 
@@ -138,12 +138,12 @@ function inGlass(it, { closet, col, dye }) {
 /* One builder per kind. `up` parts hang on the upright group, `world` parts are drawn where their ropes really are, `roll` parts turn with the marble and `shell` replaces its skin. */
 const MAKE = {
   mesh: (it, { closet, col }) => ({ up: [closet.model(it, it.mesh, col)].filter(Boolean) }),
-  cape: (it, { dye }) => ({ up: [cape(it.checks ? (i, j) => dye(it.checks[((i >> 1) + (j >> 1)) % it.checks.length]) : edged(dye(it.colour), dye(it.trim)))] }),
-  banner: (it, { cls, col, dye }) => ({ up: [banner(cls, it.colour ? dye(it.colour) : col, { trim: dye(it.trim || '#ffc531'), pole: dye(it.pole || '#8a5a2c') })] }),
+  cape: (it, { closet, col, dye }) => ({ up: [cape(it.checks ? (i, j) => dye(it.checks[((i >> 1) + (j >> 1)) % it.checks.length]) : edged(dye(it.colour), dye(it.trim)), closet.picture(it, it.picture)), it.mesh && closet.model(it, it.mesh, col)].filter(Boolean) }),
+  banner: (it, { closet, cls, col, dye }) => ({ up: [banner(cls, it.colour ? dye(it.colour) : col, { trim: dye(it.trim || '#ffc531'), pole: dye(it.pole || '#8a5a2c'), map: closet.picture(it, it.picture), staff: it.mesh && closet.model(it, it.mesh, col) })] }),
   wrap, glass: inGlass
 };
 /* Meshes from a pack are shared by every copy, so only what was made for this one is thrown away. */
-const scrap = o => { o.removeFromParent(); o.traverse(m => { const s = m.userData.shared; if (!s) m.geometry?.dispose(); if (!s || m.userData.dyed) { if (!s) m.material?.map?.dispose(); m.material?.dispose(); } if (m.isInstancedMesh) m.dispose(); }); };
+const scrap = o => { o.removeFromParent(); o.traverse(m => { const s = m.userData.shared; if (!s) m.geometry?.dispose(); if (!s || m.userData.dyed) { if (!s && m.material?.map?.isCanvasTexture) m.material.map.dispose(); m.material?.dispose(); } if (m.isInstancedMesh) m.dispose(); }); };
 
 /** The hat on its own group, because it leans and lifts off. `on` is the id being shown. */
 /** How far back a 26 degree camera must stand, and how high it must look, to show the marble and everything up to `top`, with `room` below the middle. Never closer than asked. */

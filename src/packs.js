@@ -15,6 +15,11 @@ export function meshes(item) {
   const out = [], walk = (v, k) => { if (k === 'mesh') out.push(spec(v)); else if (v && typeof v === 'object') for (const n in v) walk(v[n], n); };
   walk(item, ''); return out;
 }
+/** Every cloth picture an item uses: a .webp beside pack.json. */
+export function pictures(item) {
+  const out = [], walk = (v, k) => { if (k === 'picture') out.push(v); else if (v && typeof v === 'object') for (const n in v) walk(v[n], n); };
+  walk(item, ''); return out;
+}
 export const spec = m => typeof m === 'string' ? { src: m } : m || {};
 const COLOUR = /^(#[0-9a-f]{6}|class)$/i, num = (v, a, b) => typeof v === 'number' && v >= a && v <= b;
 /** What is wrong with one item, in words. Empty means fine. */
@@ -26,10 +31,10 @@ export function faults(it, pack) {
   no(Object.hasOwn(SLOTS, it.slot), `no slot "${it.slot}"`); const kind = it.kind || 'mesh', ok = Object.hasOwn(KINDS, kind); no(ok, `no kind "${kind}"`); no(!ok || KINDS[kind].includes(it.slot), `a ${kind} can't go in the ${it.slot} slot`);
   no([it.cost !== undefined, it.earn !== undefined, it.free === true].filter(Boolean).length === 1, 'needs exactly one of cost, earn or free');
   no(it.cost === undefined || Number.isInteger(it.cost) && it.cost > 0, 'cost must be a whole number above 0'); no(it.earn === undefined || Object.hasOwn(FEATS, it.earn), `nothing called "${it.earn}" to earn it with`);
-  no(kind !== 'mesh' || it.mesh, 'needs a mesh'); for (const m of meshes(it)) no(/^[\w-]+\.glb$/.test(m.src), `"${m.src}" must be a .glb beside pack.json`);
+  no(kind !== 'mesh' || it.mesh, 'needs a mesh'); for (const m of meshes(it)) no(/^[\w-]+\.glb$/.test(m.src), `"${m.src}" must be a .glb beside pack.json`); for (const f of pictures(it)) no(typeof f === 'string' && /^[\w-]+\.webp$/.test(f), `"${f}" must be a .webp beside pack.json`);
   const walk = (v, k) => { if (['colour', 'trim', 'pole'].includes(k)) no(COLOUR.test(v), `${k} "${v}" is not a colour`); else if (['colours', 'checks'].includes(k)) no(Array.isArray(v) && v.length && v.every(c => COLOUR.test(c)), `${k} must be a list of colours`); else if (k === 'count') no(Number.isInteger(v) && num(v, 1, 600), 'count must be 1 to 600'); else if (v && typeof v === 'object') for (const n in v) walk(v[n], n); };
   walk(it, '');
-  if (kind === 'cape') no(it.checks || it.colour && it.trim, 'a cape needs colour and trim, or checks');
+  if (kind === 'cape') no(it.checks || it.colour && it.trim, 'a cape needs colour and trim, or checks (they show if its picture is missing)');
   if (kind === 'wrap') { const t = it.tails; no(Array.isArray(t) && num(t.length, 1, 3) && t.every(t => num(t.length, .5, 4)), 'a wrap needs 1 to 3 tails, each with a length from 0.5 to 4'); for (const x of Array.isArray(t) ? t : []) no(!x.cloth || num(x.cloth.width, .02, 1) && x.cloth.colours, 'cloth needs a width up to 1 and colours'); }
   if (kind === 'glass') { no(it.mesh || it.pulse, 'glass needs a mesh or a pulse'); no(!it.pulse || it.pulse.mesh && Array.isArray(it.pulse.at) && it.pulse.at.every(p => Array.isArray(p) && p.length === 4 && p.slice(0, 3).every(n => num(n, -.5, .5)) && COLOUR.test(p[3])), 'pulse needs a mesh, and `at` as a list of [x, y, z, colour]'); }
   return bad;
@@ -46,7 +51,7 @@ export class Closet {
       if (!p) return; if (p.format !== 1 || !Array.isArray(p.items)) return warn(names[i], 'not format 1');
       for (const it of p.items) {
         const bad = faults(it, names[i]); if (ITEMS[it?.id]) bad.push('id is taken'); if (bad.length) { warn(`${names[i]}/${it?.id}`, bad.join('; ')); continue; }
-        ITEMS[it.id] = { ...it, pack: names[i] }; for (const m of meshes(it)) assets.manifest.assets[this.#key(ITEMS[it.id], m)] = { ...m, src: `packs/${names[i]}/${m.src}`, pivot: m.pivot || (m.height ? undefined : 'keep') };
+        ITEMS[it.id] = { ...it, pack: names[i] }; for (const f of pictures(it)) assets.manifest.assets[this.#key(ITEMS[it.id], f)] = { src: `packs/${names[i]}/${f}` }; for (const m of meshes(it)) assets.manifest.assets[this.#key(ITEMS[it.id], m)] = { ...m, src: `packs/${names[i]}/${m.src}`, pivot: m.pivot || (m.height ? undefined : 'keep') };
       }
     });
     this.opened = true;
@@ -54,7 +59,7 @@ export class Closet {
   #key(it, m) { const { at, tilt, ...rest } = spec(m); return `pack/${it.pack}/${JSON.stringify(rest)}`; }
   #ask(id) {
     let a = this.asked.get(id);
-    if (!a) { a = { done: false }; a.wait = this.assets.preload(meshes(ITEMS[id]).map(m => this.#key(ITEMS[id], m))).then(() => { a.done = true; }); this.asked.set(id, a); }
+    if (!a) { a = { done: false }; a.wait = this.assets.preload([...meshes(ITEMS[id]), ...pictures(ITEMS[id])].map(m => this.#key(ITEMS[id], m))).then(() => { a.done = true; }); this.asked.set(id, a); }
     return a;
   }
   /** Can this be drawn yet? Asking starts the download. An id no pack has is "ready": there is nothing to wait for. */
@@ -66,6 +71,8 @@ export class Closet {
     if (at) o.position.set(...at); if (tilt) o.rotation.set(...tilt.map(a => a * Math.PI / 180), 'YXZ');
     o.traverse(x => { if (!x.isMesh) return; x.userData.shared = true; if (x.material.name === 'class') { x.material = x.material.clone(); x.material.color.set(col); x.userData.dyed = true; } }); return o;
   }
+  /** A cloth picture. Null if there is none, or the file is missing: then the plain colours show. */
+  picture(it, f) { return f ? this.assets.texture(this.#key(it, f)) : null; }
   /** A mesh as one geometry and one material, for drawing many small copies at once. */
   piece(it, m) {
     const k = this.#key(it, m), g = this.assets.geometry(k)?.geometry; if (!g) return null;
