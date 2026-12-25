@@ -41,6 +41,12 @@ with sync_playwright() as p:
     T('enemies still fall into pits in the ordinary arena',pg.evaluate("()=>{const P=proto,p=P.PITS[0];P.S.queue=0;P.E.length=0;const e=P.newEnemy((p.x0+p.x1)/2,(p.z0+p.z1)/2,false,-1,'grunt',true);e.t=1;for(let i=0;i<20;i++){P.S.gap=0;P.update(1/60)}return e.mode}"),lambda v:v==2)
     pg.evaluate("()=>{proto.setMode('lab');proto.begin()}")
     T('the test room loads its own floor and backdrop',pg.wait_for_function("proto.assets.texture('floor.mossy')&&proto.assets.texture('back.ruins')&&['vinecolumn','vinewall','webwall','mud','ice'].every(k=>proto.assets.texture('sprite.'+k))",timeout=8000) is not None,lambda v:v)
+    # hot stone: laid only where you roll at smashing speed, and it cools
+    HOT="()=>{const P=proto,{S,M}=P,A=P.heat.geometry.attributes.hot.array,warm=()=>{let n=0;for(let i=0;i<A.length;i+=3)if(S.time-A[i]<1.1&&S.time>=A[i])n++;return n};P.setMode('arena');P.begin();P.S.queue=0;const go=(v,y,n)=>{P.E.length=0;S.pick=false;S.gap=0;Object.assign(M,{x:-6,z:12,y:P.ground(-6,12).h+y,vx:v,vz:0,vy:0,fall:0});for(let i=0;i<n;i++){P.E.length=0;S.gap=0;S.stop=0;P.update(1/60)}return warm()};"
+    T('rolling slowly leaves the stone cold',pg.evaluate(HOT+"return go(4,.6,20)}"),lambda v:v==0)
+    T('smashing speed heats it, and it cools again',pg.evaluate(HOT+"const a=go(16,.6,20);M.vx=M.vz=0;for(let i=0;i<80;i++){P.E.length=0;S.gap=0;M.vx=M.vz=0;P.update(1/60)}return [a>30,warm()]}"),lambda v:v==[True,0])
+    T('nothing is heated in the air',pg.evaluate(HOT+"return go(16,9,8)}"),lambda v:v==0)
+    T('a new floor starts cold',pg.evaluate(HOT+"const a=go(16,.6,20);P.begin();return [a>30,warm()]}"),lambda v:v==[True,0])
     # placement: many floors, checked against the rules in DESIGN.md
     R=pg.evaluate('''()=>{const out={},bad=new Set(),say=(f,t)=>bad.add(t+' (floor '+f+')'),tall={vine:0,web:0};
       for(let f=1;f<=12;f++){const c={floors:0,rally:0,vine:0,web:0,flat:0,vcol:0,mud:0,ice:0,bossWeb:0,noVine:0};out[f]=c;for(let k=0;k<40;k++){const w=proto.dungeonWorld(f),{rooms,halls,exit}=w.D,h=w.N/2,fl=(x,z)=>{const i=Math.floor(x+h),j=Math.floor(z+h);return i>=0&&j>=0&&i<w.N&&j<w.N&&w.F[j*w.N+i]===1};c.floors++;for(const p of w.PILLARS)if(!fl(p.x,p.z)||w.PITS.some(q=>p.x>q.x0-1.5&&p.x<q.x1+1.5&&p.z>q.z0-1.5&&p.z<q.z1+1.5)||w.PILLARS.some(o=>o!==p&&Math.hypot(o.x-p.x,o.z-p.z)<4.5))say(f,'column in a bad spot');

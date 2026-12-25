@@ -554,9 +554,30 @@ function drawHat(){
  hatLean+=(Math.min(v,18)*.02-hatLean)*.12;hatUp+=(clamp(-M.vy*.03,0,.4)*(M.air?1:0)-hatUp)*.25;
  const k=R/R0;hatG.scale.setScalar(k);hatG.rotation.set(hatLean,hatYaw,0,'YXZ');hatG.position.set(Math.sin(hatYaw)*Math.sin(hatLean)*.4*k,(.4+hatUp)*k,Math.cos(hatYaw)*Math.sin(hatLean)*.4*k).add(ball.position);
 }
-/* trail */
-const TR=22,trail=new THREE.InstancedMesh(new THREE.SphereGeometry(R*.8,10,8),new THREE.MeshBasicMaterial({color:'#f0364f',transparent:true,opacity:.35,depthWrite:false}),TR);trail.frustumCulled=false;scene.add(trail);
-const tp=[];
+/* Hot stone: roll fast enough to smash and the floor glows behind you, cracks hottest, then cools. A ring of strips laid on the ground: each is written once
+   and the shader does the cooling. Only where the marble touches, so a jump leaves a gap. Orange, never the red of an enemy's warning. */
+const HOT=128,HW=5,COOL=1.1,heat=(()=>{
+ const g=new THREE.BufferGeometry(),n=HOT*HW,ix=new Uint16Array(HOT*(HW-1)*6),at=(k,s)=>g.setAttribute(k,new THREE.BufferAttribute(new Float32Array(n*s),s));at('position',3);at('hot',3);g.setIndex(new THREE.BufferAttribute(ix,1));   // hot: when it was laid, how hot, how far across
+ const white=new THREE.DataTexture(new Uint8Array([150,150,150,255]),1,1);white.needsUpdate=true;
+ const m=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-6,uniforms:{now:{value:0},map:{value:white},uvT:{value:new THREE.Matrix3()}},
+  vertexShader:'attribute vec3 hot;varying vec3 h;varying vec2 u;void main(){h=hot;u=position.xz/4.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:`uniform float now;uniform mat3 uvT;uniform sampler2D map;varying vec3 h;varying vec2 u;void main(){
+   float age=(now-h.x)/${COOL.toFixed(2)};if(age<0.||age>1.)discard;
+   vec2 q=u*7.;float n=.5+.25*(sin(q.x*1.7+sin(q.y*1.3)*1.6)+sin(q.y*2.1+sin(q.x*1.9)*1.4));                                                   // some of the stone holds its heat longer
+   vec3 t=texture2D(map,(uvT*vec3(u,1.)).xy).rgb;float l=dot(t,vec3(.3,.6,.1)),crack=1.-smoothstep(.1,.36,l),w=abs(h.z)+(n-.5)*.35,k=clamp((1.-age)*1.15-(n-.5)*.3*age,0.,1.)*h.y,mid=k*clamp(1.-w*w,0.,1.);
+   vec3 c=mix(vec3(.2,.012,.006),vec3(.8,.085,.008),mid)*(.3+l*1.7);c+=vec3(1.,.42,.06)*pow(mid,6.)*.6;c=mix(c,mix(vec3(1.,.28,.02),vec3(1.,.86,.42),k),crack*smoothstep(0.,.35,k));
+   gl_FragColor=vec4(c,(1.-smoothstep(.55,1.,w))*smoothstep(0.,.5,k)*mix(.72,1.,crack));
+   #include <colorspace_fragment>
+  }`}));m.frustumCulled=false;m.renderOrder=0;scene.add(m);
+ let at0=0,run=0,lx=0,lz=0;const P=g.attributes.position,A=g.attributes.hot;
+ return Object.assign(m,{clear(){A.array.fill(-99);A.needsUpdate=true;run=0},
+  lay(){const on=S.on&&!M.fall&&speed()>=T.smash&&isFloor(M.x,M.z)&&!inPit(M.x,M.z)&&M.y-R-ground(M.x,M.z).h<.35;if(!on){run=0;return}
+   const dx=M.x-lx,dz=M.z-lz,l=Math.hypot(dx,dz);if(run&&l<.3)return;if(l>3)run=0;
+   const v=Math.hypot(M.vx,M.vz)||1,sx=-M.vz/v,sz=M.vx/v,prev=(at0+HOT-1)%HOT,next=(at0+1)%HOT,q=(at0*(HW-1))*6;
+   for(let i=0;i<HW;i++){const s=i/(HW-1)*2-1,x=M.x+sx*s*R*.95,z=M.z+sz*s*R*.95,n=at0*HW+i;P.setXYZ(n,x,isFloor(x,z)?groundY(x,z)+.03:M.y-R+.03,z);A.setXYZ(n,S.time,Math.min(1,run/4),s)}
+   for(let i=0;i<HW-1;i++){const a=prev*HW+i,b=at0*HW+i;ix.set(run?[a,a+1,b,a+1,b+1,b]:[0,0,0,0,0,0],q+i*6)}ix.fill(0,next*(HW-1)*6,(next+1)*(HW-1)*6);
+   P.needsUpdate=A.needsUpdate=g.index.needsUpdate=true;at0=next;run++;lx=M.x;lz=M.z},
+  draw(){m.material.uniforms.now.value=S.time;const t=landMat.map||white;t.updateMatrix();m.material.uniforms.map.value=t;m.material.uniforms.uvT.value.copy(t.matrix)}})})();
 /* minis (Split) and flames (Fire) */
 const MINIS=4,RM=.36,miniMesh=new THREE.InstancedMesh(new THREE.SphereGeometry(RM,18,12),new THREE.MeshStandardMaterial({map:tex,roughness:.3}),MINIS);miniMesh.castShadow=true;miniMesh.frustumCulled=false;miniMesh.count=0;scene.add(miniMesh);
 const FMAX=90,flames=new THREE.InstancedMesh(new THREE.ConeGeometry(.42,1.1,7).translate(0,.5,0),new THREE.MeshBasicMaterial({color:'#ff7a1a'}),FMAX);flames.frustumCulled=false;flames.count=0;scene.add(flames);
@@ -651,7 +672,7 @@ const speed=()=>Math.hypot(M.vx,M.vy,M.vz);
 const immune=()=>S.safe>0||S.shield>0||S.rush>0||!$('tune').hidden;
 let popT=0;function pop(t,d=.9){$('pop').textContent=t;$('pop').style.opacity=1;popT=d}
 function hud(){$('info').classList.toggle('run',!!S.run);$('ko').textContent=S.run?`${S.run.smashed()} of ${S.run.n}`:S.ko;$('wave').textContent=S.run?clock(runTime()):S.den?(S.den.wave?'Wave '+S.den.wave:'Arena'):S.mode==='dungeon'?`Floor ${S.floor}, level ${S.lvl}`:'Wave '+S.wave;$('hp').innerHTML=Array.from({length:S.max},(_,i)=>`<i class="${i<S.hp?'':'off'}"></i>`).join('')}
-function place(){const x=D?S.sx:0,z=D?S.sz:0;Object.assign(M,{x,y:(D?ground(x,z).h:0)+6,z,vx:0,vy:0,vz:0,fall:0,air:true});minis.forEach(m=>{m.x=x;m.z=z;m.vx=m.vz=0});tp.length=0;S.safe=2}
+function place(){const x=D?S.sx:0,z=D?S.sz:0;Object.assign(M,{x,y:(D?ground(x,z).h:0)+6,z,vx:0,vy:0,vz:0,fall:0,air:true});minis.forEach(m=>{m.x=x;m.z=z;m.vx=m.vz=0});heat.clear();S.safe=2}
 function wave(){S.wave++;S.queue=Math.min(MAX-60,Math.round(T.horde+(S.wave-1)*12));S.spawnT=0;pop('Wave '+S.wave,1.3);hud()}
 /* ---------- The arena behind the door ---------- */
 /* Waves until you leave or drop. After each wave the way out opens, and it stays open until you smash something or get hurt.
@@ -1465,7 +1486,7 @@ function stepCrowd(dt){
 }
 
 /* ---------- Frame ---------- */
-const o=new THREE.Object3D(),q=new THREE.Quaternion(),ax=new THREE.Vector3(),look=new THREE.Vector3(0,2,0),want=new THREE.Vector3();let dist=45,acc=0,trT=0;
+const o=new THREE.Object3D(),q=new THREE.Quaternion(),ax=new THREE.Vector3(),look=new THREE.Vector3(0,2,0),want=new THREE.Vector3();let dist=45,acc=0;
 function update(dt){
  if(S.pick||S.rest)return;
  readInput(dt);if(popT>0&&(popT-=dt)<=0)$('pop').style.opacity=0;
@@ -1480,7 +1501,7 @@ function update(dt){
  if(S.on){stepUps(dt);stepClass(dt);stepFoe(dt);stepDeep(dt);stepDrops(dt)}
  stepCrowd(dt);
  const hs=Math.hypot(M.vx,M.vz);if(hs>.01){ax.set(M.vz/hs,0,-M.vx/hs);q.setFromAxisAngle(ax,hs*dt/R);ball.quaternion.premultiply(q)}
- if((trT+=dt)>.018){trT=0;tp.unshift(S.on&&!M.fall&&speed()>=T.smash?[M.x,M.y,M.z]:null);tp.length=Math.min(tp.length,TR)}
+ heat.lay();
 }
 /* Tilt level: the dot shows raw tilt, rolling the way the marble is pushed. Edge = full power, inner ring = dead zone. */
 const DOT=33;
@@ -1499,7 +1520,7 @@ function render(){
  if(DEBUG&&S.on)drawLevel();drawBeam();
  ball.position.set(M.x,M.y,M.z);drawHat();blobN=0;drawTorches();drawTerrain();drawDoor();const blink=S.safe>0&&S.hp<S.max&&Math.floor(S.safe*10)%2;
  const sp=speed(),hot=sp>=T.smash;ballMat.emissiveIntensity=S.rush>0?.8+.3*Math.sin(S.time*25):blink?1.2:hot?.45:0;
- for(let i=0;i<TR;i++){const p=tp[i];o.rotation.set(0,0,0);o.position.set(...(p||[0,-50,0]));o.scale.setScalar(p?1-i/TR:.001);o.updateMatrix();trail.setMatrixAt(i,o.matrix)}trail.instanceMatrix.needsUpdate=true;
+ heat.draw();
  drawUps();drawDrops();drawOrbs();bits?.draw(cam.quaternion);drawClass();drawFoe();drawDeep();drawChests();drawBoss();if(S.on)drawMap();
  const cnt=new Map([[crowd,0],[spitM,0],[turM,0]]);let caps=0,bars=0;for(const h of[hordeS,rangeS,deepS])if(h)h.begin();const rd=clamp(S.time-drawnAt,0,.1);drawnAt=S.time;
  for(const e of E){if(e.kind==='boss'||e.gone&&e.kind==='mole')continue;const dk=DEEP[e.kind],far=e.kind==='spit'||e.kind==='turret',sheet=dk?deepS:far?rangeS:hordeS,flat=!!sheet,m=e.kind==='spit'?spitM:e.kind==='turret'?turM:crowd,n=cnt.get(m);if(n>=(m===crowd?MAX:60))continue;
@@ -1537,7 +1558,7 @@ for(let i=0;i<46;i++){const a=i*2.4,r=2.6+Math.sqrt(i)*1.15,x=Math.cos(a)*r,z=Ma
 M.y=2.6+R;let prev=0;
 function loop(t){const dt=Math.min(.033,(t-prev)/1000||0);if(t>prev)fps+=(1000/(t-prev)-fps)*.03;prev=t;if(!window.__manual){if(S.dead){S.time+=dt*.25;stepCrowd(dt*.25)}else if(S.on)update(dt);else S.time+=dt;render()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.proto={labWorld,dungeonWorld,mudAt,iceAt,useAbility,get held(){return held},get WORLD(){return WORLD},rest,gate,shaft,far:()=>far,enterDen,leaveDen,denDone,doorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes,runTime,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return kerb},get PILLARS(){return PILLARS},get posts(){return posts},lamps,get torchM(){return torchM},get deepS(){return deepS},DEEP,deepPack,slime,graves,rises,get bossS(){return bossS},get partS(){return partS},scene,cam,get chestS(){return chestS},get pickS(){return pickS},get bits(){return bits},glowM,hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,useAbility,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return D},get PITS(){return PITS},get N(){return N},get F(){return F},get H(){return H},isFloor,ground,roomAt,nearPit,setWorld,dungeonWorld,arenaWorld,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
+window.proto={heat,labWorld,dungeonWorld,mudAt,iceAt,useAbility,get held(){return held},get WORLD(){return WORLD},rest,gate,shaft,far:()=>far,enterDen,leaveDen,denDone,doorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes,runTime,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return kerb},get PILLARS(){return PILLARS},get posts(){return posts},lamps,get torchM(){return torchM},get deepS(){return deepS},DEEP,deepPack,slime,graves,rises,get bossS(){return bossS},get partS(){return partS},scene,cam,get chestS(){return chestS},get pickS(){return pickS},get bits(){return bits},glowM,hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,useAbility,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return D},get PITS(){return PITS},get N(){return N},get F(){return F},get H(){return H},isFloor,ground,roomAt,nearPit,setWorld,dungeonWorld,arenaWorld,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
 
 /* ---------- Starting, and asking for the tilt sensor ---------- */
 let perms=null,mState='';
