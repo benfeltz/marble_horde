@@ -1,18 +1,8 @@
 /** What the marble can wear, the character sheet where you choose, and the shop where you buy with gold you earned. Looks only: nothing here may change how the marble plays. */
 import * as THREE from 'three';
-import { makeHats } from './hats.js';
-import { Gear, loadEmblems } from './gear.js';
+import { ITEMS, SLOTS, FEATS } from './packs.js';
+import { Gear, Rack, loadEmblems } from './gear.js';
 
-/* Each slot, and what its default look is called. The default is always there, so you can always go back. */
-export const SLOTS = { hat: ['Hat', 'Hats', 'No hat'], back: ['Back', 'Back', 'Nothing'], wrap: ['Wrap', 'Wraps', 'Nothing'], inside: ['Inside', 'Inside', 'Solid'] };
-/* id: slot, name, price in gold, or `earn`: how to win something that gold can't buy. Ids are in people's saves, so never rename or reuse one. A class hat belongs to everybody. */
-export const ITEMS = {
-  archer: { slot: 'hat', name: 'Archer', free: true }, mage: { slot: 'hat', name: 'Mage', free: true }, bruiser: { slot: 'hat', name: 'Bruiser', free: true }, guardian: { slot: 'hat', name: 'Guardian', free: true },
-  party: { slot: 'hat', name: 'Party hat', cost: 150 }, cap: { slot: 'hat', name: 'Cap', cost: 250 }, santa: { slot: 'hat', name: 'Santa hat', cost: 400 }, pirate: { slot: 'hat', name: 'Pirate', cost: 550 }, halo: { slot: 'hat', name: 'Halo', cost: 800 }, crown: { slot: 'hat', name: 'Crown', earn: 'Beat the arena boss on wave 10' },
-  cape_red: { slot: 'back', name: 'Red cape', cost: 500 }, cape_race: { slot: 'back', name: 'Race cape', cost: 650 }, banner: { slot: 'back', name: 'Banner', cost: 750 }, cape_royal: { slot: 'back', name: 'Royal cape', cost: 900 },
-  tinsel: { slot: 'wrap', name: 'Tinsel', cost: 350 }, scarf: { slot: 'wrap', name: 'Scarf', cost: 450 }, ribbons: { slot: 'wrap', name: 'Ribbons', cost: 600 }, flowers: { slot: 'wrap', name: 'Flowers', cost: 700 },
-  swirl: { slot: 'inside', name: 'Glass swirl', cost: 600 }, stars: { slot: 'inside', name: 'Stars', cost: 900 }, fireworks: { slot: 'inside', name: 'Fireworks', cost: 1200 }
-};
 const NONE = 'none', FACE = { back: 2.6, wrap: 2.2 };                                                       // FACE: which way to turn the marble to show a slot off
 const owns = (save, id) => !!ITEMS[id] && (!!ITEMS[id].free || save.have.includes(id));
 /** What is really on in a slot: an id, or null for nothing. With no choice made you wear the hat of your class, and it changes with the class. */
@@ -32,17 +22,18 @@ export function tidy(save) {
 
 const COIN = '<i class="coin" aria-hidden="true"></i>';
 const $ = id => document.getElementById(id);
-/** The screen. `classes` is the game's class table, `skin` the marble's own striped picture, `changed` is called after every choice. */
+/** The screen. `closet` holds the packs, `classes` is the game's class table, `skin` the marble's own striped picture, `changed` is called after every choice. */
 export class Wardrobe {
-  constructor({ save, store, classes, skin, changed, bought }) {
-    Object.assign(this, { save, store, classes, skin, changed, bought, slot: 'hat', shop: false, tab: '', trying: null, shots: {}, yaw: .45, spin: 0 });
+  constructor({ closet, save, store, classes, skin, changed, bought }) {
+    Object.assign(this, { closet, save, store, classes, skin, changed, bought, slot: 'hat', shop: false, tab: '', trying: null, shots: {}, yaw: .45, spin: 0 });
     loadEmblems(classes); $('sheetX').onclick = () => this.close(); $('sheetB').onclick = () => this.#press();
     const v = $('sheetV'); let from = null;                                                  // drag to turn the marble round
     v.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; from = e.clientX; v.setPointerCapture(e.pointerId); });
     v.addEventListener('pointermove', e => { if (from === null) return; this.yaw += (e.clientX - from) * .012; from = e.clientX; this.held = 2; });
     for (const n of ['pointerup', 'pointercancel']) v.addEventListener(n, () => { from = null; });
   }
-  open(shop = false) { this.shop = shop; this.trying = null; this.tab = ''; $('sheet').hidden = false; if (this.ren) return this.draw(); this.#light(); this.draw(); const go = t => { if ($('sheet').hidden) return; this.#turn(t); this.raf = requestAnimationFrame(go); }; this.raf = requestAnimationFrame(go); }
+  open(shop = false) { this.closet.load(Object.keys(ITEMS)).then(() => { if (!$('sheet').hidden) this.draw(); });                   // pictures appear as their meshes arrive
+    this.shop = shop; this.trying = null; this.tab = ''; $('sheet').hidden = false; if (this.ren) return this.draw(); this.#light(); this.draw(); const go = t => { if ($('sheet').hidden) return; this.#turn(t); this.raf = requestAnimationFrame(go); }; this.raf = requestAnimationFrame(go); }
   close() {
     $('sheet').hidden = true; cancelAnimationFrame(this.raf); const r = this.ren; this.ren = null;
     if (r) { r.dispose(); r.forceContextLoss(); r.domElement.remove(); }                     // a phone only allows a few of these at once
@@ -56,17 +47,17 @@ export class Wardrobe {
     if (this.scene) return;
     const s = this.scene = new THREE.Scene(), l = new THREE.DirectionalLight('#fff3d6', 2.6); l.position.set(-2, 4, 4); s.add(l, new THREE.HemisphereLight('#ffffff', '#a58be0', 2));
     this.cam = new THREE.PerspectiveCamera(26, 1, .1, 20); this.ball = new THREE.Mesh(new THREE.SphereGeometry(.6, 40, 28), new THREE.MeshStandardMaterial({ map: this.skin, roughness: .25, metalness: .1 }));
-    this.hats = makeHats(); this.up = new THREE.Group(); for (const k in this.hats) { this.hats[k].position.y = .4; this.up.add(this.hats[k]); } s.add(this.ball, this.up); this.gear = new Gear(this.up, s, this.ball);
+    this.up = new THREE.Group(); const top = new THREE.Group(); top.position.y = .4; this.up.add(top); this.hats = new Rack(top, this.closet); s.add(this.ball, this.up); this.gear = new Gear(this.up, s, this.ball, this.closet);
   }
   #pose(look, yaw, far, aim, { still = false, t = 0, dt = 0, wide = 1 } = {}) {
     this.gear.set(gearOf(look), this.save.cls, this.classes[this.save.cls].col); this.up.rotation.set(.1, yaw, 0, 'YXZ');
     const air = { v: .3, k: 1, floor: () => -9, wind: 26, trim: .55 }; if (still) for (let i = 0; i < 70; i++) this.gear.tick({ ...air, t: i / 60, dt: 1 / 60 }); else this.gear.tick({ ...air, t, dt });
-    this.hats.tint(this.classes[this.save.cls].col); for (const k in this.hats) this.hats[k].visible = k === look.hat;
+    this.hats.set(look.hat, this.save.cls, this.classes[this.save.cls].col);
     this.ball.rotation.set(.25, .5 + yaw, .2); this.cam.aspect = wide; this.cam.updateProjectionMatrix(); this.cam.position.set(0, 1.5, far); this.cam.lookAt(0, aim, 0); this.ren.render(this.scene, this.cam);
   }
   /* A small picture of one item on your marble. Each is drawn once per class and kept. */
   shot(slot, id) {
-    const key = [this.save.cls, slot, id].join(); if (this.shots[key]) return this.shots[key]; if (!this.ren) return '';
+    const key = [this.save.cls, slot, id].join(); if (this.shots[key]) return this.shots[key]; if (!this.ren || id && !this.closet.ready(id)) return '';
     this.ren.setPixelRatio(1); this.ren.setSize(176, 176, false); this.#pose({ [slot]: id }, FACE[slot] || .45, slot === 'back' ? 5.6 : slot === 'wrap' ? 5.4 : slot === 'inside' ? 3.7 : 4.7, slot === 'inside' ? 0 : .2, { still: true }); return this.shots[key] = this.ren.domElement.toDataURL();
   }
   look() { const o = {}; for (const s in SLOTS) o[s] = worn(this.save, s); if (this.shop && this.trying) o[ITEMS[this.trying].slot] = this.trying; return o; }      // trying on costs nothing
@@ -77,8 +68,8 @@ export class Wardrobe {
     const px = Math.min(2, devicePixelRatio || 1), w = $('sheetV').clientWidth, h = $('sheetV').clientHeight, look = this.look(), back = look.back || look.wrap ? 1 : 0; if (!h) return;
     this.far = (this.far || 0) + (back - (this.far || 0)) * Math.min(1, dt * 6); this.ren.setPixelRatio(px); this.ren.setSize(w, h, false); this.#pose(look, this.yaw, 5.1 + 1.2 * this.far, .16 + .14 * this.far, { t: t / 1000, dt, wide: w / h });      // step back for a cape or banner
   }
-  /** Something won by playing. True the first time. */
-  award(id) { if (owns(this.save, id)) return false; this.save.have.push(id); this.store(); return true; }
+  /** Something won by playing: everything that is earned with this feat. Gives back the names of what is new. */
+  award(feat) { const won = Object.keys(ITEMS).filter(k => ITEMS[k].earn === feat && !owns(this.save, k)); if (won.length) { this.save.have.push(...won); this.store(); } return won.map(k => ITEMS[k].name); }
   wear(id) {
     const w = this.save.wear, slot = id === NONE ? this.slot : ITEMS[id].slot;
     if (id !== NONE && !owns(this.save, id)) return;
@@ -96,7 +87,7 @@ export class Wardrobe {
     const { save, tab, trying } = this, now = this.look(), kinds = Object.keys(SLOTS).filter(s => Object.values(ITEMS).some(i => i.slot === s && !i.free)), it = ITEMS[trying], mine = trying && owns(save, trying), short = it ? it.cost - save.gold : 0;
     $('tabs').innerHTML = kinds.length < 2 ? '' : ['', ...kinds].map(s => `<button data-tab="${s}" aria-pressed="${s === tab}">${s ? SLOTS[s][1] : 'All'}</button>`).join('');
     $('items').innerHTML = Object.keys(ITEMS).filter(k => !ITEMS[k].free && (!tab || ITEMS[k].slot === tab)).map(k => { const on = now[ITEMS[k].slot] === k; return this.card(k, owns(save, k) ? (on && worn(save, ITEMS[k].slot) === k ? 'Wearing' : 'Yours') : ITEMS[k].earn ? 'Earned only' : COIN + ITEMS[k].cost.toLocaleString(), k === trying); }).join('');
-    $('sheetC').textContent = it ? (mine ? it.name : it.earn ? `${it.name}: ${it.earn.toLowerCase()}` : `Trying on: ${it.name}`) : 'Tap anything to try it on';
+    $('sheetC').textContent = it ? (mine ? it.name : it.earn ? `${it.name}: ${FEATS[it.earn].toLowerCase()}` : `Trying on: ${it.name}`) : 'Tap anything to try it on';
     const b = $('sheetB'); b.disabled = !it || (!mine && (it.earn || short > 0)) || (mine && worn(save, it.slot) === trying);
     b.innerHTML = !it ? 'Choose something' : mine ? (worn(save, it.slot) === trying ? 'Wearing it' : 'Wear it') : it.earn ? 'Gold can\'t buy this' : short > 0 ? `${COIN}${short.toLocaleString()} more to go` : `Buy for ${COIN}${it.cost.toLocaleString()}`;
     for (const b of $('tabs').children) b.onclick = () => { this.tab = b.dataset.tab; this.draw(); };

@@ -32,7 +32,7 @@ Anything that slows the player must be visible, beatable by skill, over in about
   `T.smash`. Flying bodies knock down others for two generations. Enemies fall into pits.
 - **Rendering:** the horde is one `InstancedMesh`, one draw call. All enemies, chests and braziers are flat pictures that face the
   camera (`src/sprites.js`), which works because the camera never turns. Old 3D shapes remain as fallbacks.
-  `e.sk` = skeleton (floor 4+, looks only). `src/hats.js` has the hats; `drawHat` keeps it upright on the rolling marble.
+  `e.sk` = skeleton (floor 4+, looks only). `drawHat` keeps it upright on the rolling marble.
 - **Animation:** a sheet cell is view + 4 * frame. `stride` picks the walk frame from ground covered, not time, so feet don't slide.
   Toads hop (`leap`); turrets follow `e.wind` and `e.shot`. All of it is looks only and lives in `render` and `paintBoss`.
 - **Backdrop:** `BACK` picks a picture per floor stone; `slideBack` moves it slower than the floor so the void looks deep.
@@ -87,12 +87,14 @@ Anything that slows the player must be visible, beatable by skill, over in about
   `RL`) and then opens the hole. Relics last one run and bend a rule; effects are inline, search for `RL.<name>`.
 - **Gold:** `SAVE.gold`, for looks only, never strength. `gain` adds it and saves, so it is kept however the run ends. It comes from coins (`coins`, `spill`, and `layCoins` along the fast way downhill), medals (`PURSE`) and arena waves (`WAVEGOLD`).
   Gems and coins share `fly`. None in the test room. `test/gold.py`.
-- **Wardrobe:** `src/wardrobe.js` holds the character sheet and `ITEMS`, everything the marble can wear. Looks only. `SAVE.have` is what you bought, `SAVE.wear` what you chose per slot; no choice means the default look, and the default hat follows your class.
+- **Packs:** everything the marble can wear is data in `assets/packs/`: read `PACKS.md` before adding any. `src/packs.js` knows the format (`ITEMS`, `faults`) and loads meshes when they are needed (`Closet`); `npm run packs` checks them.
+  Swapping a mesh or adding a pack takes no code. A new *kind* of thing that moves does: a builder in `MAKE` and a line in `KINDS`. `test/packs.py`.
+- **Wardrobe:** `src/wardrobe.js` is the character sheet. Looks only. `SAVE.have` is what you bought, `SAVE.wear` what you chose per slot; no choice means the default look, and the default hat follows your class.
   The same screen is the shop (`open(true)`): trying on is free, buying spends `SAVE.gold`. With the debug flag, tapping the gold on the opening page adds 1,000.
-  `src/gear.js` builds what is worn besides the hat (`Gear`, `MAKE`): capes and banners hang on `upG`, which sits at the marble's centre and never rolls. Cloth uses game time, so it stops when the game pauses.
+  `src/gear.js` draws what is worn, one builder per kind (`Gear`, `MAKE`; `Rack` for the hat): capes and banners hang on `upG`, which sits at the marble's centre and never rolls. Cloth uses game time, so it stops when the game pauses.
   A wrap is a band on `upG` (the marble rolls inside it) and a tail on a `Rope`, which lives in the world and follows the way you really went.
   Things inside turn the marble to glass: `roll` parts are children of `ball`, and `shell` swaps its material, so glow it through `hot` as well as `ballMat`.
-  An item with `earn` instead of `cost` is won, never sold: `wardrobe.award(id)`. The crown comes from the arena's wave 10 boss, and is kept even if you drop later.
+  An item with `earn` instead of `cost` is won, never sold: `wardrobe.award(feat)`, listed in `FEATS`. The crown comes from the arena's wave 10 boss, and is kept even if you drop later.
   Every slot always offers its default. Never rename an item's id. `worn(SAVE,slot)` says what to draw. `test/wardrobe.py`.
 - **Drops:** timed pickups on the ground (`DROP`, `stepDrops`, `take`). Rush and Freeze are timers in `S`; Blast and
   Heart are instant. Pictures come from `sprite.pickups` (`pickArt`; the canvas icons are the fallback), and XP gems share that sheet's draw call: `drawDrops` begins it, `drawOrbs` ends it; `.far` elements pin off-screen drops to the screen edge.

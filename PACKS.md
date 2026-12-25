@@ -1,0 +1,74 @@
+# Cosmetic packs
+
+Everything the marble can wear is data. A pack is a folder, `assets/packs/<pack>/`, holding `pack.json` and its meshes, and `"packs"` in
+`assets/manifest.json` lists the ones the game uses, in shop order. A new item or pack needs no code. Looks only: nothing in a pack can change how
+the marble plays. Packs ship with the game; nothing is downloaded from anywhere else.
+
+`npm run packs` checks them all, and so does `npm run build`, so a broken pack can't ship.
+
+## Swap a mesh for a better one
+
+1. Shrink it. Generated models come with far too many triangles; this one line gets them small enough for a phone. Raise the ratio if it looks rough:
+   `npx gltf-transform optimize big.glb assets/packs/classic/crown.glb --simplify-ratio 0.03 --simplify-error 0.02 --compress meshopt --texture-compress webp --texture-size 512`
+2. In `pack.json`, say how big it is and where it sits: `"mesh": { "src": "crown.glb", "height": 0.55, "at": [0, 0, 0] }`
+3. Take that mesh out of `scripts/make-classic-pack.mjs`, which built the first ones and would write over yours.
+4. Note where it came from, and its licence, in `ASSETS.md`.
+
+## Add a pack
+
+1. Make `assets/packs/winter/pack.json`:
+
+```json
+{
+  "format": 1,
+  "name": "Winter",
+  "items": [
+    { "id": "winter.beanie", "slot": "hat", "name": "Beanie", "cost": 300, "mesh": { "src": "beanie.glb", "height": 0.5 } },
+    { "id": "winter.cape", "slot": "back", "name": "Frost cape", "cost": 600, "kind": "cape", "colour": "class", "trim": "#e8f6ff" }
+  ]
+}
+```
+
+2. Put the meshes beside it and add `"winter"` to `"packs"` in `assets/manifest.json`.
+3. `npm run packs`, then look at it with `?debug` (tap the gold for 1,000).
+
+## Every item
+
+| Field | |
+| --- | --- |
+| `id` | starts with the pack's name and a dot. It is in people's saves: **never rename or reuse one.** Only `classic` has short ids |
+| `slot` | `hat`, `back`, `wrap` or `inside` |
+| `name` | up to 14 letters |
+| `cost`, `earn` or `free` | exactly one. `cost` is gold; `earn` names something in `FEATS` (`src/packs.js`), such as `arena10`; `free` is for the class hats |
+| `kind` | what it is made of, below. Left out, it is `mesh` |
+
+**Colours** are `"#rrggbb"`, or `"class"` for the colour of the player's class.
+
+## Kinds
+
+**`mesh`** (hat, back, wrap): one fixed model, in `mesh`. For anything that doesn't bend.
+
+**`cape`** (back): `colour` and `trim`, or `checks` with two colours.
+
+**`banner`** (back): `trim`, `pole`, and `colour` if it shouldn't be the class colour. The class emblem is added by the game.
+
+**`wrap`** (wrap): a `band` round the middle and one to three `tails` that stream behind.
+- `band`: a `mesh`, `pieces`, or both. The marble has a radius of 0.6, so a band sits at about 0.62.
+- Each tail: `length` (up to 4), `side` (-1, 0 or 1), and `cloth`, `pieces`, or both.
+- `cloth`: `width`, `colours`, and `stripe`, the length of each colour (44 is the whole tail).
+- `pieces`: small meshes repeated along it, all drawn at once. `mesh` and `count`; `colours`, used in turn (paint the mesh white); `size`, or `[first, last]`;
+  `lay`: `any` (every which way), `out` (pointing outwards) or `spin` (turning as they go). On a tail `from` and `to` (0 to 1); on a band `radius`, `y`, `rise` and `start`.
+
+**`glass`** (inside): the marble turns to clear glass in the class colour, with a `mesh` inside, a `pulse`, or both. Keep it within 0.5 of the middle.
+- `pulse`: a white `mesh` that opens and fades in several places, one after another. `at` lists `[x, y, z, colour]`; `speed`.
+
+## Meshes
+
+- `.glb`, plain or Meshopt. Front is +Z, up is +Y, one unit is a little under one marble across (1.2).
+- As text (`"cap.glb"`) it is used as it is, with the middle of the band of a hat at 0,0,0. As an object it can also have:
+  `height` (scale it to this, and stand it on 0), `scale`, `yaw` (degrees), `at` (`[x, y, z]`) and `tilt` (`[x, y, z]` degrees).
+- A hat's 0,0,0 is 0.4 above the marble's centre. Anything else is measured from the centre.
+- A material named `class` takes the class colour. Paint it white.
+- `pieces` and `pulse` meshes need one texture at most.
+- One item can draw 12,000 triangles, counting every piece. A file can be 600 KB. Aim for 2,000 and 100 KB.
+- A mesh that is missing or broken becomes a plain cap, or is left off. Meshes load when someone wears them or opens the shop, so a big pack doesn't slow the start.

@@ -56,6 +56,7 @@
     "music.ruins": { "src": "sounds/music-ruins.m4a", "loop": 31.11 },
     "music.boss": { "src": "sounds/music-boss.m4a", "loop": 30.0 }
   },
+  "packs": ["classic"],
   "groups": {
     "core": ["sprite.horde", "sprite.ranged", "sprite.chests", "sprite.pickups", "sprite.bits", "sprite.vinecolumn", "sprite.vinewall", "sprite.webwall", "sprite.mud", "sprite.ice", "sprite.brazier", "sprite.decor", "back.crystal", "floor.tile", "floor.cracked", "sfx.slam", "sfx.chest",
       "sfx.hit", "sfx.bones", "sfx.big", "sfx.hurt", "sfx.wall", "sfx.boing", "sfx.coin", "sfx.twang", "sfx.arrow", "sfx.fire", "sfx.boom", "sfx.pound", "sfx.shield", "sfx.spit", "sfx.shots", "sfx.roar", "sfx.orb", "sfx.level", "sfx.pickup", "sfx.hatch", "sfx.tap", "sfx.over"],

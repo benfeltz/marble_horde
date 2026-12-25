@@ -1,6 +1,7 @@
-/** What the marble wears besides a hat. Everything belongs to one of three groups:
+/** Draws what the marble wears, from the items in the packs (packs.js, PACKS.md). Everything belongs to one of three groups:
  *  it rolls with the marble, it stays upright and turns to face the way you go, or it streams out behind. Looks only. */
 import * as THREE from 'three';
+import { ITEMS } from './packs.js';
 
 const cloth = (o = {}) => new THREE.MeshStandardMaterial({ color: '#fff', roughness: .8, side: THREE.DoubleSide, ...o });
 const mesh = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = true; return o; };
@@ -35,9 +36,9 @@ export function loadEmblems(classes) {
   for (const k in classes) { const im = new Image(); im.onload = () => { emblems[k] = im; }; im.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 52 52"><g fill="#fff">${classes[k].g}</g></svg>`); }
 }
 /* A banner on a pole at your back. The pole stays upright, the cloth blows out behind. */
-function banner(cls, col) {
-  const G = new THREE.Group(), pole = mesh(new THREE.CylinderGeometry(.03, .036, 1.75, 8), cloth({ color: '#8a5a2c' })), tip = mesh(new THREE.OctahedronGeometry(.09), cloth({ color: '#ffc531', metalness: .3, roughness: .4 })); pole.position.y = .62; tip.position.y = 1.56;
-  const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#ffc531'; x.fillRect(0, 0, 256, 128); x.fillStyle = col; x.fillRect(0, 12, 256, 104);
+function banner(cls, col, { trim, pole: wood }) {
+  const G = new THREE.Group(), pole = mesh(new THREE.CylinderGeometry(.03, .036, 1.75, 8), cloth({ color: wood })), tip = mesh(new THREE.OctahedronGeometry(.09), cloth({ color: trim, metalness: .3, roughness: .4 })); pole.position.y = .62; tip.position.y = 1.56;
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d'); x.fillStyle = trim; x.fillRect(0, 0, 256, 128); x.fillStyle = col; x.fillRect(0, 12, 256, 104);
   if (emblems[cls]) x.drawImage(emblems[cls], 34, 14, 100, 100); else { x.fillStyle = '#fff'; x.beginPath(); x.arc(84, 64, 32, 0, 7); x.fill(); }
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
   const L = 1.35, g = new THREE.PlaneGeometry(L, 1, 18, 6), p = g.attributes.position, b = p.array.slice(), f = mesh(g, cloth({ map })); f.frustumCulled = false; G.add(pole, tip, f); G.position.set(0, .12, -.56); G.rotation.x = -.28;
@@ -95,37 +96,24 @@ function strip(rope, wide, colours, every) {
 const O = new THREE.Object3D(), Y = new THREE.Vector3(0, 1, 0), TMP = new THREE.Vector3();
 function scatter(geo, mat, where, rope) {
   const m = new THREE.InstancedMesh(geo, mat, where.length); m.frustumCulled = false; m.castShadow = true;
-  const put = k => { where.forEach(([at, turn, size], i) => { if (rope) rope.at(at, O.position); else O.position.copy(at); O.quaternion.copy(turn); O.scale.setScalar(size * k); O.updateMatrix(); m.setMatrixAt(i, O.matrix); }); m.instanceMatrix.needsUpdate = true; };
+  const put = k => { where.forEach(([at, turn, size], i) => { if (rope) rope.at(at, O.position); else O.position.copy(at); O.quaternion.copy(turn); O.scale.setScalar(size * k); O.updateMatrix(); m.setMatrixAt(i, O.matrix); }); m.instanceMatrix.needsUpdate = true; }; m.userData.shared = m.userData.dyed = true;
   where.forEach((w, i) => { if (w[3]) m.setColorAt(i, new THREE.Color(w[3])); }); if (rope) m.tick = ({ k }) => put(k); else put(1); return m;
 }
-const join = list => { // several shapes as one, so they draw together
-  const P = [], N = [], C = [], c = new THREE.Color(); for (const [g0, colour] of list) { const g = g0.index ? g0.toNonIndexed() : g0; P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); c.set(colour || '#fff'); for (let i = 0; i < g.attributes.position.count; i++) C.push(c.r, c.g, c.b); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g;
-};
-const round = (a, r = .63, y = 0) => new THREE.Vector3(Math.sin(a) * r, y, Math.cos(a) * r), band = (...parts) => { const g = new THREE.Group(); g.add(...parts); g.rotation.x = .16; g.position.y = .02; return g; };
-const out = v => new THREE.Quaternion().setFromUnitVectors(Y, v.clone().normalize()), any = i => new THREE.Vector3(Math.sin(i * 12.9), Math.sin(i * 78.2 + 1), Math.sin(i * 37.7 + 2)), part = i => { const x = Math.sin(i * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };        // fixed scatter: never Math.random, see bits.js
-const shiny = (o = {}) => new THREE.MeshStandardMaterial({ color: '#fff', metalness: .5, roughness: .25, ...o });
-
-function scarf() {
-  const c = ['#f0364f', '#fff3d8'], rope = new Rope(20, 3.7), ring = Array.from({ length: 16 }, (_, i) => [new THREE.TorusGeometry(.6, .1, 8, 4, Math.PI / 8).rotateX(Math.PI / 2).scale(1, 1.35, 1).rotateY(i * Math.PI / 8), c[i % 2]]);
-  ring.push([new THREE.SphereGeometry(.16, 12, 9).translate(0, 0, -.68), c[0]]); return { up: [band(mesh(join(ring), cloth({ vertexColors: true })))], ropes: [[rope, 0]], world: [strip(rope, .56, c, 4)] };
+/* The band goes round the middle and tips with the marble. `pieces` are small meshes spread round it, or along a tail. */
+const out = v => new THREE.Quaternion().setFromUnitVectors(Y, v.clone().normalize()), any = i => new THREE.Quaternion().setFromUnitVectors(Y, new THREE.Vector3(Math.sin(i * 12.9), Math.sin(i * 78.2 + 1), Math.sin(i * 37.7 + 2)).normalize());        // fixed scatter: never Math.random, see bits.js
+const spin = i => new THREE.Quaternion().setFromEuler(new THREE.Euler(.3 * Math.sin(i * 4), i * 3.4, .3 * Math.cos(i * 6)));
+function spread(p, dye, rope) {
+  const { count = 1, colours, lay = 'any', size = 1, radius = .63, y = 0, rise = 0, start = 0, from = 0, to = 1 } = p, [s0, s1] = Array.isArray(size) ? size : [size, size];
+  return Array.from({ length: count }, (_, i) => {
+    const a = (i + start) / count * Math.PI * 2, v = new THREE.Vector3(Math.sin(a), 0, Math.cos(a)), u = count > 1 ? i / (count - 1) : 0;
+    return [rope ? from + (to - from) * u : v.clone().multiplyScalar(radius).setY(y), lay === 'out' ? out(v.clone().setY(rise)) : lay === 'spin' ? spin(i) : any(i), s0 + (s1 - s0) * u, colours && dye(colours[i % colours.length])];
+  });
 }
-function ribbons() {
-  const c = ['#ffc531', '#5b8cff', '#f0364f'], ropes = c.map((_, i) => [new Rope(18, 3.6), i - 1]); return { up: [band(mesh(new THREE.TorusGeometry(.62, .05, 8, 48).rotateX(Math.PI / 2), shiny({ color: '#ffc531', metalness: .3 })))], ropes, world: ropes.map(([r], i) => strip(r, .24, [c[i]], 9)) };
-}
-function tinsel() {
-  const cs = ['#ffc531', '#ffe48a', '#f0364f', '#ffd45a'], bs = ['#f0364f', '#5b8cff', '#fff3d8'], rope = new Rope(20, 3.7), spike = () => new THREE.ConeGeometry(.015, .2, 3).translate(0, .08, 0), glint = () => shiny({ emissive: '#5a3c00', emissiveIntensity: .55 }), ball = () => new THREE.SphereGeometry(.095, 12, 9), gloss = () => shiny({ metalness: .3, roughness: .15 });
-  const ringS = Array.from({ length: 420 }, (_, i) => { const a = part(i) * 6.283; return [round(a, .62), out(any(i).multiplyScalar(.6).add(round(a, .5))), 1, cs[i % 4]]; }), tailS = Array.from({ length: 560 }, (_, i) => { const u = part(i + 900); return [u, out(any(i + 50)), 1.15 - .45 * u, cs[i % 4]]; });
-  return { up: [band(scatter(spike(), glint(), ringS), scatter(ball(), gloss(), Array.from({ length: 7 }, (_, i) => [round(i * .9, .72, -.05), new THREE.Quaternion(), 1, bs[i % 3]])))], ropes: [[rope, 0]],
-    world: [scatter(spike(), glint(), tailS, rope), scatter(ball(), gloss(), [.3, .62, .97].map((u, i) => [u, new THREE.Quaternion(), 1.05, bs[(i + 1) % 3]]), rope)] };
-}
-function flowers() {
-  const cs = ['#ff8fc0', '#fff3d8', '#ffb03a'], rope = new Rope(20, 3.6), petal = new THREE.SphereGeometry(.085, 9, 6).scale(1, .35, .75).translate(.095, 0, 0), leaf = new THREE.SphereGeometry(.11, 8, 5).scale(1, .2, .5).translate(.1, 0, 0);
-  const bloom = () => join([0, 1, 2, 3, 4].map(i => [petal.clone().rotateY(i * Math.PI * .4)])), eye = () => new THREE.SphereGeometry(.055, 8, 6).translate(0, .035, 0), leaves = () => join([.4, 2.7].map(a => [leaf.clone().rotateY(a)])), stem = '#3d8f3a';
-  const ring = Array.from({ length: 14 }, (_, i) => { const a = i / 14 * Math.PI * 2; return [round(a, .68), out(round(a, 1, .55)), 1, cs[(i >> 1) % 3]]; }), tail = Array.from({ length: 17 }, (_, i) => [.05 + i * .058, new THREE.Quaternion().setFromEuler(new THREE.Euler(.3 * Math.sin(i * 2), i * 1.7, .3 * Math.cos(i * 3))), 1.05 - .28 * i / 17, cs[(i >> 1) % 3]]);
-  const odd = l => l.filter((_, i) => i % 2).map(([a, b, c]) => [a, b, c]), even = l => l.filter((_, i) => i % 2 === 0), plain = l => even(l).map(([a, b, c]) => [a, b, c]);
-  const set = (l, r) => [scatter(bloom(), cloth(), even(l), r), scatter(eye(), cloth({ color: '#ffc531' }), plain(l), r), scatter(leaves(), cloth({ color: '#58b84e' }), odd(l), r)];
-  return { up: [band(mesh(new THREE.TorusGeometry(.63, .04, 8, 48).rotateX(Math.PI / 2), cloth({ color: stem })), ...set(ring))], ropes: [[rope, 0]], world: [strip(rope, .1, [stem, '#4aa344'], 3), ...set(tail, rope)] };
+function wrap(it, { closet, col, dye }) {
+  const { band = {}, tails } = it, ring = new THREE.Group(), ropes = [], world = [], scattered = (list, rope) => (list || []).map(p => { const g = closet.piece(it, p.mesh); return g && scatter(g.geometry, g.material, spread(p, dye, rope), rope); }).filter(Boolean);
+  const m = band.mesh && closet.model(it, band.mesh, col); if (m) ring.add(m); ring.add(...scattered(band.pieces), new THREE.Object3D()); ring.rotation.x = .16; ring.position.y = .02;
+  for (const { length, side = 0, cloth: c, pieces } of tails) { const r = new Rope(20, length); ropes.push([r, side]); if (c) world.push(strip(r, c.width, c.colours.map(dye), c.stripe || 4)); world.push(...scattered(pieces, r)); }
+  return { up: [ring], ropes, world };
 }
 
 /* ---------- Inside: the marble turns to glass and carries something that rolls with it ---------- */
@@ -136,45 +124,46 @@ const glass = (col, far) => new THREE.ShaderMaterial({ transparent: !far, depthW
   ${far ? 'gl_FragColor=vec4(k*(.34+.55*(1.-d)),1.);' : 'float s=pow(max(dot(N,normalize(normalize(vec3(-.45,.75,.6))+E)),0.),70.)+.35*smoothstep(.93,.97,dot(N,normalize(vec3(.5,-.55,.6))));gl_FragColor=vec4(mix(k*1.25+.12*f,vec3(1.),clamp(s,0.,1.)),clamp(.03+.8*f+s+.5*h*smoothstep(.75,.3,d),0.,1.));'}
   #include <colorspace_fragment>
   }` });
-const inGlass = things => (cls, col) => { const near = new THREE.Mesh(new THREE.SphereGeometry(.6, 32, 20), glass(col, false)); near.renderOrder = 4; return { shell: glass(col, true), roll: [...things(), near] }; };
-const lit = (o = {}) => new THREE.MeshLambertMaterial({ color: '#fff', emissive: '#fff', emissiveIntensity: .12, ...o });
-/* A cat's eye: ribbons of colour twisted through the middle. */
-function swirl() {
-  const cs = ['#fff', '#ffc531', '#fff'], P = [], C = [], I = [], N = 28, c = new THREE.Color();
-  cs.forEach((k, j) => { c.set(k); for (let i = 0; i <= N; i++) { const u = i / N * 2 - 1, r = .3 * Math.sqrt(1 - u * u) + .012, a = u * 2.6 + j * Math.PI * 2 / 3; for (const w of [-.42, .42]) { P.push(Math.sin(a + w) * r, u * .52, Math.cos(a + w) * r); C.push(c.r, c.g, c.b); } if (i < N) { const q = P.length / 3 - 2; I.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); } } });
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); return [new THREE.Mesh(g, lit({ vertexColors: true, side: THREE.DoubleSide }))];
-}
-function stars() {
-  const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, r = i % 2 ? .06 : .135; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); }
-  const g = new THREE.ExtrudeGeometry(s, { depth: .035, bevelEnabled: false }).translate(0, 0, -.0175), m = scatter(g, lit({ emissiveIntensity: .2 }), Array.from({ length: 15 }, (_, i) => { const y = 1 - 2 * (i + .5) / 15, r = Math.sqrt(1 - y * y), a = i * 2.4, d = .24 + .16 * part(i); return [new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r).multiplyScalar(d), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r)), .7 + .55 * part(i + 40), ['#ffc531', '#fff3c4', '#ffa63a'][i % 3]]; })); m.castShadow = false; return [m];
-}
-/* Five bursts that open one after another, for ever. */
-function fireworks() {
-  return [[-.2, .16, .14, '#ff5a7a'], [.24, .04, .12, '#ffd84a'], [-.03, -.22, .2, '#6fe0ff'], [.05, .2, -.24, '#d59cff'], [-.05, -.1, -.28, '#8dff9a']].map(([x, y, z, col], k) => {
-    const L = []; for (let i = 0; i < 24; i++) { const u = 1 - 2 * (i + .5) / 24, a = i * 2.4, r = Math.sqrt(1 - u * u), d = new THREE.Vector3(Math.cos(a) * r, u, Math.sin(a) * r), q = out(d); L.push([new THREE.CylinderGeometry(.013, .004, .13, 4).applyQuaternion(q).translate(d.x * .12, d.y * .12, d.z * .12), col], [new THREE.IcosahedronGeometry(.022).translate(d.x * .2, d.y * .2, d.z * .2), new THREE.Color(col).lerp(new THREE.Color('#fff'), .45)]); }
-    const m = new THREE.Mesh(join(L), new THREE.MeshBasicMaterial({ vertexColors: true })); m.position.set(x, y, z); m.tick = ({ t }) => { const p = (t * .7 + k * .21) % 1; m.scale.setScalar(p < .8 ? .15 + 1.05 * Math.sqrt(p / .8) : 1.2 * (1 - p) / .2 + .001); }; return m;
+/* `mesh` sits still inside; `pulse` is one mesh opening and fading in several places, one after another, like fireworks. */
+function inGlass(it, { closet, col, dye }) {
+  const near = new THREE.Mesh(new THREE.SphereGeometry(.6, 32, 20), glass(col, false)), roll = [near], m = it.mesh && closet.model(it, it.mesh, col), { mesh: pm, at = [], speed = .7 } = it.pulse || {}; near.renderOrder = 4;
+  if (m) { m.traverse(x => { x.castShadow = false; }); roll.push(m); }
+  at.forEach(([x, y, z, c], k) => {
+    const g = closet.piece(it, pm); if (!g) return; const b = new THREE.Mesh(g.geometry, g.material); b.userData.shared = b.userData.dyed = true; b.material.color.set(dye(c)); b.position.set(x, y, z);
+    b.tick = ({ t }) => { const p = (t * speed + k * .21) % 1; b.scale.setScalar(p < .8 ? .15 + 1.05 * Math.sqrt(p / .8) : 1.2 * (1 - p) / .2 + .001); }; roll.push(b);
   });
+  return { shell: glass(col, true), roll };
 }
 
-/* id: what it is made of. `up` parts hang on the upright group, `world` parts are drawn where their ropes really are, `roll` parts turn with the marble and `shell` replaces its skin. The ids are the ones in ITEMS. */
+/* One builder per kind. `up` parts hang on the upright group, `world` parts are drawn where their ropes really are, `roll` parts turn with the marble and `shell` replaces its skin. */
 const MAKE = {
-  cape_red: () => ({ up: [cape(edged('#d8263c', '#ffc531'))] }),
-  cape_race: () => ({ up: [cape((i, j) => (i >> 1) + (j >> 1) & 1 ? '#f4f1ff' : '#1f1a45')] }),
-  cape_royal: () => ({ up: [cape(edged('#6a35c9', '#fff3d8'))] }),
-  banner: (cls, col) => ({ up: [banner(cls, col)] }),
-  scarf, ribbons, tinsel, flowers,
-  swirl: inGlass(swirl), stars: inGlass(stars), fireworks: inGlass(fireworks)
+  mesh: (it, { closet, col }) => ({ up: [closet.model(it, it.mesh, col)].filter(Boolean) }),
+  cape: (it, { dye }) => ({ up: [cape(it.checks ? (i, j) => dye(it.checks[((i >> 1) + (j >> 1)) % it.checks.length]) : edged(dye(it.colour), dye(it.trim)))] }),
+  banner: (it, { cls, col, dye }) => ({ up: [banner(cls, it.colour ? dye(it.colour) : col, { trim: dye(it.trim || '#ffc531'), pole: dye(it.pole || '#8a5a2c') })] }),
+  wrap, glass: inGlass
 };
-const scrap = o => { o.removeFromParent(); o.traverse(m => { m.geometry?.dispose(); m.material?.map?.dispose(); m.material?.dispose(); }); };
+/* Meshes from a pack are shared by every copy, so only what was made for this one is thrown away. */
+const scrap = o => { o.removeFromParent(); o.traverse(m => { const s = m.userData.shared; if (!s) m.geometry?.dispose(); if (!s || m.userData.dyed) { if (!s) m.material?.map?.dispose(); m.material?.dispose(); } if (m.isInstancedMesh) m.dispose(); }); };
+
+/** The hat on its own group, because it leans and lifts off. `on` is the id being shown. */
+export class Rack {
+  constructor(group, closet) { this.group = group; this.closet = closet; this.on = this.part = null; this.key = ''; }
+  set(id, cls, col) {
+    const key = id ? id + cls : ''; if (key === this.key || id && !this.closet.ready(id)) return; this.key = key; this.on = id; if (this.part) scrap(this.part); this.part = null; if (!id) return;
+    const it = ITEMS[id]; this.part = it && this.closet.model(it, it.mesh, col) || mesh(new THREE.SphereGeometry(.48, 22, 9, 0, Math.PI * 2, 0, Math.PI / 2), cloth({ color: col })); this.group.add(this.part);      // a plain cap when the real one is missing
+  }
+}
 const BACK = new THREE.Vector3(), HOLD = new THREE.Vector3();
 /** Builds what is worn and keeps it moving. `up` is a group at the marble's centre that never rolls, `world` the scene, `ball` the marble itself. */
 export class Gear {
-  constructor(up, world, ball) { this.up = up; this.world = world; this.ball = ball; this.skin = ball.material; this.glass = []; this.parts = []; this.ropes = []; this.key = ''; }
+  constructor(up, world, ball, closet) { this.closet = closet; this.up = up; this.world = world; this.ball = ball; this.skin = ball.material; this.glass = []; this.parts = []; this.ropes = []; this.key = ''; }
+  /* What isn't loaded yet is left off, and goes on by itself a moment later. */
   set(ids, cls, col) {
-    const key = [cls, ...ids].join(); if (key === this.key) return; this.key = key; for (const p of this.parts) scrap(p); this.parts = []; this.ropes = []; this.glass = [];
+    ids = ids.filter(id => this.closet.ready(id) && ITEMS[id]); const key = [cls, ...ids].join(); if (key === this.key) return; this.key = key; for (const p of this.parts) scrap(p); this.parts = []; this.ropes = []; this.glass = [];
+    const kit = { closet: this.closet, cls, col, dye: c => c === 'class' ? col : c };
     if (this.ball.material !== this.skin) { this.ball.material.dispose(); this.ball.material = this.skin; }
-    for (const id of ids) { const m = MAKE[id]?.(cls, col); if (!m) continue; for (const p of m.up || []) { this.up.add(p); this.parts.push(p); } for (const p of m.world || []) { this.world.add(p); this.parts.push(p); } this.ropes.push(...m.ropes || []);
-      for (const p of m.roll || []) { this.ball.add(p); this.parts.push(p); if (p.material.uniforms?.hot) this.glass.push(p.material); } if (m.shell) { this.ball.material = m.shell; this.glass.push(m.shell); }
+    for (const id of ids) { const m = MAKE[ITEMS[id].kind || 'mesh'](ITEMS[id], kit); for (const p of m.up || []) { this.up.add(p); this.parts.push(p); } for (const p of m.world || []) { this.world.add(p); this.parts.push(p); } this.ropes.push(...m.ropes || []);
+      for (const p of m.roll || []) { this.ball.add(p); this.parts.push(p); if (p.material?.uniforms?.hot) this.glass.push(p.material); } if (m.shell) { this.ball.material = m.shell; this.glass.push(m.shell); }
     }
   }
   /** at: { t: seconds, dt, v: how fast you look, 0 to 1, k: size, floor(x, z): height there, wind: blows the tails back when you stand still, hot: how red the marble glows, trim: shortens the tails so they fit a picture } */

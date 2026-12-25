@@ -159,9 +159,9 @@ import * as THREE from 'three';
 import { AssetManager } from './src/assets.js';
 import { SpriteSheet, viewOf, stride } from './src/sprites.js';
 import {Bits,BONE,SKULL,HORN,SHARD,STONE} from './src/bits.js';
-import { makeHats } from './src/hats.js';
-import { Wardrobe, SLOTS, worn, tidy, gearOf } from './src/wardrobe.js';
-import { Gear } from './src/gear.js';
+import { Closet, SLOTS } from './src/packs.js';
+import { Wardrobe, worn, tidy, gearOf } from './src/wardrobe.js';
+import { Gear, Rack } from './src/gear.js';
 import { Sound } from './src/sound.js';
 import { haptic, mirrorSave, restoreSave } from './src/native.js';
 {
@@ -517,7 +517,7 @@ function drawTorches(){ // flicker, and see through a column you are behind
 }
 const c1=2.3;
 /* ---------- Art: everything below works without it, and upgrades itself if the files load (see src/assets.js) ---------- */
-const assets=new AssetManager(ren);let props=null,floorId='floor.tile';
+const assets=new AssetManager(ren),closet=new Closet(assets);let props=null,floorId='floor.tile';
 function floorArt(){ // the plain tile stands in until this floor's own stone has loaded, or for good if it can't
  const t=assets.texture(floorId)||assets.texture('floor.tile');if(t&&landMat.map!==t){landMat.map=t;landMat.needsUpdate=true}
  if(assets.ready&&!assets.has(floorId)){const id=floorId;assets.load(id).then(r=>{if(r&&id===floorId)floorArt()})}
@@ -556,7 +556,7 @@ function useArt(){
  floorArt();backArt();
  placeProps();dress();dressTerrain();
 }
-let loaded=0;const artReady=(async()=>{await null;if(new URLSearchParams(location.search).get('art')!=='off'){await assets.init();await assets.preload(assets.group('core'),p=>{loaded=p;const b=$('load');if(b)b.style.transform=`scaleX(${p})`})}useArt();assets.ready=true;$('loading').hidden=true})();
+let loaded=0;const artReady=(async()=>{await null;if(new URLSearchParams(location.search).get('art')!=='off'){await assets.init();await assets.preload(assets.group('core'),p=>{loaded=p;const b=$('load');if(b)b.style.transform=`scaleX(${p})`});await closet.open();await closet.load([...Object.keys(CLS),...wearing()])}closet.opened=true;useArt();portraits();assets.ready=true;$('loading').hidden=true})();
 const artOrTimeout=()=>assets.ready?null:Promise.race([artReady,new Promise(r=>setTimeout(r,6000))]);                      // never hold the game hostage to a slow download
 setWorld(arenaWorld());
 /* marble, striped so you can see it roll */
@@ -566,10 +566,10 @@ paint('#2447e0');
 const ballMat=new THREE.MeshStandardMaterial({map:tex,roughness:.25,metalness:.1,emissive:'#f0364f',emissiveIntensity:0});
 const ball=new THREE.Mesh(new THREE.SphereGeometry(R,32,20),ballMat);ball.castShadow=true;ball.renderOrder=3;scene.add(ball);
 /* the class hat: rides on top without rolling, turns to face the way you go, leans into speed and lifts off in a fall */
-const hats=makeHats(),hatG=new THREE.Group();for(const k in hats)hatG.add(hats[k]);scene.add(hatG);let hatYaw=Math.PI/4,hatLean=0,hatUp=0;
-const upG=new THREE.Group(),gear=new Gear(upG,scene,ball);scene.add(upG);const softly=(x,z)=>isFloor(x,z)&&!inPit(x,z)?ground(x,z).h:-1e3;let gearT=0,gearV=0;                                              // upG: at the marble's centre, never rolls
+const hatG=new THREE.Group(),hats=new Rack(hatG,closet),wearing=()=>Object.keys(SLOTS).map(n=>worn(SAVE,n)).filter(Boolean);scene.add(hatG);let hatYaw=Math.PI/4,hatLean=0,hatUp=0;
+const upG=new THREE.Group(),gear=new Gear(upG,scene,ball,closet);scene.add(upG);const softly=(x,z)=>isFloor(x,z)&&!inPit(x,z)?ground(x,z).h:-1e3;let gearT=0,gearV=0;                                              // upG: at the marble's centre, never rolls
 function drawHat(){
- const wearing=worn(SAVE,'hat');for(const k in hats)hats[k].visible=k===wearing;
+ hats.set(worn(SAVE,'hat'),SAVE.cls,CLS[SAVE.cls].col);
  const v=Math.hypot(M.vx,M.vz);if(v>.6){const d=Math.atan2(M.vx,M.vz)-hatYaw;hatYaw+=Math.atan2(Math.sin(d),Math.cos(d))*.14}
  hatLean+=(Math.min(v,18)*.02-hatLean)*.12;hatUp+=(clamp(-M.vy*.03,0,.4)*(M.air?1:0)-hatUp)*.25;
  const k=R/R0;hatG.scale.setScalar(k);hatG.rotation.set(hatLean,hatYaw,0,'YXZ');hatG.position.set(Math.sin(hatYaw)*Math.sin(hatLean)*.4*k,(.4+hatUp)*k,Math.cos(hatYaw)*Math.sin(hatLean)*.4*k).add(ball.position);
@@ -724,14 +724,14 @@ function stepDen(dt){
  if(d.rest>0){if((d.rest-=dt)<=0)denWave();return}
  if(d.queue>0){d.spawnT-=dt;while(d.spawnT<=0&&d.queue>0){denSpawn();d.queue--;d.spawnT+=.05}return}
  if(E.some(e=>!e.mode))return;
- const k=prizeAt(d.wave),won=d.boss?[k,'level']:[k];d.bank.push(...won);d.done++;const pay=WAVEGOLD*(d.boss?5:1);gain(pay);const crown=d.boss&&wardrobe.award('crown');if(crown)d.crown=true;d.rest=3.5;d.want=true;fires.length=foe.length=graves.length=rises.length=0;pop(crown?'You won the crown!':`Wave ${d.wave} cleared: ${won.map(k=>NAMES[k]).join(' and ')}, +${pay} gold`,crown?2.8:1.8);sfx('level',.5)||thump(520,.3,.4);
+ const k=prizeAt(d.wave),won=d.boss?[k,'level']:[k];d.bank.push(...won);d.done++;const pay=WAVEGOLD*(d.boss?5:1);gain(pay);const prize=d.boss?wardrobe.award('arena10').join(' and '):'';if(prize)d.prize=prize;d.rest=3.5;d.want=true;fires.length=foe.length=graves.length=rises.length=0;pop(prize?`You won the ${prize.toLowerCase()}!`:`Wave ${d.wave} cleared: ${won.map(k=>NAMES[k]).join(' and ')}, +${pay} gold`,prize?2.8:1.8);sfx('level',.5)||thump(520,.3,.4);
 }
 const NAMES={xp:'bonus XP',heart:'a heart',level:'a level',relic:'a relic'};
 function leaveDen(alive){
  const d=S.den,n=d.done,keep=alive?d.bank:d.bank.slice(0,d.bank.length>>1),cnt={},say=[];for(const k of keep)cnt[k]=(cnt[k]||0)+1;for(const k in cnt)say.push(k==='xp'||cnt[k]===1?NAMES[k]:`${cnt[k]} ${k}s`);d.keep=keep;S.combo=0;S.boss=null;(alive?sfx('level',.6):sfx('over',.5))||thump(alive?700:90,.4,.4);haptic('HEAVY');
  const waves=k=>`${k} wave${k===1?'':'s'}`,star='<path d="M26 14l4 8 9 1-6.500 6 1.500 9-8-4.500-8 4.500 1.500-9-6.500-6 9-1z"/>';
  showPick(alive?`Out alive! ${waves(n)}`:`Thrown out on wave ${d.wave}`,[{id:'denGo',icon:medal(alive?'#ffc531':'#8d8aa6',star),name:keep.length?(alive?'Take it all':'Take what is left'):'Back to the dungeon',
-  say:(d.crown?'The crown is yours: put it on under Your marble. ':'')+(keep.length?`You keep ${say.join(', ')}.${alive?'':` You lost the rest of ${waves(n)}.`}`:n?'One wave is not enough to keep a prize. Leave by the hole next time.':'Clear a wave to win a prize.'),go:denDone}]);
+  say:(d.prize?`The ${d.prize.toLowerCase()} is yours: put it on under Your marble. `:'')+(keep.length?`You keep ${say.join(', ')}.${alive?'':` You lost the rest of ${waves(n)}.`}`:n?'One wave is not enough to keep a prize. Leave by the hole next time.':'Clear a wave to win a prize.'),go:denDone}]);
 }
 function denDone(){
  const d=S.den,b=d.back;S.pick=false;$('pick').hidden=true;S.den=null;sweep();E=b.E;for(const [a,k] of[[orbs,'orbs'],[coins,'coins'],[drops,'drops'],[chests,'chests'],[graves,'graves'],[slime,'slime']])a.push(...b[k]);
@@ -1255,16 +1255,16 @@ function drawClass(){
  bubble.visible=S.shield>0&&(S.shield>.7||Math.floor(S.shield*12)%2===0);bubble.position.set(M.x,M.y,M.z);bubble.scale.setScalar(R+.55);
  const full=1+LV.twin,el=$('act'),k=S.chg>=full?1:clamp(1-S.cd/cdFor(),0,1);el.style.setProperty('--k',k*360+'deg');el.classList.toggle('ready',S.chg>0);$('chg').textContent=full>1?S.chg:'';
 }
-function setClass(k){if(!CLS[k])k='archer';SAVE.cls=k;store();paint(CLS[k].col);hats.tint(CLS[k].col);$('act').style.setProperty('--c',CLS[k].col);$('actI').innerHTML=clsIcon(k);$('act').ariaLabel=CLS[k].act;for(const j in CLS)$('c-'+j).ariaPressed=j===k;$('clsSay').textContent=CLS[k].say}
+function setClass(k){if(!CLS[k])k='archer';SAVE.cls=k;store();paint(CLS[k].col);$('act').style.setProperty('--c',CLS[k].col);$('actI').innerHTML=clsIcon(k);$('act').ariaLabel=CLS[k].act;for(const j in CLS)$('c-'+j).ariaPressed=j===k;$('clsSay').textContent=CLS[k].say}
 const clsIcon=k=>medal(CLS[k].col,CLS[k].g,'#fff3d8','#c9b88a');
 $('classes').innerHTML=Object.keys(CLS).map(k=>`<button id="c-${k}"><span>${clsIcon(k)}</span>${CLS[k].name}</button>`).join('');for(const k in CLS)$('c-'+k).onclick=()=>setClass(k);
 $('act').addEventListener('pointerdown',e=>{e.preventDefault();useAbility()});addEventListener('keydown',e=>{if(e.code==='Space'&&S.on){e.preventDefault();if(!e.repeat)useAbility()}});
-(()=>{try{ // portraits, drawn once with the real marble and hats; the icons above stay if this fails
- const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}),sc=new THREE.Scene(),c=new THREE.PerspectiveCamera(26,1,.1,20),hs=makeHats(),m=new THREE.Mesh(new THREE.SphereGeometry(R0,36,24),new THREE.MeshStandardMaterial({map:tex,roughness:.25,metalness:.1}));
+function portraits(){try{ // drawn once with the real marble and hats; the icons above stay if this fails
+ const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}),sc=new THREE.Scene(),c=new THREE.PerspectiveCamera(26,1,.1,20),g=new THREE.Group(),hs=new Rack(g,closet),m=new THREE.Mesh(new THREE.SphereGeometry(R0,36,24),new THREE.MeshStandardMaterial({map:tex,roughness:.25,metalness:.1}));
  r.setSize(192,192,false);const l=new THREE.DirectionalLight('#fff3d6',2.6);l.position.set(-2,4,4);sc.add(m,l,new THREE.HemisphereLight('#ffffff','#a58be0',2));m.rotation.set(.25,.5,.2);c.position.set(0,1.5,4.3);c.lookAt(0,.32,0);
- for(const k in hs){hs[k].position.y=.4;hs[k].rotation.set(.12,.45,0,'YXZ');sc.add(hs[k])}
- for(const k in CLS){paint(CLS[k].col);for(const j in hs)hs[j].visible=j===k;r.render(sc,c);const i=new Image();i.alt='';i.src=r.domElement.toDataURL();$('c-'+k).firstChild.replaceChildren(i)}
- r.dispose();r.forceContextLoss()}catch(e){}paint(CLS[SAVE.cls]?CLS[SAVE.cls].col:CLS.archer.col)})();
+ g.position.y=.4;g.rotation.set(.12,.45,0,'YXZ');sc.add(g);
+ for(const k in CLS){paint(CLS[k].col);hs.set(k,k,CLS[k].col);r.render(sc,c);const i=new Image();i.alt='';i.src=r.domElement.toDataURL();$('c-'+k).firstChild.replaceChildren(i)}
+ r.dispose();r.forceContextLoss()}catch(e){}paint(CLS[SAVE.cls]?CLS[SAVE.cls].col:CLS.archer.col)}
 const cv=$('c');let tapT=null; // tilt: any tap fires at once. touch: drag steers, a quick tap or a second finger fires
 cv.addEventListener('pointerdown',e=>{if(inp.tilt||(inp.touch&&inp.touch.id!==e.pointerId))useAbility();else tapT={id:e.pointerId,t:performance.now(),x:e.clientX,y:e.clientY}});
 cv.addEventListener('pointerup',e=>{if(tapT&&tapT.id===e.pointerId&&performance.now()-tapT.t<220&&Math.hypot(e.clientX-tapT.x,e.clientY-tapT.y)<12)useAbility();if(tapT&&tapT.id===e.pointerId)tapT=null});
@@ -1287,7 +1287,7 @@ function drawTree(){
  b.hidden=owned(sel);b.disabled=!canBuy(sel)||SAVE.pts<u.cost;b.textContent=!canBuy(sel)?'Unlock a skill before it first':SAVE.pts<u.cost?`Costs ${u.cost} points`:`Unlock for ${u.cost} points`;$('selO').hidden=!owned(sel);$('selO').textContent=fresh===sel?'Unlocked! Now in your runs':'In your runs';badge();
 }
 $('buy').onclick=()=>{const u=UP[sel];if(!canBuy(sel)||SAVE.pts<u.cost)return;SAVE.pts-=u.cost;SAVE.own.push(sel);fresh=sel;store();sfx('level',.5)||thump(620,.3,.3);drawTree()};
-const wardrobe=new Wardrobe({save:SAVE,store,classes:CLS,skin:tex,changed(){},bought(){purse();sfx('level',.6)||thump(620,.3,.3);haptic('MEDIUM')}});$('sheetGo').onclick=()=>wardrobe.open();$('shopGo').onclick=()=>wardrobe.open(true);if(DEBUG)$('purse').onclick=()=>{SAVE.gold+=1000;store();purse()};      // only with the debug flag: gold for trying things on
+const wardrobe=new Wardrobe({closet,save:SAVE,store,classes:CLS,skin:tex,changed(){},bought(){purse();sfx('level',.6)||thump(620,.3,.3);haptic('MEDIUM')}});$('sheetGo').onclick=()=>wardrobe.open();$('shopGo').onclick=()=>wardrobe.open(true);if(DEBUG)$('purse').onclick=()=>{SAVE.gold+=1000;store();purse()};      // only with the debug flag: gold for trying things on
 $('treeA').onclick=()=>openTree(false);$('treeGo').onclick=()=>{$('tree').hidden=true;begin()};$('treeX').onclick=()=>{$('tree').hidden=true;if(!S.on)$('start').hidden=false};
 
 /* ---------- Enemy attacks: always marked on the ground first ---------- */
@@ -1614,7 +1614,7 @@ for(let i=0;i<46;i++){const a=i*2.4,r=2.6+Math.sqrt(i)*1.15,x=Math.cos(a)*r,z=Ma
 M.y=2.6+R;let prev=0;
 function loop(t){const dt=Math.min(.033,(t-prev)/1000||0);if(t>prev)fps+=(1000/(t-prev)-fps)*.03;prev=t;if(!window.__manual){if(S.dead){S.time+=dt*.25;stepCrowd(dt*.25)}else if(S.on)update(dt);else S.time+=dt;render()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.proto={gear,wardrobe,worn,endRun,coins,gain,spill,heat,labWorld,dungeonWorld,mudAt,iceAt,useAbility,get held(){return held},get WORLD(){return WORLD},rest,gate,shaft,far:()=>far,enterDen,leaveDen,denDone,doorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes,runTime,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return kerb},get PILLARS(){return PILLARS},get posts(){return posts},lamps,get torchM(){return torchM},get deepS(){return deepS},DEEP,deepPack,slime,graves,rises,get bossS(){return bossS},get partS(){return partS},scene,cam,get chestS(){return chestS},get pickS(){return pickS},get bits(){return bits},glowM,hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,useAbility,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return D},get PITS(){return PITS},get N(){return N},get F(){return F},get H(){return H},isFloor,ground,roomAt,nearPit,setWorld,dungeonWorld,arenaWorld,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
+window.proto={closet,gear,wardrobe,worn,endRun,coins,gain,spill,heat,labWorld,dungeonWorld,mudAt,iceAt,useAbility,get held(){return held},get WORLD(){return WORLD},rest,gate,shaft,far:()=>far,enterDen,leaveDen,denDone,doorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes,runTime,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return kerb},get PILLARS(){return PILLARS},get posts(){return posts},lamps,get torchM(){return torchM},get deepS(){return deepS},DEEP,deepPack,slime,graves,rises,get bossS(){return bossS},get partS(){return partS},scene,cam,get chestS(){return chestS},get pickS(){return pickS},get bits(){return bits},glowM,hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,useAbility,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return D},get PITS(){return PITS},get N(){return N},get F(){return F},get H(){return H},isFloor,ground,roomAt,nearPit,setWorld,dungeonWorld,arenaWorld,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
 
 /* ---------- Starting, and asking for the tilt sensor ---------- */
 let perms=null,mState='';

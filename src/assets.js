@@ -21,7 +21,7 @@ const ROOT = new URL('../', import.meta.url).href; // works at /marble_horde/ on
 export class AssetManager {
   constructor(renderer, base = ROOT + 'assets/') {
     this.base = base; this.renderer = renderer;
-    this.manifest = { assets: {}, groups: {} };
+    this.manifest = { assets: {}, groups: {}, packs: [] };
     this.cache = new Map();   // id -> Promise of a loaded record, or null if it failed
     this.done = new Map();    // id -> loaded record, for synchronous lookups while playing
     this.flat = new Map();    // id -> { geometry, material } for instancing
@@ -32,7 +32,7 @@ export class AssetManager {
     try {
       // always ask for the newest list: an old one kept by the browser would hide art added since
       const r = await fetch(this.base + 'manifest.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('HTTP ' + r.status);
-      const m = await r.json(); this.manifest = { assets: m.assets || {}, groups: m.groups || {} };
+      const m = await r.json(); this.manifest = { assets: m.assets || {}, groups: m.groups || {}, packs: m.packs || [] };
     } catch (e) { this.#warn('manifest.json', e); }
     return this;
   }
