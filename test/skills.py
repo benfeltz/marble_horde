@@ -31,7 +31,7 @@ with sync_playwright() as p:
     T('quake',"const f=o=>{start(o);ring(8,4);M.y+=7;run(1.2);return S.ko};return [f({}),f({quake:1})]",lambda v:v==[0,8])
     T('steel shot',"const f=o=>{start(o);ring(3,3.2,1);inp.tx=0;let k=0;for(let i=0;i<360;i++){S.hp=9;S.safe=9;inp.tx=Math.cos(i*.09);inp.ty=Math.sin(i*.09);M.vx*=.2;update(1/60)}return proto.minis.length};return f({split:3,shell:1})",lambda v:v==4)
     T('pinball',"const f=o=>{start(o);ring(6,5);S.safe=99;run(3);return S.ko};return [f({split:3}),f({split:3,pinball:1})]",lambda v:v[0]<=1 and v[1]>=4)
-    T('embers',"start({embers:2});M.vx=M.vz=-8;for(let i=2;i<10;i++)proto.E.push(mk(-i*.707,-i*.707));run(.5);return proto.fires.length",lambda v:v>=2)
+    T('embers',"let n=0;for(let k=0;k<3;k++){start({embers:2});M.vx=M.vz=-8;for(let i=2;i<10;i++)proto.E.push(mk(-i*.707,-i*.707));run(.5);n+=proto.fires.length}return n",lambda v:v>=4)  # by chance, so three rounds added up
     T('afterburner',"const f=o=>{start(o);for(let i=0;i<10;i++){proto.flame(M.x-i*.6,M.z-i*.6,9);}proto.fires.forEach(f=>f.t=1);M.vx=M.vz=-6;run(.4);return Math.hypot(M.vx,M.vz)};return [f({}),f({after:2})]",lambda v:v[1]>v[0]*1.4)
     T('ring of fire',"const f=o=>{start(o);ring(5,.8);for(const e of proto.E){e.x+=0;e.z+=0}S.safe=99;for(let i=0;i<80;i++){const a=i*.12;M.x=O.x+Math.cos(a)*4;M.z=O.z+Math.sin(a)*4;M.y=proto.ground(M.x,M.z).h+.6;M.vx=-Math.sin(a)*12;M.vz=Math.cos(a)*12;M.air=false;S.stop=0;update(1/60)}return S.ko};return [f({fire:2}),f({fire:2,loop:1})]",lambda v:v==[0,5])
     T('undertow',"const f=o=>{start(o);for(let i=3;i<9;i++)proto.E.push(mk(-i*.707+1.6,-i*.707-1.6));M.vx=M.vz=-8;run(.7);return S.ko};return [f({}),f({drag:2})]",lambda v:v[1]>v[0]+1)

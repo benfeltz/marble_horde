@@ -1,0 +1,40 @@
+# Design philosophy
+
+What Marble Horde is trying to feel like. Check new ideas against this before building them, and change it when playing proves it wrong.
+
+## Speed is the reward. Slowing down is the price of a mistake.
+
+Speed is the weapon, the defence and the fun. A slow marble can't smash, gets hurt, and is waiting to play again.
+So anything that slows the player takes the whole game away for a moment, not just some movement.
+
+- **Most things should help you go fast.** Aim for about three that speed you up, or keep you rolling, for each one that slows you.
+- **A few things should slow you,** because picking a line only matters when there is something to steer round.
+
+## Four tests for anything that slows the player
+
+1. **You can see it coming.** Getting caught is your mistake, not a surprise.
+2. **Skill beats it.** A fast roll, a jump or good aim gets you through.
+3. **It's over quickly.** About a second at most, and pushing always gets you out.
+4. **You can use it against enemies.** Then it's a tool as well as a hazard.
+
+If an idea fails one, change it until it passes. Webs did: they only held you, which no skill could beat, so they became slingshots.
+
+## One look, one meaning
+
+Each kind of terrain always does the same thing, so a player learns it once and can read any room.
+
+| | You | Enemies |
+|---|---|---|
+| **Vines** (walls, columns) | Bounce you back faster than you came | Bounce off |
+| **Webs** (walls) | Catch you, stretch, and fire you where you tilt | Held still, ready to be smashed |
+| **Mud** (floor) | Too slow to smash; a fast roll or a jump gets you across | Wade slowly |
+| **Flat walls** (brass edging) | Give most of your speed back | Hurt when thrown into them |
+| **Banked edges** | Carry your speed round a corner | Hurt when thrown into them |
+
+## For monsters, skills and rooms too
+
+- **Give a reason to go fast towards something.** Nests to smash and healers to reach fit better than more enemies that slow you.
+- **Mark every attack on the ground first.** Being hit should feel avoidable.
+- **Keep rooms wide.** Tight spaces kill momentum.
+- **A skill should change how you want to roll,** not just add damage.
+- **Unlocks add variety or looks,** not starting power.
