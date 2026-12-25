@@ -10,7 +10,7 @@ assert all(k in man['groups']['core'] for k in have if k.startswith('sfx.'))
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chrome',args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox','--mute-audio'])
     pg=b.new_page(viewport={'width':390,'height':780});errs=[];pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:errs.append(m.text) if '[sound]' in m.text or '[assets]' in m.text else None)
-    pg.add_init_script('window.__manual=true');pg.goto(serve());ready(pg);ev=pg.evaluate
+    pg.add_init_script('window.__manual=true');pg.goto(serve()+'?debug');ready(pg);ev=pg.evaluate
     now=lambda id:(ev('()=>proto.render()'),pg.wait_for_function('id=>{proto.render();return (proto.snd.now?.id??null)===id}',arg=id,timeout=8000))
     assert ev('()=>proto.snd.ac===null'),'silent until the first tap'
     pg.click('#mArena');pg.click('#mDungeon');now('music.menu');print('menu music after a tap');pg.screenshot(path='shots/sound.png')
@@ -32,6 +32,6 @@ with sync_playwright() as p:
     pg.click('#touchGo');now('music.crystal');ev('()=>{proto.S.hp=0;proto.over()}');now(None);ev('()=>{proto.S.dead=false}');now('music.menu')
     print('errors',errs);assert not errs
     # the iPhone app answers requests for media with status 0, which is not `ok`
-    pg=b.new_page();pg.add_init_script('window.__manual=true;const f=fetch;window.fetch=async(u,o)=>{const r=await f(u,o);return /m4a/.test(u)?{ok:false,status:0,arrayBuffer:()=>r.arrayBuffer()}:r}');pg.goto(serve());ready(pg)
+    pg=b.new_page();pg.add_init_script('window.__manual=true;const f=fetch;window.fetch=async(u,o)=>{const r=await f(u,o);return /m4a/.test(u)?{ok:false,status:0,arrayBuffer:()=>r.arrayBuffer()}:r}');pg.goto(serve()+'?debug');ready(pg)
     bad=pg.evaluate('()=>proto.assets.problems');print('as served in the app',bad);assert not bad
     b.close()

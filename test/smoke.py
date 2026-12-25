@@ -9,7 +9,7 @@ with sync_playwright() as p:
     pg.on('pageerror',lambda e:errs.append(str(e)))
     remote=[];pg.on('request',lambda q:remote.append(q.url) if '127.0.0.1' not in q.url and not q.url.startswith(('data:','blob:')) else None)
     pg.add_init_script('window.__manual=true')
-    pg.goto(serve());ready(pg)
+    pg.goto(serve()+'?debug');ready(pg)
     ev=pg.evaluate
     ev('()=>{for(let i=0;i<60;i++)proto.render()}'); pg.screenshot(path='shots/s1.png')
     pg.click('#mArena');pg.click('#touchGo')
@@ -33,12 +33,12 @@ with sync_playwright() as p:
     assert lv[2][1]==-33 and lv[2][2]=='full' and lv[4][1]==33, lv   # away = up, toward = down, clamped at the rim
     ev('()=>proto.onTilt({beta:32,gamma:8})');pg.wait_for_timeout(300);ev('()=>proto.render()');pg.screenshot(path='shots/level.png')
     # turning: roll right at 12, then push up-screen; how long until heading is within 20 degrees, and speed kept
-    tn=ev('''()=>{const {S,M,T,inp,update,render,arrow}=proto,out=[],keep=T.turn;
+    tn=ev('''()=>{const {S,M,T,inp,update,render,beam}=proto,out=[],keep=T.turn;
       for(const g of [0,keep]){T.turn=g;proto.E.length=0;S.queue=0;S.gap=-99;S.safe=99;inp.tilt=true;inp.sx=inp.sy=0;
         Object.assign(M,{x:-3,y:.6,z:20-9,vx:12*.7071,vy:0,vz:-12*.7071,fall:0,air:false});inp.tx=0;inp.ty=1;let t=0,s=0;
         for(;t<180;t++){update(1/60);const r=(M.vx-M.vz)*.7071,u=(-M.vx-M.vz)*.7071;s=Math.hypot(r,u);if(u>0&&Math.atan2(Math.abs(r),u)<.35)break}
         out.push({grip:g,sec:+(t/60).toFixed(2),speed:+s.toFixed(1)})}
-      T.turn=keep;const tip=()=>{render();const p=arrow[1].geometry.attributes.position,i=p.count-1;const x=p.getX(i)-M.x,z=p.getZ(i)-M.z;return [arrow[1].visible,+((x-z)*.7071).toFixed(2),+((-x-z)*.7071).toFixed(2)]};
+      T.turn=keep;const tip=()=>{render();const p=beam.geometry.attributes.position,i=p.count-2;const x=p.getX(i)-M.x,z=p.getZ(i)-M.z;return [beam.visible,+((x-z)*.7071).toFixed(2),+((-x-z)*.7071).toFixed(2)]};
       const a=[];for(const [x,y] of [[1,0],[0,1],[.3,0],[0,0]]){inp.tx=x;inp.ty=y;a.push(tip())}return {out,a}}''')
     print('turn',tn)
     assert tn['out'][1]['sec']<tn['out'][0]['sec']*.75, tn
@@ -83,4 +83,7 @@ with sync_playwright() as p:
     ev('()=>{proto.begin()}')
     pg.click('#tuneBtn');ev('()=>proto.render()');pg.screenshot(path='shots/s3.png')
     pg.set_viewport_size({'width':900,'height':820});pg.click('#tuneX');ev('()=>{for(let i=0;i<80;i++)proto.render()}');pg.screenshot(path='shots/s4.png')
+    # players never see the tuning tools, and old tuning doesn't change their game
+    q=b.new_page();q.add_init_script('window.__manual=true;localStorage.setItem("marble-tune",JSON.stringify({top:26}))');q.goto(serve());ready(q)
+    v=q.evaluate("()=>{proto.setMode('dungeon');proto.begin();proto.render();const y=k=>document.getElementById(k).getBoundingClientRect().top;return [...['recenter','tuneBtn','level'].map(k=>document.getElementById(k).offsetParent===null),proto.T.top,Math.abs(y('map')-y('info'))<1]}");print('without ?debug',v);assert v==[True,True,True,16,True]
     print('errs',errs); assert not errs;b.close()
