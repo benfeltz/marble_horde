@@ -191,12 +191,43 @@ function arenaWorld(){
 }
 /* Test room for terrain ideas (debug only). Far left wall: vines in the middle, bare flat stone either side. Far right wall: webs in the middle, flat stone either side. Mud on the floor. The two near sides keep their bank. */
 function labWorld(){
- const N=48,h=24,H=new Float32Array((N+1)**2);
- for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const e=Math.max(0,3-Math.min(N-i,N-j))/3;H[j*(N+1)+i]=e*e*1.8}
- return {N,H,F:new Uint8Array(N*N).fill(1),RID:new Int8Array(N*N).fill(-1),PITS:[],pal:PAL[0],tex:'floor.mossy',D:null,ramp:()=>false,lab:true,
+ const N=48,h=24,H=new Float32Array((N+1)**2),strips=[{a:'x',at:-24,in:1,from:-5,to:5,vine:true},{a:'x',at:24,in:-1,from:-5,to:5,vine:true},{a:'x',at:-24,in:1,from:-20,to:-10},{a:'z',at:-24,in:1,from:-3,to:7,web:true},{a:'z',at:-24,in:1,from:11,to:21}];
+ for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const e=Math.max(0,3-Math.min(i,j,N-i,N-j))/3;H[j*(N+1)+i]=e*e*1.8*bankLeft(strips,i-h,j-h)}
+ return {N,H,F:new Uint8Array(N*N).fill(1),RID:new Int8Array(N*N).fill(-1),PITS:[],pal:PAL[0],tex:'floor.mossy',D:null,ramp:()=>false,lab:true,strips,
   PILLARS:[{x:-9,z:-3,r:.95,vine:true},{x:-3,z:-9,r:.95,vine:true},{x:-10,z:-10,r:.95,vine:true},{x:11,z:3,r:.95},{x:2,z:12,r:.95}],
-  muds:[{x:15,z:-13,r:3.8},{x:-14,z:13,r:3.8}],ices:[{x:12,z:12,r:5}],
-  strips:[{a:'x',at:-24,from:-9,to:9,vine:true},{a:'x',at:-24,from:-24,to:-9},{a:'x',at:-24,from:9,to:21},{a:'z',at:-24,from:-6,to:10,web:true},{a:'z',at:-24,from:-24,to:-6},{a:'z',at:-24,from:10,to:21}]};
+  muds:[{x:15,z:-13,r:3.8},{x:-14,z:13,r:3.8}],ices:[{x:12,z:12,r:5}]};
+}
+/* How much of the bank is left near unbanked stretches of edge: none in front of them, easing back to full over the next five metres. */
+function bankLeft(strips,x,z){let k=1;for(const s of strips){const d=((s.a==='x'?x:z)-s.at)*s.in,t=s.a==='x'?z:x;if(d<-.5||d>3.5)continue;k=Math.min(k,clamp((Math.max(s.from-t,t-s.to)-.5)/4.5,0,1))}return k*k*(3-2*k)}
+/* Where terrain goes in the dungeon. The reasons are in DESIGN.md:
+   vines from floor 2, always facing more vines: another wall, or a column (columns alone from 1), so you can bounce between them. Webs from 4, one a floor (two from 7), only on tall walls with the whole room in front; also in half of the boss rooms from 6.
+   Mud or ice from 5: one patch a room, two rooms a floor, on level ground. Bare flat walls from 2. Nothing in the start room, and no vines or webs where a throw could end in a pit. */
+const FROM={vineColumn:1,vineWall:2,flat:2,web:4,patch:5,bossWeb:6};
+function growTerrain(floor,rooms,halls,exit,PITS,PILLARS){
+ const strips=[],muds=[],ices=[],LEN=10,rand=Math.random,mix=a=>{for(let i=a.length;--i>0;){const j=rand()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a},safe=m=>m.kind!=='jump'&&m.kind!=='twin',lair=floor%3===0,used=new Map();
+ /* the longest stretch of a side that no corridor opens into, or null when it is too short */
+ const slot=(m,a,dir)=>{if(used.get(m)?.has(a+dir))return null;const at=a==='x'?m.cx-dir*m.hx:m.cz-dir*m.hz,lo=a==='x'?m.cz-m.hz:m.cx-m.hx,hi=a==='x'?m.cz+m.hz:m.cx+m.hx;let free=[[lo+4,hi-4]];
+  for(const c of halls){const [p0,p1,q0,q1]=a==='x'?[c.x0,c.x1,c.z0,c.z1]:[c.z0,c.z1,c.x0,c.x1];if(at<p0-.1||at>p1+.1||q1<lo||q0>hi)continue;free=free.flatMap(([u,v])=>[[u,Math.min(v,q0-3)],[Math.max(u,q1+3),v]])}
+  const [u,v]=free.reduce((b,f)=>f[1]-f[0]>b[1]-b[0]?f:b,[0,0]);if(v-u<7)return null;const n=Math.min(LEN,v-u),mid=clamp(a==='x'?m.cz:m.cx,u+n/2,v-n/2);return {a,at,in:dir,from:mid-n/2,to:mid+n/2,rm:m.id}};
+ const put=(m,s,what)=>{strips.push({...s,...what});used.set(m,(used.get(m)||new Set).add(s.a+s.in))};
+ const side=mix(rooms.filter(m=>m.id&&m!==exit));
+ if(floor>=FROM.web){let n=floor>=7?2:1;for(const m of side){if(!n)break;if(!safe(m))continue;const s=mix([slot(m,'x',1),slot(m,'z',1)].filter(Boolean))[0];if(s){put(m,s,{web:true});n--}}}
+ if(lair&&floor>=FROM.bossWeb&&rand()<.5){const s=mix([slot(exit,'x',1),slot(exit,'z',1)].filter(Boolean))[0];if(s)put(exit,s,{web:true})}
+ if(floor>=FROM.vineWall){let n=1+(rand()*2|0);for(const m of side){if(!n)break;if(!safe(m)||strips.some(s=>s.rm===m.id))continue;
+  const pairs=mix(['x','z'].map(a=>[slot(m,a,1),slot(m,a,-1)]).filter(([p,q])=>p&&q&&Math.min(p.to,q.to)-Math.max(p.from,q.from)>5));if(pairs[0]){for(const s of pairs[0])put(m,s,{vine:true});n--}}
+  /* no room for a pair: a vine wall facing a vine column does the same job */
+  for(const m of side){if(!n)break;if(!safe(m)||strips.some(s=>s.rm===m.id))continue;for(const s of mix(['x','z'].flatMap(a=>[slot(m,a,1),slot(m,a,-1)]).filter(Boolean))){
+   const t=(s.from+s.to)/2,d=s.at+s.in*9,x=s.a==='x'?d:t,z=s.a==='x'?t:d;if(PITS.some(p=>x>p.x0-4&&x<p.x1+4&&z>p.z0-4&&z<p.z1+4)||PILLARS.some(c=>Math.hypot(c.x-x,c.z-z)<5)||halls.some(c=>x>c.x0-3&&x<c.x1+3&&z>c.z0-3&&z<c.z1+3))continue;
+   const own=PILLARS.filter(c=>c.rm===m.id);if(own.length>1)PILLARS.splice(PILLARS.indexOf(own[0]),1);PILLARS.push({x,z,r:.95,rm:m.id,vine:true});put(m,s,{vine:true});n--;break}}}
+ if(floor>=FROM.flat)for(const m of side)if(rand()<.35){const s=mix(['x','z'].flatMap(a=>[slot(m,a,1),slot(m,a,-1)]).filter(Boolean))[0];if(s)put(m,s,{})}
+ const posts=mix(PILLARS.filter(c=>safe(rooms[c.rm])&&!PITS.some(p=>Math.hypot(c.x-(p.x0+p.x1)/2,c.z-(p.z0+p.z1)/2)<9)));posts.forEach((c,i)=>{if(i===0||rand()<.4)c.vine=true});
+ if(floor>=FROM.patch){let n=1+(rand()*2|0);for(const m of side){if(!n)break;const r=2.7+rand()*.8,icy=floor>=7&&rand()<.5;
+  for(let t=0;t<150;t++){const x=m.cx+(rand()*2-1)*(m.hx-r-3),z=m.cz+(rand()*2-1)*(m.hz-r-3);
+   if(PITS.some(p=>x>p.x0-r-2&&x<p.x1+r+2&&z>p.z0-r-2&&z<p.z1+r+2)||PILLARS.some(c=>Math.hypot(c.x-x,c.z-z)<r+2)||halls.some(c=>x>c.x0-r-2.5&&x<c.x1+r+2.5&&z>c.z0-r-2.5&&z<c.z1+r+2.5)||m.kind==='jump'&&Math.hypot(m.cx-x,m.cz-z)<r+8)continue;
+   const hs=[];for(let a=0;a<6.28;a+=.314)for(const k of[0,.4,.7,1.05])hs.push(feature(m,x-m.cx+Math.cos(a)*r*k,z-m.cz+Math.sin(a)*r*k));if(Math.max(...hs)-Math.min(...hs)>.2)continue;                 // level ground only: you can't climb out of a dip without speed or grip
+  
+   (icy?ices:muds).push({x,z,r,rm:m.id});n--;break}}}
+ return {strips,muds,ices};
 }
 /* Dungeon: big rooms on a 3x3 layout, joined by half-pipe corridors, each step from the start a bit lower.
    Every room is built round something to roll on. The last room is a funnel with the hole to the next floor. */
@@ -231,20 +262,20 @@ function dungeonWorld(floor){
  const PITS=[];
  for(const m of rooms){const pit=(u0,u1,v0,v1,o)=>{const a=spin(m.rot,u0,v0),b=spin(m.rot,u1,v1);PITS.push({x0:m.cx+Math.min(a[0],b[0]),x1:m.cx+Math.max(a[0],b[0]),z0:m.cz+Math.min(a[1],b[1]),z1:m.cz+Math.max(a[1],b[1]),y:m.y,...o})};
   if(m.kind==='jump')pit(-4,4,0,4);if(m.kind==='twin'){pit(-7,-3,-2,2);pit(3,7,-2,2)}if(m.kind==='exit')pit(-2,2,-2,2,{y:m.y-2,exit:true,shut:true})}
- const H=new Float32Array((N+1)**2),isF=(i,j)=>i>=0&&j>=0&&i<N&&j<N&&F[j*N+i];
+ /* a few columns to bank off and hide behind: none where you arrive, none by the hole or the boss, never by a pit or a ramp */
+ const PILLARS=[];for(const m of rooms){if(!m.id||m===exit)continue;const n=[0,1,1,2][int(0,3)],mine=[];
+  for(let t=0;t<60&&mine.length<n;t++){const a=int(5,m.hx-5)*(int(0,1)*2-1),b=int(5,m.hz-5)*(int(0,1)*2-1),x=m.cx+a,z=m.cz+b,[u]=spin(m.rot,a,b);
+   if(m.kind==='jump'&&Math.abs(u)<5.5||PITS.some(p=>x>p.x0-3.5&&x<p.x1+3.5&&z>p.z0-3.5&&z<p.z1+3.5)||mine.some(c=>Math.hypot(c.x-x,c.z-z)<8))continue;mine.push({x,z,r:.95,rm:m.id})}PILLARS.push(...mine)}
+ const terrain=growTerrain(floor,rooms,halls,exit,PITS,PILLARS),H=new Float32Array((N+1)**2),isF=(i,j)=>i>=0&&j>=0&&i<N&&j<N&&F[j*N+i];
  for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){
   if(!isF(i,j)&&!isF(i-1,j)&&!isF(i,j-1)&&!isF(i-1,j-1))continue;
   const x=i-h,z=j-h,m=rooms.find(m=>Math.abs(x-m.cx)<=m.hx&&Math.abs(z-m.cz)<=m.hz);let y;
   if(m)y=m.y+feature(m,x-m.cx,z-m.cz);
   else{const c=halls.find(c=>x>=c.x0&&x<=c.x1&&z>=c.z0&&z<=c.z1),t=c.flat?(x-c.x0)/(c.x1-c.x0):(z-c.z0)/(c.z1-c.z0);y=c.a.y+(c.b.y-c.a.y)*t}
   let d=3;for(let b=-3;b<3;b++)for(let a=-3;a<3;a++)if(!isF(i+a,j+b))d=Math.min(d,Math.hypot(Math.max(0,a,-a-1),Math.max(0,b,-b-1)));
-  const e=(3-d)/3;H[j*(N+1)+i]=y+e*e*1.8;                                                                          // same banked rim as the arena
+  const e=(3-d)/3;H[j*(N+1)+i]=y+e*e*1.8*bankLeft(terrain.strips,x,z);                                             // same banked rim as the arena, except where the terrain wants a flat wall
  }
- /* a few columns to bank off and hide behind: none where you arrive, none by the hole or the boss, never by a pit or a ramp */
- const PILLARS=[];for(const m of rooms){if(!m.id||m===exit)continue;const n=[0,1,1,2][int(0,3)],mine=[];
-  for(let t=0;t<60&&mine.length<n;t++){const a=int(5,m.hx-5)*(int(0,1)*2-1),b=int(5,m.hz-5)*(int(0,1)*2-1),x=m.cx+a,z=m.cz+b,[u]=spin(m.rot,a,b);
-   if(m.kind==='jump'&&Math.abs(u)<5.5||PITS.some(p=>x>p.x0-3.5&&x<p.x1+3.5&&z>p.z0-3.5&&z<p.z1+3.5)||mine.some(c=>Math.hypot(c.x-x,c.z-z)<8))continue;mine.push({x,z,r:.95})}PILLARS.push(...mine)}
- return {N,H,F,RID,PITS,PILLARS,pal:PAL[floor%PAL.length],tex:STONE[Math.floor((floor-1)/3)%STONE.length],D:{rooms,halls,exit},ramp:(x,z)=>rooms.some(m=>{if(m.kind!=='jump')return false;const [u,v]=spin(m.rot,x-m.cx,z-m.cz);return Math.abs(u)<3&&v>-7&&v<-1})};
+ return {N,H,F,RID,PITS,PILLARS,pal:PAL[floor%PAL.length],tex:STONE[Math.floor((floor-1)/3)%STONE.length],...terrain,D:{rooms,halls,exit},ramp:(x,z)=>rooms.some(m=>{if(m.kind!=='jump')return false;const [u,v]=spin(m.rot,x-m.cx,z-m.cz);return Math.abs(u)<3&&v>-7&&v<-1})};
 }
 /* The arena behind a door: the old arena as a one-room floor, so levels, floor strength and rooms all work as usual. The way out is on the hill in the middle. */
 function denWorld(floor){
@@ -320,24 +351,31 @@ function drawPads(){
 }
 let WORLD=null;
 /* ---------- Terrain: vines bounce, webs catch and fling, mud slows, flat walls give most of your speed back ---------- */
-/* `strips` are stretches of unbanked edge ({a: axis they face, at, from, to, vine or web}); `muds` lie on the floor. Edges in no strip behave as they always have. */
-const strip=(a,at,t)=>WORLD?.strips?.find(s=>s.a===a&&Math.abs(s.at-at)<.6&&t>=s.from&&t<=s.to),SPRING=1.15,KICK=8,LEAF=new THREE.Color('#7fe03a'),SILK=new THREE.Color('#e8f4ff'),GOLD=new THREE.Color('#ffc531');
+/* `strips` are stretches of unbanked edge ({a: axis they face, at, in: which way is into the room, from, to, vine or web}); `muds` lie on the floor. Edges in no strip behave as they always have. */
+const strip=(a,at,t,dir)=>WORLD?.strips?.find(s=>s.a===a&&(!dir||s.in===-dir)&&Math.abs(s.at-at)<.6&&t>=s.from&&t<=s.to),SPRING=1.15,KICK=8,LEAF=new THREE.Color('#7fe03a'),SILK=new THREE.Color('#e8f4ff'),GOLD=new THREE.Color('#ffc531');
 let growth=[],loose=0;
+/* Slowly nudging vines that have only just thrown you does nothing special, so you can always slide past one that is in your way.
+   A column also gives up after three throws in a row, unless other vines had a turn in between: rallies go on, dead ends don't. */
+let thrower=null,streak=0;
+const springy=(o,v)=>{const ago=S.time-(o.threw??-9),fresh=ago>2.5||ago<0;if(thrower!==o||fresh)streak=0;if(v<1.5||!fresh&&(v<7||o.r&&streak>2))return false;thrower=o;streak++;o.threw=S.time;return true};
 const sprung=v=>Math.max(KICK,v*SPRING);                                                                        // how fast vines throw you back
 /* Flick away from the vines within a quarter second of hitting them and they throw you harder: a shot worth learning. Leaning away early also counts, but costs you speed on the way in. */
 const FLICK=.25;let whip=null;
 function flicked(dt){const f=whip;if(!f)return;if((f.t-=dt)<0){whip=null;return}if(((inp.sx-inp.sy)*f.nx+(-inp.sx-inp.sy)*f.nz)*Math.SQRT1_2<.4)return;whip=null;
  const k=Math.min(1.3,T.top*1.35/speed());if(k>1){M.vx*=k;M.vz*=k}if(bits){bits.power=1;bits.flash(M.x,M.y,M.z,2,GOLD);bits.sparks(9,M.x,M.y,M.z,f.nx,f.nz,10,GOLD)}thump(640,.25,.25);haptic('HEAVY');if(S.comboT>0)S.comboT=1.3}
 function boing(x,z,nx,nz,v){loose=.4;if(v>3)whip={nx,nz,t:FLICK};const s=speed(),c=T.top*1.35;if(s>c){M.vx*=c/s;M.vz*=c/s}                     // two vines can't pump you up for ever
- if(bits){bits.power=1;bits.chunks([2],4+v*.4,x,M.y+.4,z,nx,nz,6,.42,LEAF);bits.dust(4,x,M.y,z,3,1,LEAF,.8)}thump(190+v*9,.4,.22);thump(420+v*14,.16,.12);haptic('MEDIUM');S.shake=Math.min(.5,S.shake+.12)}
+ if(bits){bits.power=1;bits.chunks([2],4+v*.4,x,M.y+.4,z,nx,nz,6,.42,LEAF);bits.dust(4,x,M.y,z,3,1,LEAF,.8)}sfx('boing',Math.min(.7,.3+v*.03),.9+Math.min(20,v)*.015)||thump(190+v*9,.4,.22);haptic('MEDIUM');S.shake=Math.min(.5,S.shake+.12)}
 function dressTerrain(){
- for(const g of growth){scene.remove(g);g.geometry.dispose();g.material.dispose()}growth=[];loose=inMud=0;held=whip=null;
- const vt=assets.texture('sprite.vinewall'),wt=assets.texture('sprite.webwall'),mt=assets.texture('sprite.mud'),it=assets.texture('sprite.ice');for(const t of[vt,wt])if(t)t.wrapS=THREE.RepeatWrapping;
- for(const s of WORLD.strips||[]){const n=s.to-s.from,put=(t,d,y)=>s.a==='x'?[s.at+d,y,t]:[t,y,s.at+d];
-  const card=(d0,y0,d1,y1,mat,u)=>{const g=new THREE.BufferGeometry(),a=put(s.from,d0,y0),b=put(s.to,d0,y0),c=put(s.to,d1,y1),e=put(s.from,d1,y1);g.setAttribute('position',new THREE.Float32BufferAttribute([...a,...b,...c,...a,...c,...e],3));g.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,u,0,u,1,0,0,u,1,0,1],2));const m=new THREE.Mesh(g,mat);scene.add(m);growth.push(m);return m};
-  if(s.vine||s.web){const t=s.vine?vt:wt;s.mesh=card(.75,-.15,-.35,2.6,new THREE.MeshBasicMaterial({map:t,color:t?'#cfd0da':s.vine?'#5fae2e':'#dfe6f5',transparent:true,alphaTest:.05,side:THREE.DoubleSide}),Math.max(1,Math.round(n/9)));s.mesh.renderOrder=2;s.hit=-9}
-  else card(.02,.05,.42,.05,new THREE.MeshBasicMaterial({color:'#b98a3e',side:THREE.DoubleSide}),1)}                                  // a brass edging says: flat wall, no bank
- for(const w of [...WORLD.muds||[],...WORLD.ices||[]]){const ice=WORLD.ices?.includes(w),pic=ice?it:mt,g=new THREE.PlaneGeometry(w.r*2.1,w.r*2.1,12,12).rotateX(-Math.PI/2).rotateY(w.x),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,groundY(clamp(w.x+p.getX(i),.1-HALF,HALF-.1),clamp(w.z+p.getZ(i),.1-HALF,HALF-.1))+.09);
+ for(const g of growth){scene.remove(g);g.geometry.dispose();g.material.dispose()}growth=[];loose=inMud=0;held=whip=thrower=null;
+ const vt=assets.texture('sprite.vinewall'),wt=assets.texture('sprite.webwall'),mt=assets.texture('sprite.mud'),it=assets.texture('sprite.ice');
+ for(const s of WORLD.strips||[]){const cx=(s.from+s.to)/2,y=groundY(...(s.a==='x'?[s.at+s.in*.2,cx]:[cx,s.at+s.in*.2])),put=(t,d,h)=>s.a==='x'?[s.at+d*s.in,y+h,t]:[t,y+h,s.at+d*s.in];
+  if(!s.vine&&!s.web){const g=new THREE.BufferGeometry(),q=[[s.from,.02],[s.to,.02],[s.to,.42],[s.from,.02],[s.to,.42],[s.from,.42]].flatMap(([t,d])=>put(t,d,.05));g.setAttribute('position',new THREE.Float32BufferAttribute(q,3));const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:'#b98a3e',side:THREE.DoubleSide}));scene.add(m);growth.push(m);continue} // a brass edging says: flat wall, no bank
+  /* a picture bent over the wall: hung on the tall ones, draped across the low ones so it never hides the marble */
+  const rows=(s.in>0?[[.8,-.2],[.35,.9],[-.05,1.9],[-.4,2.8]]:[[.55,.1],[.1,.85],[-.7,1.05],[-1.7,.7]]),cols=24,a=s.from-1.2,b=s.to+1.2,P=[],U=[],I=[],t=s.vine?vt:wt;
+  rows.forEach(([d,h],r)=>{for(let c=0;c<=cols;c++){P.push(...put(a+(b-a)*c/cols,d,h));U.push(c/cols,r/3);if(r&&c){const k=r*(cols+1)+c;I.push(k-cols-2,k-cols-1,k,k-cols-2,k,k-1)}}});
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);
+  s.mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:t,color:t?'#d4d5e0':s.vine?'#5fae2e':'#dfe6f5',transparent:true,alphaTest:.05,side:THREE.DoubleSide}));s.mesh.renderOrder=2;s.rest=P;s.hit=-9;s.bent=false;scene.add(s.mesh);growth.push(s.mesh)}
+ for(const w of [...WORLD.muds||[],...WORLD.ices||[]]){const ice=WORLD.ices?.includes(w),pic=ice?it:mt,g=new THREE.PlaneGeometry(w.r*2.1,w.r*2.1,24,24).rotateX(-Math.PI/2).rotateY(w.x),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,groundY(clamp(w.x+p.getX(i),.1-HALF,HALF-.1),clamp(w.z+p.getZ(i),.1-HALF,HALF-.1))+.13);
   w.mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:pic,color:pic?(ice?'#dfe4f2':'#c4bfd0'):ice?'#bfeaf7':'#6b4223',transparent:true,depthWrite:false}));w.mesh.position.set(w.x,0,w.z);w.mesh.renderOrder=1;scene.add(w.mesh);growth.push(w.mesh)}
 }
 const mudAt=(x,z)=>WORLD.muds?.find(w=>Math.abs(x-w.x)<w.r&&Math.hypot(x-w.x,z-w.z)<w.r*.92);
@@ -348,21 +386,22 @@ function mudDrag(dt){                                                           
 /* A web on a wall is a slingshot: it catches the marble and stretches while you aim, and a tap fires you off. A full stretch throws hardest; wait too long and it lets go by itself, softly.
    It won't grab again until you've rolled clear. Being knocked off it ends the hold. */
 const FULL=.6,WAIT=1.5,FLING=1.35,LEAST=13;let held=null;
-function stickBall(s,nx,nz){held={s,nx,nz,on:true,go:false,age:0,x:M.x,z:M.z,vx:M.vx,vz:M.vz,v:speed()};s.hit=-9;M.vx=M.vy=M.vz=0;if(bits){bits.power=1;bits.dust(6,M.x,M.y,M.z,3,.9,SILK,.9)}sfx('wall',.3,.5);thump(110,.35,.3);haptic('MEDIUM');if(!stickBall.told){stickBall.told=true;pop('Tap to launch!',1.2)}}
+function stickBall(s,nx,nz){held={s,nx,nz,on:true,go:false,age:0,x:M.x,z:M.z,vx:M.vx,vz:M.vz,v:speed()};s.hit=-9;s.spot=s.a==='x'?M.z:M.x;M.vx=M.vy=M.vz=0;if(bits){bits.power=1;bits.dust(6,M.x,M.y,M.z,3,.9,SILK,.9)}sfx('wall',.3,.5);thump(110,.35,.3);haptic('MEDIUM');if(!stickBall.told){stickBall.told=true;pop('Tap to launch!',1.2)}}
 const letFly=()=>!!held?.on&&(held.go=true);                                                                    // a tap while held launches, and doesn't spend your ability
 /* Where it will fire: the way you push, turned back into the room if you push at the wall, or a plain rebound if you don't push. Never flat along the wall. */
 function slingWay(){const h=held;let x=inp.sx-inp.sy,z=-inp.sx-inp.sy;if(Math.hypot(inp.sx,inp.sy)<.15){x=h.vx;z=h.vz}
  const l=Math.hypot(x,z)||1,n=Math.max(.35,Math.abs(x*h.nx+z*h.nz)/l),side=(x*-h.nz+z*h.nx)/l,k=Math.sqrt(Math.max(0,1-n*n))*Math.sign(side);return [h.nx*n-h.nz*k,h.nz*n+h.nx*k]}
 function stuck(dt){if(!held)return false;const h=held;if(h.on){if(speed()>6){h.on=false;h.s.hit=S.time;return false}
   h.age+=dt;M.vx=M.vy=M.vz=0;if(!h.go&&h.age<WAIT)return true;
-  const [x,z]=slingWay(),pow=h.go?.8+.35*Math.min(1,h.age/FULL):.75,v=Math.min(T.top*1.35,Math.max(LEAST,h.v*FLING)*pow);h.on=false;M.vx=x*v;M.vz=z*v;M.vy=2;loose=.5;h.s.hit=S.time;if(bits){bits.power=1;bits.dust(7,M.x,M.y,M.z,4,1,SILK,.9);bits.sparks(8,M.x,M.y,M.z,x,z,9,SILK)}sfx('wall',.45,1.6);thump(180+pow*90,.4,.25);haptic('HEAVY');S.shake=Math.min(.5,S.shake+.2);return false}
+  const [x,z]=slingWay(),pow=h.go?.8+.35*Math.min(1,h.age/FULL):.75,v=Math.min(T.top*1.35,Math.max(LEAST,h.v*FLING)*pow);h.on=false;M.vx=x*v;M.vz=z*v;M.vy=2;loose=.5;h.s.hit=S.time;if(bits){bits.power=1;bits.dust(7,M.x,M.y,M.z,4,1,SILK,.9);bits.sparks(8,M.x,M.y,M.z,x,z,9,SILK)}sfx('twang',.65,.75+pow*.3)||thump(180+pow*90,.4,.25);haptic('HEAVY');S.shake=Math.min(.5,S.shake+.2);return false}
  if(Math.hypot(M.x-h.x,M.z-h.z)>1.2)held=null;return false}
 /* Ice: no drag and hardly any grip, so you keep your speed but can't change your mind. Shoved enemies slide a long way on it. */
 const iceAt=(x,z)=>WORLD.ices?.find(w=>Math.abs(x-w.x)<w.r&&Math.hypot(x-w.x,z-w.z)<w.r*.92);let onIce=false;
 const aimM=new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute([-.4,0,0,.4,0,0,0,0,1],3)),new THREE.MeshBasicMaterial({color:'#ffc531',transparent:true,opacity:.95,depthWrite:false,side:THREE.DoubleSide}));aimM.visible=false;aimM.renderOrder=3;scene.add(aimM);
 function drawTerrain(){
  const wob=t=>t<.6?Math.sin(t*34)*Math.exp(-t*7):0;
- for(const s of WORLD.strips||[])if(s.mesh){const pull=held&&held.on&&held.s===s?-.3*Math.sin(Math.min(1,held.age/FULL)*1.57):0,k=pull||wob(S.time-s.hit)*.4;s.mesh.position.set(s.a==='x'?k:0,0,s.a==='z'?k:0)}
+ for(const s of WORLD.strips||[])if(s.mesh){const pull=held&&held.on&&held.s===s?-.75*Math.sin(Math.min(1,held.age/FULL)*1.57):0,k=pull||wob(S.time-s.hit)*.9;if(!k&&!s.bent)continue;
+  const p=s.mesh.geometry.attributes.position,ax=s.a==='x'?0:2,al=2-ax;s.bent=!!k;for(let i=0;i<p.count;i++){const t=(s.rest[i*3+al]-(s.spot??0))/1.5;p.array[i*3+ax]=s.rest[i*3+ax]+s.in*k*Math.exp(-t*t)}p.needsUpdate=true}   // it gives where you hit it
  for(const p of posts)if(p.c.vine){const k=wob(S.time-(p.c.hit??-9));p.mesh.scale.set(1+k*.35,1-k*.18,1)}
  for(const w of WORLD.muds||[]){const k=1+Math.sin(S.time*1.6+w.x)*.012;w.mesh.scale.set(k,1,k);if(w.on&&S.time-w.on>.3)w.on=0}
  aimM.visible=!!held&&held.on;if(aimM.visible){const [x,z]=slingWay(),u=Math.min(1,held.age/FULL);aimM.material.color.set(u<1?'#ffc531':'#ff7a1a');aimM.position.set(M.x+x*.9,M.y-R+.12,M.z+z*.9);aimM.rotation.y=Math.atan2(x,z);aimM.scale.set(1,1,1.5+4*u);ball.position.x-=held.nx*.25*u;ball.position.z-=held.nz*.25*u}
@@ -370,7 +409,7 @@ function drawTerrain(){
 }
 /* Bodies and shoved enemies bounce off vines and stick to webs too. Returns which way is out and what they met, or null for bare stone. */
 function vineAt(x,z,r){const c=inCol(x,z,r);if(c?.vine){const d=Math.hypot(x-c.x,z-c.z)||.01;return {nx:(x-c.x)/d,nz:(z-c.z)/d,o:c}}
- for(const s of WORLD.strips||[])if(s.vine||s.web){const d=(s.a==='x'?x:z)-s.at,t=s.a==='x'?z:x;if(d<r&&t>=s.from&&t<=s.to)return {nx:s.a==='x'?1:0,nz:s.a==='z'?1:0,o:s}}return null}
+ for(const s of WORLD.strips||[])if(s.vine||s.web){const d=((s.a==='x'?x:z)-s.at)*s.in,t=s.a==='x'?z:x;if(d<r&&d>-2&&t>=s.from&&t<=s.to)return {nx:s.a==='x'?s.in:0,nz:s.a==='z'?s.in:0,o:s}}return null}
 function setWorld(w){
  if(bits)bits.all.length=0;WORLD=w; ({N,H,F,RID,PITS,D}=w);PILLARS=w.PILLARS||[];HALF=N/2;const [bg,t1,t2,side,r1,r2]=w.pal;bgC.set(bg);
  const P=[],C=[],UV=[],cc={},col=k=>cc[k]||(cc[k]=new THREE.Color(k));
@@ -1362,13 +1401,13 @@ function stepBall(dt){
  M.vx+=(ax*grip-M.vx*drag)*dt;M.vz+=(az*grip-M.vz*drag)*dt;M.vy-=G*(RL.feather?.62:1)*dt;
  M.x+=M.vx*dt;M.y+=M.vy*dt;M.z+=M.vz*dt;
  for(const a of['x','z']){const v=M['v'+a],s=Math.sign(v);if(!s||isFloor(M.x+(a==='x'?s*R:0),M.z+(a==='z'?s*R:0)))continue; // bounce off the edge of the floor
-  const st=strip(a,M[a]+s*R,a==='x'?M.z:M.x),va=Math.abs(v);
+  const st=strip(a,M[a]+s*R,a==='x'?M.z:M.x,s),va=Math.abs(v);
   if(st?.web&&!held&&va>2){M[a]=st.at-s*(R+.001);stickBall(st,a==='x'?-s:0,a==='z'?-s:0);return}
-  if(st?.vine&&va>1.5){M[a]=st.at-s*(R+.001);M['v'+a]=-s*sprung(va);st.hit=S.time;boing(M.x+(a==='x'?s*R:0),M.z+(a==='z'?s*R:0),a==='x'?-s:0,a==='z'?-s:0,va);continue}
+  if(st?.vine&&springy(st,va)){M[a]=st.at-s*(R+.001);M['v'+a]=-s*sprung(va);st.hit=S.time;st.spot=a==='x'?M.z:M.x;boing(M.x+(a==='x'?s*R:0),M.z+(a==='z'?s*R:0),a==='x'?-s:0,a==='z'?-s:0,va);continue}
   if(a==='x')chip(M.x+s*R,M.z,-s,0,Math.abs(v));else chip(M.x,M.z+s*R,0,-s,Math.abs(v));
   M[a]=(s>0?Math.floor(M[a]+R+HALF):Math.ceil(M[a]-R+HALF))-HALF-s*(R+.001);if(Math.abs(v)>3)sfx('wall',Math.min(.6,Math.abs(v)*.035),rnd(.94,1.06))||thump(70,.2,.1);if(RL.rubber&&Math.abs(v)>3)S.dbl=2.5;M['v'+a]*=RL.rubber?-.95:st?-.85:-.6;if(st&&va>4)loose=.2}
  const c=inCol(M.x,M.z,R);if(c&&M.y<c.y+COLH){const dx=M.x-c.x,dz=M.z-c.z,d=Math.hypot(dx,dz)||.01,nx=dx/d,nz=dz/d,v=M.vx*nx+M.vz*nz;M.x=c.x+nx*(c.r+R+.001);M.z=c.z+nz*(c.r+R+.001);
-  if(c.vine&&v<-1.5){const k=sprung(-v)-v;M.vx+=k*nx;M.vz+=k*nz;c.hit=S.time;boing(M.x-nx*R,M.z-nz*R,nx,nz,-v)}
+  if(c.vine&&v<0&&springy(c,-v)){const k=sprung(-v)-v;M.vx+=k*nx;M.vz+=k*nz;c.hit=S.time;boing(M.x-nx*R,M.z-nz*R,nx,nz,-v)}
   else if(v<0){chip(M.x-nx*R,M.z-nz*R,nx,nz,-v);if(v<-3){sfx('wall',Math.min(.6,-v*.035),rnd(.8,.9))||thump(70,.2,.1);if(RL.rubber)S.dbl=2.5}const k=RL.rubber?1.95:1.6;M.vx-=k*v*nx;M.vz-=k*v*nz}}
  if(!isFloor(M.x,M.z))return place();
  mudDrag(dt);
@@ -1391,7 +1430,7 @@ function stepCrowd(dt){
    e.vy-=G*dt;e.x+=e.vx*dt;e.y+=e.vy*dt;e.z+=e.vz*dt;
    if(e.mode===1){const g=ground(e.x,e.z);if(isFloor(e.x,e.z)&&!inPit(e.x,e.z)&&e.y<g.h){e.y=g.h;e.vy=Math.abs(e.vy)*.4;e.vx*=.6;e.vz*=.6}
     if(e.gen<2+LV.heavy&&e.t<.5&&Math.hypot(e.vx,e.vz)>5)for(const o of E)if(!o.mode&&!o.big&&o.by!==e&&Math.hypot(o.x-e.x,o.y-e.y,o.z-e.z)<(.95+.12*LV.heavy)*e.s){o.by=e;hit(o,1.1+.3*LV.heavy,e.vx*.75,rnd(4,7),e.vz*.75,e.gen+1)}} // bowled bodies knock others down
-   const b=e.mode===1&&!e.hung&&vineAt(e.x,e.z,.4*e.s);if(b&&b.o.web){e.hung=true;e.t=0;b.o.hit=S.time}else if(b&&e.y<groundY(e.x,e.z)+COLH){const v=e.vx*b.nx+e.vz*b.nz;if(v<0){e.vx-=2.1*v*b.nx;e.vz-=2.1*v*b.nz;e.x+=b.nx*.2;e.z+=b.nz*.2;e.vy=Math.max(e.vy,4);e.t=Math.min(e.t,.15);b.o.hit=S.time}}   // thrown back, and bowling again
+   const b=e.mode===1&&!e.hung&&vineAt(e.x,e.z,.4*e.s);if(b&&b.o.web){e.hung=true;e.t=0;b.o.hit=S.time;b.o.spot=b.nx?e.z:e.x}else if(b&&e.y<groundY(e.x,e.z)+COLH){const v=e.vx*b.nx+e.vz*b.nz;if(v<0){e.vx-=2.1*v*b.nx;e.vz-=2.1*v*b.nz;e.x+=b.nx*.2;e.z+=b.nz*.2;e.vy=Math.max(e.vy,4);e.t=Math.min(e.t,.15);b.o.hit=S.time;b.o.spot=b.nx?e.z:e.x}}   // thrown back, and bowling again
    if(e.t>1.3)e.dead=true;continue}
   if(e.t<.35)continue;
   let dx=M.x-e.x,dz=M.z-e.z,d=Math.hypot(dx,dz)||1;e.stun-=dt;e.flash-=dt;
@@ -1401,7 +1440,7 @@ function stepCrowd(dt){
   if(e.awake&&!e.gone&&e.st!=='run')for(let j=0;j<E.length;j++){const o=E[j];if(o===e||o.mode||o.gone)continue;const qx=e.x-o.x,qz=e.z-o.z,r=.5*(e.s+o.s),q=qx*qx+qz*qz;if(q<r*r&&q>1e-6){const l=Math.sqrt(q),f=(r-l)/l*9;mx+=qx*f;mz+=qz*f}}
   const nx=e.x+(mx+e.kx)*dt,nz=e.z+(mz+e.kz)*dt;let wall=false;if(isFloor(nx+Math.sign(nx-e.x)*.5,e.z))e.x=nx;else wall=true;if(isFloor(e.x,nz+Math.sign(nz-e.z)*.5))e.z=nz;else wall=true;
   const post=!e.gone&&(inCol(e.x,e.z,.4*e.s)||S.den&&S.den.open&&Math.hypot(e.x,e.z)<3+.4*e.s&&HOLE);if(post){const a=e.x-post.x,b=e.z-post.z,l=Math.hypot(a,b)||.01,q=post.r+.4*e.s;e.x=post.x+a/l*q;e.z=post.z+b/l*q;if(post===HOLE){const w=(a*dz-b*dx<0?1:-1)*v*.7*dt/l;e.x+=b*w;e.z-=a*w}if((mx+e.kx)*a+(mz+e.kz)*b<-.5*l*Math.hypot(mx+e.kx,mz+e.kz))wall=true}                 // slides round, unless it hit square on
-  const vb=wall&&Math.hypot(e.kx,e.kz)>4&&vineAt(e.x,e.z,.6+.4*e.s);if(vb){const v=e.kx*vb.nx+e.kz*vb.nz;if(vb.o.web){e.kx=e.kz=0;e.stun=Math.max(e.stun,e.big?1.5:3)}else if(v<0){e.kx-=2.1*v*vb.nx;e.kz-=2.1*v*vb.nz}vb.o.hit=S.time;wall=false}
+  const vb=wall&&Math.hypot(e.kx,e.kz)>4&&vineAt(e.x,e.z,.6+.4*e.s);if(vb){const v=e.kx*vb.nx+e.kz*vb.nz;if(vb.o.web){e.kx=e.kz=0;e.stun=Math.max(e.stun,e.big?1.5:3)}else if(v<0){e.kx-=2.1*v*vb.nx;e.kz-=2.1*v*vb.nz}vb.o.hit=S.time;vb.o.spot=vb.nx?e.z:e.x;wall=false}
   if(wall&&Math.hypot(e.kx,e.kz)>11){const a=-e.kx*.3,b=-e.kz*.3;e.kx=e.kz=0;if(hit(e,2,a,6,b,9))continue}                      // slammed into the edge
   if(wall&&e.st==='run'){quit(e);e.stun=1.7;S.shake=Math.min(.6,S.shake+.25);sfx('wall',.6,.7)||thump(70,.4,.2)}                 // a ram that finds the edge knocks itself silly
   const k=Math.exp(-(iceAt(e.x,e.z)?1:5)*dt);e.kx*=k;e.kz*=k;if(e.awake&&!DEEP[e.kind])e.face=Math.atan2(dx,dz);
@@ -1498,7 +1537,7 @@ for(let i=0;i<46;i++){const a=i*2.4,r=2.6+Math.sqrt(i)*1.15,x=Math.cos(a)*r,z=Ma
 M.y=2.6+R;let prev=0;
 function loop(t){const dt=Math.min(.033,(t-prev)/1000||0);if(t>prev)fps+=(1000/(t-prev)-fps)*.03;prev=t;if(!window.__manual){if(S.dead){S.time+=dt*.25;stepCrowd(dt*.25)}else if(S.on)update(dt);else S.time+=dt;render()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.proto={labWorld,mudAt,iceAt,useAbility,get held(){return held},get WORLD(){return WORLD},rest,gate,shaft,far:()=>far,enterDen,leaveDen,denDone,doorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes,runTime,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return kerb},get PILLARS(){return PILLARS},get posts(){return posts},lamps,get torchM(){return torchM},get deepS(){return deepS},DEEP,deepPack,slime,graves,rises,get bossS(){return bossS},get partS(){return partS},scene,cam,get chestS(){return chestS},get pickS(){return pickS},get bits(){return bits},glowM,hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,useAbility,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return D},get PITS(){return PITS},get N(){return N},get F(){return F},get H(){return H},isFloor,ground,roomAt,nearPit,setWorld,dungeonWorld,arenaWorld,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
+window.proto={labWorld,dungeonWorld,mudAt,iceAt,useAbility,get held(){return held},get WORLD(){return WORLD},rest,gate,shaft,far:()=>far,enterDen,leaveDen,denDone,doorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes,runTime,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return kerb},get PILLARS(){return PILLARS},get posts(){return posts},lamps,get torchM(){return torchM},get deepS(){return deepS},DEEP,deepPack,slime,graves,rises,get bossS(){return bossS},get partS(){return partS},scene,cam,get chestS(){return chestS},get pickS(){return pickS},get bits(){return bits},glowM,hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,useAbility,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return D},get PITS(){return PITS},get N(){return N},get F(){return F},get H(){return H},isFloor,ground,roomAt,nearPit,setWorld,dungeonWorld,arenaWorld,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
 
 /* ---------- Starting, and asking for the tilt sensor ---------- */
 let perms=null,mState='';

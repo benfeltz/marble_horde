@@ -38,7 +38,23 @@ The best terrain gives more to a player who times it well, and still works for o
 
 ## Go easy on mud and ice
 
-They change how the marble handles, so they stay special. At most one patch in a room, in no more than two rooms on a floor, never where you arrive, and always with a clean way round.
+They change how the marble handles, so they stay special. At most one patch in a room, in no more than two rooms on a floor, never where you arrive, always with a clean way round, and only on level ground: nobody can climb out of a dip without speed or grip.
+
+## Where terrain goes
+
+New things arrive a few floors apart, so each one is learned before the next. The start room is always plain.
+
+| From floor | What | Rule |
+|---|---|---|
+| 1 | Vine columns | Never in a room with a pit |
+| 2 | Vine walls | Always facing more vines, another wall or a column, so you can bounce between them |
+| 2 | Flat walls | Marked with brass edging |
+| 4 | Webs | One a floor, two from 7. Only on the tall far walls, with the room in front as the target |
+| 5 | Mud | Within the limit above |
+| 6 | Webs in boss rooms | Half the time: a cannon for the boss |
+| 7 | Ice | Shares the limit with mud |
+
+Vines and webs never go in rooms with a pit, so a throw can't drop you in one. Corridors, corners and the downhill keep their banks.
 
 ## For monsters, skills and rooms too
 

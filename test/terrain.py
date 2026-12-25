@@ -19,6 +19,7 @@ with sync_playwright() as p:
      window.hitWall=(z,v)=>{let o=0,was=v;roll(-20,z,-v,0,60,()=>M.vx>0?(o=M.vx/was,true):(was=-M.vx,false));return +o.toFixed(2)}}''')
     T('speed kept: vine wall gives more than you came with, flat stone most of it',pg.evaluate("()=>[hitWall(0,12),hitWall(-16,12)]"),lambda v:v[0]>1.02 and .7<v[1]<.9)
     T('vine column: a gentle touch still kicks',pg.evaluate("()=>{let m=0;roll(-9,-.6,0,-4,60,()=>{m=Math.max(m,proto.M.vz)});return +m.toFixed(2)}"),lambda v:v>6.5)
+    T('nudging the same vines again and again does not keep throwing you back',pg.evaluate("()=>{const P=proto,M=P.M;let n=0,was=0;P.inp.keys={};roll(-8.8,1.5,0,-6,600,i=>{P.inp.keys={u:1,r:1};if(M.vz>6&&was<=6)n++;was=M.vz;return M.z<-6});P.inp.keys={};return [n<=4,M.z<-6]}"),lambda v:v==[True,True])
     T('three vine columns never pump you up for ever',pg.evaluate("()=>{let m=0;for(let k=0;k<12;k++){const a=k*.52;roll(-7,-7,Math.cos(a)*20,Math.sin(a)*20,240,()=>{m=Math.max(m,Math.hypot(proto.M.vx,proto.M.vz))})}return +m.toFixed(1)}"),lambda v:v<=proto_top*1.36 if (proto_top:=pg.evaluate('()=>proto.T.top')) else False)
     pg.evaluate('''()=>{const P=proto,{S,M}=P;window.push=(x,y)=>{P.inp.keys={r:+(x>0),l:+(x<0),u:+(y>0),d:+(y<0)}};window.far=n=>{for(let i=0;i<n;i++){S.queue=0;S.gap=0;Object.assign(M,{x:-5,z:20,vx:0,vz:0});P.update(1/60)}}}''')
     pg.evaluate('''()=>{const {M,inp}=proto;window.sling=(vx,vz,x,y,wait=36)=>{let a=-1,o=null;inp.keys={};roll(2-vx*.12,-21,vx,vz,200,i=>{const h=proto.held;if(h&&h.on){if(a<0){a=i;if(x||y)push(x,y)}if(i-a===wait)proto.useAbility()}else if(a>=0){o=[(i-a)/60,M.vx,M.vz];return true}});inp.keys={};return o}}''')
@@ -40,5 +41,20 @@ with sync_playwright() as p:
     T('enemies still fall into pits in the ordinary arena',pg.evaluate("()=>{const P=proto,p=P.PITS[0];P.S.queue=0;P.E.length=0;const e=P.newEnemy((p.x0+p.x1)/2,(p.z0+p.z1)/2,false,-1,'grunt',true);e.t=1;for(let i=0;i<20;i++){P.S.gap=0;P.update(1/60)}return e.mode}"),lambda v:v==2)
     pg.evaluate("()=>{proto.setMode('lab');proto.begin()}")
     T('the test room loads its own floor and backdrop',pg.wait_for_function("proto.assets.texture('floor.mossy')&&proto.assets.texture('back.ruins')&&['vinecolumn','vinewall','webwall','mud','ice'].every(k=>proto.assets.texture('sprite.'+k))",timeout=8000) is not None,lambda v:v)
+    # placement: many floors, checked against the rules in DESIGN.md
+    R=pg.evaluate('''()=>{const out={},bad=new Set(),say=(f,t)=>bad.add(t+' (floor '+f+')'),tall={vine:0,web:0};
+      for(let f=1;f<=12;f++){const c={floors:0,rally:0,vine:0,web:0,flat:0,vcol:0,mud:0,ice:0,bossWeb:0,noVine:0};out[f]=c;for(let k=0;k<40;k++){const w=proto.dungeonWorld(f),{rooms,halls,exit}=w.D,h=w.N/2,fl=(x,z)=>{const i=Math.floor(x+h),j=Math.floor(z+h);return i>=0&&j>=0&&i<w.N&&j<w.N&&w.F[j*w.N+i]===1};c.floors++;for(const p of w.PILLARS)if(!fl(p.x,p.z)||w.PITS.some(q=>p.x>q.x0-1.5&&p.x<q.x1+1.5&&p.z>q.z0-1.5&&p.z<q.z1+1.5)||w.PILLARS.some(o=>o!==p&&Math.hypot(o.x-p.x,o.z-p.z)<4.5))say(f,'column in a bad spot');
+        const V=w.strips.filter(s=>s.vine),W=w.strips.filter(s=>s.web);c.vine+=V.length;c.web+=W.length;if(V.length)c.rally++;c.flat+=w.strips.length-V.length-W.length;c.vcol+=w.PILLARS.filter(p=>p.vine).length;c.mud+=w.muds.length;c.ice+=w.ices.length;c.bossWeb+=W.filter(s=>rooms[s.rm]===exit).length;if(!V.length&&!w.PILLARS.some(p=>p.vine))c.noVine++;
+        for(const s of w.strips){const m=rooms[s.rm];if(!s.rm)say(f,'terrain in the start room');if((s.vine||s.web)&&(m.kind==='jump'||m.kind==='twin'))say(f,'a throw could end in a pit');if(s.web&&s.in<0)say(f,'web on a low wall');if(s.to-s.from<6.9)say(f,'too short');
+          for(let t=s.from+.5;t<s.to;t++)for(const [d,want] of[[.5,true],[-.5,false]]){const x=s.a==='x'?s.at+d*s.in:t,z=s.a==='x'?t:s.at+d*s.in;if(fl(x,z)!==want)say(f,'not along a wall')}
+          for(let t=s.from;t<=s.to;t++){const i=(s.a==='x'?s.at:t)+h,j=(s.a==='x'?t:s.at)+h;if(Math.abs(w.H[Math.round(j)*(w.N+1)+Math.round(i)]-m.y)>.75)say(f,'still banked')}
+          if(s.vine&&!V.some(o=>o!==s&&o.rm===s.rm&&o.a===s.a&&o.in===-s.in)&&!w.PILLARS.some(p=>p.vine&&p.rm===s.rm&&(s.a==='x'?p.z>s.from&&p.z<s.to:p.x>s.from&&p.x<s.to)))say(f,'vines without a partner')}
+        const P=[...w.muds,...w.ices];if(P.length>2)say(f,'too many patches');if(new Set(P.map(p=>p.rm)).size<P.length)say(f,'two patches in a room');
+        for(const p of P){if(!p.rm||rooms[p.rm]===exit)say(f,'patch in the start or exit room');for(let a=0;a<6.3;a+=.5){const x=p.x+Math.cos(a)*p.r,z=p.z+Math.sin(a)*p.r;{const H=(x,z)=>{const i=Math.floor(x+h),j=Math.floor(z+h),u=x+h-i,v=z+h-j,g=(a,b)=>w.H[(j+b)*(w.N+1)+i+a];return (g(0,0)*(1-u)+g(1,0)*u)*(1-v)+(g(0,1)*(1-u)+g(1,1)*u)*v};if(Math.abs(H(x,z)-H(p.x,p.z))>.35)say(f,'patch on a slope')}if(!fl(x,z)||w.PITS.some(q=>x>q.x0&&x<q.x1&&z>q.z0&&z<q.z1))say(f,'patch over an edge or pit')}}
+        if(!w.D.rooms.filter(m=>m!==exit&&m.id).some(m=>!P.some(p=>p.rm===m.id)))say(f,'no clean room')}}
+      return [out,[...bad]]}''')
+    for f,c in R[0].items():print('     floor',f,{k:round(v/c['floors'],2) for k,v in c.items() if k!='floors'})
+    T('placement keeps to the rules',R[1],lambda v:v==[])
+    T('it comes in step by step',[R[0]['1'],R[0]['3'],R[0]['4'],R[0]['7']],lambda v:v[0]['vcol']>0 and v[0]['vine']+v[0]['web']+v[0]['flat']+v[0]['mud']+v[0]['ice']==0 and v[1]['vine']>0 and v[1]['web']==0 and v[2]['web']>0 and v[2]['mud']==0 and v[3]['mud']+v[3]['ice']>0)
     T('no errors',er,lambda v:not v);b.close()
 sys.exit(1 if bad else 0)
