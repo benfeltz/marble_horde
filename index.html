@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Marble horde prototype</title>
+<title>Marble Horde</title>
 <meta name="claude:search" content="A tilt-controlled 3D marble game prototype. You roll a heavy marble around a small arena with ramps, a bowl and pits, and smash waves of little creatures by hitting them at speed. Plays with phone tilt, touch drag or keyboard, with live tuning sliders. A cross between a horde survival game and a marble-rolling game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
@@ -50,6 +50,7 @@ body:has(#tune:not([hidden])) #level{margin:auto 0 calc(56vh - 20px)}
  <div id="fx"><div class="rush" hidden><i></i><span>Rush</span></div><div class="freeze" hidden><i></i><span>Freeze</span></div></div>
  <div class="far" hidden></div><div class="far" hidden></div><div class="far" hidden></div><div class="far" hidden></div><div class="far" hidden></div><div class="far" hidden></div>
  <canvas id="map" width="224" height="224" aria-label="Map" hidden></canvas>
+ <button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
  <div id="pop" role="status"></div>
  <button id="act"><span id="actI"></span><span id="chg"></span></button>
  <div id="level" aria-hidden="true" hidden><div id="flat"></div><div id="dot"></div></div>
@@ -79,6 +80,8 @@ h1{font-size:clamp(54px,17.5vw,84px);line-height:.86;margin:0 0 auto;text-align:
  <div class="two"><button id="touchGo">Touch or keys</button><button id="treeA">Skill tree</button></div>
  </div></div>
 <style>
+#pause{position:absolute;right:10px;top:136px;width:44px;height:44px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--plate);border:2px solid #ffffff2b;box-shadow:none}#pause svg{width:22px;height:22px;stroke:var(--cream);stroke-width:4;stroke-linecap:round}#map[hidden]~#pause{top:8px}body.debug #pause{top:194px}body.debug #map[hidden]~#pause{top:66px}
+#rest{position:fixed;inset:0;display:grid;place-items:center;background:#0f0a2cb3;padding:20px}#rest>div{width:min(100%,330px);display:grid;gap:12px;background:var(--panel);border:3px solid var(--sun);border-radius:22px;padding:20px 18px;text-align:center}#rest h2{font-size:36px;line-height:1;margin:0}#rest p{margin:-6px 0 2px;font-size:14px;color:var(--dim)}#rest .two button{padding:0 6px}#quitRun.sure{background:linear-gradient(#ff5a70,#d3283f)}
 #pick{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:4px solid var(--sun);border-radius:22px 22px 0 0;padding:18px 18px 24px;max-height:80%;overflow:auto}
 #pick>div{max-width:520px;margin:auto;display:grid;gap:10px}#pick h2{font-size:31px;line-height:1.05;margin:0 0 2px}
 #cards{display:grid;gap:10px}#cards button{display:grid;grid-template-columns:52px minmax(0,1fr);gap:2px 14px;align-items:center;text-align:left;padding:12px 14px;background:var(--raise);min-height:84px}
@@ -91,6 +94,11 @@ h1{font-size:clamp(54px,17.5vw,84px);line-height:.86;margin:0 0 auto;text-align:
 #fx i{position:absolute;inset:0;transform-origin:0 0}#fx span{position:relative}#fx .rush i{background:#d3283f}#fx .freeze i{background:#2470d8}
 .far{position:absolute;left:0;top:0;width:40px;height:40px;margin:-20px;background-size:cover}
 </style>
+<div id="rest" role="dialog" aria-labelledby="restT" hidden><div><h2 id="restT">Paused</h2>
+ <button class="go" id="resume">Resume</button>
+ <button id="center">Recenter tilt</button><p id="centerSay">Hold your phone how you like to play, then tap.</p>
+ <div class="two"><button data-snd="music"><span></span></button><button data-snd="fx"><span></span></button></div>
+ <button id="quitRun">Quit run</button></div></div>
 <div id="pick" role="dialog" aria-labelledby="pickT" hidden><div><h2 id="pickT"></h2><div id="cards"></div></div></div>
 <style>
 #start{background:linear-gradient(#1f1a4500 30%,#1f1a45e0 56%,#1f1a45 70%),url(assets/textures/title.webp) center top/max(100%,54vh) auto no-repeat var(--ink)}.over{overflow:auto}#start>div{flex:1 0 auto;display:flex;flex-direction:column}#modeSay,#clsSay{font-size:15px;line-height:1.35;color:var(--dim)}
@@ -530,12 +538,12 @@ function thump(f,v=.3,d=.16){if(!snd.on||!snd.fx)return;const ac=snd.ac,t=ac.cur
 const sfx=(id,vol,rate)=>snd.play('sfx.'+id,vol,rate);
 const TUNES={'back.crystal':'music.crystal','back.forge':'music.forge','back.ruins':'music.ruins'};
 function pickMusic(){ // called every frame; only a change does anything
- snd.track(S.dead?null:!S.on?'music.menu':S.boss||S.run||S.den?'music.boss':TUNES[BACK[floorId]||'back.crystal']);snd.duck(S.on&&(!!S.pick||!$('tune').hidden));
+ snd.track(S.dead?null:!S.on?'music.menu':S.boss||S.run||S.den?'music.boss':TUNES[BACK[floorId]||'back.crystal']);snd.duck(S.on&&(!!S.pick||!!S.rest||!$('tune').hidden));
 }
 function soundButtons(){for(const [k,n] of[['music','Music'],['fx','Effects']]){snd[k]=SAVE[k]!==false;for(const b of document.querySelectorAll(`[data-snd=${k}]`)){b.ariaPressed=snd[k];const t=b.querySelector('span');if(t)t.textContent=n+(snd[k]?' on':' off')}}snd.set()}
 
 /* ---------- Game state ---------- */
-const S={run:null,den:null,dead:false,won:0,slow:0,dbl:0,echo:0,boss:null,bosses:0,max:5,cd:0,chg:1,shield:0,orbs:0,quakeT:0,loopT:0,mode:'dungeon',xp:0,lvl:1,floor:0,sx:0,sz:0,on:false,hp:5,ko:0,wave:0,combo:0,best:0,comboT:0,safe:0,time:0,stop:0,shake:0,queue:0,spawnT:0,gap:0};
+const S={rest:false,run:null,den:null,dead:false,won:0,slow:0,dbl:0,echo:0,boss:null,bosses:0,max:5,cd:0,chg:1,shield:0,orbs:0,quakeT:0,loopT:0,mode:'dungeon',xp:0,lvl:1,floor:0,sx:0,sz:0,on:false,hp:5,ko:0,wave:0,combo:0,best:0,comboT:0,safe:0,time:0,stop:0,shake:0,queue:0,spawnT:0,gap:0};
 const M={x:0,y:4,z:0,vx:0,vy:0,vz:0,air:false,fall:0};
 let E=[];
 const speed=()=>Math.hypot(M.vx,M.vy,M.vz);
@@ -618,11 +626,14 @@ function prizeFor(){
  if((m===0||m===1)&&avail().length){S.lvl++;return openPick()}
  if(m>=0)S.hp=Math.min(S.max,S.hp+1);descend();
 }
-function begin(){audio();S.dead=false;S.run=S.den=null;clearTimeout(deadT);$('pop').style.opacity=0;E=[];orbs.length=0;shots.length=foe.length=booms.length=slime.length=graves.length=rises.length=0;for(const k in LV)LV[k]=0;for(const k in RL)delete RL[k];chests.length=0;Object.assign(S,{slow:0,dbl:0,echo:0,boss:null,bosses:0,max:5,cd:0,chg:1,shield:0,orbs:0,quakeT:0,loopT:0,floor:0,xp:0,lvl:1,on:true,hp:5,ko:0,wave:0,combo:0,best:0,comboT:0,time:0,stop:0,shake:0,queue:0,gap:0,pick:false,rush:0,freeze:0,dropT:6});drops.length=0;ringT=9;fires.length=minis.length=0;$('pick').hidden=true;$('map').hidden=$('xp').hidden=S.mode!=='dungeon';if(S.mode==='dungeon')descend();else{if(D)setWorld(arenaWorld());place();wave()}applyUps();zero=null;$('start').hidden=$('tree').hidden=true;$('hud').hidden=false;try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}}
+function begin(){audio();S.dead=S.rest=false;$('rest').hidden=true;S.run=S.den=null;clearTimeout(deadT);$('pop').style.opacity=0;E=[];orbs.length=0;shots.length=foe.length=booms.length=slime.length=graves.length=rises.length=0;for(const k in LV)LV[k]=0;for(const k in RL)delete RL[k];chests.length=0;Object.assign(S,{slow:0,dbl:0,echo:0,boss:null,bosses:0,max:5,cd:0,chg:1,shield:0,orbs:0,quakeT:0,loopT:0,floor:0,xp:0,lvl:1,on:true,hp:5,ko:0,wave:0,combo:0,best:0,comboT:0,time:0,stop:0,shake:0,queue:0,gap:0,pick:false,rush:0,freeze:0,dropT:6});drops.length=0;ringT=9;fires.length=minis.length=0;$('pick').hidden=true;$('map').hidden=$('xp').hidden=S.mode!=='dungeon';if(S.mode==='dungeon')descend();else{if(D)setWorld(arenaWorld());place();wave()}applyUps();zero=null;$('start').hidden=$('tree').hidden=true;$('hud').hidden=false;try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}}
 function over(){if(S.den)return leaveDen(false);if(RL.wind===1){RL.wind=2;S.hp=Math.min(3,S.max);S.safe=3;hud();pop('Second wind!',1.6);burst(M.x,M.y,M.z,9,3,'#ffc531');return}
+ endRun(S.boss?'Flattened!':'Swarmed!');
+}
+function endRun(say,wait=1100){ // also how you quit: the points you earned are kept
  if(S.dead||!S.on)return;S.on=false;S.dead=true;$('knob').hidden=true;inp.touch=null;haptic('HEAVY');sfx('over',.8);
  const won=(S.mode==='dungeon'?(S.floor-1)*2:S.wave-1)+Math.floor(S.ko/40)+3*S.bosses;SAVE.pts+=won;S.won=won;store();
- pop(S.boss?'Flattened!':'Swarmed!',9);clearTimeout(deadT);deadT=setTimeout(()=>{if(!S.dead)return;S.dead=false;$('hud').hidden=true;$('pop').style.opacity=0;openTree(true)},1100);   // a slow-motion beat on the board, then straight to the tree
+ pop(say,9);clearTimeout(deadT);deadT=setTimeout(()=>{if(!S.dead)return;S.dead=false;$('hud').hidden=true;$('pop').style.opacity=0;openTree(true)},wait);   // a slow-motion beat on the board, then straight to the tree
 }
 let deadT=0;
 function spawn(){
@@ -1319,7 +1330,7 @@ function stepCrowd(dt){
 /* ---------- Frame ---------- */
 const o=new THREE.Object3D(),q=new THREE.Quaternion(),ax=new THREE.Vector3(),look=new THREE.Vector3(0,2,0),want=new THREE.Vector3();let dist=45,acc=0,trT=0;
 function update(dt){
- if(S.pick)return;
+ if(S.pick||S.rest)return;
  readInput(dt);if(popT>0&&(popT-=dt)<=0)$('pop').style.opacity=0;
  S.shake=Math.max(0,S.shake-dt*2.2);
  if(S.stop>0){S.stop-=dt;return}
@@ -1387,7 +1398,7 @@ for(let i=0;i<46;i++){const a=i*2.4,r=2.6+Math.sqrt(i)*1.15,x=Math.cos(a)*r,z=Ma
 M.y=2.6+R;let prev=0;
 function loop(t){const dt=Math.min(.033,(t-prev)/1000||0);if(t>prev)fps+=(1000/(t-prev)-fps)*.03;prev=t;if(!window.__manual){if(S.dead){S.time+=dt*.25;stepCrowd(dt*.25)}else if(S.on)update(dt);else S.time+=dt;render()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.proto={gate,shaft,far:()=>far,enterDen,leaveDen,denDone,doorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes,runTime,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return kerb},get PILLARS(){return PILLARS},get posts(){return posts},lamps,get torchM(){return torchM},get deepS(){return deepS},DEEP,deepPack,slime,graves,rises,get bossS(){return bossS},get partS(){return partS},scene,cam,get chestS(){return chestS},hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,useAbility,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return D},get PITS(){return PITS},get N(){return N},get F(){return F},get H(){return H},isFloor,ground,roomAt,nearPit,setWorld,dungeonWorld,arenaWorld,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
+window.proto={rest,gate,shaft,far:()=>far,enterDen,leaveDen,denDone,doorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes,runTime,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return kerb},get PILLARS(){return PILLARS},get posts(){return posts},lamps,get torchM(){return torchM},get deepS(){return deepS},DEEP,deepPack,slime,graves,rises,get bossS(){return bossS},get partS(){return partS},scene,cam,get chestS(){return chestS},hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,useAbility,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return D},get PITS(){return PITS},get N(){return N},get F(){return F},get H(){return H},isFloor,ground,roomAt,nearPit,setWorld,dungeonWorld,arenaWorld,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
 
 /* ---------- Starting, and asking for the tilt sensor ---------- */
 let perms=null,mState='';
@@ -1410,6 +1421,18 @@ $('tiltGo').onclick=async()=>{
 $('touchGo').onclick=async()=>{audio();inp.tilt=false;const w=artOrTimeout();if(w)await w;begin()};
 function setMode(m){S.mode=m;$('mDungeon').ariaPressed=m==='dungeon';$('mArena').ariaPressed=m==='arena';$('modeSay').textContent=m==='dungeon'?'Hit them fast and they fly. Clear the exit room, then drop down the hole.':'One arena, endless waves.'}
 $('mDungeon').onclick=()=>setMode('dungeon');$('mArena').onclick=()=>setMode('arena');setMode(S.mode);
+/* ---------- Pause ---------- */
+let sureT=0;const unsure=()=>{clearTimeout(sureT);$('quitRun').textContent='Quit run';$('quitRun').className=''};
+function rest(v){
+ if(v&&(!S.on||S.pick||S.rest))return;S.rest=v;$('rest').hidden=!v;unsure();
+ if(v){inp.touch=null;inp.keys={};$('knob').hidden=true;$('center').hidden=$('centerSay').hidden=!inp.tilt;$('center').textContent='Recenter tilt';$('resume').focus({preventScroll:true})}else S.safe=Math.max(S.safe,1);
+}
+$('pause').onclick=()=>rest(true);$('resume').onclick=()=>rest(false);
+$('center').onclick=()=>{recenter();$('center').textContent='Centered'};
+$('quitRun').onclick=()=>{if($('quitRun').className!=='sure'){$('quitRun').className='sure';$('quitRun').textContent='Tap again to quit';sureT=setTimeout(unsure,3000);return}   // one stray tap can't end a run
+ rest(false);S.den=S.run=S.boss=null;endRun('Run over',350)};
+addEventListener('keydown',e=>{if((e.code==='Escape'||e.code==='KeyP')&&S.on&&!e.repeat){e.preventDefault();rest(!S.rest)}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!window.__manual)rest(true)});                                    // a call or a swipe home shouldn't cost you the run
 $('recenter').onclick=()=>{recenter();pop('Centered',.6)};
 const tune=v=>{$('tune').hidden=!v;if(!v)S.safe=Math.max(S.safe,1)};
 $('tuneBtn').onclick=()=>tune($('tune').hidden);$('tuneX').onclick=()=>tune(false);
