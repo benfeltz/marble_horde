@@ -60,3 +60,5 @@ phone and press Run. After changing the game, `npm run ios` again copies it in.
 - `npm run ios:debug` builds with Tune, Recenter and the tilt level showing. Tune has the live frame rate. On the web, add `?debug`.
 - Publishing a GitHub release uploads a TestFlight build (`.github/workflows/release.yml`); it can also be run by hand with a version.
   After a version is out on the App Store, raise `MARKETING_VERSION` in the Xcode project.
+
+`site/images/`: `hero`, `boss`, `downhill` and `arena` were generated with Gemini Nano Banana 3 through OpenRouter, December 2026, using `textures/title.webp` as the reference. `shot-*` come from `scripts/screenshots.py`.
