@@ -8,6 +8,7 @@ Sections are marked with `/* ---------- Name ---------- */`.
 
 **Read `DESIGN.md` before adding or changing terrain, enemies, skills or rooms.** In short: speed is the reward, slowing down is the price of a mistake.
 Anything that slows the player must be visible, beatable by skill, over in about a second, and usable against enemies.
+Monsters, terrain and props are 2D sprites whenever possible; the marble and its cosmetics get high quality 3D models.
 
 ## How it works
 
