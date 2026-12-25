@@ -4,13 +4,14 @@ import { makeHats } from './hats.js';
 import { Gear, loadEmblems } from './gear.js';
 
 /* Each slot, and what its default look is called. The default is always there, so you can always go back. */
-export const SLOTS = { hat: ['Hat', 'Hats', 'No hat'], back: ['Back', 'Back', 'Nothing'], wrap: ['Wrap', 'Wraps', 'Nothing'] };
+export const SLOTS = { hat: ['Hat', 'Hats', 'No hat'], back: ['Back', 'Back', 'Nothing'], wrap: ['Wrap', 'Wraps', 'Nothing'], inside: ['Inside', 'Inside', 'Solid'] };
 /* id: slot, name, price in gold. Ids are in people's saves, so never rename or reuse one. A class hat belongs to everybody. */
 export const ITEMS = {
   archer: { slot: 'hat', name: 'Archer', free: true }, mage: { slot: 'hat', name: 'Mage', free: true }, bruiser: { slot: 'hat', name: 'Bruiser', free: true }, guardian: { slot: 'hat', name: 'Guardian', free: true },
   party: { slot: 'hat', name: 'Party hat', cost: 150 }, cap: { slot: 'hat', name: 'Cap', cost: 250 }, santa: { slot: 'hat', name: 'Santa hat', cost: 400 }, pirate: { slot: 'hat', name: 'Pirate', cost: 550 }, halo: { slot: 'hat', name: 'Halo', cost: 800 },
   cape_red: { slot: 'back', name: 'Red cape', cost: 500 }, cape_race: { slot: 'back', name: 'Race cape', cost: 650 }, banner: { slot: 'back', name: 'Banner', cost: 750 }, cape_royal: { slot: 'back', name: 'Royal cape', cost: 900 },
-  tinsel: { slot: 'wrap', name: 'Tinsel', cost: 350 }, scarf: { slot: 'wrap', name: 'Scarf', cost: 450 }, ribbons: { slot: 'wrap', name: 'Ribbons', cost: 600 }, flowers: { slot: 'wrap', name: 'Flowers', cost: 700 }
+  tinsel: { slot: 'wrap', name: 'Tinsel', cost: 350 }, scarf: { slot: 'wrap', name: 'Scarf', cost: 450 }, ribbons: { slot: 'wrap', name: 'Ribbons', cost: 600 }, flowers: { slot: 'wrap', name: 'Flowers', cost: 700 },
+  swirl: { slot: 'inside', name: 'Glass swirl', cost: 600 }, stars: { slot: 'inside', name: 'Stars', cost: 900 }, fireworks: { slot: 'inside', name: 'Fireworks', cost: 1200 }
 };
 const NONE = 'none', FACE = { back: 2.6, wrap: 2.2 };                                                       // FACE: which way to turn the marble to show a slot off
 const owns = (save, id) => !!ITEMS[id] && (!!ITEMS[id].free || save.have.includes(id));
@@ -55,7 +56,7 @@ export class Wardrobe {
     if (this.scene) return;
     const s = this.scene = new THREE.Scene(), l = new THREE.DirectionalLight('#fff3d6', 2.6); l.position.set(-2, 4, 4); s.add(l, new THREE.HemisphereLight('#ffffff', '#a58be0', 2));
     this.cam = new THREE.PerspectiveCamera(26, 1, .1, 20); this.ball = new THREE.Mesh(new THREE.SphereGeometry(.6, 40, 28), new THREE.MeshStandardMaterial({ map: this.skin, roughness: .25, metalness: .1 }));
-    this.hats = makeHats(); this.up = new THREE.Group(); for (const k in this.hats) { this.hats[k].position.y = .4; this.up.add(this.hats[k]); } s.add(this.ball, this.up); this.gear = new Gear(this.up, s);
+    this.hats = makeHats(); this.up = new THREE.Group(); for (const k in this.hats) { this.hats[k].position.y = .4; this.up.add(this.hats[k]); } s.add(this.ball, this.up); this.gear = new Gear(this.up, s, this.ball);
   }
   #pose(look, yaw, far, aim, { still = false, t = 0, dt = 0, wide = 1 } = {}) {
     this.gear.set(gearOf(look), this.save.cls, this.classes[this.save.cls].col); this.up.rotation.set(.1, yaw, 0, 'YXZ');
@@ -66,7 +67,7 @@ export class Wardrobe {
   /* A small picture of one item on your marble. Each is drawn once per class and kept. */
   shot(slot, id) {
     const key = [this.save.cls, slot, id].join(); if (this.shots[key]) return this.shots[key]; if (!this.ren) return '';
-    this.ren.setPixelRatio(1); this.ren.setSize(176, 176, false); this.#pose({ [slot]: id }, FACE[slot] || .45, slot === 'back' ? 5.6 : slot === 'wrap' ? 5.4 : 4.7, .2, { still: true }); return this.shots[key] = this.ren.domElement.toDataURL();
+    this.ren.setPixelRatio(1); this.ren.setSize(176, 176, false); this.#pose({ [slot]: id }, FACE[slot] || .45, slot === 'back' ? 5.6 : slot === 'wrap' ? 5.4 : slot === 'inside' ? 3.7 : 4.7, slot === 'inside' ? 0 : .2, { still: true }); return this.shots[key] = this.ren.domElement.toDataURL();
   }
   look() { const o = {}; for (const s in SLOTS) o[s] = worn(this.save, s); if (this.shop && this.trying) o[ITEMS[this.trying].slot] = this.trying; return o; }      // trying on costs nothing
   #face(slot) { this.yaw = FACE[slot] || .45; this.held = 1.5; }
