@@ -28,7 +28,7 @@ with sync_playwright() as p:
     # real play: hunt the nearest enemy along open floor, then take the exit
     PLAY='(o)=>{'+LIB+'''const {S,M,inp}=proto;proto.setMode('dungeon');proto.begin();inp.tilt=true;let run0=false,ms=0,n=0,worst=0,hits=0,d,tk=0,i=0,peak=0,tgt=null,ko0=0,koT=0,wig=0,wx=0,wy=0,px=1e9,pz=0;const log=[],stall=[];
       let fl=S.floor;for(;i<60*o.sec&&S.on&&S.floor<=o.floors;i++){if(S.floor!==fl){log.push({done:fl,sec:+S.time.toFixed(0),ko:S.ko,lvl:S.lvl});fl=S.floor}if(o.god){if(S.hp<5)hits+=5-S.hp;S.hp=5}const N=proto.N,h=N/2;
-        if(tk--<=0){tk=20;let e=null,bd=1e9;for(const q of proto.E)if(!q.mode){const l=Math.hypot(q.x-M.x,q.z-M.z)+(q.awake?0:15);if(l<bd){bd=l;e=q}}const ex=proto.D.exit;const ch=proto.chests.find(c=>c.gold&&!c.open);if(ch)e=ch;if(!proto.PITS.find(p=>p.exit).shut)e={x:ex.cx,z:ex.cz};tgt=e;d=path(N,proto.F,proto.PITS,e?e.x:ex.cx,e?e.z:ex.cz,.5)}
+        if(tk--<=0){tk=20;let e=null,bd=1e9;for(const q of proto.E)if(!q.mode){const l=Math.hypot(q.x-M.x,q.z-M.z)+(q.awake?0:15);if(l<bd){bd=l;e=q}}const ex=proto.D.exit;const ch=proto.chests.find(c=>c.gold&&!c.open);if(ch)e=ch;const out=proto.PITS.find(p=>p.exit);if(!out.shut)e={x:(out.x0+out.x1)/2,z:(out.z0+out.z1)/2};tgt=e;d=path(N,proto.F,proto.PITS,e?e.x:ex.cx,e?e.z:ex.cz,.5)}
         let x=M.x,z=M.z;for(let s=0;s<4;s++){const k=Math.floor(z+h)*N+Math.floor(x+h);let bk=k,b0=d[k]<0?1e9:d[k];for(const a of[-1,0,1])for(const b of[-1,0,1]){const q=k+b*N+a;if(proto.F[q]&&d[q]>=0&&d[q]<b0){b0=d[q];bk=q}}x=bk%N-h+.5;z=Math.floor(bk/N)-h+.5}
         if(x===M.x&&z===M.z&&tgt){x=tgt.x;z=tgt.z}
         const gx=x-M.x,gz=z-M.z,l=Math.hypot(gx,gz)||1;inp.tx=(gx-gz)/l*.7071;inp.ty=(-gx-gz)/l*.7071;
