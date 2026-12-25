@@ -40,13 +40,23 @@ with sync_playwright() as p:
     T('every item has a picture',e("()=>[...document.querySelectorAll('#items img')].every(i=>i.src.length>3000)"),lambda v:v)
     T('gold cannot be made up by tapping, outside debug',e("()=>{document.getElementById('purse').click();return proto.SAVE.gold}"),lambda v:v==100);q.close()
     # capes and banners
-    q=page({'cls':'guardian','have':['cape_red','banner'],'gold':5});e=q.evaluate
+    q=page({'cls':'guardian','have':['cape_red','banner','scarf','ribbons','tinsel','flowers'],'gold':5});e=q.evaluate
     ON="()=>{proto.render();return [proto.worn(proto.SAVE,'back'),proto.gear.parts.length,proto.gear.up.children.length]}"
     T('nothing on your back to begin with',e(ON),lambda v:v==[None,0,0])
     q.click('#sheetGo');q.click('[data-slot=back]');tap(q,'cape_red');T('a cape goes on',e(ON),lambda v:v==['cape_red',1,1])
     tap(q,'banner');T('a banner takes its place',e(ON),lambda v:v==['banner',1,1]);tap(q,'none');T('and comes off again',e(ON),lambda v:v==[None,0,0]);tap(q,'cape_red');q.click('#sheetX')
     T('a cape streams out behind and settles',e('''()=>{const P=proto,{M,S}=P;P.setMode('dungeon');P.begin();const go=(v,n)=>{for(let i=0;i<n;i++){P.E.length=0;S.hp=5;S.pick=false;M.x=M.z=0;M.vx=v;M.vz=0;P.update(1/60);M.vx=v;P.render()}const p=P.gear.parts[0].geometry.attributes.position.array;let z=0;for(let i=2;i<p.length;i+=3)z=Math.min(z,p[i]);return +z.toFixed(2)};return [go(0,60),go(15,60),go(0,90)]}'''),lambda v:v[1]<v[0]-.5 and abs(v[2]-v[0])<.15)
-    T('looks change nothing about how it rolls',e('''()=>{const P=proto,{M,S}=P,run=w=>{P.SAVE.wear=w;let s=9;const R=Math.random;Math.random=()=>{s=(s*16807)%2147483647;return s/2147483647};P.begin();for(let i=0;i<400;i++){P.inp.keys={r:i%90<45,u:i%70<40};S.hp=5;S.pick=false;P.update(1/60);P.render()}P.inp.keys={};Math.random=R;return [M.x,M.z,S.ko].join()};return run({hat:'none'})===run({back:'cape_red'})}'''),lambda v:v);q.close()
+    T('looks change nothing about how it rolls',e('''()=>{const P=proto,{M,S}=P,run=w=>{P.SAVE.wear=w;let s=9;const R=Math.random;Math.random=()=>{s=(s*16807)%2147483647;return s/2147483647};P.begin();for(let i=0;i<400;i++){P.inp.keys={r:i%90<45,u:i%70<40};S.hp=5;S.pick=false;P.update(1/60);P.render()}P.inp.keys={};Math.random=R;return [M.x,M.z,S.ko].join()};return run({hat:'none'})===run({back:'cape_red',wrap:'scarf'})}'''),lambda v:v);q.close()
+    # wraps
+    q=page({'cls':'archer','have':['scarf','ribbons','tinsel','flowers','cape_red'],'gold':5});e=q.evaluate
+    q.click('#sheetGo');q.click('[data-slot=wrap]');tap(q,'scarf');T('a wrap goes on',e("()=>{proto.render();return [proto.worn(proto.SAVE,'wrap'),proto.gear.ropes.length]}"),lambda v:v==['scarf',1]);q.click('#sheetX')
+    ROLL='''w=>{const P=proto,{M,S}=P;P.SAVE.wear={wrap:w};P.setMode('dungeon');P.begin();const r=P.WORLD.D.rooms[0];let bad=0,longest=0;
+      const go=(v,n)=>{for(let i=0;i<n;i++){P.E.length=0;S.hp=5;S.pick=false;const a=S.time*2;M.x=r.cx+Math.sin(a)*v;M.z=r.cz+Math.cos(a)*v;M.vx=Math.cos(a)*v*2;M.vz=-Math.sin(a)*v*2;P.update(1/60);P.render();for(const [q] of P.gear.ropes){let l=0;q.p.forEach((p,j)=>{if(!isFinite(p.x+p.y+p.z))bad++;if(j)l+=p.distanceTo(q.p[j-1])});longest=Math.max(longest,l)}}};
+      go(4,150);const fast=Math.max(...P.gear.ropes.map(([q])=>q.p.at(-1).distanceTo(q.p[0])));for(let i=0;i<150;i++){P.E.length=0;S.hp=5;M.x=r.cx;M.z=r.cz;M.vx=M.vz=0;P.update(1/60);P.render()}
+      const low=Math.min(...P.gear.ropes.map(([q])=>q.p.at(-1).y-P.ground(q.p.at(-1).x,q.p.at(-1).z).h));return {bad,longest:+longest.toFixed(1),fast:+fast.toFixed(1),low:+low.toFixed(2)}}'''
+    for w in('scarf','ribbons','tinsel','flowers'):T(f'{w}: streams out, never stretches, and settles on the floor',e(ROLL,w),lambda v:v['bad']==0 and v['longest']<6 and v['fast']>1 and -.05<v['low']<.5)
+    T('changing wraps leaves nothing behind',e('''()=>{const P=proto,n=()=>{P.render();return P.scene.children.length},put=w=>{P.SAVE.wear=w;return n()},a=put({});P.render();const g=P.ren.info.memory.geometries;for(let i=0;i<4;i++)for(const w of['scarf','ribbons','tinsel','flowers'])put({wrap:w});return [put({})-a,P.ren.info.memory.geometries-g]}'''),lambda v:v[0]==0 and v[1]<=1)
+    T('the busiest outfit is cheap to draw',e('''()=>{const P=proto,cost=w=>{P.SAVE.wear=w;P.render();const c=P.ren.info.render.calls;let t=performance.now();for(let i=0;i<300;i++)P.gear.tick({t:i/60,dt:1/60,v:1,k:1,floor:()=>-9});return [c,(performance.now()-t)/300]};const a=cost({}),b=cost({back:'cape_red',wrap:'flowers'}),c=cost({back:'cape_red',wrap:'tinsel'});return {calls:Math.max(b[0],c[0])-a[0],ms:+Math.max(b[1],c[1]).toFixed(2)}}'''),lambda v:v['calls']<=30 and v['ms']<2);q.close()
     for s in({'have':'x','wear':[1],'stats':None,'cls':'mage'},{'wear':{'hat':'gone'},'have':['gone']},{'wear':{'hat':'cap'}}):
         q=page(s);T(f'an odd save falls back to the class hat {s}',q.evaluate(HAT),lambda v:v in(['mage'],['archer']));q.close()
     for w,h in((375,667),(440,956),(844,390)):

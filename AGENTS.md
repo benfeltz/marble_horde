@@ -90,6 +90,7 @@ Anything that slows the player must be visible, beatable by skill, over in about
 - **Wardrobe:** `src/wardrobe.js` holds the character sheet and `ITEMS`, everything the marble can wear. Looks only. `SAVE.have` is what you bought, `SAVE.wear` what you chose per slot; no choice means the default look, and the default hat follows your class.
   The same screen is the shop (`open(true)`): trying on is free, buying spends `SAVE.gold`. With the debug flag, tapping the gold on the opening page adds 1,000.
   `src/gear.js` builds what is worn besides the hat (`Gear`, `MAKE`): capes and banners hang on `upG`, which sits at the marble's centre and never rolls. Cloth uses game time, so it stops when the game pauses.
+  A wrap is a band on `upG` (the marble rolls inside it) and a tail on a `Rope`, which lives in the world and follows the way you really went.
   Every slot always offers its default. Never rename an item's id. `worn(SAVE,slot)` says what to draw. `test/wardrobe.py`.
 - **Drops:** timed pickups on the ground (`DROP`, `stepDrops`, `take`). Rush and Freeze are timers in `S`; Blast and
   Heart are instant. Pictures come from `sprite.pickups` (`pickArt`; the canvas icons are the fallback), and XP gems share that sheet's draw call: `drawDrops` begins it, `drawOrbs` ends it; `.far` elements pin off-screen drops to the screen edge.

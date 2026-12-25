@@ -567,14 +567,14 @@ const ballMat=new THREE.MeshStandardMaterial({map:tex,roughness:.25,metalness:.1
 const ball=new THREE.Mesh(new THREE.SphereGeometry(R,32,20),ballMat);ball.castShadow=true;ball.renderOrder=3;scene.add(ball);
 /* the class hat: rides on top without rolling, turns to face the way you go, leans into speed and lifts off in a fall */
 const hats=makeHats(),hatG=new THREE.Group();for(const k in hats)hatG.add(hats[k]);scene.add(hatG);let hatYaw=Math.PI/4,hatLean=0,hatUp=0;
-const upG=new THREE.Group(),gear=new Gear(upG);scene.add(upG);let gearT=0,gearV=0;                                              // upG: at the marble's centre, never rolls
+const upG=new THREE.Group(),gear=new Gear(upG,scene);scene.add(upG);const softly=(x,z)=>isFloor(x,z)&&!inPit(x,z)?ground(x,z).h:-1e3;let gearT=0,gearV=0;                                              // upG: at the marble's centre, never rolls
 function drawHat(){
  const wearing=worn(SAVE,'hat');for(const k in hats)hats[k].visible=k===wearing;
  const v=Math.hypot(M.vx,M.vz);if(v>.6){const d=Math.atan2(M.vx,M.vz)-hatYaw;hatYaw+=Math.atan2(Math.sin(d),Math.cos(d))*.14}
  hatLean+=(Math.min(v,18)*.02-hatLean)*.12;hatUp+=(clamp(-M.vy*.03,0,.4)*(M.air?1:0)-hatUp)*.25;
  const k=R/R0;hatG.scale.setScalar(k);hatG.rotation.set(hatLean,hatYaw,0,'YXZ');hatG.position.set(Math.sin(hatYaw)*Math.sin(hatLean)*.4*k,(.4+hatUp)*k,Math.cos(hatYaw)*Math.sin(hatLean)*.4*k).add(ball.position);
  const look={};for(const n in SLOTS)look[n]=worn(SAVE,n);gear.set(gearOf(look),SAVE.cls,CLS[SAVE.cls].col);
- if(gear.parts.length){const dt=clamp(S.time-gearT,0,.05);gearV+=(Math.min(1,v/13)-gearV)*Math.min(1,dt*6);upG.scale.setScalar(k);upG.position.copy(ball.position);upG.rotation.set(hatLean*.7,hatYaw,0,'YXZ');gear.tick({t:S.time,dt,v:gearV})}
+ if(gear.parts.length){const dt=clamp(S.time-gearT,0,.05);gearV+=(Math.min(1,v/13)-gearV)*Math.min(1,dt*6);upG.scale.setScalar(k);upG.position.copy(ball.position);upG.rotation.set(hatLean*.7,hatYaw,0,'YXZ');gear.tick({t:S.time,dt,v:gearV,k,floor:softly})}
  gearT=S.time;
 }
 /* Hot stone: roll fast enough to smash and the floor glows behind you, cracks hottest, then cools. A ring of strips laid on the ground: each is written once
