@@ -62,7 +62,7 @@ body:has(#tune:not([hidden])) #level{margin:auto 0 calc(56vh - 20px)}
 .over>div{width:100%;max-width:440px;margin:0 auto;display:grid;gap:12px}
 h1{font-size:clamp(54px,17.5vw,84px);line-height:.86;margin:0 0 auto;text-align:center;-webkit-text-stroke:12px var(--ink);paint-order:stroke fill;filter:drop-shadow(0 6px 0 #14102f)}
 .over p{margin:0}.go{min-height:58px;font-size:20px}
-#note{font-weight:700}#modes{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:15px;background:#0f0a2c}#modes button{background:none;box-shadow:none;color:var(--dim)}#modes button[aria-pressed=true]{background:var(--raise);color:#fff;box-shadow:inset 0 2px 0 #ffffff30}
+#note{font-weight:700}#modes{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;border-radius:15px;background:#0f0a2c}#modes button{background:none;box-shadow:none;color:var(--dim)}#modes button[aria-pressed=true]{background:var(--raise);color:#fff;box-shadow:inset 0 2px 0 #ffffff30}
 #tune{position:fixed;left:0;right:0;bottom:0;max-height:56%;overflow:auto;background:var(--panel);border-top:4px solid var(--sun);border-radius:22px 22px 0 0;padding:14px 18px 20px}
 #tune>div{max-width:520px;margin:auto}#tune label{display:grid;grid-template-columns:1fr auto;font-weight:700;margin-top:8px}
 #tune input{grid-column:1/-1;width:100%;height:34px;margin:0;accent-color:var(--sun)}#tune small{font-size:13px}
@@ -70,7 +70,7 @@ h1{font-size:clamp(54px,17.5vw,84px);line-height:.86;margin:0 0 auto;text-align:
 <div class="over" id="start"><div>
  <div id="snds"><button data-snd="music" aria-label="Music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V5l10-2v12" fill="none"/><circle cx="6.500" cy="17" r="2.500"/><circle cx="16.500" cy="15" r="2.500"/></svg></button><button data-snd="fx" aria-label="Sound effects"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z"/><path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11" fill="none"/></svg></button></div>
  <h1>Marble <br>horde</h1>
- <div id="modes" role="group" aria-label="Mode"><button id="mDungeon" aria-pressed="true">Dungeon</button><button id="mArena" aria-pressed="false">Arena</button></div>
+ <div id="modes" role="group" aria-label="Mode"><button id="mDungeon" aria-pressed="true">Dungeon</button><button id="mArena" aria-pressed="false">Arena</button><button id="mLab" aria-pressed="false" hidden>Test room</button></div>
  <p id="modeSay"></p>
  <div id="classes" role="group" aria-label="Class"></div>
  <p id="clsSay"></p>
@@ -188,6 +188,15 @@ function arenaWorld(){
  for(let j=0;j<=N;j++)for(let i=0;i<=N;i++)H[j*(N+1)+i]=shape(i-h,j-h);
  return {N,H,F:new Uint8Array(N*N).fill(1),RID:new Int8Array(N*N).fill(-1),PITS:[{x0:12,x1:18,z0:8,z1:12,y:0},{x0:-18,x1:-12,z0:-12,z1:-8,y:0}],pal:PAL[0],tex:'floor.tile',D:null,
   ramp:(x,z)=>(x>13&&x<17&&z>1&&z<7)||(x>-17&&x<-13&&z>-7&&z<-1)};
+}
+/* Test room for terrain ideas (debug only). Far left wall: vines in the middle, bare flat stone either side. Far right wall: webs in the middle, flat stone either side. Mud on the floor. The two near sides keep their bank. */
+function labWorld(){
+ const N=48,h=24,H=new Float32Array((N+1)**2);
+ for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const e=Math.max(0,3-Math.min(N-i,N-j))/3;H[j*(N+1)+i]=e*e*1.8}
+ return {N,H,F:new Uint8Array(N*N).fill(1),RID:new Int8Array(N*N).fill(-1),PITS:[],pal:PAL[0],tex:'floor.mossy',D:null,ramp:()=>false,lab:true,
+  PILLARS:[{x:-9,z:-3,r:.95,vine:true},{x:-3,z:-9,r:.95,vine:true},{x:-10,z:-10,r:.95,vine:true},{x:11,z:3,r:.95},{x:2,z:12,r:.95}],
+  muds:[{x:15,z:-13,r:3.8},{x:-14,z:13,r:3.8},{x:12,z:12,r:3.8}],
+  strips:[{a:'x',at:-24,from:-9,to:9,vine:true},{a:'x',at:-24,from:-24,to:-9},{a:'x',at:-24,from:9,to:21},{a:'z',at:-24,from:-6,to:10,web:true},{a:'z',at:-24,from:-24,to:-6},{a:'z',at:-24,from:10,to:21}]};
 }
 /* Dungeon: big rooms on a 3x3 layout, joined by half-pipe corridors, each step from the start a bit lower.
    Every room is built round something to roll on. The last room is a funnel with the hole to the next floor. */
@@ -310,6 +319,43 @@ function drawPads(){
  padM.geometry.dispose();padM.geometry=new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(P,3));
 }
 let WORLD=null;
+/* ---------- Terrain: vines bounce, webs stick, mud slows, flat walls give most of your speed back ---------- */
+/* `strips` are stretches of unbanked edge ({a: axis they face, at, from, to, vine or web}); `muds` lie on the floor. Edges in no strip behave as they always have. */
+const strip=(a,at,t)=>WORLD?.strips?.find(s=>s.a===a&&Math.abs(s.at-at)<.6&&t>=s.from&&t<=s.to),SPRING=1.15,KICK=8,LEAF=new THREE.Color('#7fe03a'),SILK=new THREE.Color('#e8f4ff');
+let growth=[],loose=0;
+const sprung=v=>Math.max(KICK,v*SPRING);                                                                        // how fast vines throw you back
+function boing(x,z,nx,nz,v){loose=.4;const s=speed(),c=T.top*1.35;if(s>c){M.vx*=c/s;M.vz*=c/s}                     // two vines can't pump you up for ever
+ if(bits){bits.power=1;bits.chunks([2],4+v*.4,x,M.y+.4,z,nx,nz,6,.42,LEAF);bits.dust(4,x,M.y,z,3,1,LEAF,.8)}thump(190+v*9,.4,.22);thump(420+v*14,.16,.12);haptic('MEDIUM');S.shake=Math.min(.5,S.shake+.12)}
+function dressTerrain(){
+ for(const g of growth){scene.remove(g);g.geometry.dispose();g.material.dispose()}growth=[];loose=inMud=0;held=null;
+ const vt=assets.texture('sprite.vinewall'),wt=assets.texture('sprite.webwall'),mt=assets.texture('sprite.mud');for(const t of[vt,wt])if(t)t.wrapS=THREE.RepeatWrapping;
+ for(const s of WORLD.strips||[]){const n=s.to-s.from,put=(t,d,y)=>s.a==='x'?[s.at+d,y,t]:[t,y,s.at+d];
+  const card=(d0,y0,d1,y1,mat,u)=>{const g=new THREE.BufferGeometry(),a=put(s.from,d0,y0),b=put(s.to,d0,y0),c=put(s.to,d1,y1),e=put(s.from,d1,y1);g.setAttribute('position',new THREE.Float32BufferAttribute([...a,...b,...c,...a,...c,...e],3));g.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,u,0,u,1,0,0,u,1,0,1],2));const m=new THREE.Mesh(g,mat);scene.add(m);growth.push(m);return m};
+  if(s.vine||s.web){const t=s.vine?vt:wt;s.mesh=card(.75,-.15,-.35,2.6,new THREE.MeshBasicMaterial({map:t,color:t?'#cfd0da':s.vine?'#5fae2e':'#dfe6f5',transparent:true,alphaTest:.05,side:THREE.DoubleSide}),Math.max(1,Math.round(n/9)));s.mesh.renderOrder=2;s.hit=-9}
+  else card(.02,.05,.42,.05,new THREE.MeshBasicMaterial({color:'#b98a3e',side:THREE.DoubleSide}),1)}                                  // a brass edging says: flat wall, no bank
+ for(const w of WORLD.muds||[]){const g=new THREE.PlaneGeometry(w.r*2.1,w.r*2.1,12,12).rotateX(-Math.PI/2).rotateY(w.x),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,groundY(clamp(w.x+p.getX(i),.1-HALF,HALF-.1),clamp(w.z+p.getZ(i),.1-HALF,HALF-.1))+.09);
+  w.mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:mt,color:mt?'#c4bfd0':'#6b4223',transparent:true,depthWrite:false}));w.mesh.position.set(w.x,0,w.z);w.mesh.renderOrder=1;scene.add(w.mesh);growth.push(w.mesh)}
+}
+const mudAt=(x,z)=>WORLD.muds?.find(w=>Math.abs(x-w.x)<w.r&&Math.hypot(x-w.x,z-w.z)<w.r*.92);
+let inMud=0;const MUD=new THREE.Color('#7a4a26');
+function mudDrag(dt){                                                                                          // too slow to smash while you're in it, but speed carries you through and a jump clears it
+ const w=mudAt(M.x,M.z);inMud=clamp(inMud+(w?6:-6)*dt,0,1);if(!w||M.y>groundY(M.x,M.z)+R+.4)return;const v=speed(),k=Math.exp(-2.5*dt);M.vx*=k;M.vz*=k;
+ if(v>3&&S.time>(w.next||0)){w.next=S.time+.09;if(bits){bits.power=1;bits.chunks([4],1+v*.15,M.x,M.y-.3,M.z,-M.vx/v,-M.vz/v,3,.4,MUD)}}if(!w.on){thump(80,.35,.2);haptic('LIGHT')}w.on=S.time}
+/* A web on a wall holds the marble for a moment, then lets go. It won't grab again until you've rolled clear. A dash tears you off early. */
+let held=null;
+function stickBall(s){held={s,t:.6,x:M.x,z:M.z};s.hit=S.time;M.vx=M.vy=M.vz=0;if(bits){bits.power=1;bits.dust(6,M.x,M.y,M.z,3,.9,SILK,.9)}sfx('wall',.3,.5);thump(110,.35,.3);haptic('MEDIUM')}
+function stuck(dt){if(!held)return false;if(held.t>0){held.t-=dt;if(speed()>6)held.t=0;else{M.vx=M.vy=M.vz=0;return true}}
+ if(Math.hypot(M.x-held.x,M.z-held.z)>1.2)held=null;return false}
+function drawTerrain(){
+ const wob=t=>t<.6?Math.sin(t*34)*Math.exp(-t*7):0;
+ for(const s of WORLD.strips||[])if(s.mesh){const k=wob(S.time-s.hit)*(s.web?-.25:.4);s.mesh.position.set(s.a==='x'?k:0,0,s.a==='z'?k:0)}
+ for(const p of posts)if(p.c.vine){const k=wob(S.time-(p.c.hit??-9));p.mesh.scale.set(1+k*.35,1-k*.18,1)}
+ for(const w of WORLD.muds||[]){const k=1+Math.sin(S.time*1.6+w.x)*.012;w.mesh.scale.set(k,1,k);if(w.on&&S.time-w.on>.3)w.on=0}
+ if(inMud)ball.position.y-=.22*inMud;
+}
+/* Bodies and shoved enemies bounce off vines and stick to webs too. Returns which way is out and what they met, or null for bare stone. */
+function vineAt(x,z,r){const c=inCol(x,z,r);if(c?.vine){const d=Math.hypot(x-c.x,z-c.z)||.01;return {nx:(x-c.x)/d,nz:(z-c.z)/d,o:c}}
+ for(const s of WORLD.strips||[])if(s.vine||s.web){const d=(s.a==='x'?x:z)-s.at,t=s.a==='x'?z:x;if(d<r&&t>=s.from&&t<=s.to)return {nx:s.a==='x'?1:0,nz:s.a==='z'?1:0,o:s}}return null}
 function setWorld(w){
  if(bits)bits.all.length=0;WORLD=w; ({N,H,F,RID,PITS,D}=w);PILLARS=w.PILLARS||[];HALF=N/2;const [bg,t1,t2,side,r1,r2]=w.pal;bgC.set(bg);
  const P=[],C=[],UV=[],cc={},col=k=>cc[k]||(cc[k]=new THREE.Color(k));
@@ -327,7 +373,7 @@ function setWorld(w){
  g.setAttribute('uv',new THREE.Float32BufferAttribute(UV,2));
  if(land){scene.remove(land);land.geometry.dispose()}land=new THREE.Mesh(g,landMat);land.receiveShadow=true;scene.add(land);buildKerb(side,t1);hangDoor();
  const x=PITS.find(p=>p.exit);lid.visible=!!x&&x.shut;lid.material.color.set(D&&D.den?'#a9a0c8':'#1f1a45');if(x)lid.position.set((x.x0+x.x1)/2,x.y,(x.z0+x.z1)/2);
- drawPads();floorId=w.tex;floorArt();backArt();placeProps();dress();
+ drawPads();floorId=w.tex;floorArt();backArt();placeProps();dress();dressTerrain();
 }
 /* Low stone walls round every edge, so you can see what you bounce off. They stand outside the floor and change no physics.
    Taller on the two far sides; low wherever they would stand between the camera and the floor. */
@@ -339,7 +385,7 @@ function buildKerb(side,tile){
  for(let j=-1;j<=N;j++)for(let i=-1;i<=N;i++){if(fl(i,j))continue;let by=false,behind=false;
   for(let b=-1;b<2;b++)for(let a=-1;a<2;a++)if((a||b)&&fl(i+a,j+b)){by=true;if(a<1&&b<1)behind=true}
   if(by)top.set(i+','+j,behind||fl(i-2,j)||fl(i,j-2)||fl(i-2,j-2)?LOW:TALL)}
- far=[];for(const [k,h] of top)if(h===TALL){const [i,j]=k.split(',').map(Number);if(fl(i+1,j)!==fl(i,j+1))far.push([i,j,fl(i+1,j)])}                    // stretches of tall wall, for the torches
+ far=[];for(const [k,h] of top)if(h===TALL){const [i,j]=k.split(',').map(Number);if(fl(i+1,j)!==fl(i,j+1)){const l=fl(i+1,j);const on=strip(l?'x':'z',l?i+1-HALF:j+1-HALF,l?j-HALF+.5:i-HALF+.5);if(!on?.vine&&!on?.web)far.push([i,j,l])}}                    // stretches of tall wall, for the torches
  const quad=(a,b,c,d,q,flat)=>{for(const v of[a,b,c,a,c,d]){P.push(...v);C.push(q.r,q.g,q.b);UV.push(...(flat?[v[0]/4,v[2]/4]:[(v[0]+v[2])/4,v[1]/4]))}};
  for(const [k,h] of top){const [i,j]=k.split(',').map(Number),y=(a,b,up)=>[a-HALF,base(a,b)+up,b-HALF];
   quad(y(i,j,h),y(i,j+1,h),y(i+1,j+1,h),y(i+1,j,h),cap,true);
@@ -375,9 +421,9 @@ function dress(){
  for(const c of posts)scene.remove(c.mesh);posts=[];lamps.length=0;for(const m of[torchM,haloM])if(m)m.count=0;
  const pic=assets.texture('sprite.decor'),style=D?Math.max(0,STONE.indexOf(floorId)):0,q=new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI/4,Math.PI/4,0,'YXZ')),M4=new THREE.Matrix4(),one=new THREE.Vector3(1,1,1);
  for(const c of PILLARS){c.y=ground(c.x,c.z).h;let mesh;
-  if(pic){const h=5.6,g=new THREE.PlaneGeometry(h,h*Math.SQRT2).translate(0,h*Math.SQRT2*(.5-9/512),0),uv=g.attributes.uv;for(let i=0;i<4;i++)uv.setX(i,(uv.getX(i)+style)/4);
-   mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:pic,color:'#c9c2e2',transparent:true,alphaTest:.03}));mesh.rotation.y=Math.PI/4;mesh.position.set(c.x+c.r*.72,c.y,c.z+c.r*.72)}                // an upright card at the column's front edge
-  else{mesh=new THREE.Mesh(new THREE.CylinderGeometry(c.r*.85,c.r,COLH,14).translate(0,COLH/2,0),new THREE.MeshLambertMaterial({color:'#9a94b4',transparent:true}));mesh.position.set(c.x,c.y,c.z)}
+  if(pic){const vine=c.vine&&assets.texture('sprite.vinecolumn'),h=5.6,g=new THREE.PlaneGeometry(h,h*Math.SQRT2).translate(0,h*Math.SQRT2*(.5-9/512),0),uv=g.attributes.uv;if(!vine)for(let i=0;i<4;i++)uv.setX(i,(uv.getX(i)+style)/4);
+   mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:vine||pic,color:vine?'#dcdce8':'#c9c2e2',transparent:true,alphaTest:.03}));mesh.rotation.y=Math.PI/4;mesh.position.set(c.x+c.r*.72,c.y,c.z+c.r*.72)}                // an upright card at the column's front edge
+  else{mesh=new THREE.Mesh(new THREE.CylinderGeometry(c.r*.85,c.r,COLH,14).translate(0,COLH/2,0),new THREE.MeshLambertMaterial({color:c.vine?'#6fc23a':'#9a94b4',transparent:true}));mesh.position.set(c.x,c.y,c.z)}
   mesh.renderOrder=2;scene.add(mesh);posts.push({c,mesh,a:1})}
  if(!torchM){const P=[],U=[];for(const f of[1,-1]){const x0=-PLATE[0]*TORCH*f,x1=(1-PLATE[0])*TORCH*f,y0=-PLATE[1]*TORCH,y1=(1-PLATE[1])*TORCH;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([x0,y0,0,x1,y0,0,x1,y1,0,x0,y0,0,x1,y1,0,x0,y1,0],3));g.setAttribute('uv',new THREE.Float32BufferAttribute([.75,0,1,0,1,1,.75,0,1,1,.75,1],2));P.push(g)}
   torchM=new THREE.Group();for(const g of P){const m=new THREE.InstancedMesh(g,inFront(new THREE.MeshBasicMaterial({alphaTest:.4,alphaToCoverage:true,side:THREE.DoubleSide}),1.1),90);m.frustumCulled=false;m.count=0;torchM.add(m)}scene.add(torchM);
@@ -435,7 +481,7 @@ function useArt(){
  if(ht&&!hordeS){hordeS=new SpriteSheet(ht,12,4,320);scene.add(hordeS.mesh)}if(rt&&!rangeS){rangeS=new SpriteSheet(rt,12,2,120);scene.add(rangeS.mesh)}if(ct&&!chestS){chestS=new SpriteSheet(ct,4,1,8);scene.add(chestS.mesh)}pickArt();const bt=assets.texture('sprite.bits');if(bt&&!bits)bits=new Bits(bt,scene,(x,z)=>isFloor(x,z)&&!inPit(x,z)?groundY(x,z):null);
  for(const [id,m] of[['enemy.grunt',crowd],['enemy.spit',spitM],['enemy.turret',turM]]){const f=assets.geometry(id);if(f){m.geometry=f.geometry;m.material=f.material}}
  floorArt();backArt();
- placeProps();dress();
+ placeProps();dress();dressTerrain();
 }
 let loaded=0;const artReady=(async()=>{await null;if(new URLSearchParams(location.search).get('art')!=='off'){await assets.init();await assets.preload(assets.group('core'),p=>{loaded=p;const b=$('load');if(b)b.style.transform=`scaleX(${p})`})}useArt();assets.ready=true;$('loading').hidden=true})();
 const artOrTimeout=()=>assets.ready?null:Promise.race([artReady,new Promise(r=>setTimeout(r,6000))]);                      // never hold the game hostage to a slow download
@@ -627,13 +673,13 @@ function prizeFor(){
  if((m===0||m===1)&&avail().length){S.lvl++;return openPick()}
  if(m>=0)S.hp=Math.min(S.max,S.hp+1);descend();
 }
-function begin(){audio();S.dead=S.rest=false;$('rest').hidden=true;S.run=S.den=null;clearTimeout(deadT);$('pop').style.opacity=0;E=[];orbs.length=0;shots.length=foe.length=booms.length=slime.length=graves.length=rises.length=0;for(const k in LV)LV[k]=0;for(const k in RL)delete RL[k];chests.length=0;Object.assign(S,{slow:0,dbl:0,echo:0,boss:null,bosses:0,max:5,cd:0,chg:1,shield:0,orbs:0,quakeT:0,loopT:0,floor:0,xp:0,lvl:1,on:true,hp:5,ko:0,wave:0,combo:0,best:0,comboT:0,time:0,stop:0,shake:0,queue:0,gap:0,pick:false,rush:0,freeze:0,dropT:6});drops.length=0;ringT=9;fires.length=minis.length=0;$('pick').hidden=true;$('map').hidden=$('xp').hidden=S.mode!=='dungeon';if(S.mode==='dungeon')descend();else{if(D)setWorld(arenaWorld());place();wave()}applyUps();zero=null;$('start').hidden=$('tree').hidden=true;$('hud').hidden=false;try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}}
+function begin(){audio();S.dead=S.rest=false;$('rest').hidden=true;S.run=S.den=null;clearTimeout(deadT);$('pop').style.opacity=0;E=[];orbs.length=0;shots.length=foe.length=booms.length=slime.length=graves.length=rises.length=0;for(const k in LV)LV[k]=0;for(const k in RL)delete RL[k];chests.length=0;Object.assign(S,{slow:0,dbl:0,echo:0,boss:null,bosses:0,max:5,cd:0,chg:1,shield:0,orbs:0,quakeT:0,loopT:0,floor:0,xp:0,lvl:1,on:true,hp:5,ko:0,wave:0,combo:0,best:0,comboT:0,time:0,stop:0,shake:0,queue:0,gap:0,pick:false,rush:0,freeze:0,dropT:6});drops.length=0;ringT=9;fires.length=minis.length=0;$('pick').hidden=true;$('map').hidden=$('xp').hidden=S.mode!=='dungeon';if(S.mode==='dungeon')descend();else{if(D||!!WORLD.lab!==(S.mode==='lab'))setWorld(S.mode==='lab'?labWorld():arenaWorld());place();wave()}applyUps();zero=null;$('start').hidden=$('tree').hidden=true;$('hud').hidden=false;try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}}
 function over(){if(S.den)return leaveDen(false);if(RL.wind===1){RL.wind=2;S.hp=Math.min(3,S.max);S.safe=3;hud();pop('Second wind!',1.6);burst(M.x,M.y,M.z,9,3,'#ffc531');return}
  endRun(S.boss?'Flattened!':'Swarmed!');
 }
 function endRun(say,wait=1100){ // also how you quit: the points you earned are kept
  if(S.dead||!S.on)return;S.on=false;S.dead=true;$('knob').hidden=true;inp.touch=null;haptic('HEAVY');sfx('over',.8);
- const won=(S.mode==='dungeon'?(S.floor-1)*2:S.wave-1)+Math.floor(S.ko/40)+3*S.bosses;SAVE.pts+=won;S.won=won;store();
+ const won=S.mode==='lab'?0:(S.mode==='dungeon'?(S.floor-1)*2:S.wave-1)+Math.floor(S.ko/40)+3*S.bosses;SAVE.pts+=won;S.won=won;store();
  pop(say,9);clearTimeout(deadT);deadT=setTimeout(()=>{if(!S.dead)return;S.dead=false;$('hud').hidden=true;$('pop').style.opacity=0;openTree(true)},wait);   // a slow-motion beat on the board, then straight to the tree
 }
 let deadT=0;
@@ -1284,25 +1330,31 @@ function drawDrops(dt){
 /* ---------- Marble physics: gravity, slope contact, tilt force ---------- */
 /* Turn grip: swing the direction of travel toward the push while keeping speed, so turning doesn't kill momentum. */
 function steer(ax,az,dt){
- const a=Math.hypot(ax,az),s=Math.hypot(M.vx,M.vz);if(M.air||a<.5||s<.5||!T.turn)return;
+ const a=Math.hypot(ax,az),s=Math.hypot(M.vx,M.vz);if(M.air||loose>0||a<.5||s<.5||!T.turn)return;
  const ux=ax/a,uz=az/a;let f=M.vx*ux+M.vz*uz,l=-M.vx*uz+M.vz*ux;
  l*=Math.exp(-T.turn*(1-.13*LV.heavy)*Math.min(1,a/T.accel)*dt);if(f>=0)f=Math.sqrt(Math.max(0,s*s-l*l));
  M.vx=f*ux-l*uz;M.vz=f*uz+l*ux;
 }
 function stepBall(dt){
  if(M.fall){M.fall+=dt;M.vy-=G*dt;M.y+=M.vy*dt;const p=M.pit;M.x+=(clamp(M.x,p.x0+R,p.x1-R)-M.x)*.1;M.z+=(clamp(M.z,p.z0+R,p.z1-R)-M.z)*.1;if(M.fall>.7){if(p.exit){if(S.run)return finish();if(S.den)return leaveDen(true);S.hp=Math.min(S.max,S.hp+1);hud();return S.floor%3?descend():bonus()}if(S.run){S.run.pen+=2;[S.sx,S.sz]=p.out;pop('Pit! +2 seconds');return place()}place();if(!$('tune').hidden)return;S.hp--;commit();S.shake=.6;pop('Mind the pit');hud();if(S.hp<=0)over()}return}
+ if(stuck(dt))return;
  let ax=(inp.sx-inp.sy)*Math.SQRT1_2*T.accel*(S.rush>0?1.4:1),az=(-inp.sx-inp.sy)*Math.SQRT1_2*T.accel*(S.rush>0?1.4:1);                                  // screen to world, camera sits at 45 degrees
  if(ax*M.vx+az*M.vz<0){ax*=1.6;az*=1.6}                                                                                 // extra bite when turning back
- const grip=M.air?.35:1,drag=T.accel/T.top*grip;
+ if(loose>0)loose-=dt;const grip=M.air||loose>0?.35:1,drag=T.accel/T.top*grip;
  steer(ax,az,dt);
  M.vx+=(ax*grip-M.vx*drag)*dt;M.vz+=(az*grip-M.vz*drag)*dt;M.vy-=G*(RL.feather?.62:1)*dt;
  M.x+=M.vx*dt;M.y+=M.vy*dt;M.z+=M.vz*dt;
  for(const a of['x','z']){const v=M['v'+a],s=Math.sign(v);if(!s||isFloor(M.x+(a==='x'?s*R:0),M.z+(a==='z'?s*R:0)))continue; // bounce off the edge of the floor
+  const st=strip(a,M[a]+s*R,a==='x'?M.z:M.x),va=Math.abs(v);
+  if(st?.web&&!held&&va>1){M[a]=st.at-s*(R+.001);stickBall(st);return}
+  if(st?.vine&&va>1.5){M[a]=st.at-s*(R+.001);M['v'+a]=-s*sprung(va);st.hit=S.time;boing(M.x+(a==='x'?s*R:0),M.z+(a==='z'?s*R:0),a==='x'?-s:0,a==='z'?-s:0,va);continue}
   if(a==='x')chip(M.x+s*R,M.z,-s,0,Math.abs(v));else chip(M.x,M.z+s*R,0,-s,Math.abs(v));
-  M[a]=(s>0?Math.floor(M[a]+R+HALF):Math.ceil(M[a]-R+HALF))-HALF-s*(R+.001);if(Math.abs(v)>3)sfx('wall',Math.min(.6,Math.abs(v)*.035),rnd(.94,1.06))||thump(70,.2,.1);if(RL.rubber&&Math.abs(v)>3)S.dbl=2.5;M['v'+a]*=RL.rubber?-.95:-.6}
+  M[a]=(s>0?Math.floor(M[a]+R+HALF):Math.ceil(M[a]-R+HALF))-HALF-s*(R+.001);if(Math.abs(v)>3)sfx('wall',Math.min(.6,Math.abs(v)*.035),rnd(.94,1.06))||thump(70,.2,.1);if(RL.rubber&&Math.abs(v)>3)S.dbl=2.5;M['v'+a]*=RL.rubber?-.95:st?-.85:-.6;if(st&&va>4)loose=.2}
  const c=inCol(M.x,M.z,R);if(c&&M.y<c.y+COLH){const dx=M.x-c.x,dz=M.z-c.z,d=Math.hypot(dx,dz)||.01,nx=dx/d,nz=dz/d,v=M.vx*nx+M.vz*nz;M.x=c.x+nx*(c.r+R+.001);M.z=c.z+nz*(c.r+R+.001);
-  if(v<0){chip(M.x-nx*R,M.z-nz*R,nx,nz,-v);if(v<-3){sfx('wall',Math.min(.6,-v*.035),rnd(.8,.9))||thump(70,.2,.1);if(RL.rubber)S.dbl=2.5}const k=RL.rubber?1.95:1.6;M.vx-=k*v*nx;M.vz-=k*v*nz}}
+  if(c.vine&&v<-1.5){const k=sprung(-v)-v;M.vx+=k*nx;M.vz+=k*nz;c.hit=S.time;boing(M.x-nx*R,M.z-nz*R,nx,nz,-v)}
+  else if(v<0){chip(M.x-nx*R,M.z-nz*R,nx,nz,-v);if(v<-3){sfx('wall',Math.min(.6,-v*.035),rnd(.8,.9))||thump(70,.2,.1);if(RL.rubber)S.dbl=2.5}const k=RL.rubber?1.95:1.6;M.vx-=k*v*nx;M.vz-=k*v*nz}}
  if(!isFloor(M.x,M.z))return place();
+ mudDrag(dt);
  const p=inPit(M.x,M.z);
  if(p){M.air=true;if(M.y<p.y+R-.45){M.fall=.001;M.pit=p;M.vx*=.3;M.vz*=.3;thump(200,.3,.6)}return}
  const g=ground(M.x,M.z),h=g.h+R;
@@ -1318,18 +1370,21 @@ function stepCrowd(dt){
  const sp=speed();
  for(let i=0;i<E.length;i++){const e=E[i];e.t+=dt;
   if(e.mode){ // flying or falling
+   if(e.hung){e.vx=e.vy=e.vz=e.spin=0;if(e.t>1.3)e.dead=true;continue}                                               // stuck on a web, until it fades
    e.vy-=G*dt;e.x+=e.vx*dt;e.y+=e.vy*dt;e.z+=e.vz*dt;
    if(e.mode===1){const g=ground(e.x,e.z);if(isFloor(e.x,e.z)&&!inPit(e.x,e.z)&&e.y<g.h){e.y=g.h;e.vy=Math.abs(e.vy)*.4;e.vx*=.6;e.vz*=.6}
     if(e.gen<2+LV.heavy&&e.t<.5&&Math.hypot(e.vx,e.vz)>5)for(const o of E)if(!o.mode&&!o.big&&o.by!==e&&Math.hypot(o.x-e.x,o.y-e.y,o.z-e.z)<(.95+.12*LV.heavy)*e.s){o.by=e;hit(o,1.1+.3*LV.heavy,e.vx*.75,rnd(4,7),e.vz*.75,e.gen+1)}} // bowled bodies knock others down
+   const b=e.mode===1&&!e.hung&&vineAt(e.x,e.z,.4*e.s);if(b&&b.o.web){e.hung=true;e.t=0;b.o.hit=S.time}else if(b&&e.y<groundY(e.x,e.z)+COLH){const v=e.vx*b.nx+e.vz*b.nz;if(v<0){e.vx-=2.1*v*b.nx;e.vz-=2.1*v*b.nz;e.x+=b.nx*.2;e.z+=b.nz*.2;e.vy=Math.max(e.vy,4);e.t=Math.min(e.t,.15);b.o.hit=S.time}}   // thrown back, and bowling again
    if(e.t>1.3)e.dead=true;continue}
   if(e.t<.35)continue;
   let dx=M.x-e.x,dz=M.z-e.z,d=Math.hypot(dx,dz)||1;e.stun-=dt;e.flash-=dt;
   if(e.kind==='boss'){stepBoss(e,dt);if(!S.on)return;if(e.gone||e.mode)continue}else{
   const still=S.freeze>0||!e.awake||e.stun>0;if(!still&&(e.kind==='spit'||e.kind==='turret'))shoot(e,dx,dz,d,dt);
-  let v=still||e.kind==='turret'?0:(S.slow>0?.35:1)*(T.espeed+(D?(deep()-1)*.1+Math.max(0,deep()-3)*.25:0))*e.sp;follow(e,dx,dz,d);if(DEEP[e.kind]&&!still){v=prowl(e,dx,dz,d,dt,v);if(!S.on)return}if(e.kind==='spit'){const w=d<6.5?-1:d<11?0:1,o=d<11?.5*Math.sign(Math.sin(e.ph)):0,a=dir[0],b=dir[1];dir[0]=a*w-b*o;dir[1]=b*w+a*o}let mx=dir[0]*v,mz=dir[1]*v;
+  let v=still||e.kind==='turret'?0:(S.slow>0?.35:1)*(T.espeed+(D?(deep()-1)*.1+Math.max(0,deep()-3)*.25:0))*e.sp;follow(e,dx,dz,d);if(DEEP[e.kind]&&!still){v=prowl(e,dx,dz,d,dt,v);if(!S.on)return}if(v&&mudAt(e.x,e.z))v*=.4;if(e.kind==='spit'){const w=d<6.5?-1:d<11?0:1,o=d<11?.5*Math.sign(Math.sin(e.ph)):0,a=dir[0],b=dir[1];dir[0]=a*w-b*o;dir[1]=b*w+a*o}let mx=dir[0]*v,mz=dir[1]*v;
   if(e.awake&&!e.gone&&e.st!=='run')for(let j=0;j<E.length;j++){const o=E[j];if(o===e||o.mode||o.gone)continue;const qx=e.x-o.x,qz=e.z-o.z,r=.5*(e.s+o.s),q=qx*qx+qz*qz;if(q<r*r&&q>1e-6){const l=Math.sqrt(q),f=(r-l)/l*9;mx+=qx*f;mz+=qz*f}}
   const nx=e.x+(mx+e.kx)*dt,nz=e.z+(mz+e.kz)*dt;let wall=false;if(isFloor(nx+Math.sign(nx-e.x)*.5,e.z))e.x=nx;else wall=true;if(isFloor(e.x,nz+Math.sign(nz-e.z)*.5))e.z=nz;else wall=true;
   const post=!e.gone&&(inCol(e.x,e.z,.4*e.s)||S.den&&S.den.open&&Math.hypot(e.x,e.z)<3+.4*e.s&&HOLE);if(post){const a=e.x-post.x,b=e.z-post.z,l=Math.hypot(a,b)||.01,q=post.r+.4*e.s;e.x=post.x+a/l*q;e.z=post.z+b/l*q;if(post===HOLE){const w=(a*dz-b*dx<0?1:-1)*v*.7*dt/l;e.x+=b*w;e.z-=a*w}if((mx+e.kx)*a+(mz+e.kz)*b<-.5*l*Math.hypot(mx+e.kx,mz+e.kz))wall=true}                 // slides round, unless it hit square on
+  const vb=wall&&Math.hypot(e.kx,e.kz)>4&&vineAt(e.x,e.z,.6+.4*e.s);if(vb){const v=e.kx*vb.nx+e.kz*vb.nz;if(vb.o.web){e.kx=e.kz=0;e.stun=Math.max(e.stun,e.big?1.5:3)}else if(v<0){e.kx-=2.1*v*vb.nx;e.kz-=2.1*v*vb.nz}vb.o.hit=S.time;wall=false}
   if(wall&&Math.hypot(e.kx,e.kz)>11){const a=-e.kx*.3,b=-e.kz*.3;e.kx=e.kz=0;if(hit(e,2,a,6,b,9))continue}                      // slammed into the edge
   if(wall&&e.st==='run'){quit(e);e.stun=1.7;S.shake=Math.min(.6,S.shake+.25);sfx('wall',.6,.7)||thump(70,.4,.2)}                 // a ram that finds the edge knocks itself silly
   const k=Math.exp(-5*dt);e.kx*=k;e.kz*=k;if(e.awake&&!DEEP[e.kind])e.face=Math.atan2(dx,dz);
@@ -1361,6 +1416,7 @@ function update(dt){
  S.shake=Math.max(0,S.shake-dt*2.2);
  if(S.stop>0){S.stop-=dt;return}
  bits?.step(dt);
+ if(WORLD.lab&&S.hp<3){S.hp=S.max;hud()}                                                                            // the test room never ends a run
  if(S.on){S.time+=dt;S.safe=Math.max(0,S.safe-dt);if(S.comboT>0&&(S.comboT-=dt)<=0)S.combo=0;
   if(D){}else if(S.queue>0){S.spawnT-=dt;while(S.spawnT<=0&&S.queue>0){spawn();S.queue--;S.spawnT+=.04}}
   else if(!E.some(e=>!e.mode)){S.gap+=dt;if(S.gap>1){S.gap=0;S.hp=Math.min(S.max,S.hp+1);hud();openPick();if(S.pick)return}}
@@ -1385,7 +1441,7 @@ function render(){
  if(!$('tune').hidden)$('sensor').textContent=`${Math.round(fps)} frames a second. ${sensor||''}`;
  if(S.run)$('wave').textContent=clock(runTime());padM.visible=!!(D&&D.slope);if(padM.visible)padM.material.opacity=.6+.3*Math.sin(S.time*9);
  if(DEBUG&&S.on)drawLevel();drawBeam();
- ball.position.set(M.x,M.y,M.z);drawHat();blobN=0;drawTorches();drawDoor();const blink=S.safe>0&&S.hp<S.max&&Math.floor(S.safe*10)%2;
+ ball.position.set(M.x,M.y,M.z);drawHat();blobN=0;drawTorches();drawTerrain();drawDoor();const blink=S.safe>0&&S.hp<S.max&&Math.floor(S.safe*10)%2;
  const sp=speed(),hot=sp>=T.smash;ballMat.emissiveIntensity=S.rush>0?.8+.3*Math.sin(S.time*25):blink?1.2:hot?.45:0;
  for(let i=0;i<TR;i++){const p=tp[i];o.rotation.set(0,0,0);o.position.set(...(p||[0,-50,0]));o.scale.setScalar(p?1-i/TR:.001);o.updateMatrix();trail.setMatrixAt(i,o.matrix)}trail.instanceMatrix.needsUpdate=true;
  drawUps();drawDrops();drawOrbs();bits?.draw(cam.quaternion);drawClass();drawFoe();drawDeep();drawChests();drawBoss();if(S.on)drawMap();
@@ -1425,7 +1481,7 @@ for(let i=0;i<46;i++){const a=i*2.4,r=2.6+Math.sqrt(i)*1.15,x=Math.cos(a)*r,z=Ma
 M.y=2.6+R;let prev=0;
 function loop(t){const dt=Math.min(.033,(t-prev)/1000||0);if(t>prev)fps+=(1000/(t-prev)-fps)*.03;prev=t;if(!window.__manual){if(S.dead){S.time+=dt*.25;stepCrowd(dt*.25)}else if(S.on)update(dt);else S.time+=dt;render()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.proto={rest,gate,shaft,far:()=>far,enterDen,leaveDen,denDone,doorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes,runTime,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return kerb},get PILLARS(){return PILLARS},get posts(){return posts},lamps,get torchM(){return torchM},get deepS(){return deepS},DEEP,deepPack,slime,graves,rises,get bossS(){return bossS},get partS(){return partS},scene,cam,get chestS(){return chestS},get pickS(){return pickS},get bits(){return bits},glowM,hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,useAbility,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return D},get PITS(){return PITS},get N(){return N},get F(){return F},get H(){return H},isFloor,ground,roomAt,nearPit,setWorld,dungeonWorld,arenaWorld,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
+window.proto={labWorld,mudAt,get held(){return held},get WORLD(){return WORLD},rest,gate,shaft,far:()=>far,enterDen,leaveDen,denDone,doorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes,runTime,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return kerb},get PILLARS(){return PILLARS},get posts(){return posts},lamps,get torchM(){return torchM},get deepS(){return deepS},DEEP,deepPack,slime,graves,rises,get bossS(){return bossS},get partS(){return partS},scene,cam,get chestS(){return chestS},get pickS(){return pickS},get bits(){return bits},glowM,hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,useAbility,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return D},get PITS(){return PITS},get N(){return N},get F(){return F},get H(){return H},isFloor,ground,roomAt,nearPit,setWorld,dungeonWorld,arenaWorld,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
 
 /* ---------- Starting, and asking for the tilt sensor ---------- */
 let perms=null,mState='';
@@ -1446,8 +1502,8 @@ $('tiltGo').onclick=async()=>{
  }catch(e){note(NO)}
 };
 $('touchGo').onclick=async()=>{audio();inp.tilt=false;const w=artOrTimeout();if(w)await w;begin()};
-function setMode(m){S.mode=m;$('mDungeon').ariaPressed=m==='dungeon';$('mArena').ariaPressed=m==='arena';$('modeSay').textContent=m==='dungeon'?'Hit them fast and they fly. Clear the exit room, then drop down the hole.':'One arena, endless waves.'}
-$('mDungeon').onclick=()=>setMode('dungeon');$('mArena').onclick=()=>setMode('arena');setMode(S.mode);
+function setMode(m){S.mode=m;$('mDungeon').ariaPressed=m==='dungeon';$('mArena').ariaPressed=m==='arena';$('mLab').ariaPressed=m==='lab';$('mLab').hidden=!DEBUG;$('modeSay').textContent=m==='dungeon'?'Hit them fast and they fly. Clear the exit room, then drop down the hole.':m==='lab'?'Vines bounce, webs stick, mud slows. Brass edging means a flat wall.':'One arena, endless waves.'}
+$('mDungeon').onclick=()=>setMode('dungeon');$('mArena').onclick=()=>setMode('arena');$('mLab').onclick=()=>setMode('lab');setMode(S.mode);
 /* ---------- Pause ---------- */
 let sureT=0;const unsure=()=>{clearTimeout(sureT);$('quitRun').textContent='Quit run';$('quitRun').className=''};
 function rest(v){
