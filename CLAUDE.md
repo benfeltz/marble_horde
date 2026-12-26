@@ -33,6 +33,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
   `T.smash`. Flying bodies knock down others for two generations. Enemies fall into pits.
 - **Rendering:** the horde is one `InstancedMesh`, one draw call. All enemies, chests and braziers are flat pictures that face the
   camera (`src/sprites.js`), which works because the camera never turns. Old 3D shapes remain as fallbacks.
+  Armor helmets (`HELM`) and toad spit (`spitFly`) share one more sheet, `extraS`; the shut exit wears a picture too (`dressLid`).
   `e.sk` = skeleton (floor 4+, looks only). `drawHat` keeps it upright on the rolling marble.
 - **Animation:** a sheet cell is view + 4 * frame. `stride` picks the walk frame from ground covered, not time, so feet don't slide.
   Toads hop (`leap`); turrets follow `e.wind` and `e.shot`. All of it is looks only and lives in `render` and `paintBoss`.
