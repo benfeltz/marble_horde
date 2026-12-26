@@ -163,7 +163,7 @@ import { SpriteSheet, viewOf, stride } from './src/sprites.js';
 import {Bits,BONE,SKULL,HORN,SHARD,STONE} from './src/bits.js';
 import { Closet, SLOTS } from './src/packs.js';
 import { Wardrobe, worn, tidy, gearOf } from './src/wardrobe.js';
-import { Gear, Rack } from './src/gear.js';
+import { Gear, Rack, frame } from './src/gear.js';
 import { Sound } from './src/sound.js';
 import { haptic, mirrorSave, restoreSave } from './src/native.js';
 {
@@ -1265,7 +1265,7 @@ function portraits(){try{ // drawn once with the real marble and hats; the icons
  const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}),sc=new THREE.Scene(),c=new THREE.PerspectiveCamera(26,1,.1,20),g=new THREE.Group(),hs=new Rack(g,closet),m=new THREE.Mesh(new THREE.SphereGeometry(R0,36,24),new THREE.MeshStandardMaterial({map:tex,roughness:.25,metalness:.1}));
  r.setSize(192,192,false);const l=new THREE.DirectionalLight('#fff3d6',2.6);l.position.set(-2,4,4);sc.add(m,l,new THREE.HemisphereLight('#ffffff','#a58be0',2));m.rotation.set(.25,.5,.2);c.position.set(0,1.5,4.3);c.lookAt(0,.32,0);
  g.position.y=.4;g.rotation.set(.12,.45,0,'YXZ');sc.add(g);
- for(const k in CLS){paint(CLS[k].col);hs.set(k,k,CLS[k].col);r.render(sc,c);const i=new Image();i.alt='';i.src=r.domElement.toDataURL();$('c-'+k).firstChild.replaceChildren(i)}
+ for(const k in CLS){paint(CLS[k].col);hs.set(k,k,CLS[k].col);const[far,aim]=frame(hs.top,4.3,.32);c.position.z=far;c.lookAt(0,aim,0);r.render(sc,c);const i=new Image();i.alt='';i.src=r.domElement.toDataURL();$('c-'+k).firstChild.replaceChildren(i)}
  r.dispose();r.forceContextLoss()}catch(e){}paint(CLS[SAVE.cls]?CLS[SAVE.cls].col:CLS.archer.col)}
 const cv=$('c');let tapT=null; // tilt: any tap fires at once. touch: drag steers, a quick tap or a second finger fires
 cv.addEventListener('pointerdown',e=>{if(inp.tilt||(inp.touch&&inp.touch.id!==e.pointerId))useAbility();else tapT={id:e.pointerId,t:performance.now(),x:e.clientX,y:e.clientY}});
