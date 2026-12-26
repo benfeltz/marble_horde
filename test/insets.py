@@ -1,0 +1,26 @@
+"""Nothing you press or read sits under a phone's camera: the iPhone Duo keeps a strip clear at the side, not the top."""
+import sys
+from playwright.sync_api import sync_playwright
+from page import serve,ready
+bad=[]
+def T(n,v,ok):
+    r=ok(v);print('ok  ' if r else 'FAIL',n,v)
+    if not r:bad.append(n)
+# (name, width, height, top, right, bottom, left). The first is what the Duo's cover screen reports in the simulator.
+S=[('duo cover',466,678,0,84,34,0),('duo open, upright',669,951,0,84,34,0),('duo open, sideways',951,669,0,84,34,0),('camera on the left',951,669,0,0,34,84),('ordinary iPhone',430,932,59,0,34,0)]
+IN='''ids=>{const q=getComputedStyle(document.documentElement),i=document.createElement('i');i.style.cssText='position:fixed;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';document.body.append(i);
+ const c=getComputedStyle(i),n=k=>parseFloat(c['padding'+k]),t=n('Top'),r=innerWidth-n('Right'),l=n('Left');i.remove();
+ return ids.flatMap(s=>[...document.querySelectorAll(s)].filter(e=>e.offsetWidth).map(e=>[s,e.getBoundingClientRect()])).filter(([,b])=>b.right>r+.5||b.left<l-.5||b.top<t-.5||b.bottom>innerHeight).map(([s,b])=>s+' '+[b.left,b.top,b.right,b.bottom].map(Math.round))}'''
+with sync_playwright() as p:
+    b=p.chromium.launch(channel='chrome',args=['--use-gl=angle','--use-angle=metal' if sys.platform=='darwin' else '--use-angle=swiftshader','--enable-unsafe-swiftshader']);url=serve()
+    for n,w,h,t,r,bo,l in S:
+        c=b.new_context(viewport={'width':w,'height':h});pg=c.new_page();er=[];pg.on('pageerror',lambda e:er.append(str(e)));pg.add_init_script('window.__manual=true')
+        c.new_cdp_session(pg).send('Emulation.setSafeAreaInsetsOverride',{'insets':{'top':t,'right':r,'bottom':bo,'left':l}})
+        pg.goto(url);ready(pg);k=n.replace(' ','-').replace(',','');T(n+': the strip is felt',pg.evaluate("()=>{const i=document.createElement('i');i.style.cssText='position:fixed;padding-right:env(safe-area-inset-right)';document.body.append(i);const v=parseFloat(getComputedStyle(i).paddingRight);i.remove();return v}"),lambda v,r=r:v==r)
+        pg.screenshot(path=f'shots/inset-{k}-start.png');T(n+': sound buttons clear',pg.evaluate(IN,['#snds button']),lambda v:v==[])
+        T(n+': title not behind them',pg.evaluate("()=>{const r=document.createRange();r.selectNodeContents(document.querySelector('#start h1'));const t=[...r.getClientRects()];return [...document.querySelectorAll('#snds button')].some(e=>{const b=e.getBoundingClientRect();return t.some(a=>a.width&&a.right+4>b.left&&a.left<b.right&&a.bottom>b.top&&a.top<b.bottom)})}"),lambda v:v is False)
+        pg.evaluate("()=>{const P=proto;P.setMode('dungeon');P.begin();for(let i=0;i<20;i++){P.update(1/60);P.render()}}");pg.wait_for_timeout(100)
+        pg.screenshot(path=f'shots/inset-{k}-play.png');T(n+': pause, map and score clear',pg.evaluate(IN,['#pause','#map','#info']),lambda v:v==[])
+        T(n+': no page errors',er,lambda v:v==[]);c.close()
+    b.close()
+print('bad',bad);sys.exit(1 if bad else 0)
