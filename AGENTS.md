@@ -32,7 +32,7 @@ Anything that slows the player must be visible, beatable by skill, over in about
   `T.smash`. Flying bodies knock down others for two generations. Enemies fall into pits.
 - **Rendering:** the horde is one `InstancedMesh`, one draw call. All enemies, chests and braziers are flat pictures that face the
   camera (`src/sprites.js`), which works because the camera never turns. Old 3D shapes remain as fallbacks.
-  `e.sk` = skeleton (floor 4+, looks only). `src/hats.js` has a hat per class; `drawHat` keeps it upright on the rolling marble.
+  `e.sk` = skeleton (floor 4+, looks only). `src/hats.js` has the hats; `drawHat` keeps it upright on the rolling marble.
 - **Animation:** a sheet cell is view + 4 * frame. `stride` picks the walk frame from ground covered, not time, so feet don't slide.
   Toads hop (`leap`); turrets follow `e.wind` and `e.shot`. All of it is looks only and lives in `render` and `paintBoss`.
 - **Backdrop:** `BACK` picks a picture per floor stone; `slideBack` moves it slower than the floor so the void looks deep.
@@ -87,6 +87,8 @@ Anything that slows the player must be visible, beatable by skill, over in about
   `RL`) and then opens the hole. Relics last one run and bend a rule; effects are inline, search for `RL.<name>`.
 - **Gold:** `SAVE.gold`, for looks only, never strength. `gain` adds it and saves, so it is kept however the run ends. It comes from coins (`coins`, `spill`, and `layCoins` along the fast way downhill), medals (`PURSE`) and arena waves (`WAVEGOLD`).
   Gems and coins share `fly`. None in the test room. `test/gold.py`.
+- **Wardrobe:** `src/wardrobe.js` holds the character sheet and `ITEMS`, everything the marble can wear. Looks only. `SAVE.have` is what you bought, `SAVE.wear` what you chose per slot; no choice means the default look, and the default hat follows your class.
+  Every slot always offers its default. Never rename an item's id. `worn(SAVE,slot)` says what to draw. `test/wardrobe.py`.
 - **Drops:** timed pickups on the ground (`DROP`, `stepDrops`, `take`). Rush and Freeze are timers in `S`; Blast and
   Heart are instant. Pictures come from `sprite.pickups` (`pickArt`; the canvas icons are the fallback), and XP gems share that sheet's draw call: `drawDrops` begins it, `drawOrbs` ends it; `.far` elements pin off-screen drops to the screen edge.
 - **Assets:** look things up by id, never by path. Ids, file rules and the iPhone build are in `ASSETS.md`. Every id must keep a

@@ -1,4 +1,4 @@
-/** One hat per class, built from simple shapes. Each sits on a marble of radius .6 with its origin at the marble's centre. */
+/** The hats: one per class and more to buy, built from simple shapes. Each sits on a marble of radius .6 with its origin at the marble's centre. */
 import * as THREE from 'three';
 
 const lathe = (pts, n = 22) => new THREE.LatheGeometry(pts.map(a => new THREE.Vector2(...a)), n), dome = (r, sy = 1) => new THREE.SphereGeometry(r, 22, 9, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, sy, 1);
@@ -7,8 +7,11 @@ const horn = side => {
   for (let i = 0; i <= 10; i++) { const o = c.getPointAt(i / 10), k = 1 - i / 10 * .93; for (let j = 0; j <= 8; j++) { const n = i * 9 + j; P.setXYZ(n, o.x + (P.getX(n) - o.x) * k, o.y + (P.getY(n) - o.y) * k, P.getZ(n) * k); } }
   g.computeVertexNormals(); return g;
 };
+const CLASS = 'class';
+const brim = () => { const s = new THREE.Shape(); s.absellipse(0, 0, .44, .5, 0, Math.PI); return new THREE.ExtrudeGeometry(s, { depth: .05, bevelEnabled: false, curveSegments: 20 }).rotateX(Math.PI / 2); };
 // [geometry, colour, position, rotation]
 const HATS = {
+  cap: () => [[dome(.5, .84), CLASS], [new THREE.CylinderGeometry(.505, .505, .07, 28, 1, true), '#fff3d8', [0, .03, 0]], [new THREE.SphereGeometry(.06, 10, 8), '#ffc531', [0, .43, 0]], [brim(), '#ffc531', [0, .07, .36], [.16, 0, 0]]],
   archer: () => [
     [lathe([[.45, 0], [.42, .16], [.3, .34], [0, .42]]).scale(1, 1, 1.12), '#22a565'], [new THREE.CylinderGeometry(.5, .45, .13, 22, 1, true).scale(1, 1, 1.12), '#0a5c39', [0, .06, 0]],
     [new THREE.ConeGeometry(.27, .72, 4).scale(1, 1, .3).rotateX(Math.PI / 2), '#0a5c39', [0, .05, .7]],
@@ -23,10 +26,11 @@ const HATS = {
     ...Array.from({ length: 7 }, (_, i) => { const a = -.55 + i * .33; return [new THREE.SphereGeometry(.17 - .009 * i, 9, 7), i % 2 ? '#e02f45' : '#f0364f', [0, .47 + .2 * Math.cos(a - .3), -.5 * Math.sin(a - .1)]]; })]
 };
 export function makeHats() {
-  const all = {};
+  const all = {}, dyed = [];                                                                  // dyed: the parts that take the class colour
   for (const k in HATS) {
     const g = all[k] = new THREE.Group(); g.visible = false;
-    for (const [geo, color, pos, rot] of HATS[k]()) { const h = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: .6, side: THREE.DoubleSide })); h.castShadow = true; if (pos) h.position.set(...pos); if (rot) h.rotation.set(...rot); g.add(h); }
+    for (const [geo, color, pos, rot] of HATS[k]()) { const h = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: color === CLASS ? '#fff' : color, roughness: .6, side: THREE.DoubleSide })); if (color === CLASS) dyed.push(h.material); h.castShadow = true; if (pos) h.position.set(...pos); if (rot) h.rotation.set(...rot); g.add(h); }
   }
+  Object.defineProperty(all, 'tint', { value: c => { for (const m of dyed) m.color.set(c); } });       // not listed with the hats
   return all;
 }
