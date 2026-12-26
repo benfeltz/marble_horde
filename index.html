@@ -107,7 +107,7 @@ h1{font-size:clamp(54px,17.5vw,84px);line-height:.86;margin:0 0 auto;text-align:
  <button class="setGo">Settings</button>
  <button id="quitRun">Quit run</button></div></div>
 <div id="set" role="dialog" aria-labelledby="setT" hidden><div><h2 id="setT">Settings</h2>
- <b id="handT">Ability button</b><div id="hand" role="group" aria-labelledby="handT"><button data-hand="left">Left</button><button data-hand="right">Right</button></div><p>Tilt or drag to steer. A quick tap anywhere fires your ability too.</p>
+ <b id="handT">Ability button</b><div id="hand" role="group" aria-labelledby="handT"><button data-hand="left">Left</button><button data-hand="right">Right</button></div><p>Tilt or drag to steer. A quick tap anywhere fires your ability too. Flick to boost when the gold bar is full.</p>
  <div class="two"><button data-snd="music"><span></span></button><button data-snd="fx"><span></span></button></div>
  <button class="go" id="setX">Done</button></div></div>
 <div id="pick" role="dialog" aria-labelledby="pickT" hidden><div><h2 id="pickT"></h2><div id="cards"></div></div></div>
@@ -401,8 +401,8 @@ function boing(x,z,nx,nz,v){loose=.4;knock=S.time;if(v>3)whip={nx,nz,t:FLICK};co
  if(bits){bits.power=1;bits.chunks([2],4+v*.4,x,M.y+.4,z,nx,nz,6,.42,LEAF);bits.dust(4,x,M.y,z,3,1,LEAF,.8)}sfx('boing',Math.min(.7,.3+v*.03),.9+Math.min(20,v)*.015)||thump(190+v*9,.4,.22);haptic('MEDIUM');S.shake=Math.min(.5,S.shake+.12)}
 /* ---------- Boost ---------- */
 /* Flick the screen and the marble shoots that way, just above top speed, however it was rolling. Smashing fills it, one at a time, and every floor starts with one.
-   Right after a bounce (BANK seconds) it goes further. Only with the debug flag until it has been tried on a phone; not in the downhill, whose medal times don't allow for it. */
-const BANK=.4,BANKED=1.2,canBoost=()=>DEBUG&&!S.run;let knock=-9;
+   Right after a bounce (BANK seconds) it goes further. Not in the downhill, whose medal times don't allow for it. */
+const BANK=.4,BANKED=1.2,canBoost=()=>!S.run;let knock=-9;
 function fillBoost(){if(!canBoost()||S.boost>=1)return;S.boost=Math.min(1,S.boost+1/T.fill);if(S.boost>.999){S.boost=1;thump(880,.14,.14);haptic('LIGHT');if(!fillBoost.told){fillBoost.told=true;pop('Flick to boost!',1.4)}}}
 function boost(sx,sy){
  if(held?.on){letFly();return false}                                                                            // caught in a web: a flick launches you, like a tap, and costs nothing

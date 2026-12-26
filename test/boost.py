@@ -1,4 +1,4 @@
-"""Flick to boost: a finger that lifts while still moving fast shoots the marble that way. Steering drags don't. Debug only for now."""
+"""Flick to boost: a finger that lifts while still moving fast shoots the marble that way. Steering drags don't."""
 import sys
 from playwright.sync_api import sync_playwright
 from page import serve,ready
@@ -37,7 +37,7 @@ with sync_playwright() as p:
     pg.keyboard.down('ArrowLeft');ev("()=>{proto.S.boost=1;proto.update(1/60)}");pg.keyboard.press('Shift');T('Shift boosts on a computer',ev('()=>proto.S.boost'),lambda v:v==0);pg.keyboard.up('ArrowLeft')
     pg=page('?debug','dungeon');T('ready on arriving at a floor',pg.evaluate("()=>{proto.S.boost=0;proto.descend();return proto.S.boost}"),lambda v:v==1)
     T('not in the downhill',pg.evaluate("()=>{proto.bonus();proto.S.boost=1;proto.render();return [proto.boost(1,0),document.getElementById('boost').hidden]}"),lambda v:v==[False,True])
-    pg=page('','dungeon');T('players do not have it yet',pg.evaluate("()=>{const r=proto.boost(1,0);proto.render();return [r,document.getElementById('boost').hidden,proto.halo.visible]}"),lambda v:v==[False,True,False])
+    pg=page('','dungeon');T('players have it without the debug flag',pg.evaluate("()=>{const r=proto.boost(1,0);proto.render();return [r,document.getElementById('boost').hidden,proto.S.boost]}"),lambda v:v==[True,False,0])
     pg=page('?debug','lab',466,678);pg.evaluate('()=>proto.render()');pg.screenshot(path='shots/boost-duo.png')
     T('no page errors',er,lambda v:v==[]);b.close()
 print('bad',bad);sys.exit(1 if bad else 0)
