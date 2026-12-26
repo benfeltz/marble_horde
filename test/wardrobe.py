@@ -10,8 +10,8 @@ with sync_playwright() as p:
     b=p.chromium.launch(channel='chrome',args=['--use-gl=angle','--use-angle=metal'] if sys.platform=='darwin' else []);er=[];url=serve()
     def page(save,w=390,h=780):
         c=b.new_context(viewport={'width':w,'height':h});pg=c.new_page();pg.on('pageerror',lambda e:er.append(str(e)))
-        pg.add_init_script("window.__manual=true;if(!localStorage.getItem('marble-save'))localStorage.setItem('marble-save',%s)"%json.dumps(json.dumps(save)));pg.goto(url);ready(pg);return pg
-    HAT="()=>{proto.render();return Object.keys(proto.hats).filter(k=>proto.hats[k].visible)}";tap=lambda pg,i:pg.click(f'[data-item={i}]')
+        pg.add_init_script("window.__manual=true;if(!localStorage.getItem('marble-save'))localStorage.setItem('marble-save',%s)"%json.dumps(json.dumps(save)));pg.goto(url);ready(pg);pg.evaluate('()=>proto.closet.load([...document.querySelectorAll("#classes button")].map(b=>b.id.slice(2)).concat(proto.SAVE.have)).then(()=>0)');return pg
+    HAT="()=>{proto.render();return proto.hats.on?[proto.hats.on]:[]}";tap=lambda pg,i:pg.click(f'[data-item={i}]')
     pg=page({'pts':3,'own':['heavy'],'cls':'mage'});ev=pg.evaluate
     T('a save from before the wardrobe still works',[ev(HAT),ev("()=>[proto.SAVE.have,proto.SAVE.wear,proto.SAVE.pts]")],lambda v:v==[['mage'],[[],{},3]])
     pg.click('#sheetGo');T('it opens with your marble in it',ev("()=>[!document.getElementById('sheet').hidden,document.querySelectorAll('#sheetV canvas').length,document.getElementById('sheetC').textContent]"),lambda v:v==[True,1,'Mage'])
@@ -22,7 +22,7 @@ with sync_playwright() as p:
     ev("()=>proto.wardrobe.draw()");tap(pg,'guardian');T('back to your own hat',ev(HAT),lambda v:v==['guardian'])
     ev("()=>proto.setClass('archer')");T('and then it follows the class again',ev(HAT),lambda v:v==['archer'])
     ev("()=>proto.wardrobe.wear('cap')");T('you cannot wear what you do not own',ev(HAT),lambda v:v==['archer'])
-    ev("()=>{proto.SAVE.have.push('cap');proto.wardrobe.draw()}");tap(pg,'cap');T('the cap takes the class colour',[ev(HAT),ev("()=>[proto.hats.cap.children[0].material.color.getHexString(),proto.CLS.archer.col]")],lambda v:v[0]==['cap'] and '#'+v[1][0]==v[1][1])
+    ev("async()=>{proto.SAVE.have.push('cap');await proto.closet.load(['cap']);proto.wardrobe.draw()}");tap(pg,'cap');T('the cap takes the class colour',[ev(HAT),ev("()=>[(()=>{let c;proto.hats.part.traverse(o=>{if(o.material?.name==='class')c=o.material.color.getHexString()});return c})(),proto.CLS.archer.col]")],lambda v:v[0]==['cap'] and '#'+v[1][0]==v[1][1])
     pg.click('#sheetX');T('closing lets go of the drawing surface',ev("()=>document.querySelectorAll('#sheetV canvas').length"),lambda v:v==0)
     for i in range(12):pg.click('#sheetGo');pg.click('#sheetX')
     T('opening it many times does no harm to the game',ev("()=>[proto.ren.getContext().isContextLost(),document.getElementById('start').hidden]"),lambda v:v==[False,False])
@@ -37,7 +37,7 @@ with sync_playwright() as p:
     T('and cannot be bought',e("()=>[proto.SAVE.gold,proto.SAVE.have]"),lambda v:v==[100,['santa']])
     q.click('#sheetX');q.reload();ready(q);T('bought things are kept',e("()=>[proto.SAVE.gold,proto.SAVE.have,proto.SAVE.wear]"),lambda v:v==[100,['santa'],{'hat':'santa'}])
     q.click('#sheetGo');tap(q,'archer');q.click('#sheetB');tap(q,'santa');T('something you own can be put on from the shop, free',e(GO),lambda v:v==['Wear it',False]);q.click('#sheetB');T('it goes on',[e(HAT),e("()=>proto.SAVE.gold")],lambda v:v==[['santa'],100])
-    T('every item has a picture',e("()=>[...document.querySelectorAll('#items img')].every(i=>i.src.length>3000)"),lambda v:v)
+    T('every item has a picture',e("async()=>await proto.closet.load(['fireworks','flowers','tinsel','cape_red','banner','crown','halo','pirate'])&&[...document.querySelectorAll('#items img')].every(i=>i.src.length>3000)"),lambda v:v)
     T('gold cannot be made up by tapping, outside debug',e("()=>{document.getElementById('purse').click();return proto.SAVE.gold}"),lambda v:v==100);q.close()
     # capes and banners
     q=page({'cls':'guardian','have':['cape_red','banner','scarf','ribbons','tinsel','flowers'],'gold':5});e=q.evaluate
@@ -55,11 +55,12 @@ with sync_playwright() as p:
       go(4,150);const fast=Math.max(...P.gear.ropes.map(([q])=>q.p.at(-1).distanceTo(q.p[0])));for(let i=0;i<150;i++){P.E.length=0;S.hp=5;M.x=r.cx;M.z=r.cz;M.vx=M.vz=0;P.update(1/60);P.render()}
       const low=Math.min(...P.gear.ropes.map(([q])=>q.p.at(-1).y-P.ground(q.p.at(-1).x,q.p.at(-1).z).h));P.ren.render=draw;return {bad,longest:+longest.toFixed(1),fast:+fast.toFixed(1),low:+low.toFixed(2)}}'''
     for w in('scarf','ribbons','tinsel','flowers'):T(f'{w}: streams out, never stretches, and settles on the floor',e(ROLL,w),lambda v:v['bad']==0 and v['longest']<6 and v['fast']>1 and -.05<v['low']<.5)
-    T('changing wraps leaves nothing behind',e('''()=>{const P=proto,n=()=>{P.render();return P.scene.children.length},put=w=>{P.SAVE.wear=w;return n()},a=put({});P.render();const g=P.ren.info.memory.geometries;for(let i=0;i<4;i++)for(const w of['scarf','ribbons','tinsel','flowers'])put({wrap:w});return [put({})-a,P.ren.info.memory.geometries-g]}'''),lambda v:v[0]==0 and v[1]<=1)
+    T('a new run never drags the tail over from the opening screen',e('''()=>{const P=proto,{M,S}=P,draw=P.ren.render;P.ren.render=()=>{};P.SAVE.wear={wrap:'scarf'};let far=0;for(let n=0;n<150;n++){P.setMode('arena');P.begin();P.update(1/60);P.render();P.setMode('dungeon');P.begin();P.update(1/60);P.render();let l=0;const q=P.gear.ropes[0][0];q.p.forEach((p,j)=>{if(j)l+=p.distanceTo(q.p[j-1])});far=Math.max(far,l)}P.ren.render=draw;return +far.toFixed(1)}'''),lambda v:v<4.5)
+    T('changing wraps leaves nothing behind',e('''()=>{const P=proto,n=()=>{P.render();return P.scene.children.length},put=w=>{P.SAVE.wear=w;return n()};for(const w of['scarf','ribbons','tinsel','flowers'])put({wrap:w});const a=put({});P.render();const g=P.ren.info.memory.geometries;for(let i=0;i<4;i++)for(const w of['scarf','ribbons','tinsel','flowers'])put({wrap:w});return [put({})-a,P.ren.info.memory.geometries-g]}'''),lambda v:v[0]==0 and v[1]<=1)
     T('the busiest outfit is cheap to draw',e('''()=>{const P=proto,cost=w=>{P.SAVE.wear=w;P.render();const c=P.ren.info.render.calls;let t=performance.now();for(let i=0;i<300;i++)P.gear.tick({t:i/60,dt:1/60,v:1,k:1,floor:()=>-9});return [c,(performance.now()-t)/300]};const a=cost({}),b=cost({back:'cape_red',wrap:'flowers'}),c=cost({back:'cape_red',wrap:'tinsel'});return {calls:Math.max(b[0],c[0])-a[0],ms:+Math.max(b[1],c[1]).toFixed(2)}}'''),lambda v:v['calls']<=30 and v['ms']<2);q.close()
     # the crown
     q=page({'cls':'mage','gold':99999});e=q.evaluate;q.click('#shopGo');tap(q,'crown');T('gold can\'t buy the crown',e("()=>{const b=document.getElementById('sheetB');b.disabled=false;b.click();return [proto.SAVE.have.length,proto.SAVE.gold,document.getElementById('sheetC').textContent]}"),lambda v:v[:2]==[0,99999] and 'wave 10' in v[2])
-    T('it is not in your inventory until you win it',e("()=>{const w=proto.wardrobe,n=()=>{w.close();w.open();return !!document.querySelector('[data-item=crown]')};return [n(),w.award('crown'),w.award('crown'),n()]}"),lambda v:v==[False,True,False,True])
+    T('it is not in your inventory until you win it',e("()=>{const w=proto.wardrobe,n=()=>{w.close();w.open();return !!document.querySelector('[data-item=crown]')};return [n(),w.award('arena10').join(),w.award('arena10').join(),n()]}"),lambda v:v==[False,'Crown','',True])
     tap(q,'crown');T('then you can wear it',e(HAT),lambda v:v==['crown']);q.close()
     # inside
     q=page({'cls':'mage','have':['swirl','stars','fireworks'],'gold':5});e=q.evaluate

@@ -31,6 +31,8 @@
 
 Other ids need a line of code in `useArt()` first.
 
+Things the marble wears are not listed here: they come in packs, see `PACKS.md`.
+
 ## Rules that matter
 
 - **Horde enemies:** one mesh or a few, **one texture at most**, no skeleton needed, under about 1,000 triangles. Hundreds are
@@ -46,6 +48,7 @@ Other ids need a line of code in `useArt()` first.
 - `sounds/*.m4a`: generated with Seed Audio 1.5 (`bytedance-seed/seed-audio-1-5`) through OpenRouter, December 2026, then trimmed, levelled and
   looped with `scripts/make-sounds.py`. `slam` and `chest` are older starter sounds.
 - Record where each file came from and its licence here. Most files are made by `scripts/make-starter-*`.
+- `packs/classic/*.glb`: made from code by `scripts/make-classic-pack.mjs`.
 - `textures/title.webp`: the opening page picture, set in the page's CSS rather than the manifest. Same source as the next line.
 - `textures/horde.webp`, `ranged.webp`, `deep.webp`, `decor.webp`, `bosses.webp`, `traits.webp`, `back-*.webp`, `chests.webp`, `pickups.webp`, `bits.webp`, `vine-column.webp`, `vine-wall.webp`, `web-wall.webp`, `mud.webp`, `ice.webp`, `brazier.webp`: generated with Gemini Nano Banana 3 through OpenRouter, December 2026, on a
   flat green background, then cut out with `scripts/cut-sprites.py`. Ask for a camera looking down 45 degrees and four even views.

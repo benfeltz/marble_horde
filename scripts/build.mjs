@@ -1,5 +1,6 @@
 // Collects only what ships into www/, which is what Capacitor packs into the app.
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import './check-packs.mjs';
 rmSync('www', { recursive: true, force: true }); mkdirSync('www');
 for (const f of ['index.html', 'src', 'vendor', 'assets']) cpSync(f, 'www/' + f, { recursive: true });
 const html = readFileSync('www/index.html', 'utf8');
