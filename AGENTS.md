@@ -103,6 +103,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
   `src/gear.js` draws what is worn, one builder per kind (`Gear`, `MAKE`; `Rack` for the hat): capes and banners hang on `upG`, which sits at the marble's centre and never rolls. Cloth uses game time, so it stops when the game pauses.
   A wrap is a band on `upG` (the marble rolls inside it) and a tail on a `Rope`, which lives in the world and follows the way you really went.
   Things inside turn the marble to glass: `roll` parts are children of `ball`, and `shell` swaps its material, so glow it through `hot` as well as `ballMat`.
+  A class always wears its own hat; ending a dungeon run on floor 2 or deeper earns that hat for any class (`run_mage` and so on, in `endRun`). "Class hat" means no choice, and follows the class. A hat you pick stays on whatever you play.
   An item with `earn` instead of `cost` is won, never sold: `wardrobe.award(feat)`, listed in `FEATS`. The crown comes from the arena's wave 10 boss, and is kept even if you drop later.
   Every slot always offers its default. Never rename an item's id. `worn(SAVE,slot)` says what to draw. `test/wardrobe.py`.
 - **Drops:** timed pickups on the ground (`DROP`, `stepDrops`, `take`). Rush and Freeze are timers in `S`; Blast and

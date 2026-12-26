@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { ITEMS, SLOTS, FEATS } from './packs.js';
 import { Gear, Rack, frame, loadEmblems } from './gear.js';
 
-const NONE = 'none', FACE = { back: 2.6, wrap: 2.2 };                                                       // FACE: which way to turn the marble to show a slot off
+const NONE = 'none', CLASS = 'class', FACE = { back: 2.6, wrap: 2.2 };                                                       // FACE: which way to turn the marble to show a slot off
 const owns = (save, id) => !!ITEMS[id] && (!!ITEMS[id].free || save.have.includes(id));
 /** What is really on in a slot: an id, or null for nothing. With no choice made you wear the hat of your class, and it changes with the class. */
 export function worn(save, slot) {
@@ -71,9 +71,9 @@ export class Wardrobe {
   /** Something won by playing: everything that is earned with this feat. Gives back the names of what is new. */
   award(feat) { const won = Object.keys(ITEMS).filter(k => ITEMS[k].earn === feat && !owns(this.save, k)); if (won.length) { this.save.have.push(...won); this.store(); } return won.map(k => ITEMS[k].name); }
   wear(id) {
-    const w = this.save.wear, slot = id === NONE ? this.slot : ITEMS[id].slot;
-    if (id !== NONE && !owns(this.save, id)) return;
-    if (slot === 'hat' ? id === this.save.cls : id === NONE) delete w[slot]; else w[slot] = id;             // the hat of your own class is "no choice made", so it follows the class
+    const w = this.save.wear, slot = id === NONE || id === CLASS ? this.slot : ITEMS[id].slot;
+    if (id !== NONE && id !== CLASS && !owns(this.save, id)) { $('sheetC').textContent = FEATS[ITEMS[id].earn] || ''; return; }          // not yours yet: say how to get it
+    if (id === CLASS) delete w.hat; else if (slot !== 'hat' && id === NONE) delete w[slot]; else w[slot] = id;             // "Class hat" is no choice made, so it follows the class. Any hat you pick stays on
     this.store(); this.changed(); this.draw();
   }
   /* The big button: to the shop from the sheet; in the shop it buys what you are trying on, or puts it on if it is yours. */
@@ -86,14 +86,14 @@ export class Wardrobe {
   #shelf() {
     const { save, tab, trying } = this, now = this.look(), kinds = Object.keys(SLOTS).filter(s => Object.values(ITEMS).some(i => i.slot === s && !i.free)), it = ITEMS[trying], mine = trying && owns(save, trying), short = it ? it.cost - save.gold : 0;
     $('tabs').innerHTML = kinds.length < 2 ? '' : ['', ...kinds].map(s => `<button data-tab="${s}" aria-pressed="${s === tab}">${s ? SLOTS[s][1] : 'All'}</button>`).join('');
-    $('items').innerHTML = Object.keys(ITEMS).filter(k => !ITEMS[k].free && (!tab || ITEMS[k].slot === tab)).map(k => { const on = now[ITEMS[k].slot] === k; return this.card(k, owns(save, k) ? (on && worn(save, ITEMS[k].slot) === k ? 'Wearing' : 'Yours') : ITEMS[k].earn ? 'Earned only' : COIN + ITEMS[k].cost.toLocaleString(), k === trying); }).join('');
+    $('items').innerHTML = Object.keys(ITEMS).filter(k => !ITEMS[k].free && !this.classes[k] && (!tab || ITEMS[k].slot === tab)).map(k => { const on = now[ITEMS[k].slot] === k; return this.card(k, owns(save, k) ? (on && worn(save, ITEMS[k].slot) === k ? 'Wearing' : 'Yours') : ITEMS[k].earn ? 'Earned only' : COIN + ITEMS[k].cost.toLocaleString(), k === trying); }).join('');
     $('sheetC').textContent = it ? (mine ? it.name : it.earn ? `${it.name}: ${FEATS[it.earn].toLowerCase()}` : `Trying on: ${it.name}`) : 'Tap anything to try it on';
     const b = $('sheetB'); b.disabled = !it || (!mine && (it.earn || short > 0)) || (mine && worn(save, it.slot) === trying);
     b.innerHTML = !it ? 'Choose something' : mine ? (worn(save, it.slot) === trying ? 'Wearing it' : 'Wear it') : it.earn ? 'Gold can\'t buy this' : short > 0 ? `${COIN}${short.toLocaleString()} more to go` : `Buy for ${COIN}${it.cost.toLocaleString()}`;
     for (const b of $('tabs').children) b.onclick = () => { this.tab = b.dataset.tab; this.draw(); };
     for (const b of $('items').children) b.onclick = () => { this.trying = b.dataset.item; this.#face(ITEMS[this.trying].slot); this.draw(); };
   }
-  card(id, note, on) { const s = id === NONE ? this.slot : ITEMS[id].slot, pic = this.shot(s, id === NONE ? null : id); return `<button class="item" data-item="${id}" aria-pressed="${on}">${pic ? `<img src="${pic}" alt="">` : ''}<b>${id === NONE ? SLOTS[s][2] : ITEMS[id].name}</b><small>${note}</small></button>`; }
+  card(id, note, on, off = false) { const s = id === NONE || id === CLASS ? this.slot : ITEMS[id].slot, pic = this.shot(s, id === NONE ? null : id === CLASS ? this.save.cls : id); return `<button class="item${off ? ' off' : ''}" data-item="${id}" aria-pressed="${on}">${pic ? `<img src="${pic}" alt="">` : ''}<b>${id === NONE ? SLOTS[s][2] : id === CLASS ? 'Class hat' : ITEMS[id].name}</b><small>${note}</small></button>`; }
   /* An empty slot shows a faint example of what goes there. */
   draw() {
     const { save, slot } = this, now = this.look(), st = save.stats;
@@ -102,7 +102,10 @@ export class Wardrobe {
     $('sheetB').disabled = false; $('sheetB').textContent = 'Visit the shop'; $('sheetC').textContent = this.classes[save.cls].name;
     $('slots').innerHTML = Object.keys(SLOTS).map(s => { const on = now[s], pic = this.shot(s, on || Object.keys(ITEMS).find(k => ITEMS[k].slot === s)); return `<button data-slot="${s}" aria-pressed="${s === slot}">${pic ? `<img src="${pic}" alt=""${on ? '' : ' class="none"'}>` : ''}${SLOTS[s][0]}</button>`; }).join('');
     $('sheetT').textContent = SLOTS[slot][1];
-    $('items').innerHTML = [NONE, ...Object.keys(ITEMS).filter(k => ITEMS[k].slot === slot && owns(save, k))].map(k => { const on = (now[slot] || NONE) === k; return this.card(k, on ? 'Wearing' : k === NONE || ITEMS[k].free ? 'Stock' : 'Owned', on); }).join('');
+    $('items').innerHTML = [...(slot === 'hat' ? [CLASS] : []), NONE, ...Object.keys(ITEMS).filter(k => ITEMS[k].slot === slot && (owns(save, k) || this.classes[k]))].map(k => {
+      const own = k === NONE || k === CLASS || owns(save, k), on = k === (slot === 'hat' && !(save.wear.hat === NONE || owns(save, save.wear.hat)) ? CLASS : now[slot] || NONE);
+      return this.card(k, on ? 'Wearing' : !own ? `Do a run as ${this.classes[k].name}` : k === CLASS ? 'Follows your class' : k === NONE || ITEMS[k].free ? 'Stock' : 'Owned', on, !own);
+    }).join('');
     $('stats').innerHTML = [['Deepest floor', st.floor], ['Best combo', st.combo], ['Bosses beaten', st.bosses], ['Smashed', st.ko]].map(([n, v]) => `<div><b>${(v || 0).toLocaleString()}</b>${n}</div>`).join('');
     for (const b of $('slots').children) b.onclick = () => { this.slot = b.dataset.slot; this.#face(this.slot); this.draw(); };
     for (const b of $('items').children) b.onclick = () => this.wear(b.dataset.item);

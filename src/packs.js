@@ -6,7 +6,7 @@ export const SLOTS = { hat: ['Hat', 'Hats', 'No hat'], back: ['Cape', 'Capes', '
 /* What an item can be, and where it can go. Only `mesh` is a fixed shape; the others move, and are built in gear.js. */
 export const KINDS = { mesh: ['hat', 'back', 'wrap'], cape: ['back'], banner: ['back'], wrap: ['wrap'], glass: ['inside'] };
 /* What an item can be earned with instead of gold. The game calls `wardrobe.award(feat)` when it happens. */
-export const FEATS = { arena10: 'Beat the arena boss on wave 10' };
+export const FEATS = { arena10: 'Beat the arena boss on wave 10', run_archer: 'Reach floor 2 as the Archer', run_mage: 'Reach floor 2 as the Mage', run_bruiser: 'Reach floor 2 as the Bruiser', run_guardian: 'Reach floor 2 as the Guardian' };
 /** id: item, from every pack, in shop order. Filled by Closet.open. */
 export const ITEMS = {};
 
