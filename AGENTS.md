@@ -60,6 +60,8 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
 - **Menus:** dark stone panels, gold for what you should press, cream text. Colours are variables on `:root`; icons go through `medal()`.
   Class portraits are drawn at startup from the real marble and hats. The opening page splits into two columns from 700px wide.
 - **Nothing jumps:** controls keep their place whatever the text next to them says, so give text that changes a fixed height. `test/steady.py` tries every choice and measures.
+- **First lesson:** a new player's first floor starts in a room that teaches with pictures carved in the floor, no words: lean, tap at a straw dummy, flick through six more (`teach`, `drawLesson`, `les`).
+  Nothing blocks the way. Dummies are enemies with `e.dummy`: they can't hurt you and give no XP or gold. Leaving the room sets `SAVE.taught`, and anyone with a run in their save never sees it. `?lesson` shows it every run. `test/lesson.py`.
 - **Skill tree:** points from runs (`over`) unlock skills into that pool. By design it adds variety, not starting power.
   Saved with the chosen class in localStorage `marble-save` (`SAVE`). Keep skill ids stable or old saves break.
   It is also the game over screen: `over()` plays a short slow-motion beat on the board, then `openTree(true)`.
