@@ -56,6 +56,8 @@ New things arrive a few floors apart, so each one is learned before the next. Th
 | 6 | Webs in boss rooms | Half the time: a cannon for the boss |
 | 7 | Ice | Shares the limit with mud |
 
+**The arena** is new each visit. Either two pits with run-ups, or two facing vine walls and one web, never both. Always two or three columns, clear of the middle, the pits and the landing spots. No mud or ice: slowing down in a full arena is no fun. A charging boss that hits a column knocks itself dizzy.
+
 Vines and webs never go in rooms with a pit, so a throw can't drop you in one. Corridors, corners and the downhill keep their banks.
 
 ## Pictures for the crowd, models for the hero

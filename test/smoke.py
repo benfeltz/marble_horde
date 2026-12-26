@@ -13,6 +13,7 @@ with sync_playwright() as p:
     ev=pg.evaluate
     ev('()=>{for(let i=0;i<60;i++)proto.render()}'); pg.screenshot(path='shots/s1.png')
     pg.click('#mArena');pg.click('#play')
+    PITS='()=>proto.setWorld(proto.arenaWorld(false))';ev(PITS)   # the arena is new each visit; these checks need the one with pits
     # tilt mapping: baseline 40deg, then right / away
     print('tilt',ev('''()=>{const f=(b,g)=>{proto.onTilt({beta:b,gamma:g});return [proto.inp.tx.toFixed(2),proto.inp.ty.toFixed(2)]};return [f(40,0),f(40,15),f(28,0),f(52,0)]}'''))
     # real rotations, for a display mounted at any quarter turn while screen.orientation says 0
@@ -57,6 +58,7 @@ with sync_playwright() as p:
     if ev('()=>!proto.S.on'): ev("()=>proto.begin()")
     ev('''()=>{const {S,M,inp,update,render}=proto;for(let i=0;i<330;i++){let bx=0,bz=0,bd=1e9;for(const e of proto.E)if(!e.mode){const d=Math.hypot(e.x-M.x,e.z-M.z);if(d<bd){bd=d;bx=e.x-M.x;bz=e.z-M.z}}const m=Math.hypot(bx,bz)||1;inp.tx=(bx-bz)/m*.7;inp.ty=(-bx-bz)/m*.7;update(1/60);if(i>250)render()}}'''); pg.screenshot(path='shots/s2.png')
     # ramp jump clears the pit?
+    ev(PITS)
     jp=ev('''()=>{const {S,M,inp,update}=proto;proto.E.length=0;proto.S.pick=false;document.getElementById('pick').hidden=true;if(!S.on)proto.begin();proto.E.length=0;S.queue=0;S.gap=-99;S.safe=99;S.hp=5;S.stop=0;Object.assign(M,{x:15,y:1,z:-5,vx:0,vy:0,vz:11,fall:0});inp.tx=-.7071;inp.ty=-.7071;let mx=0;for(let i=0;i<120;i++){update(1/60);mx=Math.max(mx,M.y);if(M.z>13)break}return {z:M.z,maxY:mx,fall:M.fall,hp:S.hp}}''');print('jump',jp);assert jp['z']>12 and not jp['fall']
     nr=ev('''()=>{const {S,M,inp,update}=proto;S.hp=5;S.gap=-99;Object.assign(M,{x:20,y:1,z:10,vx:-9,vy:0,vz:0,fall:0});inp.tx=0;inp.ty=0;for(let i=0;i<90;i++)update(1/60);return {x:M.x,z:M.z,hp:S.hp}}''');print('noramp',nr);assert nr['hp']==4
     # upgrades: the pick panel opens on a cleared wave, pauses play, and each card works
