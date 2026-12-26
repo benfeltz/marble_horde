@@ -34,7 +34,9 @@ Each kind of terrain always does the same thing, so a player learns it once and 
 
 ## Skill shots
 
-The best terrain gives more to a player who times it well, and still works for one who doesn't. A plain bounce off vines is fine; flicking away at the right moment is better. A web lets go by itself; a tap at full stretch throws hardest.
+The best terrain gives more to a player who times it well, and still works for one who doesn't. A plain bounce off vines is fine; flicking away at the right moment is better. A web lets go by itself; a tap at full stretch throws hardest. A boost sends you where you flick; right after a bounce it sends you further.
+
+Boosts are earned by smashing, never by waiting, so speed stays the reward.
 
 ## Go easy on mud and ice
 
