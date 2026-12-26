@@ -7,7 +7,7 @@ def T(n,v,ok):
     r=ok(v);print('ok  ' if r else 'FAIL',n,v)
     if not r:bad.append(n)
 # (name, width, height, top, right, bottom, left). The first is what the Duo's cover screen reports in the simulator.
-S=[('duo cover',466,678,0,84,34,0),('duo open, upright',669,951,0,84,34,0),('duo open, sideways',951,669,0,84,34,0),('camera on the left',951,669,0,0,34,84),('ordinary iPhone',430,932,59,0,34,0),('smaller iPhone',375,812,50,0,34,0)]
+S=[('duo cover',466,678,0,84,34,0),('duo open, upright',669,951,0,84,34,0),('duo open, sideways',951,669,0,84,34,0),('camera on the left',951,669,0,0,34,84),('ordinary iPhone',430,932,59,0,34,0),('smaller iPhone',375,812,50,0,34,0),('smallest iPhone',375,667,20,0,0,0)]
 IN='''ids=>{const q=getComputedStyle(document.documentElement),i=document.createElement('i');i.style.cssText='position:fixed;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';document.body.append(i);
  const c=getComputedStyle(i),n=k=>parseFloat(c['padding'+k]),t=n('Top'),r=innerWidth-n('Right'),l=n('Left');i.remove();
  return ids.flatMap(s=>[...document.querySelectorAll(s)].filter(e=>e.offsetWidth).map(e=>[s,e.getBoundingClientRect()])).filter(([,b])=>b.right>r+.5||b.left<l-.5||b.top<t-.5||b.bottom>innerHeight).map(([s,b])=>s+' '+[b.left,b.top,b.right,b.bottom].map(Math.round))}'''
