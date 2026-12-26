@@ -1,4 +1,4 @@
-"""One Play button: tilt, dragging, tapping and keys all work in the same run, and the power button can sit on either side."""
+"""One Play button: tilt, dragging, tapping and keys all work in the same run, and the ability button can sit on either side."""
 import sys
 from playwright.sync_api import sync_playwright
 from page import serve,ready
@@ -29,13 +29,13 @@ with sync_playwright() as p:
         for x in(190,140,95):touch('touchMove',(x,500));pg.wait_for_timeout(40)
     drag();s=ev(STEP,40);pg.screenshot(path='shots/controls-ring.png');T('dragging left beats leaning right',[s,pg.is_visible('#knob')],lambda v:v[0][0]<-.9 and v[1])
     ev(full);touch('touchStart',(95,500),(60,300));T('a second finger fires at once, still steering',[ev(chg),ev(STEP,5)[0]<-.9],lambda v:v==[0,True]);touch('touchEnd')
-    drag();ev(full);box=pg.locator('#act').bounding_box();touch('touchStart',(95,500),(box['x']+40,box['y']+40));T('so does the power button',[ev(chg),ev(STEP,5)[0]<-.9],lambda v:v==[0,True]);touch('touchEnd')
+    drag();ev(full);box=pg.locator('#act').bounding_box();touch('touchStart',(95,500),(box['x']+40,box['y']+40));T('so does the ability button',[ev(chg),ev(STEP,5)[0]<-.9],lambda v:v==[0,True]);touch('touchEnd')
     push=[]
     for d in(20,40,60,85,110,150):
         touch('touchStart',(215,500));touch('touchMove',(215-d//2,500));pg.wait_for_timeout(40);touch('touchMove',(215-d,500));pg.wait_for_timeout(40);push.append(-ev(STEP,90)[0]);touch('touchEnd');ev(STEP,30)
     T('a short drag is a gentle push, and only a long one is everything',push,lambda v:v==sorted(v) and v[1]<.25 and .2<v[2]<.5 and v[4]>.95)
     drag();ev(full);touch('touchEnd');T('letting go of a drag does not fire, and tilt takes over again',[ev(chg),ev(STEP,60)[0]>.5],lambda v:v==[1,True])
-    T('power button on the left',pg.locator('#act').bounding_box(),lambda v:v['x']<40);pg.screenshot(path='shots/controls-left.png')
+    T('ability button on the left',pg.locator('#act').bounding_box(),lambda v:v['x']<40);pg.screenshot(path='shots/controls-left.png')
     pg.click('#pause');pg.click('#rest .setGo');pg.click('[data-hand=right]');pg.screenshot(path='shots/settings.png');pg.keyboard.press('Escape')
     T('Escape closes settings, not the pause menu',[pg.is_visible('#set'),pg.is_visible('#rest')],lambda v:v==[False,True])
     pg.click('#resume');T('or on the right',pg.locator('#act').bounding_box(),lambda v:v['x']+v['width']>390);pg.screenshot(path='shots/controls-right.png')

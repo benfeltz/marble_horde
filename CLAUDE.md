@@ -42,7 +42,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
   `setZero` works out the screen's quarter turn from the resting pose, because `screen.orientation` can't be trusted
   on the iPhone Duo's inner display (mounted 90 degrees from the chassis). The Tune panel shows live sensor values.
 - **One Play button:** `findTilt` asks for the sensor; without it the game still starts. Tilt, drag and keys all work in the same run: `byHand()` says when a drag or key has taken over from the tilt. A finger steers only after `DRAG` pixels. A drag is gentler than a tilt on purpose (`T.reach`, `T.curve`, `T.ease`, all in Tune), or you'd always be at top speed.
-- **Settings:** `#set`, opened from the opening page and the pause menu. `SAVE.hand` puts the power button left (default) or right (`side`). `test/controls.py`.
+- **Settings:** `#set`, opened from the opening page and the pause menu. `SAVE.hand` puts the ability button left (default) or right (`side`). `test/controls.py`.
 - **Tilt level:** `drawLevel` shows raw tilt (`inp.rx/ry`, degrees). The dot moves the way the marble is pushed,
   which is opposite to a real spirit-level bubble. Rim = full power, inner ring = dead zone.
 - **Beam:** `drawBeam` lays a soft light on the ground where you push, longer with more tilt, orange at smashing speed. Same direction math as `stepBall`.
@@ -61,7 +61,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
 - **Skill tree:** points from runs (`over`) unlock skills into that pool. By design it adds variety, not starting power.
   Saved with the chosen class in localStorage `marble-save` (`SAVE`). Keep skill ids stable or old saves break.
   It is also the game over screen: `over()` plays a short slow-motion beat on the board, then `openTree(true)`.
-- **Classes:** `CLS`, `useAbility`, `stepClass`. A quick tap (when the finger lifts), a second finger, Space, or the power button (at once) all fire.
+- **Classes:** `CLS`, `useAbility`, `stepClass`. A quick tap (when the finger lifts), a second finger, Space, or the ability button (at once) all fire.
   Space also fires. `aim()` uses the tilt direction, then leans toward an enemy roughly that way.
 - **`burst`** is the shared throw-everyone-in-a-circle effect. Its smashes pass `gen` 9, meaning no chain reactions.
 - **Impact bits:** `src/bits.js` is one capped pool of bones, dust, sparks and flashes in one draw call. `shatter` (it died), `clang` (it survived), `chip` (wall or column), landings in `stepBall` and `take` feed it.
