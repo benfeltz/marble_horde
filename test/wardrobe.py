@@ -39,6 +39,14 @@ with sync_playwright() as p:
     q.click('#sheetGo');tap(q,'archer');q.click('#sheetB');tap(q,'santa');T('something you own can be put on from the shop, free',e(GO),lambda v:v==['Wear it',False]);q.click('#sheetB');T('it goes on',[e(HAT),e("()=>proto.SAVE.gold")],lambda v:v==[['santa'],100])
     T('every item has a picture',e("()=>[...document.querySelectorAll('#items img')].every(i=>i.src.length>3000)"),lambda v:v)
     T('gold cannot be made up by tapping, outside debug',e("()=>{document.getElementById('purse').click();return proto.SAVE.gold}"),lambda v:v==100);q.close()
+    # capes and banners
+    q=page({'cls':'guardian','have':['cape_red','banner'],'gold':5});e=q.evaluate
+    ON="()=>{proto.render();return [proto.worn(proto.SAVE,'back'),proto.gear.parts.length,proto.gear.up.children.length]}"
+    T('nothing on your back to begin with',e(ON),lambda v:v==[None,0,0])
+    q.click('#sheetGo');q.click('[data-slot=back]');tap(q,'cape_red');T('a cape goes on',e(ON),lambda v:v==['cape_red',1,1])
+    tap(q,'banner');T('a banner takes its place',e(ON),lambda v:v==['banner',1,1]);tap(q,'none');T('and comes off again',e(ON),lambda v:v==[None,0,0]);tap(q,'cape_red');q.click('#sheetX')
+    T('a cape streams out behind and settles',e('''()=>{const P=proto,{M,S}=P;P.setMode('dungeon');P.begin();const go=(v,n)=>{for(let i=0;i<n;i++){P.E.length=0;S.hp=5;S.pick=false;M.x=M.z=0;M.vx=v;M.vz=0;P.update(1/60);M.vx=v;P.render()}const p=P.gear.parts[0].geometry.attributes.position.array;let z=0;for(let i=2;i<p.length;i+=3)z=Math.min(z,p[i]);return +z.toFixed(2)};return [go(0,60),go(15,60),go(0,90)]}'''),lambda v:v[1]<v[0]-.5 and abs(v[2]-v[0])<.15)
+    T('looks change nothing about how it rolls',e('''()=>{const P=proto,{M,S}=P;P.ren.render=()=>{};const run=w=>{P.SAVE.wear=w;let s=9;const R=Math.random;Math.random=()=>{s=(s*16807)%2147483647;return s/2147483647};P.begin();for(let i=0;i<400;i++){P.inp.keys={r:i%90<45,u:i%70<40};S.hp=5;S.pick=false;P.update(1/60);P.render()}P.inp.keys={};Math.random=R;return [M.x,M.z,S.ko].join()};return run({hat:'none'})===run({back:'cape_red'})}'''),lambda v:v);q.close()
     for s in({'have':'x','wear':[1],'stats':None,'cls':'mage'},{'wear':{'hat':'gone'},'have':['gone']},{'wear':{'hat':'cap'}}):
         q=page(s);T(f'an odd save falls back to the class hat {s}',q.evaluate(HAT),lambda v:v in(['mage'],['archer']));q.close()
     for w,h in((375,667),(440,956),(844,390)):

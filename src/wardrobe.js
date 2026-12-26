@@ -1,15 +1,17 @@
 /** What the marble can wear, the character sheet where you choose, and the shop where you buy with gold you earned. Looks only: nothing here may change how the marble plays. */
 import * as THREE from 'three';
 import { makeHats } from './hats.js';
+import { Gear, loadEmblems } from './gear.js';
 
 /* Each slot, and what its default look is called. The default is always there, so you can always go back. */
-export const SLOTS = { hat: ['Hat', 'Hats', 'No hat'] };
+export const SLOTS = { hat: ['Hat', 'Hats', 'No hat'], back: ['Back', 'Back', 'Nothing'] };
 /* id: slot, name, price in gold. Ids are in people's saves, so never rename or reuse one. A class hat belongs to everybody. */
 export const ITEMS = {
   archer: { slot: 'hat', name: 'Archer', free: true }, mage: { slot: 'hat', name: 'Mage', free: true }, bruiser: { slot: 'hat', name: 'Bruiser', free: true }, guardian: { slot: 'hat', name: 'Guardian', free: true },
-  party: { slot: 'hat', name: 'Party hat', cost: 150 }, cap: { slot: 'hat', name: 'Cap', cost: 250 }, santa: { slot: 'hat', name: 'Santa hat', cost: 400 }, pirate: { slot: 'hat', name: 'Pirate', cost: 550 }, halo: { slot: 'hat', name: 'Halo', cost: 800 }
+  party: { slot: 'hat', name: 'Party hat', cost: 150 }, cap: { slot: 'hat', name: 'Cap', cost: 250 }, santa: { slot: 'hat', name: 'Santa hat', cost: 400 }, pirate: { slot: 'hat', name: 'Pirate', cost: 550 }, halo: { slot: 'hat', name: 'Halo', cost: 800 },
+  cape_red: { slot: 'back', name: 'Red cape', cost: 500 }, cape_race: { slot: 'back', name: 'Race cape', cost: 650 }, banner: { slot: 'back', name: 'Banner', cost: 750 }, cape_royal: { slot: 'back', name: 'Royal cape', cost: 900 }
 };
-const NONE = 'none';
+const NONE = 'none', FACE = { back: 2.6 };                                                       // FACE: which way to turn the marble to show a slot off
 const owns = (save, id) => !!ITEMS[id] && (!!ITEMS[id].free || save.have.includes(id));
 /** What is really on in a slot: an id, or null for nothing. With no choice made you wear the hat of your class, and it changes with the class. */
 export function worn(save, slot) {
@@ -17,6 +19,8 @@ export function worn(save, slot) {
   if (w && w !== NONE && owns(save, w) && ITEMS[w].slot === slot) return w;
   return slot === 'hat' && w !== NONE ? save.cls : null;
 }
+/** The things worn besides the hat, for Gear. */
+export const gearOf = look => Object.keys(SLOTS).filter(s => s !== 'hat' && look[s]).map(s => look[s]);
 /** Old or damaged saves: make sure both lists are there and hold nothing odd. */
 export function tidy(save) {
   if (!Array.isArray(save.have)) save.have = [];
@@ -30,9 +34,9 @@ const $ = id => document.getElementById(id);
 export class Wardrobe {
   constructor({ save, store, classes, skin, changed, bought }) {
     Object.assign(this, { save, store, classes, skin, changed, bought, slot: 'hat', shop: false, tab: '', trying: null, shots: {}, yaw: .45, spin: 0 });
-    $('sheetX').onclick = () => this.close(); $('sheetB').onclick = () => this.#press();
+    loadEmblems(classes); $('sheetX').onclick = () => this.close(); $('sheetB').onclick = () => this.#press();
     const v = $('sheetV'); let from = null;                                                  // drag to turn the marble round
-    v.addEventListener('pointerdown', e => { from = e.clientX; v.setPointerCapture(e.pointerId); });
+    v.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; from = e.clientX; v.setPointerCapture(e.pointerId); });
     v.addEventListener('pointermove', e => { if (from === null) return; this.yaw += (e.clientX - from) * .012; from = e.clientX; this.held = 2; });
     for (const n of ['pointerup', 'pointercancel']) v.addEventListener(n, () => { from = null; });
   }
@@ -50,22 +54,25 @@ export class Wardrobe {
     if (this.scene) return;
     const s = this.scene = new THREE.Scene(), l = new THREE.DirectionalLight('#fff3d6', 2.6); l.position.set(-2, 4, 4); s.add(l, new THREE.HemisphereLight('#ffffff', '#a58be0', 2));
     this.cam = new THREE.PerspectiveCamera(26, 1, .1, 20); this.ball = new THREE.Mesh(new THREE.SphereGeometry(.6, 40, 28), new THREE.MeshStandardMaterial({ map: this.skin, roughness: .25, metalness: .1 }));
-    this.hats = makeHats(); this.up = new THREE.Group(); for (const k in this.hats) { this.hats[k].position.y = .4; this.up.add(this.hats[k]); } s.add(this.ball, this.up);
+    this.hats = makeHats(); this.up = new THREE.Group(); for (const k in this.hats) { this.hats[k].position.y = .4; this.up.add(this.hats[k]); } s.add(this.ball, this.up); this.gear = new Gear(this.up);
   }
-  #pose(look, yaw, far, aim) {
+  #pose(look, yaw, far, aim, t = .4, wide = 1) {
+    this.gear.set(gearOf(look), this.save.cls, this.classes[this.save.cls].col); this.gear.tick({ t, dt: 0, v: .3 });
     this.hats.tint(this.classes[this.save.cls].col); for (const k in this.hats) this.hats[k].visible = k === look.hat;
-    this.ball.rotation.set(.25, .5 + yaw, .2); this.up.rotation.set(.1, yaw, 0, 'YXZ'); this.cam.position.set(0, 1.5, far); this.cam.lookAt(0, aim, 0); this.ren.render(this.scene, this.cam);
+    this.ball.rotation.set(.25, .5 + yaw, .2); this.up.rotation.set(.1, yaw, 0, 'YXZ'); this.cam.aspect = wide; this.cam.updateProjectionMatrix(); this.cam.position.set(0, 1.5, far); this.cam.lookAt(0, aim, 0); this.ren.render(this.scene, this.cam);
   }
   /* A small picture of one item on your marble. Each is drawn once per class and kept. */
   shot(slot, id) {
     const key = [this.save.cls, slot, id].join(); if (this.shots[key]) return this.shots[key]; if (!this.ren) return '';
-    this.ren.setPixelRatio(1); this.ren.setSize(176, 176, false); this.#pose({ [slot]: id }, .45, 4.7, .2); return this.shots[key] = this.ren.domElement.toDataURL();
+    this.ren.setPixelRatio(1); this.ren.setSize(176, 176, false); this.#pose({ [slot]: id }, FACE[slot] || .45, slot === 'back' ? 5.6 : 4.7, .2); return this.shots[key] = this.ren.domElement.toDataURL();
   }
   look() { const o = {}; for (const s in SLOTS) o[s] = worn(this.save, s); if (this.shop && this.trying) o[ITEMS[this.trying].slot] = this.trying; return o; }      // trying on costs nothing
+  #face(slot) { this.yaw = FACE[slot] || .45; this.held = 1.5; }
   #turn(t) {
     if (!this.ren) return; const dt = Math.min(.05, (t - (this.last || t)) / 1000); this.last = t; this.held = Math.max(0, (this.held || 0) - dt);
     if (!this.held && !matchMedia('(prefers-reduced-motion:reduce)').matches) this.yaw += dt * .5;
-    const px = Math.min(2, devicePixelRatio || 1), w = $('sheetV').clientHeight; if (!w) return; this.ren.setPixelRatio(px); this.ren.setSize(w, w, false); this.#pose(this.look(), this.yaw, 5.1, .16);
+    const px = Math.min(2, devicePixelRatio || 1), w = $('sheetV').clientWidth, h = $('sheetV').clientHeight, look = this.look(), back = look.back ? 1 : 0; if (!h) return;
+    this.far = (this.far || 0) + (back - (this.far || 0)) * Math.min(1, dt * 6); this.ren.setPixelRatio(px); this.ren.setSize(w, h, false); this.#pose(look, this.yaw, 5.1 + 1.2 * this.far, .16 + .14 * this.far, t / 1000, w / h);      // step back for a cape or banner
   }
   wear(id) {
     const w = this.save.wear, slot = id === NONE ? this.slot : ITEMS[id].slot;
@@ -88,7 +95,7 @@ export class Wardrobe {
     const b = $('sheetB'); b.disabled = !it || (!mine && short > 0) || (mine && worn(save, it.slot) === trying);
     b.innerHTML = !it ? 'Choose something' : mine ? (worn(save, it.slot) === trying ? 'Wearing it' : 'Wear it') : short > 0 ? `${COIN}${short.toLocaleString()} more to go` : `Buy for ${COIN}${it.cost.toLocaleString()}`;
     for (const b of $('tabs').children) b.onclick = () => { this.tab = b.dataset.tab; this.draw(); };
-    for (const b of $('items').children) b.onclick = () => { this.trying = b.dataset.item; this.draw(); };
+    for (const b of $('items').children) b.onclick = () => { this.trying = b.dataset.item; this.#face(ITEMS[this.trying].slot); this.draw(); };
   }
   card(id, note, on) { const s = id === NONE ? this.slot : ITEMS[id].slot, pic = this.shot(s, id === NONE ? null : id); return `<button class="item" data-item="${id}" aria-pressed="${on}">${pic ? `<img src="${pic}" alt="">` : ''}<b>${id === NONE ? SLOTS[s][2] : ITEMS[id].name}</b><small>${note}</small></button>`; }
   draw() {
@@ -100,7 +107,7 @@ export class Wardrobe {
     $('sheetT').textContent = SLOTS[slot][1];
     $('items').innerHTML = [NONE, ...Object.keys(ITEMS).filter(k => ITEMS[k].slot === slot && owns(save, k))].map(k => { const on = (now[slot] || NONE) === k; return this.card(k, on ? 'Wearing' : k === NONE || ITEMS[k].free ? 'Stock' : 'Owned', on); }).join('');
     $('stats').innerHTML = [['Deepest floor', st.floor], ['Best combo', st.combo], ['Bosses beaten', st.bosses], ['Smashed', st.ko]].map(([n, v]) => `<div><b>${(v || 0).toLocaleString()}</b>${n}</div>`).join('');
-    for (const b of $('slots').children) b.onclick = () => { this.slot = b.dataset.slot; this.draw(); };
+    for (const b of $('slots').children) b.onclick = () => { this.slot = b.dataset.slot; this.#face(this.slot); this.draw(); };
     for (const b of $('items').children) b.onclick = () => this.wear(b.dataset.item);
   }
 }

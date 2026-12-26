@@ -122,7 +122,7 @@ h1{font-size:clamp(54px,17.5vw,84px);line-height:.86;margin:0 0 auto;text-align:
 #ups{display:flex;flex-wrap:wrap;gap:4px}#ups span{position:relative;width:26px;height:26px}#ups svg{width:26px;height:26px;display:block}#ups b{position:absolute;right:-3px;bottom:-4px;font-size:13px;line-height:15px;background:#fff;color:var(--ink);border-radius:7px;padding:0 3px}
 #sheet{position:fixed;inset:0;display:flex;flex-direction:column;gap:10px;padding:calc(12px + env(safe-area-inset-top)) max(14px,calc(50vw - 280px)) calc(14px + env(safe-area-inset-bottom));background:radial-gradient(120% 60% at 50% 26%,#4b3c99,#2b2358 55%,#1f1a45)}
 #sheet header{display:flex;align-items:center;justify-content:space-between;gap:10px}#sheet h2{margin:0;font-size:30px;line-height:1}#sheetX{width:44px;padding:0;border-radius:50%;display:grid;place-items:center}#sheetX svg{width:24px;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.gold{display:flex;align-items:center;gap:7px;font-weight:700;font-size:18px;background:#0f0a2c;border-radius:22px;padding:0 14px 0 9px;height:44px}
-#sheetV{position:relative;flex:0 1 330px;min-height:190px;touch-action:none}#sheetV canvas{position:absolute;left:50%;top:0;height:100%;aspect-ratio:1;transform:translateX(-50%)}#sheetC{position:absolute;bottom:0;left:0;right:0;margin:0;text-align:center;font-weight:700;pointer-events:none}
+#sheetV{position:relative;flex:0 1 330px;min-height:190px;touch-action:none}#sheetV canvas{position:absolute;inset:0;width:100%;height:100%}#sheetC{position:absolute;bottom:0;left:0;right:0;margin:0;text-align:center;font-weight:700;pointer-events:none}
 #slots{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;flex-wrap:wrap;gap:10px;align-content:space-between}#slots button{pointer-events:auto;position:relative;z-index:1;width:72px;height:82px;padding:2px 0 6px;font-size:13px;display:grid;justify-items:center;align-content:end;color:var(--cream);background:#1a1440;border:2px solid #ffffff2b;border-radius:16px;box-shadow:none}#slots img{width:54px;height:54px}
 #slots [aria-pressed=true],.item[aria-pressed=true]{border-color:var(--sun)!important;background:var(--raise)!important}
 #sheet section{flex:1 1 auto;min-height:0;overflow:auto;background:var(--panel);border:2px solid #ffffff22;border-radius:18px;padding:13px;display:flex;flex-direction:column;gap:11px}#sheet h3{margin:0;font-size:17px}#items{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:9px}
@@ -162,7 +162,8 @@ import { AssetManager } from './src/assets.js';
 import { SpriteSheet, viewOf, stride } from './src/sprites.js';
 import {Bits,BONE,SKULL,HORN,SHARD,STONE} from './src/bits.js';
 import { makeHats } from './src/hats.js';
-import { Wardrobe, worn, tidy } from './src/wardrobe.js';
+import { Wardrobe, SLOTS, worn, tidy, gearOf } from './src/wardrobe.js';
+import { Gear } from './src/gear.js';
 import { Sound } from './src/sound.js';
 import { haptic, mirrorSave, restoreSave } from './src/native.js';
 {
@@ -568,11 +569,15 @@ const ballMat=new THREE.MeshStandardMaterial({map:tex,roughness:.25,metalness:.1
 const ball=new THREE.Mesh(new THREE.SphereGeometry(R,32,20),ballMat);ball.castShadow=true;ball.renderOrder=3;scene.add(ball);
 /* the class hat: rides on top without rolling, turns to face the way you go, leans into speed and lifts off in a fall */
 const hats=makeHats(),hatG=new THREE.Group();for(const k in hats)hatG.add(hats[k]);scene.add(hatG);let hatYaw=Math.PI/4,hatLean=0,hatUp=0;
+const upG=new THREE.Group(),gear=new Gear(upG);scene.add(upG);let gearT=0,gearV=0;                                              // upG: at the marble's centre, never rolls
 function drawHat(){
  const wearing=worn(SAVE,'hat');for(const k in hats)hats[k].visible=k===wearing;
  const v=Math.hypot(M.vx,M.vz);if(v>.6){const d=Math.atan2(M.vx,M.vz)-hatYaw;hatYaw+=Math.atan2(Math.sin(d),Math.cos(d))*.14}
  hatLean+=(Math.min(v,18)*.02-hatLean)*.12;hatUp+=(clamp(-M.vy*.03,0,.4)*(M.air?1:0)-hatUp)*.25;
  const k=R/R0;hatG.scale.setScalar(k);hatG.rotation.set(hatLean,hatYaw,0,'YXZ');hatG.position.set(Math.sin(hatYaw)*Math.sin(hatLean)*.4*k,(.4+hatUp)*k,Math.cos(hatYaw)*Math.sin(hatLean)*.4*k).add(ball.position);
+ const look={};for(const n in SLOTS)look[n]=worn(SAVE,n);gear.set(gearOf(look),SAVE.cls,CLS[SAVE.cls].col);
+ if(gear.parts.length){const dt=clamp(S.time-gearT,0,.05);gearV+=(Math.min(1,v/13)-gearV)*Math.min(1,dt*6);upG.scale.setScalar(k);upG.position.copy(ball.position);upG.rotation.set(hatLean*.7,hatYaw,0,'YXZ');gear.tick({t:S.time,dt,v:gearV})}
+ gearT=S.time;
 }
 /* Hot stone: roll fast enough to smash and the floor glows behind you, cracks hottest, then cools. A ring of strips laid on the ground: each is written once
    and the shader does the cooling. Only where the marble touches, so a jump leaves a gap. Orange, never the red of an enemy's warning. */
@@ -1611,7 +1616,7 @@ for(let i=0;i<46;i++){const a=i*2.4,r=2.6+Math.sqrt(i)*1.15,x=Math.cos(a)*r,z=Ma
 M.y=2.6+R;let prev=0;
 function loop(t){const dt=Math.min(.033,(t-prev)/1000||0);if(t>prev)fps+=(1000/(t-prev)-fps)*.03;prev=t;if(!window.__manual){if(S.dead){S.time+=dt*.25;stepCrowd(dt*.25)}else if(S.on)update(dt);else S.time+=dt;render()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.proto={wardrobe,worn,endRun,coins,gain,spill,heat,labWorld,dungeonWorld,mudAt,iceAt,useAbility,get held(){return held},get WORLD(){return WORLD},rest,gate,shaft,far:()=>far,enterDen,leaveDen,denDone,doorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes,runTime,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return kerb},get PILLARS(){return PILLARS},get posts(){return posts},lamps,get torchM(){return torchM},get deepS(){return deepS},DEEP,deepPack,slime,graves,rises,get bossS(){return bossS},get partS(){return partS},scene,cam,get chestS(){return chestS},get pickS(){return pickS},get bits(){return bits},glowM,hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,useAbility,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return D},get PITS(){return PITS},get N(){return N},get F(){return F},get H(){return H},isFloor,ground,roomAt,nearPit,setWorld,dungeonWorld,arenaWorld,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
+window.proto={gear,wardrobe,worn,endRun,coins,gain,spill,heat,labWorld,dungeonWorld,mudAt,iceAt,useAbility,get held(){return held},get WORLD(){return WORLD},rest,gate,shaft,far:()=>far,enterDen,leaveDen,denDone,doorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes,runTime,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return kerb},get PILLARS(){return PILLARS},get posts(){return posts},lamps,get torchM(){return torchM},get deepS(){return deepS},DEEP,deepPack,slime,graves,rises,get bossS(){return bossS},get partS(){return partS},scene,cam,get chestS(){return chestS},get pickS(){return pickS},get bits(){return bits},glowM,hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,useAbility,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return D},get PITS(){return PITS},get N(){return N},get F(){return F},get H(){return H},isFloor,ground,roomAt,nearPit,setWorld,dungeonWorld,arenaWorld,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
 
 /* ---------- Starting, and asking for the tilt sensor ---------- */
 let perms=null,mState='';
