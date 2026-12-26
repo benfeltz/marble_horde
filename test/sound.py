@@ -25,6 +25,10 @@ with sync_playwright() as p:
     ev('()=>{proto.S.floor=2;proto.descend();const e=proto.E.find(e=>e.kind==="boss");e.seen=true;proto.S.boss=e}');now('music.boss');ev('()=>{proto.S.boss=null}');now('music.crystal');print('music follows floor and boss')
     ev('()=>{proto.S.pick=true;proto.render()}');assert ev('()=>proto.snd.low');ev('()=>{proto.S.pick=false;proto.render()}');assert not ev('()=>proto.snd.low')
     n=ev('()=>{for(let i=0;i<200;i++)for(const k of ["hit","bones","big","boom","orb"])proto.snd.play("sfx."+k);return proto.snd.live.size}');print('voices in a pile-up',n);assert 3<=n<=14
+    assert ev('()=>{const s=proto.snd,n=()=>s.live.size;s.last.clear();while(n()<14){s.last.clear();s.play("sfx.roar")}const a=n();s.play("sfx.hatch");return n()-a}')==1,'the hatch is heard even over a crowd'
+    d=ev('''()=>{const {snd,S}=proto,r=[],hear=f=>{snd.last.clear();for(const n of [...snd.live])n.stop();snd.live.clear();f();return ['hatch','hatchshut','gate'].filter(k=>snd.last.has('sfx.'+k)).join()};S.floor=0;proto.descend();const D=proto.D,m=D.rooms[1],keep=D.door;
+      D.door=null;r.push(hear(()=>proto.roomCleared(m)));D.door={id:m.id,x:0,z:0,y:0};r.push(hear(()=>proto.roomCleared(m)));D.door=keep;r.push(hear(()=>proto.roomCleared(D.exit)));
+      proto.enterDen();r.push(hear(()=>proto.denHole(true)),hear(()=>proto.denHole(false)));proto.begin();return r}''');print('hatch and arena door',d);assert d==['','gate','hatch','hatch','hatchshut'],d
     pg.click('#tuneBtn');pg.click('#tune [data-snd=music]');now(None);assert not ev('()=>JSON.parse(localStorage.getItem("marble-save")).music')
     pg.click('#tune [data-snd=fx]');pg.wait_for_function('()=>proto.snd.live.size===0',timeout=5000);assert ev('()=>proto.snd.play("sfx.hit")');assert ev('()=>proto.snd.live.size')==0
     pg.reload();ready(pg);assert ev('()=>[...document.querySelectorAll("#snds button")].map(b=>b.ariaPressed)')==['false','false'],'switches are remembered'

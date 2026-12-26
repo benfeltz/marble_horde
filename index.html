@@ -762,7 +762,7 @@ function readInput(dt){
 /* ---------- Sound ---------- */
 const snd=new Sound(assets),audio=()=>snd.start();
 function thump(f,v=.3,d=.16){if(!snd.on||!snd.fx)return;const ac=snd.ac,t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.35,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(snd.fxOut);o.start(t);o.stop(t+d)} // stands in for a missing sound
-const sfx=(id,vol,rate)=>snd.play('sfx.'+id,vol,rate);
+const sfx=(id,vol,rate,wait)=>snd.play('sfx.'+id,vol,rate,wait);
 const TUNES={'back.crystal':'music.crystal','back.forge':'music.forge','back.ruins':'music.ruins'};
 function pickMusic(){ // called every frame; only a change does anything
  snd.track(S.dead?null:!S.on?'music.menu':S.boss||S.run||S.den?'music.boss':TUNES[BACK[floorId]||'back.crystal']);snd.duck(S.on&&(!!S.pick||!!S.rest||!$('tune').hidden));
@@ -799,7 +799,7 @@ function denSpawn(){
  for(let t=0;t<60;t++){const x=rnd(-22,22),z=rnd(-22,22);if(Math.hypot(x-M.x,z-M.z)<11||nearPit(x,z,1.2))continue;
   const d=S.den,k=d.kinds.pop()||'grunt',e=newEnemy(x,z,k==='grunt'&&E.length%9===8,0,k);e.awake=true;D.rooms[0].alive++;return}
 }
-const denHole=open=>{const d=S.den,p=PITS.find(p=>p.exit);if(d.open===open)return;d.open=open;d.want=false;p.shut=!open;lid.visible=!open;pop(open?'The way out is open':'The way out shut!',open?2:1);sfx('hatch',.8,open?1:.7)||thump(330,.35,.5)};
+const denHole=open=>{const d=S.den,p=PITS.find(p=>p.exit);if(d.open===open)return;d.open=open;d.want=false;p.shut=!open;lid.visible=!open;pop(open?'The way out is open':'The way out shut!',open?2:1);(open?sfx('hatch',.9,1,.25):sfx('hatchshut',.9))||thump(330,.35,.5)};
 const commit=()=>{if(S.den&&!M.fall){S.den.want=false;if(S.den.open)denHole(false)}};                                    // you smashed something or got hurt: no leaving until the next wave is done
 function stepDen(dt){
  const d=S.den;if(d.want&&Math.hypot(M.x,M.z)>4.5)denHole(true);                                                       // never opens under you
@@ -953,11 +953,11 @@ function drawOrbs(){
  if(pickS){orbMesh.count=0;orbs.forEach((b,i)=>{const k=1.02*(b.t>ORBLIFE-3&&!b.go?(Math.floor(b.t*8)%2?.5:.95):1);bN.set(b.x,b.y+(b.go?0:Math.sin(b.t*5)*.08),b.z);pickS.pin(Math.floor(b.t*9+i*1.7)&3,1,bN,k,k,cam.quaternion,0,GEM,.6)});pickS.end();return}   // drawDrops began the sheet
  orbMesh.count=orbs.length;orbs.forEach((b,i)=>{const k=b.t>ORBLIFE-3&&!b.go?(Math.floor(b.t*8)%2?.45:.9):1;o.position.set(b.x,b.y+(b.go?0:Math.sin(b.t*5)*.08),b.z);o.rotation.set(0,b.t*3,0);o.scale.setScalar(k);o.updateMatrix();orbMesh.setMatrixAt(i,o.matrix)});orbMesh.instanceMatrix.needsUpdate=true}
 
-const openExit=()=>{PITS.find(p=>p.exit).shut=false;lid.visible=false;D.exit.seen=true;pop('The way down is open',1.8);sfx('hatch',.8)||thump(330,.35,.5)};
+const openExit=()=>{PITS.find(p=>p.exit).shut=false;lid.visible=false;D.exit.seen=true;pop('The way down is open',1.8);sfx('hatch',.9,1,.25)||thump(330,.35,.5)};                       // a beat after the smash that did it, so you hear it
 function roomCleared(m){
  S.hp=Math.min(S.max,S.hp+(m===D.exit?1:0));hud();for(const c of chests)if(c.m===m)c.shut=false;
  if(m===D.exit){if(S.floor%3)openExit();else{addChest(m,true);pop('Take the chest',1.8);sfx('pickup',.5,.8)||thump(330,.35,.5)}}                    // on boss floors the relic opens the hole
- else{pop(D.door&&D.door.id===m.id&&!D.door.used?'A door opens':'Room cleared',1.4);for(let t=0;t<40;t++){const x=m.cx+rnd(-8,8),z=m.cz+rnd(-8,8);if(nearPit(x,z,1.5))continue;const k=['rush','freeze','blast'];drops.push({kind:S.hp<S.max?'heart':k[Math.random()*3|0],x,z,y:ground(x,z).h,t:0,life:25});break}}
+ else{const door=D.door&&D.door.id===m.id&&!D.door.used;pop(door?'A door opens':'Room cleared',1.4);if(door)sfx('gate',.9,1,.25)||thump(220,.5,.4);for(let t=0;t<40;t++){const x=m.cx+rnd(-8,8),z=m.cz+rnd(-8,8);if(nearPit(x,z,1.5))continue;const k=['rush','freeze','blast'];drops.push({kind:S.hp<S.max?'heart':k[Math.random()*3|0],x,z,y:ground(x,z).h,t:0,life:25});break}}
 }
 /* ---------- Chests and relics ---------- */
 const chests=[];
@@ -1711,7 +1711,7 @@ for(let i=0;i<46;i++){const a=i*2.4,r=2.6+Math.sqrt(i)*1.15,x=Math.cos(a)*r,z=Ma
 M.y=2.6+R;let prev=0;
 function loop(t){const dt=Math.min(.033,(t-prev)/1000||0);if(t>prev)fps+=(1000/(t-prev)-fps)*.03;prev=t;if(!window.__manual){if(S.dead){S.time+=dt*.25;stepCrowd(dt*.25)}else if(S.on)update(dt);else S.time+=dt;render()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.proto={get extraS(){return extraS},capM,foeM,lid,hatG,upG,get les(){return les},boost,swipe,halo,closet,gear,wardrobe,worn,endRun,coins,gain,spill,heat,labWorld,dungeonWorld,mudAt,iceAt,useAbility,get held(){return held},get WORLD(){return WORLD},rest,gate,shaft,far:()=>far,enterDen,leaveDen,denDone,doorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes,runTime,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return kerb},get PILLARS(){return PILLARS},get posts(){return posts},lamps,get torchM(){return torchM},get deepS(){return deepS},DEEP,deepPack,slime,graves,rises,get bossS(){return bossS},get partS(){return partS},scene,cam,get chestS(){return chestS},get pickS(){return pickS},get bits(){return bits},glowM,hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,useAbility,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return D},get PITS(){return PITS},get N(){return N},get F(){return F},get H(){return H},isFloor,ground,roomAt,nearPit,setWorld,dungeonWorld,arenaWorld,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
+window.proto={roomCleared,denHole,get extraS(){return extraS},capM,foeM,lid,hatG,upG,get les(){return les},boost,swipe,halo,closet,gear,wardrobe,worn,endRun,coins,gain,spill,heat,labWorld,dungeonWorld,mudAt,iceAt,useAbility,get held(){return held},get WORLD(){return WORLD},rest,gate,shaft,far:()=>far,enterDen,leaveDen,denDone,doorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes,runTime,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return kerb},get PILLARS(){return PILLARS},get posts(){return posts},lamps,get torchM(){return torchM},get deepS(){return deepS},DEEP,deepPack,slime,graves,rises,get bossS(){return bossS},get partS(){return partS},scene,cam,get chestS(){return chestS},get pickS(){return pickS},get bits(){return bits},glowM,hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,useAbility,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return D},get PITS(){return PITS},get N(){return N},get F(){return F},get H(){return H},isFloor,ground,roomAt,nearPit,setWorld,dungeonWorld,arenaWorld,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
 
 /* ---------- Starting, and asking for the tilt sensor ---------- */
 let perms=null,mState='';

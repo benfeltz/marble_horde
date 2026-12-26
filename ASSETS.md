@@ -48,7 +48,7 @@ Things the marble wears are not listed here: they come in packs, see `PACKS.md`.
   off, use `"scale"` instead. `"pivot": "keep"` leaves the author's origin alone.
 - **Models:** `.glb`, plain or with Meshopt or Draco. Prefer Meshopt: `npx gltf-transform meshopt in.glb out.glb`.
 - **Textures:** `.webp` or `.png` now. `.ktx2` works too and saves GPU memory once there are many large textures.
-- **Sound:** `.m4a` only. It plays on every iPhone the app supports; `.ogg` needs iOS 18.4 or later.
+- **Sound:** `.m4a` only. Phone speakers give almost nothing below 500 Hz, so a sound that is all rumble can't be heard: give it some mid. It plays on every iPhone the app supports; `.ogg` needs iOS 18.4 or later.
 - `sounds/*.m4a`: generated with Seed Audio 1.5 (`bytedance-seed/seed-audio-1-5`) through OpenRouter, December 2026, then trimmed, levelled and
   looped with `scripts/make-sounds.py`. `slam` and `chest` are older starter sounds.
 - Record where each file came from and its licence here. Most files are made by `scripts/make-starter-*`.
