@@ -18,7 +18,7 @@ with sync_playwright() as p:
     pg.click('#rest [data-snd=music]');T('music switch',ev("()=>[proto.SAVE.music,document.querySelector('#rest [data-snd=music]').textContent]"),lambda v:v==[False,'Music off'])
     pg.click('#resume');T('resume carries on',ev("()=>{const t=proto.S.time;proto.update(1/60);return [proto.S.rest,proto.S.time>t]}"),lambda v:v==[False,True])
     pg.keyboard.press('Escape');a=ev('()=>proto.S.rest');pg.keyboard.press('Escape');T('Escape pauses and resumes',[a,ev('()=>proto.S.rest')],lambda v:v==[True,False])
-    ev("()=>{proto.inp.tilt=false;proto.rest(true)}");T('no recentring in touch mode',pg.is_visible('#center'),lambda v:not v);ev("()=>proto.rest(false)")
+    ev("()=>{proto.inp.tilt=false;proto.rest(true)}");T('no recentring without tilt',pg.is_visible('#center'),lambda v:not v);ev("()=>proto.rest(false)")
     T('a card on screen keeps the pause menu away',ev("()=>{const {S}=proto;S.pick=true;proto.rest(true);const r=S.rest;S.pick=false;return r}"),lambda v:not v)
     for where in('the dungeon','the arena','downhill'):
         ev("w=>{const {S}=proto;proto.begin();S.floor=4;proto.descend();S.ko=200;proto.RL.wind=1;if(w==='downhill'){S.floor=3;proto.bonus()}if(w==='the arena'){for(;!proto.D.door;){S.floor=4;proto.descend()}proto.enterDen()}proto.render();window.p0=proto.SAVE.pts;proto.rest(true)}",where)

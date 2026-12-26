@@ -19,7 +19,7 @@ with sync_playwright() as p:
         r=ev('''async k=>{const {snd,assets}=proto;await assets.load(k);const d=await snd.ac.decodeAudioData(assets.sound(k).slice(0)),c=d.getChannelData(0),sr=d.sampleRate,L=assets.manifest.assets[k].loop;let peak=0;for(const v of c)peak=Math.max(peak,Math.abs(v));
           const out={dur:+d.duration.toFixed(2),peak:+peak.toFixed(2)};if(L){const a=Math.round(.1*sr),b=Math.round((.1+L)*sr);let x=0,y=0,z=0;for(let i=-2000;i<9000;i++){x+=c[a+i]*c[b+i];y+=c[a+i]**2;z+=c[b+i]**2}out.seam=+(x/Math.sqrt(y*z)).toFixed(3);out.room=d.duration>.1+L}return out}''',k)
         print(k,r);assert r['peak']>.2 and (k.startswith('sfx.') and r['dur']<3 or r.get('seam',0)>.95 and r['room']),(k,r)
-    pg.click('#touchGo');now('music.crystal')
+    pg.click('#play');now('music.crystal')
     for f,t in [(4,'forge'),(7,'ruins'),(10,'crystal')]:
         ev('f=>{proto.S.floor=f-1;proto.descend()}',f);now('music.'+t)
     ev('()=>{proto.S.floor=2;proto.descend();const e=proto.E.find(e=>e.kind==="boss");e.seen=true;proto.S.boss=e}');now('music.boss');ev('()=>{proto.S.boss=null}');now('music.crystal');print('music follows floor and boss')
@@ -29,7 +29,7 @@ with sync_playwright() as p:
     pg.click('#tune [data-snd=fx]');pg.wait_for_function('()=>proto.snd.live.size===0',timeout=5000);assert ev('()=>proto.snd.play("sfx.hit")');assert ev('()=>proto.snd.live.size')==0
     pg.reload();ready(pg);assert ev('()=>[...document.querySelectorAll("#snds button")].map(b=>b.ariaPressed)')==['false','false'],'switches are remembered'
     pg.click('#snds [data-snd=music]');now('music.menu');print('switches work and are remembered')
-    pg.click('#touchGo');now('music.crystal');ev('()=>{proto.S.hp=0;proto.over()}');now(None);ev('()=>{proto.S.dead=false}');now('music.menu')
+    pg.click('#play');now('music.crystal');ev('()=>{proto.S.hp=0;proto.over()}');now(None);ev('()=>{proto.S.dead=false}');now('music.menu')
     print('errors',errs);assert not errs
     # the iPhone app answers requests for media with status 0, which is not `ok`
     pg=b.new_page();pg.add_init_script('window.__manual=true;const f=fetch;window.fetch=async(u,o)=>{const r=await f(u,o);return /m4a/.test(u)?{ok:false,status:0,arrayBuffer:()=>r.arrayBuffer()}:r}');pg.goto(serve()+'?debug');ready(pg)
