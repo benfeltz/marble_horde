@@ -25,5 +25,7 @@ with sync_playwright() as p:
     T('starting again mid-run leaves nothing behind',ev('''()=>{const {S}=proto;start(3);proto.begin();proto.render();return [S.run,S.floor,document.getElementById('info').className.includes('run')]}'''),lambda v:v==[None,1,False])
     ev('()=>{start(6);for(let i=0;i<400&&proto.S.run.t<3;i++){bot();proto.update(1/60);proto.render()}}');pg.screenshot(path='shots/downhill.png')
     ev('()=>{ride(1);proto.render()}');pg.screenshot(path='shots/downhill-end.png')
+    dots=ev('''()=>{start(6);for(let i=0;i<12;i++){proto.update(1/60);proto.render()}const c=document.getElementById('map'),d=c.getContext('2d').getImageData(0,0,224,224).data;let top=999,low=-1,l=999,r=-1;for(let y=0;y<224;y++)for(let x=0;x<224;x++)if(d[(y*224+x)*4+3]>200){top=Math.min(top,y);low=Math.max(low,y);l=Math.min(l,x);r=Math.max(r,x)}return [top,low,l,r]}''')
+    print('map',dots);assert (dots[1]-dots[0]>170 or dots[3]-dots[2]>170) and min(dots)>2 and max(dots)<221,'the whole track should fill the map'
     print('errors',errs);assert not errs and not bad,bad
     b.close()

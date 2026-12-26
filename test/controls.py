@@ -27,7 +27,8 @@ with sync_playwright() as p:
     ev(full);touch('touchStart',(215,500));touch('touchMove',(209,503));s=ev(STEP,40);pg.wait_for_timeout(350);touch('touchEnd');T('a resting thumb neither steers nor fires',[s[0]>.5,ev(chg),pg.is_visible('#knob')],lambda v:v==[True,1,False])
     def drag():
         touch('touchStart',(215,500))
-        for x in(190,140,95):touch('touchMove',(x,500));pg.wait_for_timeout(40)
+        for x in(190,140,95):
+            touch('touchMove',(x,500));pg.wait_for_function('x=>proto.inp.touch&&Math.abs(proto.inp.touch.way.at(-1)[1]-x)<1',arg=x,timeout=5000);pg.wait_for_timeout(40)      # a busy machine hears of it late
     drag();s=ev(STEP,40);pg.screenshot(path='shots/controls-ring.png');T('dragging left beats leaning right',[s,pg.is_visible('#knob')],lambda v:v[0][0]<-.9 and v[1])
     ev(full);touch('touchStart',(95,500),(60,300));T('a second finger fires at once, still steering',[ev(chg),ev(STEP,5)[0]<-.9],lambda v:v==[0,True]);touch('touchEnd')
     drag();ev(full);box=pg.locator('#act').bounding_box();touch('touchStart',(95,500),(box['x']+40,box['y']+40));T('so does the ability button',[ev(chg),ev(STEP,5)[0]<-.9],lambda v:v==[0,True]);touch('touchEnd')
