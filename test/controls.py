@@ -7,7 +7,7 @@ def T(n,v,ok):
     r=ok(v);print('ok  ' if r else 'FAIL',n,v)
     if not r:bad.append(n)
 # a phone lying in your hand: the sensor speaks 30 times a second. window.lean sets how far it leans to the right
-PHONE="window.__manual=true;window.lean=0;setInterval(()=>dispatchEvent(new DeviceOrientationEvent('deviceorientation',{alpha:0,beta:40,gamma:window.lean})),33);"
+PHONE="window.__manual=true;window.lean=0;window.told=0;setInterval(()=>{dispatchEvent(new DeviceOrientationEvent('deviceorientation',{alpha:0,beta:40,gamma:window.lean}));told++},33);"
 ASK="DeviceOrientationEvent.requestPermission=async()=>%s;"
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chrome',args=['--use-gl=angle','--use-angle=metal' if sys.platform=='darwin' else '--use-angle=swiftshader','--enable-unsafe-swiftshader']);url=serve();er=[]
@@ -17,7 +17,8 @@ with sync_playwright() as p:
     STEP="n=>{const P=proto;for(let i=0;i<n;i++){P.S.hp=5;P.S.pick=false;P.update(1/60)}P.render();return [+P.inp.sx.toFixed(2),+P.inp.sy.toFixed(2)]}"
     pg=page(PHONE+ASK%"'granted'");ev=pg.evaluate;go(pg)
     T('Play turns tilt on',ev('()=>proto.inp.tilt'),lambda v:v is True)
-    ev('()=>{window.lean=25}');pg.wait_for_timeout(120);T('leaning right steers right',ev(STEP,40),lambda v:v[0]>.5)
+    heard=lambda:(ev('()=>{told=0}'),pg.wait_for_function('told>2'))   # the first word after Play is the resting pose
+    heard();ev('()=>{window.lean=25}');heard();T('leaning right steers right',ev(STEP,40),lambda v:v[0]>.5)
     c=pg.context.new_cdp_session(pg)
     def touch(kind,*pts):c.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':[{'x':x,'y':y,'id':i} for i,(x,y) in enumerate(pts)]})
     chg='()=>proto.S.chg';full='()=>{proto.S.chg=1;proto.S.cd=0}'
@@ -25,10 +26,14 @@ with sync_playwright() as p:
     ev(full);touch('touchStart',(215,500));touch('touchMove',(209,503));s=ev(STEP,40);pg.wait_for_timeout(350);touch('touchEnd');T('a resting thumb neither steers nor fires',[s[0]>.5,ev(chg),pg.is_visible('#knob')],lambda v:v==[True,1,False])
     def drag():
         touch('touchStart',(215,500))
-        for x in(190,160,140):touch('touchMove',(x,500));pg.wait_for_timeout(40)
-    drag();s=ev(STEP,40);T('dragging left beats leaning right',[s,pg.is_visible('#knob')],lambda v:v[0][0]<-.9 and v[1])
-    ev(full);touch('touchStart',(140,500),(60,300));T('a second finger fires at once, still steering',[ev(chg),ev(STEP,5)[0]<-.9],lambda v:v==[0,True]);touch('touchEnd')
-    drag();ev(full);box=pg.locator('#act').bounding_box();touch('touchStart',(140,500),(box['x']+40,box['y']+40));T('so does the power button',[ev(chg),ev(STEP,5)[0]<-.9],lambda v:v==[0,True]);touch('touchEnd')
+        for x in(190,140,95):touch('touchMove',(x,500));pg.wait_for_timeout(40)
+    drag();s=ev(STEP,40);pg.screenshot(path='shots/controls-ring.png');T('dragging left beats leaning right',[s,pg.is_visible('#knob')],lambda v:v[0][0]<-.9 and v[1])
+    ev(full);touch('touchStart',(95,500),(60,300));T('a second finger fires at once, still steering',[ev(chg),ev(STEP,5)[0]<-.9],lambda v:v==[0,True]);touch('touchEnd')
+    drag();ev(full);box=pg.locator('#act').bounding_box();touch('touchStart',(95,500),(box['x']+40,box['y']+40));T('so does the power button',[ev(chg),ev(STEP,5)[0]<-.9],lambda v:v==[0,True]);touch('touchEnd')
+    push=[]
+    for d in(20,40,60,85,110,150):
+        touch('touchStart',(215,500));touch('touchMove',(215-d//2,500));pg.wait_for_timeout(40);touch('touchMove',(215-d,500));pg.wait_for_timeout(40);push.append(-ev(STEP,90)[0]);touch('touchEnd');ev(STEP,30)
+    T('a short drag is a gentle push, and only a long one is everything',push,lambda v:v==sorted(v) and v[1]<.25 and .2<v[2]<.5 and v[4]>.95)
     drag();ev(full);touch('touchEnd');T('letting go of a drag does not fire, and tilt takes over again',[ev(chg),ev(STEP,60)[0]>.5],lambda v:v==[1,True])
     T('power button on the left',pg.locator('#act').bounding_box(),lambda v:v['x']<40);pg.screenshot(path='shots/controls-left.png')
     pg.click('#pause');pg.click('#rest .setGo');pg.click('[data-hand=right]');pg.screenshot(path='shots/settings.png');pg.keyboard.press('Escape')

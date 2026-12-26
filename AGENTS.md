@@ -41,7 +41,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
   to world axes. `onTilt` uses a gravity vector, not raw beta/gamma, and measures from a saved zero pose.
   `setZero` works out the screen's quarter turn from the resting pose, because `screen.orientation` can't be trusted
   on the iPhone Duo's inner display (mounted 90 degrees from the chassis). The Tune panel shows live sensor values.
-- **One Play button:** `findTilt` asks for the sensor; without it the game still starts. Tilt, drag and keys all work in the same run: `byHand()` says when a drag or key has taken over from the tilt. A finger steers only after `DRAG` pixels.
+- **One Play button:** `findTilt` asks for the sensor; without it the game still starts. Tilt, drag and keys all work in the same run: `byHand()` says when a drag or key has taken over from the tilt. A finger steers only after `DRAG` pixels. A drag is gentler than a tilt on purpose (`T.reach`, `T.curve`, `T.ease`, all in Tune), or you'd always be at top speed.
 - **Settings:** `#set`, opened from the opening page and the pause menu. `SAVE.hand` puts the power button left (default) or right (`side`). `test/controls.py`.
 - **Tilt level:** `drawLevel` shows raw tilt (`inp.rx/ry`, degrees). The dot moves the way the marble is pushed,
   which is opposite to a real spirit-level bubble. Rim = full power, inner ring = dead zone.
