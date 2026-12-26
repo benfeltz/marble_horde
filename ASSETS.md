@@ -49,7 +49,8 @@ Things the marble wears are not listed here: they come in packs, see `PACKS.md`.
   looped with `scripts/make-sounds.py`. `slam` and `chest` are older starter sounds.
 - Record where each file came from and its licence here. Most files are made by `scripts/make-starter-*`.
 - `packs/classic/`: the hats were generated with Tencent Hunyuan3D 3.6 (`tencent/hy-3d-3.6`) through OpenRouter, December 2026, with `scripts/generate-mesh.py`, then brightened, shrunk and fitted by hand.
-  The crown's cushion was added in code. The cap's white cloth is a separate material named `class`, so it takes the class colour. Everything that isn't a hat is made by `scripts/make-classic-pack.mjs`.
+  The crown's cushion was added in code. The cap's white cloth is a separate material named `class`, so it takes the class colour. The scarf, gold band, wreath, royal collar and banner pole came the same way;
+  the three rings were then rebuilt as clean rings with the model's colours painted on. The cloth pictures (`.webp`) were made with Gemini Nano Banana 3 (`google/gemini-nano-banana-3`) through OpenRouter. The rest is made by `scripts/make-classic-pack.mjs`.
   Tencent's terms give the output to whoever made it, but anything published must say it is AI-generated: the website's footer does, and the App Store text must too.
 - `textures/title.webp`: the opening page picture, set in the page's CSS rather than the manifest. Same source as the next line.
 - `textures/horde.webp`, `ranged.webp`, `deep.webp`, `decor.webp`, `bosses.webp`, `traits.webp`, `back-*.webp`, `chests.webp`, `pickups.webp`, `bits.webp`, `vine-column.webp`, `vine-wall.webp`, `web-wall.webp`, `mud.webp`, `ice.webp`, `brazier.webp`: generated with Gemini Nano Banana 3 through OpenRouter, December 2026, on a

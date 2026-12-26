@@ -8,6 +8,7 @@ Sections are marked with `/* ---------- Name ---------- */`.
 
 **Read `DESIGN.md` before adding or changing terrain, enemies, skills or rooms.** In short: speed is the reward, slowing down is the price of a mistake.
 Anything that slows the player must be visible, beatable by skill, over in about a second, and usable against enemies.
+Monsters, terrain and props are 2D sprites whenever possible; the marble and its cosmetics get high quality 3D models.
 
 ## How it works
 
@@ -88,6 +89,7 @@ Anything that slows the player must be visible, beatable by skill, over in about
 - **Gold:** `SAVE.gold`, for looks only, never strength. `gain` adds it and saves, so it is kept however the run ends. It comes from coins (`coins`, `spill`, and `layCoins` along the fast way downhill), medals (`PURSE`) and arena waves (`WAVEGOLD`).
   Gems and coins share `fly`. None in the test room. `test/gold.py`.
 - **Packs:** everything the marble can wear is data in `assets/packs/`: read `PACKS.md` before adding any. `src/packs.js` knows the format (`ITEMS`, `faults`) and loads meshes when they are needed (`Closet`); `npm run packs` checks them.
+  Cloth (capes, banner, tails) moves in code and can wear a `picture` from the pack.
   Swapping a mesh or adding a pack takes no code. A new *kind* of thing that moves does: a builder in `MAKE` and a line in `KINDS`. `test/packs.py`.
 - **Wardrobe:** `src/wardrobe.js` is the character sheet. Looks only. `SAVE.have` is what you bought, `SAVE.wear` what you chose per slot; no choice means the default look, and the default hat follows your class.
   The same screen is the shop (`open(true)`): trying on is free, buying spends `SAVE.gold`. With the debug flag, tapping the gold on the opening page adds 1,000.

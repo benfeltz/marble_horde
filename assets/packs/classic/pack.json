@@ -13,10 +13,12 @@
     { "id": "halo",   "slot": "hat", "name": "Halo",      "cost": 800, "mesh": { "src": "halo.glb", "height": 0.17, "at": [0, 0.45, 0], "tilt": [-7, 0, 0] } },
     { "id": "crown",  "slot": "hat", "name": "Crown",     "earn": "arena10", "mesh": { "src": "crown.glb", "height": 0.696, "at": [0, -0.045, 0] } },
 
-    { "id": "cape_red",   "slot": "back", "name": "Red cape",   "cost": 500, "kind": "cape", "colour": "#d8263c", "trim": "#ffc531" },
-    { "id": "cape_race",  "slot": "back", "name": "Race cape",  "cost": 650, "kind": "cape", "checks": ["#1f1a45", "#f4f1ff"] },
-    { "id": "banner",     "slot": "back", "name": "Banner",     "cost": 750, "kind": "banner", "trim": "#ffc531", "pole": "#8a5a2c" },
-    { "id": "cape_royal", "slot": "back", "name": "Royal cape", "cost": 900, "kind": "cape", "colour": "#6a35c9", "trim": "#fff3d8" },
+    { "id": "cape_red",   "slot": "back", "name": "Red cape",   "cost": 500, "kind": "cape", "colour": "#d8263c", "trim": "#ffc531", "picture": "cape-red.webp" },
+    { "id": "cape_race",  "slot": "back", "name": "Race cape",  "cost": 650, "kind": "cape", "checks": ["#1f1a45", "#f4f1ff"], "picture": "cape-race.webp" },
+    { "id": "banner",     "slot": "back", "name": "Banner",     "cost": 750, "kind": "banner", "trim": "#ffc531", "pole": "#8a5a2c", "picture": "banner-cloth.webp",
+      "mesh": { "src": "pole.glb", "height": 1.95, "at": [0, -0.27, 0] } },
+    { "id": "cape_royal", "slot": "back", "name": "Royal cape", "cost": 900, "kind": "cape", "colour": "#6a35c9", "trim": "#fff3d8", "picture": "cape-royal.webp",
+      "mesh": { "src": "collar.glb", "scale": 0.92, "pivot": "keep", "at": [0, 0.02, -0.03] } },
 
     { "id": "tinsel", "slot": "wrap", "name": "Tinsel", "cost": 350, "kind": "wrap",
       "band": { "pieces": [
@@ -27,18 +29,15 @@
         { "mesh": "bauble.glb", "count": 3, "from": 0.3, "to": 0.97, "size": 1.05, "colours": ["#5b8cff", "#fff3d8", "#f0364f"] }] }] },
     { "id": "scarf", "slot": "wrap", "name": "Scarf", "cost": 450, "kind": "wrap",
       "band": { "mesh": "scarf-band.glb" },
-      "tails": [{ "length": 3.7, "cloth": { "width": 0.56, "colours": ["#f0364f", "#fff3d8"], "stripe": 4 } }] },
+      "tails": [{ "length": 3.7, "cloth": { "width": 0.56, "colours": ["#f0364f", "#fff3d8"], "stripe": 4, "picture": "knit.webp", "repeat": 7 } }] },
     { "id": "ribbons", "slot": "wrap", "name": "Ribbons", "cost": 600, "kind": "wrap",
       "band": { "mesh": "gold-band.glb" },
       "tails": [
-        { "length": 3.6, "side": -1, "cloth": { "width": 0.24, "colours": ["#ffc531"] } },
-        { "length": 3.6, "side": 0,  "cloth": { "width": 0.24, "colours": ["#5b8cff"] } },
-        { "length": 3.6, "side": 1,  "cloth": { "width": 0.24, "colours": ["#f0364f"] } }] },
+        { "length": 3.6, "side": -1, "cloth": { "width": 0.24, "colours": ["#ffc531"], "picture": "satin.webp", "repeat": 4 } },
+        { "length": 3.6, "side": 0,  "cloth": { "width": 0.24, "colours": ["#5b8cff"], "picture": "satin.webp", "repeat": 4 } },
+        { "length": 3.6, "side": 1,  "cloth": { "width": 0.24, "colours": ["#f0364f"], "picture": "satin.webp", "repeat": 4 } }] },
     { "id": "flowers", "slot": "wrap", "name": "Flowers", "cost": 700, "kind": "wrap",
-      "band": { "mesh": "stem-band.glb", "pieces": [
-        { "mesh": "petals.glb",    "count": 7, "radius": 0.68, "lay": "out", "rise": 0.55, "colours": ["#ff8fc0", "#fff3d8", "#ffb03a"] },
-        { "mesh": "petal-eye.glb", "count": 7, "radius": 0.68, "lay": "out", "rise": 0.55 },
-        { "mesh": "leaves.glb",    "count": 7, "radius": 0.68, "lay": "out", "rise": 0.55, "start": 0.5 }] },
+      "band": { "mesh": "wreath.glb" },
       "tails": [{ "length": 3.6, "cloth": { "width": 0.1, "colours": ["#3d8f3a", "#4aa344"], "stripe": 3 }, "pieces": [
         { "mesh": "petals.glb",    "count": 9, "from": 0.05, "to": 0.98, "lay": "spin", "size": [1.05, 0.78], "colours": ["#ff8fc0", "#fff3d8", "#ffb03a"] },
         { "mesh": "petal-eye.glb", "count": 9, "from": 0.05, "to": 0.98, "lay": "spin", "size": [1.05, 0.78] },

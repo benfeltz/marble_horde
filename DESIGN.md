@@ -56,6 +56,21 @@ New things arrive a few floors apart, so each one is learned before the next. Th
 
 Vines and webs never go in rooms with a pit, so a throw can't drop you in one. Corridors, corners and the downhill keep their banks.
 
+## Pictures for the crowd, models for the hero
+
+The marble is the one thing always on screen, always turning, and the thing players dress up. Detail goes there first.
+
+| | Drawn as | Why |
+|---|---|---|
+| **Monsters, bosses, pickups** | 2D sprites, whenever possible | There can be a hundred at once. A sheet of sprites is one draw call, and the camera never turns, so nobody sees they are flat |
+| **Terrain and props** (vines, webs, columns, torches, chests) | 2D sprites, whenever possible | Same reasons, and new art only needs a new picture |
+| **Floors, slopes and walls** | Simple 3D shapes with painted textures | The marble rolls and bounces on them, so the shape has to be real |
+| **The marble and what it wears** | High quality 3D models, whenever possible | They turn, tip and stream behind you, which a flat picture can't do |
+
+- **One style.** Sprites and models should look painted by the same hand: chunky shapes, bright clean colours, dark only for depth.
+- **High quality means how it looks on a phone,** not how many triangles it has. `PACKS.md` has the limits.
+- **Use a model for a monster or prop only if a sprite can't do the job,** such as something that has to turn freely. Try it with a full room on a phone first.
+
 ## For monsters, skills and rooms too
 
 - **Give a reason to go fast towards something.** Nests to smash and healers to reach fit better than more enemies that slow you.
