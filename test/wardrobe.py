@@ -78,8 +78,9 @@ with sync_playwright() as p:
     T('and turns solid again',e("()=>{const P=proto,g=P.gear;P.SAVE.wear={};P.render();return [g.ball.material===g.skin,g.ball.children.length]}"),lambda v:v==[True,0]);q.close()
     for s in({'have':'x','wear':[1],'stats':None,'cls':'mage'},{'wear':{'hat':'gone'},'have':['gone']},{'wear':{'hat':'bruiser'},'cls':'mage'},{'wear':{'hat':'cap'}}):
         q=page(s);T(f'an odd save falls back to the class hat {s}',q.evaluate(HAT),lambda v:v in(['mage'],['archer']));q.close()
+    q=page({'gold':5},844,390);q.click('#sheetGo');T('sideways you can still reach every item and the button',q.evaluate("()=>['[data-item=guardian]','#sheetB'].map(k=>{const e=document.querySelector(k);e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect(),h=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return !!h&&e.contains(h)})"),lambda v:v==[True,True]);q.close()
     for w,h in((375,667),(440,956),(844,390)):
         q=page({'have':['cap'],'gold':99999},w,h);q.click('#sheetGo');q.wait_for_timeout(150)
-        T(f'it fits {w} by {h}',q.evaluate("()=>{const s=document.getElementById('sheet');return [s.scrollWidth<=innerWidth,document.getElementById('sheetX').getBoundingClientRect().top>=0,[...document.querySelectorAll('#slots button')].every(e=>e.getBoundingClientRect().bottom<=document.getElementById('sheetV').getBoundingClientRect().bottom+1),document.querySelector('#sheet section').getBoundingClientRect().bottom<=innerHeight]}"),lambda v:v==[True]*4);q.close()
+        T(f'it fits {w} by {h}',q.evaluate("()=>{const s=document.getElementById('sheet');return [s.scrollWidth<=innerWidth,document.getElementById('sheetX').getBoundingClientRect().top>=0,[...document.querySelectorAll('#slots button')].every(e=>e.getBoundingClientRect().bottom<=document.getElementById('sheetV').getBoundingClientRect().bottom+1),innerHeight<500||document.querySelector('#sheet section').getBoundingClientRect().bottom<=innerHeight]}"),lambda v:v==[True]*4);q.close()
     T('no errors',er,lambda v:not v);b.close()
 sys.exit(1 if bad else 0)
