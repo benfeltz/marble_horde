@@ -74,7 +74,7 @@ h1{font-size:clamp(54px,17.5vw,84px);line-height:.86;margin:0 0 auto;text-align:
  <div id="snds"><button data-snd="music" aria-label="Music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V5l10-2v12" fill="none"/><circle cx="6.500" cy="17" r="2.500"/><circle cx="16.500" cy="15" r="2.500"/></svg></button><button data-snd="fx" aria-label="Sound effects"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z"/><path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11" fill="none"/></svg></button></div>
  <div id="purse" aria-label="Your gold" hidden><i class="coin"></i><span id="purseN">0</span></div>
  <h1>Marble <br>Horde</h1>
- <div id="modes" role="group" aria-label="Mode"><button id="mDungeon" aria-pressed="true">Dungeon</button><button id="mArena" aria-pressed="false">Arena</button><button id="mDaily" aria-pressed="false">Downhill</button><button id="mLab" aria-pressed="false" hidden>Test room</button></div>
+ <div id="modes" role="group" aria-label="Mode"><button id="mDungeon" aria-pressed="true">Dungeon</button><button id="mArena" aria-pressed="false">Arena</button><button id="mDaily" aria-pressed="false">Daily</button><button id="mLab" aria-pressed="false" hidden>Test room</button></div>
  <p id="modeSay"></p>
  <div id="classes" role="group" aria-label="Class"></div>
  <p id="clsSay"></p>
@@ -858,15 +858,15 @@ const dayArt=()=>assets.preload(['sprite.scarecrows','music.boss']);            
 function daily(){S.day=dayNow();S.floor=dayFloor(S.day);endLesson();bonus(S.day*7+1);dayArt()}
 function dayDone(){
  const u=S.run,b=dayBook(S.day),was=b.best[SAVE.cls],t=Math.round(u.final*100)/100,m=u.medal,worth=PURSE[m<0?3:m],pay=Math.max(0,worth-b.paid);b.paid=Math.max(b.paid,worth);gain(pay);
- if(!(was<=t))b.best[SAVE.cls]=t;const s=SAVE.stats;s.ko=(s.ko||0)+S.ko;s.combo=Math.max(s.combo||0,S.best||0);store();const left=Math.ceil((864e5-Date.now()%864e5)/36e5);
- return {best:!was?'Your first time today.':t<was?`New best! ${(was-t).toFixed(1)}s faster.`:`Your best is ${clock(was)}.`,pay,left}}
+ if(!(was<=t))b.best[SAVE.cls]=t;const got=b.paid+Math.min(b.coins,DAYCOINS),all=PURSE[0]+DAYCOINS,s=SAVE.stats;s.ko=(s.ko||0)+S.ko;s.combo=Math.max(s.combo||0,S.best||0);store();const left=Math.ceil((864e5-Date.now()%864e5)/36e5);
+ return {best:!was?'Your first time today.':t<was?`New best! ${(was-t).toFixed(1)}s faster.`:`Your best is ${clock(was)}.`,pay,left,gold:got<all?`Gold today: ${got} of ${all}.`:'You have all of today\'s gold.'}}
 function toMenu(){S.on=S.dead=S.pick=false;S.run=null;$('pick').hidden=$('hud').hidden=true;$('pop').style.opacity=0;$('start').hidden=false;purse();sayMode()}
 function finish(){
  const u=S.run,ko=u.smashed(),miss=u.n-ko,t=runTime()+miss*MISS,at=medalTimes(),m=at.findIndex(q=>t<=q),[name,col,prize]=MEDAL[m]||['Good','#8d8aa6',''];u.final=t;u.medal=m;const day=S.mode==='daily'&&dayDone(),pay=PURSE[m<0?3:m];if(!day)gain(pay);sfx('level',.6)||thump(700,.3,.4);haptic('HEAVY');
  const why=[`${ko} of ${u.n} smashed`];if(miss)why.push(`${miss} missed: +${(miss*MISS).toFixed(1)}s`);if(u.pen)why.push(`Pits: +${u.pen}s`);if(u.off)why.push(`Combos: -${u.off}s`);
  const star='<path d="M26 14l4 8 9 1-6.500 6 1.500 9-8-4.500-8 4.500 1.500-9-6.500-6 9-1z"/>',next=m?`${MEDAL[m<0?2:m-1][0]} was ${clock(at[m<0?2:m-1])}.`:'Best medal there is!';
  if(day)return showPick(`${name} run! ${clock(t)}`,[{id:'dayGo',icon:medal(col,star),name:'Go again',say:`${day.best} ${why.join('. ')}. ${next}${day.pay?` +${day.pay} gold.`:''}`,go:begin},
-  {id:'dayX',icon:medal('#5a4bb0','<path d="M12 27l14-13 14 13h-4v12h-7v-8h-6v8h-7V27z"/>'),name:'Menu',say:`A new track in ${day.left} hour${day.left===1?'':'s'}.`,go:toMenu}]);
+  {id:'dayX',icon:medal('#5a4bb0','<path d="M12 27l14-13 14 13h-4v12h-7v-8h-6v8h-7V27z"/>'),name:'Menu',say:`A new track in ${day.left} hour${day.left===1?'':'s'}. ${day.gold}`,go:toMenu}]);
  showPick(`${name} run! ${clock(t)}`,[{id:'runGo',icon:medal(col,star),name:m<0?'On to the next floor':`Claim ${prize}`,say:`+${pay} gold. ${why.join('. ')}. ${next}`,go:prizeFor}]);
 }
 function prizeFor(){
@@ -1757,7 +1757,7 @@ $('play').onclick=async()=>{
  const w=artOrTimeout();if(w)await w;inp.tilt=got;$('note').hidden=true;busy=false;begin();
  if(!got)setTimeout(()=>{if(S.on&&!inp.tilt)pop(navigator.maxTouchPoints?'Drag to steer':'Arrow keys to steer',2)},1500);
 };
-function sayMode(){const m=S.mode,t=m==='daily'&&dayBook().best[SAVE.cls];$('modeSay').textContent=m==='dungeon'?'Hit them fast, then drop down the hole.':m==='daily'?t?`New track every day. Your best: ${clock(t)}`:'A new track every day. Race the clock.':m==='lab'?'Try out boosts, vines, webs, mud and ice.':'One arena, endless waves.'}
+function sayMode(){const m=S.mode,t=m==='daily'&&dayBook().best[SAVE.cls];$('modeSay').textContent=m==='dungeon'?'Hit them fast, then drop down the hole.':m==='daily'?t?`Daily downhill. Your best today: ${clock(t)}`:'Daily downhill: a new track every day.':m==='lab'?'Try out boosts, vines, webs, mud and ice.':'One arena, endless waves.'}
 function setMode(m){S.mode=m;if(m==='daily'&&assets.ready)dayArt();$('mDungeon').ariaPressed=m==='dungeon';$('mArena').ariaPressed=m==='arena';$('mDaily').ariaPressed=m==='daily';$('mLab').ariaPressed=m==='lab';$('mLab').hidden=!DEBUG;sayMode()}
 $('mDungeon').onclick=()=>setMode('dungeon');$('mArena').onclick=()=>setMode('arena');$('mDaily').onclick=()=>setMode('daily');$('mLab').onclick=()=>setMode('lab');setMode(S.mode);
 /* ---------- Pause ---------- */
