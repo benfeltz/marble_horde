@@ -65,7 +65,7 @@ body:has(#tune:not([hidden])) #level{margin:auto 0 calc(56vh - 20px)}
 .over>div{width:100%;max-width:440px;margin:0 auto;display:grid;gap:12px}
 h1{font-size:clamp(54px,17.5vw,84px);line-height:.86;margin:0 0 auto;text-align:center;-webkit-text-stroke:12px var(--ink);paint-order:stroke fill;filter:drop-shadow(0 6px 0 #14102f)}
 .over p{margin:0}.go{min-height:58px;font-size:20px}
-#modes:has(#mLab:not([hidden])) button{font-size:14px;padding:0 2px;white-space:nowrap}#note{font-weight:700}:is(#modes,#hand){display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;border-radius:15px;background:#0f0a2c}:is(#modes,#hand) button{background:none;box-shadow:none;color:var(--dim)}:is(#modes,#hand) button[aria-pressed=true]{background:var(--raise);color:#fff;box-shadow:inset 0 2px 0 #ffffff30}
+#modes button{line-height:1.1}#modes:has(#mLab:not([hidden])) button{font-size:14px;padding:0 2px;white-space:nowrap}#note{font-weight:700}:is(#modes,#hand){display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;border-radius:15px;background:#0f0a2c}:is(#modes,#hand) button{background:none;box-shadow:none;color:var(--dim)}:is(#modes,#hand) button[aria-pressed=true]{background:var(--raise);color:#fff;box-shadow:inset 0 2px 0 #ffffff30}
 #tune{position:fixed;left:0;right:0;bottom:0;max-height:56%;overflow:auto;background:var(--panel);border-top:4px solid var(--sun);border-radius:22px 22px 0 0;padding:14px 18px 20px}
 #tune>div{max-width:520px;margin:auto}#tune label{display:grid;grid-template-columns:1fr auto;font-weight:700;margin-top:8px}
 #tune input{grid-column:1/-1;width:100%;height:34px;margin:0;accent-color:var(--sun)}#tune small{font-size:13px}
@@ -74,7 +74,7 @@ h1{font-size:clamp(54px,17.5vw,84px);line-height:.86;margin:0 0 auto;text-align:
  <div id="snds"><button data-snd="music" aria-label="Music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V5l10-2v12" fill="none"/><circle cx="6.500" cy="17" r="2.500"/><circle cx="16.500" cy="15" r="2.500"/></svg></button><button data-snd="fx" aria-label="Sound effects"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z"/><path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11" fill="none"/></svg></button></div>
  <div id="purse" aria-label="Your gold" hidden><i class="coin"></i><span id="purseN">0</span></div>
  <h1>Marble <br>Horde</h1>
- <div id="modes" role="group" aria-label="Mode"><button id="mDungeon" aria-pressed="true">Dungeon</button><button id="mArena" aria-pressed="false">Arena</button><button id="mDaily" aria-pressed="false">Daily</button><button id="mLab" aria-pressed="false" hidden>Test room</button></div>
+ <div id="modes" role="group" aria-label="Mode"><button id="mDungeon" aria-pressed="true">Dungeon</button><button id="mArena" aria-pressed="false">Arena</button><button id="mDaily" aria-pressed="false">Daily<br>Downhill</button><button id="mLab" aria-pressed="false" hidden>Test room</button></div>
  <p id="modeSay"></p>
  <div id="classes" role="group" aria-label="Class"></div>
  <p id="clsSay"></p>
@@ -1757,7 +1757,7 @@ $('play').onclick=async()=>{
  const w=artOrTimeout();if(w)await w;inp.tilt=got;$('note').hidden=true;busy=false;begin();
  if(!got)setTimeout(()=>{if(S.on&&!inp.tilt)pop(navigator.maxTouchPoints?'Drag to steer':'Arrow keys to steer',2)},1500);
 };
-function sayMode(){const m=S.mode,t=m==='daily'&&dayBook().best[SAVE.cls];$('modeSay').textContent=m==='dungeon'?'Hit them fast, then drop down the hole.':m==='daily'?t?`Daily downhill. Your best today: ${clock(t)}`:'Daily downhill: a new track every day.':m==='lab'?'Try out boosts, vines, webs, mud and ice.':'One arena, endless waves.'}
+function sayMode(){const m=S.mode,t=m==='daily'&&dayBook().best[SAVE.cls];$('modeSay').textContent=m==='dungeon'?'Hit them fast, then drop down the hole.':m==='daily'?t?`A new track every day. Your best: ${clock(t)}`:'A new track every day. Race the clock.':m==='lab'?'Try out boosts, vines, webs, mud and ice.':'One arena, endless waves.'}
 function setMode(m){S.mode=m;if(m==='daily'&&assets.ready)dayArt();$('mDungeon').ariaPressed=m==='dungeon';$('mArena').ariaPressed=m==='arena';$('mDaily').ariaPressed=m==='daily';$('mLab').ariaPressed=m==='lab';$('mLab').hidden=!DEBUG;sayMode()}
 $('mDungeon').onclick=()=>setMode('dungeon');$('mArena').onclick=()=>setMode('arena');$('mDaily').onclick=()=>setMode('daily');$('mLab').onclick=()=>setMode('lab');setMode(S.mode);
 /* ---------- Pause ---------- */
