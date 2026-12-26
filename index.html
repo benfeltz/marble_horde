@@ -513,7 +513,7 @@ function setWorld(w){
   wall(a,b,'#3a2f74');wall(b,c,'#2f2663');wall(c,d,'#3a2f74');wall(d,a,'#2f2663');const f=q=>[q[0],y-5.9,q[2]];quad(f(a),f(d),f(c),f(b),p.exit?'#ff7a1a':'#1f1a45')}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.computeVertexNormals();
  g.setAttribute('uv',new THREE.Float32BufferAttribute(UV,2));
- if(land){scene.remove(land);land.geometry.dispose()}land=new THREE.Mesh(g,landMat);land.receiveShadow=true;scene.add(land);buildKerb(side,t1);hangDoor();
+ if(land){scene.remove(land);land.geometry.dispose()}land=new THREE.Mesh(g,landMat);land.renderOrder=-2;land.receiveShadow=true;scene.add(land);buildKerb(side,t1);hangDoor();
  const x=PITS.find(p=>p.exit);dressLid();lid.visible=!!x&&x.shut;lid.material.color.set(D&&D.den?'#a9a0c8':'#1f1a45');if(x)lid.position.set((x.x0+x.x1)/2,x.y,(x.z0+x.z1)/2);
  drawPads();floorId=w.tex;floorArt();backArt();placeProps();dress();dressTerrain();
 }
@@ -535,7 +535,8 @@ function buildKerb(side,tile){
    const ni=a===u?(a===i?i-1:i+1):i,nj=b===v?(b===j?j-1:j+1):j,o=top.get(ni+','+nj);if(o>=h)continue;const to=o??(fl(ni,nj)?0:-6);
    quad(y(a,b,h),y(u,v,h),y(u,v,to),y(a,b,to),dark)}}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(UV,2));g.computeVertexNormals();
- if(kerb){scene.remove(kerb);kerb.geometry.dispose()}kerb=new THREE.Mesh(g,landMat);kerb.castShadow=kerb.receiveShadow=true;scene.add(kerb);
+ if(kerb){scene.remove(kerb);kerb.geometry.dispose()}kerb=new THREE.Mesh(g,landMat);kerb.renderOrder=-2;                       // floor and walls first, then torches, then all that moves
+ kerb.castShadow=kerb.receiveShadow=true;scene.add(kerb);
 }
 /* Torches on the tall walls and columns in the rooms. Without the picture you get plain stone columns and just the glow. */
 /* The arena door: a gate on a tall wall of a side room. Dark until the room is clear, a heap once used. */
@@ -568,7 +569,7 @@ function dress(){
   else{mesh=new THREE.Mesh(new THREE.CylinderGeometry(c.r*.85,c.r,COLH,14).translate(0,COLH/2,0),new THREE.MeshLambertMaterial({color:c.vine?'#6fc23a':'#9a94b4',transparent:true}));mesh.position.set(c.x,c.y,c.z)}
   mesh.renderOrder=2;scene.add(mesh);posts.push({c,mesh,a:1})}
  if(!torchM){const P=[],U=[];for(const f of[1,-1]){const x0=-PLATE[0]*TORCH*f,x1=(1-PLATE[0])*TORCH*f,y0=-PLATE[1]*TORCH,y1=(1-PLATE[1])*TORCH;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([x0,y0,0,x1,y0,0,x1,y1,0,x0,y0,0,x1,y1,0,x0,y1,0],3));g.setAttribute('uv',new THREE.Float32BufferAttribute([.75,0,1,0,1,1,.75,0,1,1,.75,1],2));P.push(g)}
-  torchM=new THREE.Group();for(const g of P){const m=new THREE.InstancedMesh(g,inFront(new THREE.MeshBasicMaterial({alphaTest:.4,alphaToCoverage:true,side:THREE.DoubleSide}),1.1),90);m.frustumCulled=false;m.count=0;torchM.add(m)}scene.add(torchM);
+  torchM=new THREE.Group();for(const g of P){const m=new THREE.InstancedMesh(g,inFront(new THREE.MeshBasicMaterial({alphaTest:.4,alphaToCoverage:true,depthWrite:false,side:THREE.DoubleSide}),1.1),90);m.renderOrder=-1;m.frustumCulled=false;m.count=0;torchM.add(m)}scene.add(torchM);
   const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,190,90,.75)');g.addColorStop(.35,'rgba(255,130,40,.28)');g.addColorStop(1,'rgba(255,90,20,0)');x.fillStyle=g;x.fillRect(0,0,64,64);
   haloM=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),inFront(new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}),1.3),130);haloM.frustumCulled=false;haloM.count=0;haloM.renderOrder=2;scene.add(haloM)}
  const near=(x,z)=>D&&D.rooms.some(m=>Math.abs(x-m.cx)<2&&Math.abs(z-m.cz)<2),ks=new Set(far.map(f=>f.join())),side=[[],[]],right=new THREE.Vector3(Math.SQRT1_2,0,-Math.SQRT1_2),up=new THREE.Vector3(0,1,0).applyQuaternion(q);
