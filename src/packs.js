@@ -2,7 +2,7 @@
  *  This file knows the format and nothing about drawing, so scripts/check-packs.mjs can use it too. Looks only: a pack can't change how the marble plays. */
 
 /* Each slot: label, plural, and what its default look is called. The default is always there, so you can always go back. */
-export const SLOTS = { hat: ['Hat', 'Hats', 'No hat'], back: ['Back', 'Back', 'Nothing'], wrap: ['Wrap', 'Wraps', 'Nothing'], inside: ['Inside', 'Inside', 'Solid'] };
+export const SLOTS = { hat: ['Hat', 'Hats', 'No hat'], back: ['Cape', 'Capes', 'Nothing'], wrap: ['Wrap', 'Wraps', 'Nothing'], inside: ['Inside', 'Inside', 'Solid'] };
 /* What an item can be, and where it can go. Only `mesh` is a fixed shape; the others move, and are built in gear.js. */
 export const KINDS = { mesh: ['hat', 'back', 'wrap'], cape: ['back'], banner: ['back'], wrap: ['wrap'], glass: ['inside'] };
 /* What an item can be earned with instead of gold. The game calls `wardrobe.award(feat)` when it happens. */

@@ -94,12 +94,13 @@ export class Wardrobe {
     for (const b of $('items').children) b.onclick = () => { this.trying = b.dataset.item; this.#face(ITEMS[this.trying].slot); this.draw(); };
   }
   card(id, note, on) { const s = id === NONE ? this.slot : ITEMS[id].slot, pic = this.shot(s, id === NONE ? null : id); return `<button class="item" data-item="${id}" aria-pressed="${on}">${pic ? `<img src="${pic}" alt="">` : ''}<b>${id === NONE ? SLOTS[s][2] : ITEMS[id].name}</b><small>${note}</small></button>`; }
+  /* An empty slot shows a faint example of what goes there. */
   draw() {
     const { save, slot } = this, now = this.look(), st = save.stats;
     $('sheetGold').textContent = save.gold.toLocaleString(); $('sheetH').textContent = this.shop ? 'Shop' : 'Your marble'; for (const n of ['slots', 'stats', 'sheetT']) $(n).hidden = this.shop; $('tabs').hidden = !this.shop;
     if (this.shop) return this.#shelf();
     $('sheetB').disabled = false; $('sheetB').textContent = 'Visit the shop'; $('sheetC').textContent = this.classes[save.cls].name;
-    $('slots').innerHTML = Object.keys(SLOTS).map(s => { const pic = this.shot(s, now[s]); return `<button data-slot="${s}" aria-pressed="${s === slot}">${pic ? `<img src="${pic}" alt="">` : ''}${SLOTS[s][0]}</button>`; }).join('');
+    $('slots').innerHTML = Object.keys(SLOTS).map(s => { const on = now[s], pic = this.shot(s, on || Object.keys(ITEMS).find(k => ITEMS[k].slot === s)); return `<button data-slot="${s}" aria-pressed="${s === slot}">${pic ? `<img src="${pic}" alt=""${on ? '' : ' class="none"'}>` : ''}${SLOTS[s][0]}</button>`; }).join('');
     $('sheetT').textContent = SLOTS[slot][1];
     $('items').innerHTML = [NONE, ...Object.keys(ITEMS).filter(k => ITEMS[k].slot === slot && owns(save, k))].map(k => { const on = (now[slot] || NONE) === k; return this.card(k, on ? 'Wearing' : k === NONE || ITEMS[k].free ? 'Stock' : 'Owned', on); }).join('');
     $('stats').innerHTML = [['Deepest floor', st.floor], ['Best combo', st.combo], ['Bosses beaten', st.bosses], ['Smashed', st.ko]].map(([n, v]) => `<div><b>${(v || 0).toLocaleString()}</b>${n}</div>`).join('');
