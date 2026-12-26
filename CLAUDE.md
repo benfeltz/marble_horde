@@ -88,6 +88,7 @@ Anything that slows the player must be visible, beatable by skill, over in about
 - **Gold:** `SAVE.gold`, for looks only, never strength. `gain` adds it and saves, so it is kept however the run ends. It comes from coins (`coins`, `spill`, and `layCoins` along the fast way downhill), medals (`PURSE`) and arena waves (`WAVEGOLD`).
   Gems and coins share `fly`. None in the test room. `test/gold.py`.
 - **Wardrobe:** `src/wardrobe.js` holds the character sheet and `ITEMS`, everything the marble can wear. Looks only. `SAVE.have` is what you bought, `SAVE.wear` what you chose per slot; no choice means the default look, and the default hat follows your class.
+  The same screen is the shop (`open(true)`): trying on is free, buying spends `SAVE.gold`. With the debug flag, tapping the gold on the opening page adds 1,000.
   Every slot always offers its default. Never rename an item's id. `worn(SAVE,slot)` says what to draw. `test/wardrobe.py`.
 - **Drops:** timed pickups on the ground (`DROP`, `stepDrops`, `take`). Rush and Freeze are timers in `S`; Blast and
   Heart are instant. Pictures come from `sprite.pickups` (`pickArt`; the canvas icons are the fallback), and XP gems share that sheet's draw call: `drawDrops` begins it, `drawOrbs` ends it; `.far` elements pin off-screen drops to the screen edge.
