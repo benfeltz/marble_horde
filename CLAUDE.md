@@ -21,7 +21,9 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
   light in the floor and wall vertices once per floor (`glow`), so it is free while playing. A small real lamp follows the marble.
 - **Columns:** `PILLARS`, 0-2 per room, none in the start, exit or boss room. The marble banks off, enemies slide round or get hurt when thrown into
   one, rams stun themselves, bolts stop. `nearPit` counts them, so nothing spawns inside. They fade when the marble is behind.
-- **Modes:** `S.mode` is `dungeon` (default) or `arena` (`arenaWorld`, the original waves mode; keep it working).
+- **Modes:** `S.mode` is `dungeon` (default), `arena` (`arenaWorld`, the original waves mode; keep it working) or `daily`.
+- **Daily downhill:** `daily` calls `bonus` with a seed from the UTC date, so everyone gets the same track and scarecrows (`seeded` lends `Math.random` a seed and gives it back). Anything new on the track must be placed inside `slopeWorld` or `stand`.
+  `SAVE.daily` is today's book: best time per class, gold paid, coins. A better medal pays only what it adds and coins stop at `DAYCOINS`, so it can't be farmed. No points, and it is not a run for `stats.runs`. `test/daily.py`.
 - **Dungeon:** `dungeonWorld(floor)` puts 5-8 rooms on a 3x3 layout as a tree plus one shortcut. Rooms are built round
   something to roll on (`feature`, `KINDS`), corridors are half-pipes, and each step from the start is lower. Keep rooms
   wide: tight spaces kill momentum. Packs sleep until you enter, then chase using `flow` (steps-to-marble field).
