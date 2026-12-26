@@ -33,6 +33,7 @@ with sync_playwright() as p:
     # the same speed meter shows both
     ev(FULL);bar="()=>{proto.render();return [document.getElementById('spd').textContent,document.querySelector('#boost').offsetHeight>0,document.querySelector('#boost i').style.transform,document.getElementById('bar').className,proto.halo.visible]}"
     T('the meter and a glow say it is ready',ev(bar),lambda v:v==['Flick!',True,'scaleX(1)','boosts full',True]);pg.screenshot(path='shots/boost-ready.png')
+    T('the glow stays behind the marble and its hat',ev("()=>{const {halo,hatG,upG}=proto,o=[];proto.update(1/60);proto.render();let n=0;for(const c of [...hatG.children,...upG.children])c.traverse(m=>{n++;if(!(m.renderOrder>halo.renderOrder))o.push(m.type)});return [n>0,halo.material.transparent,o]}"),lambda v:v==[True,False,[]])
     ev("()=>{proto.S.boost=.5;proto.M.vx=10}");T('half full',ev(bar),lambda v:v==['Smashing',True,'scaleX(0.5)','boosts',False]);pg.screenshot(path='shots/boost-half.png')
     pg.keyboard.down('ArrowLeft');ev("()=>{proto.S.boost=1;proto.update(1/60)}");pg.keyboard.press('Shift');T('Shift boosts on a computer',ev('()=>proto.S.boost'),lambda v:v==0);pg.keyboard.up('ArrowLeft')
     pg=page('?debug','dungeon');T('ready on arriving at a floor',pg.evaluate("()=>{proto.S.boost=0;proto.descend();return proto.S.boost}"),lambda v:v==1)
