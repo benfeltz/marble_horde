@@ -9,3 +9,5 @@ export function haptic(style = 'LIGHT') {
 /** iOS may clear a web view's localStorage when space is low, so saves are mirrored to native preferences. */
 export function mirrorSave(key, value) { cap()?.Preferences?.set({ key, value }).catch(() => {}); }
 export async function restoreSave(key) { try { return (await cap()?.Preferences?.get({ key }))?.value ?? null; } catch { return null; } }
+/** Forgets the mirrored copy too, or the next start would bring the save back. */
+export async function dropSave(key) { try { await cap()?.Preferences?.remove({ key }); } catch { /* nothing to forget */ } }
