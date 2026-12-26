@@ -673,14 +673,15 @@ const recenter=()=>{zero=null};
 let wide=innerWidth;const rezero=()=>setTimeout(recenter,500);
 addEventListener('orientationchange',rezero);
 addEventListener('resize',()=>{if(Math.abs(innerWidth-wide)>40){wide=innerWidth;rezero()}});                      // folding or unfolding swaps screens
+/* Taps are timed by the finger (`timeStamp`), not by when we get to them, so a stutter can't turn a tap into a hold. */
 /* One finger does two jobs: a quick tap fires, and once it has moved DRAG pixels it steers instead of the tilt until it lifts. A second finger fires at once. */
 const DRAG=12,TAP=300,byHand=()=>{const k=inp.keys;return !!(inp.touch?.on||k.u||k.d||k.l||k.r||!inp.tilt)};
-canvas.addEventListener('pointerdown',e=>{if(inp.touch){useAbility();return}inp.touch={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0,t:performance.now(),on:false};try{canvas.setPointerCapture(e.pointerId)}catch(x){}});
+canvas.addEventListener('pointerdown',e=>{if(inp.touch){useAbility();return}inp.touch={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0,t:e.timeStamp,on:false};try{canvas.setPointerCapture(e.pointerId)}catch(x){}});
 /* A finger travels far more easily than a phone leans, so a drag is gentler: nothing at DRAG pixels, everything at T.reach, and `curve` keeps the middle slow. */
 canvas.addEventListener('pointermove',e=>{const t=inp.touch;if(!t||t.id!==e.pointerId)return;const x=e.clientX-t.x,y=e.clientY-t.y,m=Math.hypot(x,y),n=$('knob');
  if(!t.on){if(m<DRAG)return;t.on=true;n.style.left=t.x+'px';n.style.top=t.y+'px';n.style.width=n.style.height=2*T.reach+'px';n.style.margin=-T.reach+'px';n.hidden=!S.on}
  const p=clamp((m-DRAG)/(T.reach-DRAG),0,1)**T.curve,k=m>T.reach?T.reach/m:1;t.dx=m?x/m*p:0;t.dy=m?-y/m*p:0;n.firstChild.style.transform=`translate(${x*k}px,${y*k}px)`});
-for(const n of['pointerup','pointercancel'])canvas.addEventListener(n,e=>{const t=inp.touch;if(!t||t.id!==e.pointerId)return;inp.touch=null;$('knob').hidden=true;if(n==='pointerup'&&!t.on&&performance.now()-t.t<TAP)useAbility()});
+for(const n of['pointerup','pointercancel'])canvas.addEventListener(n,e=>{const t=inp.touch;if(!t||t.id!==e.pointerId)return;inp.touch=null;$('knob').hidden=true;if(n==='pointerup'&&!t.on&&e.timeStamp-t.t<TAP)useAbility()});
 const KEY={ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r'};
 addEventListener('keydown',e=>{if(KEY[e.code]&&e.target.tagName!=='INPUT'){inp.keys[KEY[e.code]]=1;e.preventDefault()}});
 addEventListener('keyup',e=>{if(KEY[e.code])inp.keys[KEY[e.code]]=0});
