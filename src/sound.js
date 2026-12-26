@@ -3,6 +3,7 @@
  * Browsers only allow sound after a tap, so `start` must run inside one. The iPhone's silent switch mutes all of it, as in most games.
  */
 const GAP = { 'sfx.hit': .045, 'sfx.bones': .045, 'sfx.big': .09, 'sfx.orb': .045, 'sfx.wall': .09, 'sfx.spit': .08, 'sfx.shots': .15, 'sfx.boom': .08, 'sfx.pound': .12 }; // seconds before the same sound may start again
+const ALWAYS = new Set(['sfx.hatch', 'sfx.hatchshut', 'sfx.gate']); // these tell you where to go, so a noisy crowd never crowds them out
 const VOICES = 14, FADE = .9, PAD = .1; // PAD: every music file starts this long before its loop does (scripts/make-sounds.py)
 
 export class Sound {
@@ -36,12 +37,13 @@ export class Sound {
     const p = this.ac.decodeAudioData(raw.slice(0)).then(b => { p.ready = b; return b; }, () => null); this.buf.set(id, p); return p;
   }
 
-  play(id, vol = .6, rate = 1) {
+  /** `wait`: seconds to hold it back, to let the sound that caused it go first. */
+  play(id, vol = .6, rate = 1, wait = 0) {
     if (!this.on) return false; if (!this.fx) return true;
     const b = this.#decode(id).ready; if (!b) return false;
-    const t = this.ac.currentTime; if (t - (this.last.get(id) ?? -9) < (GAP[id] || 0) || this.live.size >= VOICES) return true;
+    const t = this.ac.currentTime; if (t - (this.last.get(id) ?? -9) < (GAP[id] || 0) || this.live.size >= VOICES && !ALWAYS.has(id)) return true;
     this.last.set(id, t); const n = this.ac.createBufferSource(), g = this.ac.createGain(); n.buffer = b; n.playbackRate.value = rate; g.gain.value = vol;
-    n.connect(g).connect(this.fxOut); this.live.add(n); n.onended = () => { this.live.delete(n); g.disconnect(); }; n.start(); return true;
+    n.connect(g).connect(this.fxOut); this.live.add(n); n.onended = () => { this.live.delete(n); g.disconnect(); }; n.start(t + wait); return true;
   }
 
   /** Say what should be playing, as often as you like. It loads the track if needed and fades across. Null means silence. */
