@@ -40,7 +40,7 @@ the marble plays. Packs ship with the game; nothing is downloaded from anywhere 
 | `id` | starts with the pack's name and a dot. It is in people's saves: **never rename or reuse one.** Only `classic` has short ids |
 | `slot` | `hat`, `back`, `wrap` or `inside` |
 | `name` | up to 14 letters |
-| `cost`, `earn` or `free` | exactly one. `cost` is gold; `earn` names something in `FEATS` (`src/packs.js`), such as `arena10`; `free` is for the class hats |
+| `cost`, `earn` or `free` | exactly one. `cost` is gold; `earn` names something in `FEATS` (`src/packs.js`), such as `arena10`, or `run_mage` for a class hat; `free` means everyone has it from the start |
 | `kind` | what it is made of, below. Left out, it is `mesh` |
 
 **Colours** are `"#rrggbb"`, or `"class"` for the colour of the player's class.

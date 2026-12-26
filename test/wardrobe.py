@@ -15,11 +15,14 @@ with sync_playwright() as p:
     pg=page({'pts':3,'own':['heavy'],'cls':'mage'});ev=pg.evaluate
     T('a save from before the wardrobe still works',[ev(HAT),ev("()=>[proto.SAVE.have,proto.SAVE.wear,proto.SAVE.pts]")],lambda v:v==[['mage'],[[],{},3]])
     pg.click('#sheetGo');T('it opens with your marble in it',ev("()=>[!document.getElementById('sheet').hidden,document.querySelectorAll('#sheetV canvas').length,document.getElementById('sheetC').textContent]"),lambda v:v==[True,1,'Mage'])
-    T('every class hat and no hat are there from the start',ev("()=>[...document.querySelectorAll('#items [data-item]')].map(e=>e.dataset.item)"),lambda v:v==['none','archer','mage','bruiser','guardian'])
+    T('the class hats show from the start, but only as something to earn',ev("()=>[...document.querySelectorAll('#items [data-item]')].map(e=>e.dataset.item+(e.classList.contains('off')?'-':''))"),lambda v:v==['class','none','archer-','mage-','bruiser-','guardian-'])
+    tap(pg,'bruiser');T('tapping one says how to earn it',[ev(HAT),ev("()=>document.getElementById('sheetC').textContent")],lambda v:v==[['mage'],'Reach floor 2 as the Bruiser'])
+    ev("()=>{proto.SAVE.have.push('bruiser','guardian');proto.wardrobe.draw()}")
     tap(pg,'none');T('no hat',ev(HAT),lambda v:v==[])
     tap(pg,'bruiser');T("another class's hat",ev(HAT),lambda v:v==['bruiser'])
     ev("()=>proto.setClass('guardian')");T('a hat you chose stays when you change class',ev(HAT),lambda v:v==['bruiser'])
-    ev("()=>proto.wardrobe.draw()");tap(pg,'guardian');T('back to your own hat',ev(HAT),lambda v:v==['guardian'])
+    ev("()=>proto.wardrobe.draw()");tap(pg,'guardian');ev("()=>proto.setClass('mage')");T('your own class hat stays on too, if you picked it',ev(HAT),lambda v:v==['guardian'])
+    ev("()=>proto.wardrobe.draw()");tap(pg,'class');T('back to the class hat',ev(HAT),lambda v:v==['mage'])
     ev("()=>proto.setClass('archer')");T('and then it follows the class again',ev(HAT),lambda v:v==['archer'])
     ev("()=>proto.wardrobe.wear('cap')");T('you cannot wear what you do not own',ev(HAT),lambda v:v==['archer'])
     ev("async()=>{proto.SAVE.have.push('cap');await proto.closet.load(['cap']);proto.wardrobe.draw()}");tap(pg,'cap');T('the cap takes the class colour',[ev(HAT),ev("()=>[(()=>{let c;proto.hats.part.traverse(o=>{if(o.material?.name==='class')c=o.material.color.getHexString()});return c})(),proto.CLS.archer.col]")],lambda v:v[0]==['cap'] and '#'+v[1][0]==v[1][1])
@@ -27,8 +30,10 @@ with sync_playwright() as p:
     for i in range(12):pg.click('#sheetGo');pg.click('#sheetX')
     T('opening it many times does no harm to the game',ev("()=>[proto.ren.getContext().isContextLost(),document.getElementById('start').hidden]"),lambda v:v==[False,False])
     pg.reload();ready(pg);T('your choice is kept',ev(HAT),lambda v:v==['cap'])
-    ev("()=>{const P=proto;P.setMode('dungeon');P.begin();Object.assign(P.S,{floor:6,ko:50,best:12,bosses:1});P.endRun('x',0);P.begin();Object.assign(P.S,{floor:2,ko:10,best:4});P.endRun('x',0)}")
-    T('lifetime numbers add up',ev("()=>proto.SAVE.stats"),lambda v:v=={'floor':6,'combo':12,'bosses':1,'ko':60,'runs':2})
+    ev("()=>{const P=proto;P.setMode('dungeon');P.begin();Object.assign(P.S,{floor:6,ko:50,best:12,bosses:1});P.endRun('x',0);window.h1=[P.S.hat,P.SAVE.have.includes('archer')];P.begin();Object.assign(P.S,{floor:2,ko:10,best:4});P.endRun('x',0)}")
+    T('a run earns the hat of its class, once',ev("()=>[...h1,proto.S.hat]"),lambda v:v==['Archer',True,''])
+    T('but not one that ends on floor 1, or in the arena',ev("()=>{const P=proto,n=()=>P.SAVE.have.includes('mage');P.setClass('mage');P.begin();P.endRun('x',0);const a=n();P.setMode('arena');P.begin();P.S.floor=5;P.endRun('x',0);const b=n();P.setMode('dungeon');P.setClass('archer');P.S.dead=false;return [a,b]}"),lambda v:v==[False,False])
+    T('lifetime numbers add up',ev("()=>proto.SAVE.stats"),lambda v:v=={'floor':6,'combo':12,'bosses':1,'ko':60,'runs':4})
     q=page({'pts':9,'gold':500,'cls':'archer'});e=q.evaluate;GO="()=>[document.getElementById('sheetB').textContent,document.getElementById('sheetB').disabled]"
     q.click('#shopGo');T('the shop asks you to choose first',e(GO),lambda v:v==['Choose something',True])
     tap(q,'santa');T('trying on is free and does not change what you wear',[e(HAT),e("()=>[proto.SAVE.gold,proto.wardrobe.look().hat]"),e(GO)],lambda v:v==[['archer'],[500,'santa'],['Buy for 400',False]])
@@ -36,7 +41,7 @@ with sync_playwright() as p:
     tap(q,'pirate');T('what you cannot afford says how much more',e(GO),lambda v:v==['450 more to go',True]);e("()=>{const b=document.getElementById('sheetB');b.disabled=false;b.click()}")
     T('and cannot be bought',e("()=>[proto.SAVE.gold,proto.SAVE.have]"),lambda v:v==[100,['santa']])
     q.click('#sheetX');q.reload();ready(q);T('bought things are kept',e("()=>[proto.SAVE.gold,proto.SAVE.have,proto.SAVE.wear]"),lambda v:v==[100,['santa'],{'hat':'santa'}])
-    q.click('#sheetGo');tap(q,'archer');q.click('#sheetB');tap(q,'santa');T('something you own can be put on from the shop, free',e(GO),lambda v:v==['Wear it',False]);q.click('#sheetB');T('it goes on',[e(HAT),e("()=>proto.SAVE.gold")],lambda v:v==[['santa'],100])
+    q.click('#sheetGo');tap(q,'class');q.click('#sheetB');tap(q,'santa');T('something you own can be put on from the shop, free',e(GO),lambda v:v==['Wear it',False]);q.click('#sheetB');T('it goes on',[e(HAT),e("()=>proto.SAVE.gold")],lambda v:v==[['santa'],100])
     T('every item has a picture',e("async()=>await proto.closet.load(['fireworks','flowers','tinsel','cape_red','banner','crown','halo','pirate'])&&[...document.querySelectorAll('#items img')].every(i=>i.src.length>3000)"),lambda v:v)
     T('gold cannot be made up by tapping, outside debug',e("()=>{document.getElementById('purse').click();return proto.SAVE.gold}"),lambda v:v==100);q.close()
     # capes and banners
@@ -71,7 +76,7 @@ with sync_playwright() as p:
     T('it wears the colour of your class',e("()=>['mage','archer'].map(c=>{proto.setClass(c);proto.render();return proto.gear.glass[0].uniforms.c.value.getHexString()})"),lambda v:v[0]!=v[1])
     T('it still glows at smashing speed',e("()=>{const P=proto,{M,S}=P;P.setMode('dungeon');P.begin();return [0,20].map(v=>{for(let i=0;i<3;i++){P.E.length=0;M.vx=v;M.vz=0;P.render()}return P.gear.glass[0].uniforms.hot.value})}"),lambda v:v[0]==0 and v[1]>.3)
     T('and turns solid again',e("()=>{const P=proto,g=P.gear;P.SAVE.wear={};P.render();return [g.ball.material===g.skin,g.ball.children.length]}"),lambda v:v==[True,0]);q.close()
-    for s in({'have':'x','wear':[1],'stats':None,'cls':'mage'},{'wear':{'hat':'gone'},'have':['gone']},{'wear':{'hat':'cap'}}):
+    for s in({'have':'x','wear':[1],'stats':None,'cls':'mage'},{'wear':{'hat':'gone'},'have':['gone']},{'wear':{'hat':'bruiser'},'cls':'mage'},{'wear':{'hat':'cap'}}):
         q=page(s);T(f'an odd save falls back to the class hat {s}',q.evaluate(HAT),lambda v:v in(['mage'],['archer']));q.close()
     for w,h in((375,667),(440,956),(844,390)):
         q=page({'have':['cap'],'gold':99999},w,h);q.click('#sheetGo');q.wait_for_timeout(150)
