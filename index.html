@@ -82,10 +82,11 @@ h1{font-size:clamp(54px,17.5vw,84px);line-height:.86;margin:0 0 auto;text-align:
  <div id="loading" aria-label="Loading art"><i id="load"></i></div>
  <button class="go" id="tiltGo">Play with tilt</button>
  <div class="two"><button id="sheetGo">Your marble</button><button id="treeA">Skill tree</button><button id="shopGo">Shop</button><button id="touchGo">Touch or keys</button></div>
+ <div class="two" id="dbg" hidden><button id="moreGold">+1,000 gold</button><button id="wipe">Wipe data</button></div>
  </div></div>
 <style>
 #pause{position:absolute;right:calc(10px + var(--r));top:136px;width:44px;height:44px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--plate);border:2px solid #ffffff2b;box-shadow:none}#pause svg{width:22px;height:22px;stroke:var(--cream);stroke-width:4;stroke-linecap:round}#map[hidden]~#pause{top:8px}body.debug #pause{top:194px}body.debug #map[hidden]~#pause{top:66px}
-#rest{position:fixed;inset:0;display:grid;place-items:center;background:#0f0a2cb3;padding:20px}#rest>div{width:min(100%,330px);display:grid;gap:12px;background:var(--panel);border:3px solid var(--sun);border-radius:22px;padding:20px 18px;text-align:center}#rest h2{font-size:36px;line-height:1;margin:0}#rest p{margin:-6px 0 2px;font-size:14px;color:var(--dim)}#rest .two button{padding:0 6px}#quitRun.sure{background:linear-gradient(#ff5a70,#d3283f)}
+#rest{position:fixed;inset:0;display:grid;place-items:center;background:#0f0a2cb3;padding:20px}#rest>div{width:min(100%,330px);display:grid;gap:12px;background:var(--panel);border:3px solid var(--sun);border-radius:22px;padding:20px 18px;text-align:center}#rest h2{font-size:36px;line-height:1;margin:0}#rest p{margin:-6px 0 2px;font-size:14px;color:var(--dim)}#rest .two button{padding:0 6px}#dbg button{min-height:36px;font-size:14px}#quitRun.sure,#wipe.sure{background:linear-gradient(#ff5a70,#d3283f)}
 #pick{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:4px solid var(--sun);border-radius:22px 22px 0 0;padding:18px 18px 24px;max-height:80%;overflow:auto}
 #pick>div{max-width:520px;margin:auto;display:grid;gap:10px}#pick h2{font-size:31px;line-height:1.05;margin:0 0 2px}
 #cards{display:grid;gap:10px}#cards button{display:grid;grid-template-columns:52px minmax(0,1fr);gap:2px 14px;align-items:center;text-align:left;padding:12px 14px;background:var(--raise);min-height:84px}
@@ -165,7 +166,7 @@ import { Closet, SLOTS } from './src/packs.js';
 import { Wardrobe, worn, tidy, gearOf } from './src/wardrobe.js';
 import { Gear, Rack, frame } from './src/gear.js';
 import { Sound } from './src/sound.js';
-import { haptic, mirrorSave, restoreSave } from './src/native.js';
+import { haptic, mirrorSave, restoreSave, dropSave } from './src/native.js';
 {
 const $=id=>document.getElementById(id), clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), rnd=(a,b)=>a+Math.random()*(b-a);
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -182,7 +183,7 @@ const TUNE=[
  ['horde','Enemies in first wave',10,150,5,50,''],
  ['espeed','Enemy speed',1,7,.25,3,'']];
 /* Tuning tools: the Tune panel, Recenter and the spirit level. On with ?debug in the address, or in an app built with `npm run ios:debug`. */
-const DEBUG=new URLSearchParams(location.search).has('debug')||'debug' in document.documentElement.dataset;for(const k of['recenter','tuneBtn','level'])$(k).hidden=!DEBUG;document.body.classList.toggle('debug',DEBUG);
+const DEBUG=new URLSearchParams(location.search).has('debug')||'debug' in document.documentElement.dataset;for(const k of['recenter','tuneBtn','level','dbg'])$(k).hidden=!DEBUG;document.body.classList.toggle('debug',DEBUG);
 const T={};let saved={};if(DEBUG)try{saved=JSON.parse(localStorage.getItem('marble-tune')||'{}')}catch(e){}
 for(const t of TUNE)T[t[0]]=typeof saved[t[0]]==='number'?saved[t[0]]:t[5];
 function drawSliders(){
@@ -1154,7 +1155,7 @@ const inBr=b=>Object.keys(UP).filter(k=>UP[k].b===b);
 /* saved between runs */
 const SAVE={pts:0,gold:0,own:[],cls:'archer'};try{Object.assign(SAVE,JSON.parse(localStorage.getItem('marble-save')||'{}'))}catch(e){}
 tidy(SAVE);
-const store=()=>{try{localStorage.setItem('marble-save',JSON.stringify(SAVE))}catch(e){}mirrorSave('marble-save',JSON.stringify(SAVE))};
+let wiped=false;const store=()=>{if(wiped)return;try{localStorage.setItem('marble-save',JSON.stringify(SAVE))}catch(e){}mirrorSave('marble-save',JSON.stringify(SAVE))};
 const owned=k=>!UP[k].cost||SAVE.own.includes(k);
 const canBuy=k=>!owned(k)&&(!UP[k].cap||UP[k].b==='cls'||inBr(UP[k].b).some(j=>UP[j].cost&&!UP[j].cap&&owned(j)));
 function avail(){return Object.keys(UP).filter(k=>{const u=UP[k],c=inBr(u.b)[0];return owned(k)&&LV[k]<u.max&&(k===c||LV[c]>=(u.cap&&u.b!=='cls'?2:1))})}
@@ -1289,7 +1290,11 @@ function drawTree(){
  b.hidden=owned(sel);b.disabled=!canBuy(sel)||SAVE.pts<u.cost;b.textContent=!canBuy(sel)?'Unlock a skill before it first':SAVE.pts<u.cost?`Costs ${u.cost} points`:`Unlock for ${u.cost} points`;$('selO').hidden=!owned(sel);$('selO').textContent=fresh===sel?'Unlocked! Now in your runs':'In your runs';badge();
 }
 $('buy').onclick=()=>{const u=UP[sel];if(!canBuy(sel)||SAVE.pts<u.cost)return;SAVE.pts-=u.cost;SAVE.own.push(sel);fresh=sel;store();sfx('level',.5)||thump(620,.3,.3);drawTree()};
-const wardrobe=new Wardrobe({closet,save:SAVE,store,classes:CLS,skin:tex,changed(){},bought(){purse();sfx('level',.6)||thump(620,.3,.3);haptic('MEDIUM')}});$('sheetGo').onclick=()=>wardrobe.open();$('shopGo').onclick=()=>wardrobe.open(true);if(DEBUG)$('purse').onclick=()=>{SAVE.gold+=1000;store();purse()};      // only with the debug flag: gold for trying things on
+const wardrobe=new Wardrobe({closet,save:SAVE,store,classes:CLS,skin:tex,changed(){},bought(){purse();sfx('level',.6)||thump(620,.3,.3);haptic('MEDIUM')}});$('sheetGo').onclick=()=>wardrobe.open();$('shopGo').onclick=()=>wardrobe.open(true);
+/* only with the debug flag: gold for trying things on, and a fresh start. `wiped` stops anything saving again on the way out */
+if(DEBUG){$('purse').onclick=$('moreGold').onclick=()=>{SAVE.gold+=1000;store();purse()};let t=0;
+ $('wipe').onclick=async()=>{const b=$('wipe');clearTimeout(t);if(b.className!=='sure'){b.className='sure';b.textContent='Tap again to wipe';t=setTimeout(()=>{b.className='';b.textContent='Wipe data'},3000);return}
+  wiped=true;for(const k of['marble-save','marble-tune'])try{localStorage.removeItem(k)}catch(e){}await dropSave('marble-save');location.reload()}}
 $('treeA').onclick=()=>openTree(false);$('treeGo').onclick=()=>{$('tree').hidden=true;begin()};$('treeX').onclick=()=>{$('tree').hidden=true;if(!S.on)$('start').hidden=false};
 
 /* ---------- Enemy attacks: always marked on the ground first ---------- */

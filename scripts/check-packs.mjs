@@ -2,7 +2,7 @@
 // To check packs that aren't in the manifest yet, name them: node scripts/check-packs.mjs winter
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { faults, meshes, pictures } from '../src/packs.js';
-const listed = JSON.parse(readFileSync('assets/manifest.json')).packs || [], packs = [...new Set([...listed, ...process.argv.slice(2)])], ids = new Set(), bad = [];
+const listed = JSON.parse(readFileSync('assets/manifest.json')).packs || [], packs = [...new Set([...listed, ...process.argv.slice(2).filter(a => !a.startsWith('--'))])], ids = new Set(), bad = [];
 const MAXTRI = 12000, MAXKB = 600, MAXPIC = 150;                                                               // for one item, everything it draws; for one file
 const triangles = file => { const b = readFileSync(file); if (b.toString('latin1', 0, 4) !== 'glTF') throw new Error('not a .glb'); const j = JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12))); let n = 0; for (const m of j.meshes || []) for (const p of m.primitives) n += j.accessors[p.indices ?? p.attributes.POSITION].count / 3; return n; };
 for (const p of packs) {

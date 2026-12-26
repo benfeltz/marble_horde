@@ -92,7 +92,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
   Cloth (capes, banner, tails) moves in code and can wear a `picture` from the pack.
   Swapping a mesh or adding a pack takes no code. A new *kind* of thing that moves does: a builder in `MAKE` and a line in `KINDS`. `test/packs.py`.
 - **Wardrobe:** `src/wardrobe.js` is the character sheet. Looks only. `SAVE.have` is what you bought, `SAVE.wear` what you chose per slot; no choice means the default look, and the default hat follows your class.
-  The same screen is the shop (`open(true)`): trying on is free, buying spends `SAVE.gold`. With the debug flag, tapping the gold on the opening page adds 1,000.
+  The same screen is the shop (`open(true)`): trying on is free, buying spends `SAVE.gold`. With the debug flag the opening page has two more buttons: +1,000 gold, and Wipe data (tap twice), which forgets the save, the tuning and the iPhone's mirrored copy, then reloads.
   `src/gear.js` draws what is worn, one builder per kind (`Gear`, `MAKE`; `Rack` for the hat): capes and banners hang on `upG`, which sits at the marble's centre and never rolls. Cloth uses game time, so it stops when the game pauses.
   A wrap is a band on `upG` (the marble rolls inside it) and a tail on a `Rope`, which lives in the world and follows the way you really went.
   Things inside turn the marble to glass: `roll` parts are children of `ball`, and `shell` swaps its material, so glow it through `hot` as well as `ballMat`.
