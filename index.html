@@ -29,8 +29,8 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 #bar{height:16px;border-radius:8px;background:#0f0a2c;box-shadow:inset 0 2px 3px #0008;position:relative;overflow:hidden;flex:1}
 #fill{position:absolute;inset:0;background:var(--blue);transform-origin:0 0;transform:scaleX(0)}
 #mark{position:absolute;top:0;bottom:0;width:3px;background:#fff}
-#knob{position:fixed;width:120px;height:120px;margin:-60px;border-radius:50%;border:3px solid #fff3d8b0;background:#1f1a4540;pointer-events:none}
-#knob i{position:absolute;left:35px;top:35px;width:44px;height:44px;border-radius:50%;background:var(--sun);box-shadow:inset 0 -5px 0 #d98e00}
+#knob{position:fixed;border-radius:50%;border:3px solid #fff3d8b0;background:#1f1a4540;pointer-events:none}
+#knob i{position:absolute;left:calc(50% - 22px);top:calc(50% - 22px);width:44px;height:44px;border-radius:50%;background:var(--sun);box-shadow:inset 0 -5px 0 #d98e00}
 #level{align-self:center;margin:auto 0 12px;width:96px;height:96px;border-radius:50%;background:var(--plate);border:3px solid var(--sun);position:relative}
 #level::before,#level::after{content:"";position:absolute;background:#ffffff38}
 #level::before{left:50%;top:6px;bottom:6px;width:2px;margin-left:-1px}#level::after{top:50%;left:6px;right:6px;height:2px;margin-top:-1px}
@@ -65,7 +65,7 @@ body:has(#tune:not([hidden])) #level{margin:auto 0 calc(56vh - 20px)}
 .over>div{width:100%;max-width:440px;margin:0 auto;display:grid;gap:12px}
 h1{font-size:clamp(54px,17.5vw,84px);line-height:.86;margin:0 0 auto;text-align:center;-webkit-text-stroke:12px var(--ink);paint-order:stroke fill;filter:drop-shadow(0 6px 0 #14102f)}
 .over p{margin:0}.go{min-height:58px;font-size:20px}
-#note{font-weight:700}#modes{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;border-radius:15px;background:#0f0a2c}#modes button{background:none;box-shadow:none;color:var(--dim)}#modes button[aria-pressed=true]{background:var(--raise);color:#fff;box-shadow:inset 0 2px 0 #ffffff30}
+#note{font-weight:700}:is(#modes,#hand){display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;border-radius:15px;background:#0f0a2c}:is(#modes,#hand) button{background:none;box-shadow:none;color:var(--dim)}:is(#modes,#hand) button[aria-pressed=true]{background:var(--raise);color:#fff;box-shadow:inset 0 2px 0 #ffffff30}
 #tune{position:fixed;left:0;right:0;bottom:0;max-height:56%;overflow:auto;background:var(--panel);border-top:4px solid var(--sun);border-radius:22px 22px 0 0;padding:14px 18px 20px}
 #tune>div{max-width:520px;margin:auto}#tune label{display:grid;grid-template-columns:1fr auto;font-weight:700;margin-top:8px}
 #tune input{grid-column:1/-1;width:100%;height:34px;margin:0;accent-color:var(--sun)}#tune small{font-size:13px}
@@ -80,13 +80,13 @@ h1{font-size:clamp(54px,17.5vw,84px);line-height:.86;margin:0 0 auto;text-align:
  <p id="clsSay"></p>
  <p id="note" role="status" hidden></p>
  <div id="loading" aria-label="Loading art"><i id="load"></i></div>
- <button class="go" id="tiltGo">Play with tilt</button>
- <div class="two"><button id="sheetGo">Your marble</button><button id="treeA">Skill tree</button><button id="shopGo">Shop</button><button id="touchGo">Touch or keys</button></div>
+ <button class="go" id="play">Play</button>
+ <div class="two"><button id="sheetGo">Your marble</button><button id="shopGo">Shop</button><button id="treeA">Skill tree</button><button class="setGo">Settings</button></div>
  <div class="two" id="dbg" hidden><button id="moreGold">+1,000 gold</button><button id="wipe">Wipe data</button></div>
  </div></div>
 <style>
 #pause{position:absolute;right:calc(10px + var(--r));top:136px;width:44px;height:44px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--plate);border:2px solid #ffffff2b;box-shadow:none}#pause svg{width:22px;height:22px;stroke:var(--cream);stroke-width:4;stroke-linecap:round}#map[hidden]~#pause{top:8px}body.debug #pause{top:194px}body.debug #map[hidden]~#pause{top:66px}
-#rest{position:fixed;inset:0;display:grid;place-items:center;background:#0f0a2cb3;padding:20px}#rest>div{width:min(100%,330px);display:grid;gap:12px;background:var(--panel);border:3px solid var(--sun);border-radius:22px;padding:20px 18px;text-align:center}#rest h2{font-size:36px;line-height:1;margin:0}#rest p{margin:-6px 0 2px;font-size:14px;color:var(--dim)}#rest .two button{padding:0 6px}#dbg button{min-height:36px;font-size:14px}#quitRun.sure,#wipe.sure{background:linear-gradient(#ff5a70,#d3283f)}
+:is(#rest,#set){position:fixed;inset:0;display:grid;place-items:center;background:#0f0a2cb3;padding:20px}:is(#rest,#set)>div{width:min(100%,330px);display:grid;gap:12px;background:var(--panel);border:3px solid var(--sun);border-radius:22px;padding:20px 18px;text-align:center}:is(#rest,#set) h2{font-size:36px;line-height:1;margin:0}:is(#rest,#set) p{margin:-6px 0 2px;font-size:14px;color:var(--dim)}:is(#rest,#set) .two button{padding:0 6px}#dbg button{min-height:36px;font-size:14px}#quitRun.sure,#wipe.sure{background:linear-gradient(#ff5a70,#d3283f)}
 #pick{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:4px solid var(--sun);border-radius:22px 22px 0 0;padding:18px 18px 24px;max-height:80%;overflow:auto}
 #pick>div{max-width:520px;margin:auto;display:grid;gap:10px}#pick h2{font-size:31px;line-height:1.05;margin:0 0 2px}
 #cards{display:grid;gap:10px}#cards button{display:grid;grid-template-columns:52px minmax(0,1fr);gap:2px 14px;align-items:center;text-align:left;padding:12px 14px;background:var(--raise);min-height:84px}
@@ -103,7 +103,12 @@ h1{font-size:clamp(54px,17.5vw,84px);line-height:.86;margin:0 0 auto;text-align:
  <button class="go" id="resume">Resume</button>
  <button id="center">Recenter tilt</button><p id="centerSay">Hold your phone how you like to play, then tap.</p>
  <div class="two"><button data-snd="music"><span></span></button><button data-snd="fx"><span></span></button></div>
+ <button class="setGo">Settings</button>
  <button id="quitRun">Quit run</button></div></div>
+<div id="set" role="dialog" aria-labelledby="setT" hidden><div><h2 id="setT">Settings</h2>
+ <b id="handT">Ability button</b><div id="hand" role="group" aria-labelledby="handT"><button data-hand="left">Left</button><button data-hand="right">Right</button></div><p>Tilt or drag to steer. A quick tap anywhere fires your ability too.</p>
+ <div class="two"><button data-snd="music"><span></span></button><button data-snd="fx"><span></span></button></div>
+ <button class="go" id="setX">Done</button></div></div>
 <div id="pick" role="dialog" aria-labelledby="pickT" hidden><div><h2 id="pickT"></h2><div id="cards"></div></div></div>
 <style>
 #start{background:linear-gradient(#1f1a4500 30%,#1f1a45e0 56%,#1f1a45 70%),url(assets/textures/title.webp) center top/max(100%,54vh) auto no-repeat var(--ink)}.over{overflow:auto}#start>div{flex:1 0 auto;display:flex;flex-direction:column}#modeSay,#clsSay{font-size:15px;line-height:1.35;color:var(--dim)}
@@ -118,7 +123,7 @@ h1{font-size:clamp(54px,17.5vw,84px);line-height:.86;margin:0 0 auto;text-align:
 #boss{position:absolute;left:14px;right:14px;bottom:172px;max-width:520px;margin:auto;background:var(--plate);border:2px solid var(--hot);border-radius:14px;padding:8px 12px;text-align:center;font-size:15px;line-height:1.3}#boss b{font-size:21px;line-height:1.1}#boss div{height:13px;border-radius:7px;background:#0f0a2c;overflow:hidden;margin:5px 0}#boss i{display:block;height:100%;background:var(--hot);transform-origin:0 0}
 @media(max-height:680px){#tree header{padding:8px 14px}#treeSay{padding:0 14px 8px;font-size:14px}#sel{padding:8px 14px}#treeGo{min-height:50px}#boss{bottom:158px;padding:4px 10px;font-size:13px}#boss b{font-size:16px}#boss div{height:8px;margin:3px 0}}
 #pop{padding:0 20px;text-wrap:balance}
-#act{--k:0deg;--c:#0c8a5b;position:absolute;right:16px;bottom:62px;width:84px;height:84px;padding:0;border-radius:50%;background:conic-gradient(var(--sun) var(--k),#1f1a45d0 0);box-shadow:0 4px 0 #1a1340;touch-action:none}
+#set p{margin:0}body.right #act{left:auto;right:16px}#act{--k:0deg;--c:#0c8a5b;position:absolute;left:16px;bottom:62px;width:84px;height:84px;padding:0;border-radius:50%;background:conic-gradient(var(--sun) var(--k),#1f1a45d0 0);box-shadow:0 4px 0 #1a1340;touch-action:none}
 #actI{position:absolute;inset:8px;opacity:.45}#act.ready #actI{opacity:1}#actI svg{width:100%;height:100%;display:block}#chg{position:absolute;right:0;top:0;min-width:26px;line-height:26px;border-radius:13px;background:#fff;color:var(--ink);font-size:15px}#chg:empty{display:none}
 #ups{display:flex;flex-wrap:wrap;gap:4px}#ups span{position:relative;width:26px;height:26px}#ups svg{width:26px;height:26px;display:block}#ups b{position:absolute;right:-3px;bottom:-4px;font-size:13px;line-height:15px;background:#fff;color:var(--ink);border-radius:7px;padding:0 3px}
 #sheet{position:fixed;inset:0;display:flex;flex-direction:column;gap:10px;padding:calc(12px + env(safe-area-inset-top)) max(14px + var(--r),50vw - 280px) calc(14px + env(safe-area-inset-bottom)) max(14px + var(--l),50vw - 280px);background:radial-gradient(120% 60% at 50% 26%,#4b3c99,#2b2358 55%,#1f1a45)}
@@ -176,6 +181,9 @@ const TUNE=[
  ['full','Tilt for full power',8,40,1,18,'°'],
  ['dead','Dead zone',0,6,.5,1.5,'°'],
  ['smooth','Tilt smoothing',0,200,10,50,' ms'],
+ ['reach','Drag for full power',40,200,5,110,' px'],
+ ['curve','Drag softness',1,3,.1,1.5,''],
+ ['ease','Drag build-up',0,500,10,160,' ms'],
  ['accel','Acceleration',6,40,1,20,''],
  ['turn','Turn grip',0,8,.5,3,''],
  ['top','Top speed',8,26,1,16,''],
@@ -614,7 +622,7 @@ const BEAM=12,beam=(()=>{const g=new THREE.BufferGeometry(),n=(BEAM+1)*3,ix=[];g
  const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,side:THREE.DoubleSide,depthTest:false,depthWrite:false}));m.renderOrder=1;m.frustumCulled=false;m.visible=false;scene.add(m);return m})();
 const PALE=new THREE.Color('#fffbe8'),EMBER=new THREE.Color('#ff6a1f');
 function drawBeam(){
- const k=inp.keys,direct=inp.touch||k.u||k.d||k.l||k.r||!inp.tilt,x=direct?inp.sx:inp.tx,y=direct?inp.sy:inp.ty,n=Math.hypot(x,y),p=Math.min(1,n);beam.visible=S.on&&!M.fall&&p>.03;if(!beam.visible)return;
+ const direct=byHand(),x=direct?inp.sx:inp.tx,y=direct?inp.sy:inp.ty,n=Math.hypot(x,y),p=Math.min(1,n);beam.visible=S.on&&!M.fall&&p>.03;if(!beam.visible)return;
  const ux=(x-y)/n*Math.SQRT1_2,uz=(-x-y)/n*Math.SQRT1_2,q=beam.geometry.attributes.position,L=1.4+p*3.8;                 // same screen-to-world turn as stepBall
  for(let j=0;j<=BEAM;j++){const u=j/BEAM,f=R*.7+u*L,w=(.8-.35*u)*(R/R0);for(let i=0;i<3;i++){const l=(i-1)*w,X=M.x+ux*f-uz*l,Z=M.z+uz*f+ux*l;q.setXYZ(j*3+i,X,groundY(X,Z)+.08,Z)}}
  q.needsUpdate=true;beam.material.color.lerp(speed()>=T.smash?EMBER:PALE,.15);beam.material.opacity=.7+.3*p;
@@ -665,19 +673,25 @@ const recenter=()=>{zero=null};
 let wide=innerWidth;const rezero=()=>setTimeout(recenter,500);
 addEventListener('orientationchange',rezero);
 addEventListener('resize',()=>{if(Math.abs(innerWidth-wide)>40){wide=innerWidth;rezero()}});                      // folding or unfolding swaps screens
-canvas.addEventListener('pointerdown',e=>{if(inp.touch||inp.tilt)return;inp.touch={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0};try{canvas.setPointerCapture(e.pointerId)}catch(x){}const k=$('knob');k.style.left=e.clientX+'px';k.style.top=e.clientY+'px';k.firstChild.style.transform='';k.hidden=!S.on});
-canvas.addEventListener('pointermove',e=>{const t=inp.touch;if(!t||t.id!==e.pointerId)return;let x=e.clientX-t.x,y=e.clientY-t.y;const m=Math.hypot(x,y),k=m>60?60/m:1;x*=k;y*=k;t.dx=x/60;t.dy=-y/60;$('knob').firstChild.style.transform=`translate(${x}px,${y}px)`});
-for(const n of['pointerup','pointercancel'])canvas.addEventListener(n,e=>{if(inp.touch&&inp.touch.id===e.pointerId){inp.touch=null;$('knob').hidden=true}});
+/* Taps are timed by the finger (`timeStamp`), not by when we get to them, so a stutter can't turn a tap into a hold. */
+/* One finger does two jobs: a quick tap fires, and once it has moved DRAG pixels it steers instead of the tilt until it lifts. A second finger fires at once. */
+const DRAG=12,TAP=300,byHand=()=>{const k=inp.keys;return !!(inp.touch?.on||k.u||k.d||k.l||k.r||!inp.tilt)};
+canvas.addEventListener('pointerdown',e=>{if(inp.touch){useAbility();return}inp.touch={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0,t:e.timeStamp,on:false};try{canvas.setPointerCapture(e.pointerId)}catch(x){}});
+/* A finger travels far more easily than a phone leans, so a drag is gentler: nothing at DRAG pixels, everything at T.reach, and `curve` keeps the middle slow. */
+canvas.addEventListener('pointermove',e=>{const t=inp.touch;if(!t||t.id!==e.pointerId)return;const x=e.clientX-t.x,y=e.clientY-t.y,m=Math.hypot(x,y),n=$('knob');
+ if(!t.on){if(m<DRAG)return;t.on=true;n.style.left=t.x+'px';n.style.top=t.y+'px';n.style.width=n.style.height=2*T.reach+'px';n.style.margin=-T.reach+'px';n.hidden=!S.on}
+ const p=clamp((m-DRAG)/(T.reach-DRAG),0,1)**T.curve,k=m>T.reach?T.reach/m:1;t.dx=m?x/m*p:0;t.dy=m?-y/m*p:0;n.firstChild.style.transform=`translate(${x*k}px,${y*k}px)`});
+for(const n of['pointerup','pointercancel'])canvas.addEventListener(n,e=>{const t=inp.touch;if(!t||t.id!==e.pointerId)return;inp.touch=null;$('knob').hidden=true;if(n==='pointerup'&&!t.on&&e.timeStamp-t.t<TAP)useAbility()});
 const KEY={ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r'};
 addEventListener('keydown',e=>{if(KEY[e.code]&&e.target.tagName!=='INPUT'){inp.keys[KEY[e.code]]=1;e.preventDefault()}});
 addEventListener('keyup',e=>{if(KEY[e.code])inp.keys[KEY[e.code]]=0});
 addEventListener('blur',()=>{inp.keys={}});
 function readInput(dt){
- const k=inp.keys;let x=(k.r||0)-(k.l||0),y=(k.u||0)-(k.d||0),raw=true;
+ const k=inp.keys;let x=(k.r||0)-(k.l||0),y=(k.u||0)-(k.d||0),ms=0;
  if(x||y){const m=Math.hypot(x,y);x/=m;y/=m}
- else if(inp.touch){x=inp.touch.dx;y=inp.touch.dy}
- else if(inp.tilt){x=inp.tx;y=inp.ty;raw=false}
- const f=raw||!T.smooth?1:1-Math.exp(-dt*1000/T.smooth);inp.sx+=(x-inp.sx)*f;inp.sy+=(y-inp.sy)*f;
+ else if(inp.touch?.on){x=inp.touch.dx;y=inp.touch.dy;ms=T.ease}
+ else if(inp.tilt){x=inp.tx;y=inp.ty;ms=T.smooth}
+ const f=ms?1-Math.exp(-dt*1000/ms):1;inp.sx+=(x-inp.sx)*f;inp.sy+=(y-inp.sy)*f;
 }
 
 /* ---------- Sound ---------- */
@@ -1268,9 +1282,6 @@ function portraits(){try{ // drawn once with the real marble and hats; the icons
  g.position.y=.4;g.rotation.set(.12,.45,0,'YXZ');sc.add(g);
  for(const k in CLS){paint(CLS[k].col);hs.set(k,k,CLS[k].col);const[far,aim]=frame(hs.top,4.3,.32);c.position.z=far;c.lookAt(0,aim,0);r.render(sc,c);const i=new Image();i.alt='';i.src=r.domElement.toDataURL();$('c-'+k).firstChild.replaceChildren(i)}
  r.dispose();r.forceContextLoss()}catch(e){}paint(CLS[SAVE.cls]?CLS[SAVE.cls].col:CLS.archer.col)}
-const cv=$('c');let tapT=null; // tilt: any tap fires at once. touch: drag steers, a quick tap or a second finger fires
-cv.addEventListener('pointerdown',e=>{if(inp.tilt||(inp.touch&&inp.touch.id!==e.pointerId))useAbility();else tapT={id:e.pointerId,t:performance.now(),x:e.clientX,y:e.clientY}});
-cv.addEventListener('pointerup',e=>{if(tapT&&tapT.id===e.pointerId&&performance.now()-tapT.t<220&&Math.hypot(e.clientX-tapT.x,e.clientY-tapT.y)<12)useAbility();if(tapT&&tapT.id===e.pointerId)tapT=null});
 
 /* ---------- Skill tree screen ---------- */
 let sel='tough',fresh='';
@@ -1569,7 +1580,7 @@ function update(dt){
 /* Tilt level: the dot shows raw tilt, rolling the way the marble is pushed. Edge = full power, inner ring = dead zone. */
 const DOT=33;
 function drawLevel(){
- const k=inp.keys,direct=inp.touch||k.u||k.d||k.l||k.r||!inp.tilt;
+ const direct=byHand();
  let x=direct?inp.sx:inp.rx/T.full,y=direct?inp.sy:inp.ry/T.full;const m=Math.hypot(x,y),c=m>1?1/m:1;
  $('dot').style.transform=`translate(${(x*c*DOT).toFixed(1)}px,${(-y*c*DOT).toFixed(1)}px)`;
  $('dot').className=m>=.99?'full':m<=(direct?.02:T.dead/T.full)?'idle':'';
@@ -1627,22 +1638,23 @@ window.proto={closet,gear,wardrobe,worn,endRun,coins,gain,spill,heat,labWorld,du
 let perms=null,mState='';
 (async()=>{try{perms=window.claude&&claude.use?await claude.use('permissions'):null;if(perms&&perms.state)mState=await perms.state('motion')}catch(e){}})();
 const note=t=>{$('note').textContent=t;$('note').hidden=false};
-const NO="Tilt isn't available in this view. On iPhone, open this page's link in Safari. Touch works here.";
-$('tiltGo').onclick=async()=>{
- audio();
- try{
-  if(mState==='unavailable')return note(NO);
-  if(perms&&mState!=='granted'){note('Allow motion when asked, then tap Play with tilt again.');await perms.request(['motion']);mState=await perms.state('motion');if(mState==='unavailable'||mState==='denied')return note(NO)}
-  const D=window.DeviceOrientationEvent;if(!D)return note(NO);
-  if(D.requestPermission){let r;try{r=await D.requestPermission()}catch(e){return note(e&&e.name==='NotAllowedError'?'Tap Play with tilt once more to turn on the sensor.':NO)}if(r!=='granted')return note('Motion access was turned down. Close and reopen the page in Safari to be asked again, or play with touch.')}
-  gotTilt=false;removeEventListener('deviceorientation',onTilt);addEventListener('deviceorientation',onTilt);
-  note('Hold your phone at a comfortable angle…');await new Promise(r=>setTimeout(r,1000));
-  if(!gotTilt)return note(NO);
-  const w=artOrTimeout();if(w)await w;inp.tilt=true;$('note').hidden=true;begin();
- }catch(e){note(NO)}
+/* One Play button. We ask for the sensor and use it if it's there; if not, the game starts anyway and dragging or keys steer. */
+async function findTilt(){ // true: tilt works. A string: something the player should do first
+ if(mState==='unavailable')return false;
+ if(perms&&mState!=='granted'){note('Allow motion when asked.');await perms.request(['motion']);mState=await perms.state('motion');if(mState==='unavailable'||mState==='denied')return false}
+ const D=window.DeviceOrientationEvent;if(!D||!navigator.maxTouchPoints)return false;                                 // computers have the event but no sensor behind it
+ if(D.requestPermission){let r;try{r=await D.requestPermission()}catch(e){if(e&&e.name==='NotAllowedError'&&!asked){asked=true;return 'Tap Play once more to turn on tilt.'}return false}if(r!=='granted')return false}
+ gotTilt=false;removeEventListener('deviceorientation',onTilt);addEventListener('deviceorientation',onTilt);
+ note('Hold your phone at a comfortable angle…');await new Promise(r=>setTimeout(r,1000));return gotTilt;
+}
+let asked=false,busy=false;
+$('play').onclick=async()=>{
+ if(busy)return;busy=true;audio();let got=false;try{got=await findTilt()}catch(e){}
+ if(typeof got==='string'){busy=false;return note(got)}
+ const w=artOrTimeout();if(w)await w;inp.tilt=got;$('note').hidden=true;busy=false;begin();
+ if(!got)setTimeout(()=>{if(S.on&&!inp.tilt)pop(navigator.maxTouchPoints?'Drag to steer':'Arrow keys to steer',2)},1500);
 };
-$('touchGo').onclick=async()=>{audio();inp.tilt=false;const w=artOrTimeout();if(w)await w;begin()};
-function setMode(m){S.mode=m;$('mDungeon').ariaPressed=m==='dungeon';$('mArena').ariaPressed=m==='arena';$('mLab').ariaPressed=m==='lab';$('mLab').hidden=!DEBUG;$('modeSay').textContent=m==='dungeon'?'Hit them fast and they fly. Clear the exit room, then drop down the hole.':m==='lab'?'Vines: flick away as you hit. Webs: tilt to aim, tap to launch. Mud slows, ice slides.':'One arena, endless waves.'}
+function setMode(m){S.mode=m;$('mDungeon').ariaPressed=m==='dungeon';$('mArena').ariaPressed=m==='arena';$('mLab').ariaPressed=m==='lab';$('mLab').hidden=!DEBUG;$('modeSay').textContent=m==='dungeon'?'Hit them fast and they fly. Clear the exit room, then drop down the hole.':m==='lab'?'Vines: flick away as you hit. Webs: aim, then tap to launch. Mud slows, ice slides.':'One arena, endless waves.'}
 $('mDungeon').onclick=()=>setMode('dungeon');$('mArena').onclick=()=>setMode('arena');$('mLab').onclick=()=>setMode('lab');setMode(S.mode);
 /* ---------- Pause ---------- */
 let sureT=0;const unsure=()=>{clearTimeout(sureT);$('quitRun').textContent='Quit run';$('quitRun').className=''};
@@ -1650,11 +1662,14 @@ function rest(v){
  if(v&&(!S.on||S.pick||S.rest))return;S.rest=v;$('rest').hidden=!v;unsure();
  if(v){inp.touch=null;inp.keys={};$('knob').hidden=true;$('center').hidden=$('centerSay').hidden=!inp.tilt;$('center').textContent='Recenter tilt';$('resume').focus({preventScroll:true})}else S.safe=Math.max(S.safe,1);
 }
+const side=()=>{const r=SAVE.hand==='right';document.body.classList.toggle('right',r);for(const b of document.querySelectorAll('[data-hand]'))b.ariaPressed=(b.dataset.hand==='right')===r};
+for(const b of document.querySelectorAll('[data-hand]'))b.onclick=()=>{SAVE.hand=b.dataset.hand;store();side()};side();
+let from=null;for(const b of document.querySelectorAll('.setGo'))b.onclick=()=>{from=b;$('set').hidden=false;$('setX').focus({preventScroll:true})};$('setX').onclick=()=>{$('set').hidden=true;from?.focus({preventScroll:true})};
 $('pause').onclick=()=>rest(true);$('resume').onclick=()=>rest(false);
 $('center').onclick=()=>{recenter();$('center').textContent='Centered'};
 $('quitRun').onclick=()=>{if($('quitRun').className!=='sure'){$('quitRun').className='sure';$('quitRun').textContent='Tap again to quit';sureT=setTimeout(unsure,3000);return}   // one stray tap can't end a run
  rest(false);S.den=S.run=S.boss=null;endRun('Run over',350)};
-addEventListener('keydown',e=>{if((e.code==='Escape'||e.code==='KeyP')&&S.on&&!e.repeat){e.preventDefault();rest(!S.rest)}});
+addEventListener('keydown',e=>{if(e.code==='Escape'&&!$('set').hidden){e.preventDefault();$('setX').onclick();return}if((e.code==='Escape'||e.code==='KeyP')&&S.on&&!e.repeat){e.preventDefault();rest(!S.rest)}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(saveT);store();if(!window.__manual)rest(true)}});                                    // a call or a swipe home shouldn't cost you the run
 $('recenter').onclick=()=>{recenter();pop('Centered',.6)};
 const tune=v=>{$('tune').hidden=!v;if(!v)S.safe=Math.max(S.safe,1)};
@@ -1666,7 +1681,7 @@ addEventListener('click',e=>{if(e.target.closest('button:not(#buy):not(#cards bu
 artReady.then(()=>{snd.prime();snd.set();return assets.load('music.menu')}).then(()=>assets.load('music.crystal'));                 // after the art, so music never holds up the game
 let had=null;try{had=localStorage.getItem('marble-save')}catch(e){}
 if(!(SAVE.gold>=0))SAVE.gold=0;setClass(SAVE.cls);hud();badge();purse();
-if(!had)restoreSave('marble-save').then(v=>{if(v)try{Object.assign(SAVE,JSON.parse(v));tidy(SAVE);setClass(SAVE.cls);badge();purse();soundButtons()}catch(e){}});
+if(!had)restoreSave('marble-save').then(v=>{if(v)try{Object.assign(SAVE,JSON.parse(v));tidy(SAVE);setClass(SAVE.cls);badge();purse();side();soundButtons()}catch(e){}});
 }
 </script>
 </body></html>

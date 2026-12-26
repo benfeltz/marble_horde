@@ -19,7 +19,7 @@ with sync_playwright() as p:
         g=ev('()=>{'+LIB+'''let bad=0,steep=0,n=0,rooms={},maxPath=0;for(let i=0;i<400;i++){const w=proto.dungeonWorld(1+i%8),r=w.D.rooms,ex=w.D.exit,h=w.N/2,d=path(w.N,w.F,w.PITS,ex.cx,ex.cz,1);
           rooms[r.length]=(rooms[r.length]||0)+1;for(const m of r)if(![[0,0],[8,8],[-8,8],[8,-8]].some(([a,b])=>d[(m.cz+b+h)*w.N+m.cx+a+h]>=0))bad++;maxPath=Math.max(maxPath,d[(r[0].cz+h)*w.N+r[0].cx+h]);if(w.H.some(v=>!isFinite(v)))steep++;n++}return {n,bad,nan:steep,rooms,maxPath}}''')
         print('generated',g);assert g['bad']==0 and g['nan']==0
-    pg.click('#touchGo');ev('()=>{for(let i=0;i<70;i++){proto.update(1/60);proto.render()}}');pg.screenshot(path='shots/d1.png')
+    pg.click('#play');ev('()=>{for(let i=0;i<70;i++){proto.update(1/60);proto.render()}}');pg.screenshot(path='shots/d1.png')
     if PART in('','floors'):
         # roll start to exit on empty floors, using only tilt
         nav=ev('()=>{'+LIB+'''const {S,M,inp}=proto,out=[];inp.tilt=true;for(let f=0;f<16;f++){
