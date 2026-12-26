@@ -57,7 +57,7 @@ body:has(#tune:not([hidden])) #level{margin:auto 0 calc(56vh - 20px)}
  <div id="pop" role="status"></div>
  <button id="act"><span id="actI"></span><span id="chg"></span></button>
  <div id="level" aria-hidden="true" hidden><div id="flat"></div><div id="dot"></div></div>
- <div class="row plate" style="align-items:center;padding:7px 12px;min-height:45px"><span id="spd">Roll faster</span><div id="bar"><div id="fill"></div><div id="mark"></div><div id="boost" hidden><i></i></div></div></div>
+ <div class="row plate" style="align-items:center;padding:7px 12px;min-height:45px"><span id="spd">Roll faster</span><div id="bar" class="boosts"><div id="fill"></div><div id="mark"></div><div id="boost"><i></i></div></div></div>
 </div>
 <div id="knob" hidden><i></i></div>
 <style>
@@ -191,6 +191,7 @@ const TUNE=[
  ['flick','Flick needed to boost',200,2000,50,700,' px/s'],
  ['boost','Boost, against top speed',1,2,.05,1.35,'x'],
  ['fill','Smashes to fill a boost',1,30,1,8,''],
+ ['straw','A scarecrow fills the boost by',.1,1,.1,.4,' of an enemy'],
  ['accel','Acceleration',6,40,1,20,''],
  ['turn','Turn grip',0,8,.5,3,''],
  ['top','Top speed',8,26,1,16,''],
@@ -405,12 +406,12 @@ function boing(x,z,nx,nz,v){loose=.4;knock=S.time;if(v>3)whip={nx,nz,t:FLICK};co
  if(bits){bits.power=1;bits.chunks([2],4+v*.4,x,M.y+.4,z,nx,nz,6,.42,LEAF);bits.dust(4,x,M.y,z,3,1,LEAF,.8)}sfx('boing',Math.min(.7,.3+v*.03),.9+Math.min(20,v)*.015)||thump(190+v*9,.4,.22);haptic('MEDIUM');S.shake=Math.min(.5,S.shake+.12)}
 /* ---------- Boost ---------- */
 /* Flick the screen and the marble shoots that way, just above top speed, however it was rolling. Smashing fills it, one at a time, and every floor starts with one.
-   Right after a bounce (BANK seconds) it goes further. Not in the downhill, whose medal times don't allow for it. */
-const BANK=.4,BANKED=1.2,canBoost=()=>!S.run;let knock=-9;
-function fillBoost(){if(!canBoost()||S.boost>=1)return;S.boost=Math.min(1,S.boost+1/T.fill);if(S.boost>.999){S.boost=1;thump(880,.14,.14);haptic('LIGHT');if(!fillBoost.told){fillBoost.told=true;pop('Flick to boost!',1.4)}}}
+   Right after a bounce (BANK seconds) it goes further. Downhill a scarecrow counts for only part of an enemy (T.straw), or you'd never stop boosting. */
+const BANK=.4,BANKED=1.2;let knock=-9;
+function fillBoost(){if(S.boost>=1)return;S.boost=Math.min(1,S.boost+(S.run?T.straw:1)/T.fill);if(S.boost>.999){S.boost=1;thump(880,.14,.14);haptic('LIGHT');if(!fillBoost.told){fillBoost.told=true;pop('Flick to boost!',1.4)}}}
 function boost(sx,sy){
  if(held?.on){letFly();return false}                                                                            // caught in a web: a flick launches you, like a tap, and costs nothing
- if(!canBoost()||!S.on||S.pick||S.rest||M.fall||S.boost<1)return false;
+ if(!S.on||S.pick||S.rest||M.fall||S.boost<1)return false;
  const x=(sx-sy)*Math.SQRT1_2,z=(-sx-sy)*Math.SQRT1_2,since=S.time-knock,bank=since>=0&&since<BANK,v=Math.max(speed(),T.top*T.boost*(bank?BANKED:1));
  S.boost=0;S.boosted=S.time;knock=-9;whip=null;loose=.4;M.vx=x*v;M.vz=z*v;
  if(bits){bits.power=1;bits.flash(M.x,M.y,M.z,bank?2.6:1.8,GOLD);bits.sparks(bank?16:9,M.x,M.y,M.z,-x,-z,10,GOLD);bits.dust(7,M.x,M.y-.3,M.z,3,1,DUSTY,.8)}
@@ -420,8 +421,7 @@ const halo=(()=>{const c=document.createElement('canvas');c.width=c.height=128;c
  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),color:'#ffcc48',transparent:false,blending:THREE.CustomBlending,depthTest:false,depthWrite:false}));s.visible=false;                                              // drawn with the solid things, after the floor and before the marble, hat and cape, so it always sits behind them
  s.renderOrder=2;scene.add(s);return s})();
 function drawBoost(){
- const can=canBoost(),full=can&&S.boost>=1,b=$('boost');if(b.hidden===can){b.hidden=!can;$('bar').classList.toggle('boosts',can)}
- $('bar').classList.toggle('full',full);if(can)b.firstChild.style.transform=`scaleX(${S.boost})`;
+ const full=S.boost>=1;$('bar').classList.toggle('full',full);$('boost').firstChild.style.transform=`scaleX(${S.boost})`;
  halo.visible=full&&S.on&&!M.fall;if(halo.visible){halo.position.set(M.x,M.y,M.z);halo.scale.setScalar(R*4.2*(calm?1:1+.05*Math.sin(S.time*5)))}return full;
 }
 /* ---------- First lesson ---------- */
@@ -840,7 +840,7 @@ function bonus(seed=0){ // a seed gives everyone the same track and the same sca
   if(m!==D.exit){put(g.L+4,-1);put(g.L+6,1);put(g.L+6,-1.5)}}};
  if(seed)seeded(seed+1,stand);else stand();
  const L=D.segs.reduce((a,g)=>a+g.L+2*TW,0);S.run={t:0,go:false,n:E.length,ko:S.ko,pen:0,off:0,gold:Math.round(10+.055*L+.13*E.length),smashed:()=>Math.min(S.run.n,S.ko-S.run.ko)};
- layCoins();pop('Downhill! Smash them all, fast',2.4);hud();
+ S.boost=1;layCoins();pop('Downhill! Smash them all, fast',2.4);hud();
 }
 const MISS=.5,MEDAL=[['Gold','#ffc531','a relic'],['Silver','#dfe5f2','a level'],['Bronze','#d98d4a','a heart']],medalTimes=()=>[1,1.2,1.65].map(k=>Math.round(S.run.gold*k));
 const clock=t=>`${Math.floor(t/60)}:${(t%60).toFixed(1).padStart(4,'0')}`,runTime=()=>Math.max(0,S.run.t+S.run.pen-S.run.off);
