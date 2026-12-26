@@ -38,13 +38,16 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 #dot{position:absolute;z-index:1;left:50%;top:50%;width:24px;height:24px;margin:-12px;border-radius:50%;background:var(--blue);border:2px solid #fff}
 body:has(#tune:not([hidden])) #level{margin:auto 0 calc(56vh - 20px)}
 #dot.idle{background:#8d8aa6}#dot.full{background:var(--hot)}
+.coin{display:inline-block;width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#fff0a8,#ffc531 45%,#d98e00);box-shadow:inset 0 0 0 2px #b06a00;flex:none}
+#purse{position:fixed;z-index:1;top:calc(env(safe-area-inset-top) + 10px);left:12px;height:44px;padding:0 15px 0 11px;border-radius:22px;background:#0f0a2ce0;font-weight:700;font-size:18px;display:flex;align-items:center;gap:7px}
+#gold{display:flex;align-items:center;gap:5px;font-weight:700;font-size:17px;color:var(--sun);height:0;opacity:0;overflow:hidden;transition:height .2s,opacity .2s}#gold.on{height:24px;opacity:1}#gold .coin{width:16px;height:16px}
 #snds{position:fixed;z-index:1;top:calc(env(safe-area-inset-top) + 10px);right:calc(12px + var(--r));display:flex;flex-direction:column;gap:10px}#snds button{width:44px;height:44px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center}
 #snds svg{width:24px;height:24px;fill:var(--cream);stroke:var(--cream);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #snds [aria-pressed=false]{filter:grayscale(.7) brightness(.75)}#snds [aria-pressed=false]::after{content:"";position:absolute;width:30px;height:4px;border-radius:2px;background:var(--hot);transform:rotate(-45deg)}#snds button{position:relative}#snds [aria-pressed=false]::after{inset:20px 7px}
 </style>
 <canvas id="c" aria-label="Marble arena"></canvas>
 <div id="hud" hidden>
- <div class="row"><div id="info" class="plate"><div id="wave">Wave 1</div><div id="hp"></div><div id="xp" hidden><i></i></div><div><span id="ko">0</span> smashed</div><div id="ups"></div></div>
+ <div class="row"><div id="info" class="plate"><div id="wave">Wave 1</div><div id="hp"></div><div id="xp" hidden><i></i></div><div id="gold" aria-live="off"><i class="coin"></i><span id="goldN">0</span></div><div><span id="ko">0</span> smashed</div><div id="ups"></div></div>
  <div class="row"><button id="recenter" hidden>Recenter</button><button id="tuneBtn" hidden>Tune</button></div></div>
  <div id="boss" hidden><b id="bossN"></b><div><i id="bossH"></i></div><span id="bossW"></span></div>
  <div id="fx"><div class="rush" hidden><i></i><span>Rush</span></div><div class="freeze" hidden><i></i><span>Freeze</span></div></div>
@@ -69,6 +72,7 @@ h1{font-size:clamp(54px,17.5vw,84px);line-height:.86;margin:0 0 auto;text-align:
 </style>
 <div class="over" id="start"><div>
  <div id="snds"><button data-snd="music" aria-label="Music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V5l10-2v12" fill="none"/><circle cx="6.500" cy="17" r="2.500"/><circle cx="16.500" cy="15" r="2.500"/></svg></button><button data-snd="fx" aria-label="Sound effects"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z"/><path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11" fill="none"/></svg></button></div>
+ <div id="purse" aria-label="Your gold" hidden><i class="coin"></i><span id="purseN">0</span></div>
  <h1>Marble <br>horde</h1>
  <div id="modes" role="group" aria-label="Mode"><button id="mDungeon" aria-pressed="true">Dungeon</button><button id="mArena" aria-pressed="false">Arena</button><button id="mLab" aria-pressed="false" hidden>Test room</button></div>
  <p id="modeSay"></p>
@@ -667,7 +671,7 @@ function pickMusic(){ // called every frame; only a change does anything
 function soundButtons(){for(const [k,n] of[['music','Music'],['fx','Effects']]){snd[k]=SAVE[k]!==false;for(const b of document.querySelectorAll(`[data-snd=${k}]`)){b.ariaPressed=snd[k];const t=b.querySelector('span');if(t)t.textContent=n+(snd[k]?' on':' off')}}snd.set()}
 
 /* ---------- Game state ---------- */
-const S={rest:false,run:null,den:null,dead:false,won:0,slow:0,dbl:0,echo:0,boss:null,bosses:0,max:5,cd:0,chg:1,shield:0,orbs:0,quakeT:0,loopT:0,mode:'dungeon',xp:0,lvl:1,floor:0,sx:0,sz:0,on:false,hp:5,ko:0,wave:0,combo:0,best:0,comboT:0,safe:0,time:0,stop:0,shake:0,queue:0,spawnT:0,gap:0};
+const S={gold:0,rest:false,run:null,den:null,dead:false,won:0,slow:0,dbl:0,echo:0,boss:null,bosses:0,max:5,cd:0,chg:1,shield:0,orbs:0,quakeT:0,loopT:0,mode:'dungeon',xp:0,lvl:1,floor:0,sx:0,sz:0,on:false,hp:5,ko:0,wave:0,combo:0,best:0,comboT:0,safe:0,time:0,stop:0,shake:0,queue:0,spawnT:0,gap:0};
 const M={x:0,y:4,z:0,vx:0,vy:0,vz:0,air:false,fall:0};
 let E=[];
 const speed=()=>Math.hypot(M.vx,M.vy,M.vz);
@@ -680,7 +684,7 @@ function wave(){S.wave++;S.queue=Math.min(MAX-60,Math.round(T.horde+(S.wave-1)*1
 /* Waves until you leave or drop. After each wave the way out opens, and it stays open until you smash something or get hurt.
    `S.den` is the visit in progress. `back` is the floor you came from, put back exactly as it was. Each wave cleared adds a prize; dropping keeps only the first half. */
 const PRIZE=['xp','heart','level','xp','relic'],prizeAt=n=>PRIZE[(n-1)%5];
-const keepAll=()=>({E,orbs:[...orbs],drops:[...drops],chests:[...chests],graves:[...graves],slime:[...slime]}),sweep=()=>{for(const a of[fires,drops,orbs,shots,foe,booms,chests,slime,graves,rises])a.length=0;S.slow=S.dbl=S.rush=S.freeze=S.combo=0;flowT=0};
+const keepAll=()=>({E,orbs:[...orbs],coins:[...coins],drops:[...drops],chests:[...chests],graves:[...graves],slime:[...slime]}),sweep=()=>{for(const a of[fires,drops,orbs,coins,shots,foe,booms,chests,slime,graves,rises])a.length=0;S.slow=S.dbl=S.rush=S.freeze=S.combo=0;flowT=0};
 function enterDen(){
  assets.preload(['sprite.deep','sprite.bosses','sprite.traits']);
  S.den={wave:0,done:0,queue:0,spawnT:0,rest:1.6,open:false,want:false,bank:[],hp:S.hp,world:WORLD,back:keepAll()};E=[];sweep();setWorld(denWorld(S.floor));
@@ -703,7 +707,7 @@ function stepDen(dt){
  if(d.rest>0){if((d.rest-=dt)<=0)denWave();return}
  if(d.queue>0){d.spawnT-=dt;while(d.spawnT<=0&&d.queue>0){denSpawn();d.queue--;d.spawnT+=.05}return}
  if(E.some(e=>!e.mode))return;
- const k=prizeAt(d.wave),won=d.boss?[k,'level']:[k];d.bank.push(...won);d.done++;d.rest=3.5;d.want=true;fires.length=foe.length=graves.length=rises.length=0;pop(`Wave ${d.wave} cleared: ${won.map(k=>NAMES[k]).join(' and ')}!`,1.8);sfx('level',.5)||thump(520,.3,.4);
+ const k=prizeAt(d.wave),won=d.boss?[k,'level']:[k];d.bank.push(...won);d.done++;const pay=WAVEGOLD*(d.boss?5:1);gain(pay);d.rest=3.5;d.want=true;fires.length=foe.length=graves.length=rises.length=0;pop(`Wave ${d.wave} cleared: ${won.map(k=>NAMES[k]).join(' and ')}, +${pay} gold`,1.8);sfx('level',.5)||thump(520,.3,.4);
 }
 const NAMES={xp:'bonus XP',heart:'a heart',level:'a level',relic:'a relic'};
 function leaveDen(alive){
@@ -713,7 +717,7 @@ function leaveDen(alive){
   say:keep.length?`You keep ${say.join(', ')}.${alive?'':` You lost the rest of ${waves(n)}.`}`:n?'One wave is not enough to keep a prize. Leave by the hole next time.':'Clear a wave to win a prize.',go:denDone}]);
 }
 function denDone(){
- const d=S.den,b=d.back;S.pick=false;$('pick').hidden=true;S.den=null;sweep();E=b.E;for(const [a,k] of[[orbs,'orbs'],[drops,'drops'],[chests,'chests'],[graves,'graves'],[slime,'slime']])a.push(...b[k]);
+ const d=S.den,b=d.back;S.pick=false;$('pick').hidden=true;S.den=null;sweep();E=b.E;for(const [a,k] of[[orbs,'orbs'],[coins,'coins'],[drops,'drops'],[chests,'chests'],[graves,'graves'],[slime,'slime']])a.push(...b[k]);
  const g=d.world.D.door;g.used=true;setWorld(d.world);S.sx=g.x+(g.left?3:0);S.sz=g.z+(g.left?0:3);place();M.y-=4.5;M[g.left?'vx':'vz']=9;look.set(M.x,M.y,M.z);S.shake=.6;sfx('boom',.5,.8)||thump(60,.5,.35);
  S.hp=Math.min(S.max,d.hp+d.keep.filter(k=>k==='heart').length);let up=0,relics=0;
  for(const k of d.keep){if(k==='xp')S.xp+=10+2*S.floor;if(k==='relic'&&Object.keys(RELIC).filter(k=>!RL[k]).length>relics)relics++;else if(k==='relic'||k==='level')S.xp+=xpNeed()+7*up++}    // levels open their cards as soon as you are back
@@ -721,7 +725,7 @@ function denDone(){
 }
 /* the run after a boss: enemies stand like bowling pins: they don't chase, and even a slow hit knocks one over */
 function bonus(){
- setWorld(slopeWorld(S.floor));E=[];fires.length=drops.length=orbs.length=shots.length=foe.length=booms.length=chests.length=slime.length=graves.length=rises.length=0;flowT=S.slow=S.dbl=S.rush=S.freeze=S.combo=0;lid.visible=false;
+ setWorld(slopeWorld(S.floor));E=[];fires.length=drops.length=orbs.length=coins.length=shots.length=foe.length=booms.length=chests.length=slime.length=graves.length=rises.length=0;flowT=S.slow=S.dbl=S.rush=S.freeze=S.combo=0;lid.visible=false;
  S.sx=D.segs[0].x;S.sz=D.segs[0].z;place();look.set(M.x,M.y-6,M.z);
  for(const m of D.rooms){const g=D.segs[m.id],put=(t,l,big=false)=>{const [x,z]=along(g,t,l);if(nearPit(x,z,.7)||!isFloor(x,z))return;const e=newEnemy(x,z,big,m.id,'grunt',true);e.hp=e.mhp=big?2:1;e.face=g.ax?-Math.PI/2:Math.PI;e.sp*=.45;m.alive++};
   const pins=(t,n)=>{for(let a=0;a<n;a++)for(let b=0;b<=a;b++)put(t+a*1.5,(b-a/2)*1.7,n>3&&a===n-1&&b===a>>1)};
@@ -731,7 +735,7 @@ function bonus(){
   if(g.kind==='jump'){put(3,-1.8);put(3,1.8);pins(20,2)}
   if(m!==D.exit){put(g.L+4,-1);put(g.L+6,1);put(g.L+6,-1.5)}}
  const L=D.segs.reduce((a,g)=>a+g.L+2*TW,0);S.run={t:0,go:false,n:E.length,ko:S.ko,pen:0,off:0,gold:Math.round(10+.055*L+.13*E.length),smashed:()=>Math.min(S.run.n,S.ko-S.run.ko)};
- pop('Downhill! Smash them all, fast',2.4);hud();
+ layCoins();pop('Downhill! Smash them all, fast',2.4);hud();
 }
 const MISS=.5,MEDAL=[['Gold','#ffc531','a relic'],['Silver','#dfe5f2','a level'],['Bronze','#d98d4a','a heart']],medalTimes=()=>[1,1.2,1.65].map(k=>Math.round(S.run.gold*k));
 const clock=t=>`${Math.floor(t/60)}:${(t%60).toFixed(1).padStart(4,'0')}`,runTime=()=>Math.max(0,S.run.t+S.run.pen-S.run.off);
@@ -740,9 +744,9 @@ function stepRun(dt){
  for(const p of D.pads){p.t-=dt;const a=M.x-p.x,b=M.z-p.z;if(p.t>0||M.air||M.fall||Math.abs(p.ax?a:b)>1.6||Math.abs(p.ax?b:a)>2)continue;p.t=1;const k=p.ax?'vx':'vz';M[k]=Math.max(M[k],T.top*1.35);S.shake=Math.max(S.shake,.25);haptic('MEDIUM');sfx('arrow',.6,.7)||thump(420,.3,.25)}
 }
 function finish(){
- const u=S.run,ko=u.smashed(),miss=u.n-ko,t=runTime()+miss*MISS,at=medalTimes(),m=at.findIndex(q=>t<=q),[name,col,prize]=MEDAL[m]||['Good','#8d8aa6',''];u.final=t;u.medal=m;sfx('level',.6)||thump(700,.3,.4);haptic('HEAVY');
+ const u=S.run,ko=u.smashed(),miss=u.n-ko,t=runTime()+miss*MISS,at=medalTimes(),m=at.findIndex(q=>t<=q),[name,col,prize]=MEDAL[m]||['Good','#8d8aa6',''];u.final=t;u.medal=m;const pay=PURSE[m<0?3:m];gain(pay);sfx('level',.6)||thump(700,.3,.4);haptic('HEAVY');
  const why=[`${ko} of ${u.n} smashed`];if(miss)why.push(`${miss} missed: +${(miss*MISS).toFixed(1)}s`);if(u.pen)why.push(`Pits: +${u.pen}s`);if(u.off)why.push(`Combos: -${u.off}s`);
- showPick(`${name} run! ${clock(t)}`,[{id:'runGo',icon:medal(col,'<path d="M26 14l4 8 9 1-6.500 6 1.500 9-8-4.500-8 4.500 1.500-9-6.500-6 9-1z"/>'),name:m<0?'On to the next floor':`Claim ${prize}`,say:`${why.join('. ')}. ${m?`${MEDAL[m<0?2:m-1][0]} was ${clock(at[m<0?2:m-1])}.`:'Best medal there is!'}`,go:prizeFor}]);
+ showPick(`${name} run! ${clock(t)}`,[{id:'runGo',icon:medal(col,'<path d="M26 14l4 8 9 1-6.500 6 1.500 9-8-4.500-8 4.500 1.500-9-6.500-6 9-1z"/>'),name:m<0?'On to the next floor':`Claim ${prize}`,say:`+${pay} gold. ${why.join('. ')}. ${m?`${MEDAL[m<0?2:m-1][0]} was ${clock(at[m<0?2:m-1])}.`:'Best medal there is!'}`,go:prizeFor}]);
 }
 function prizeFor(){
  const m=S.run.medal;S.pick=false;$('pick').hidden=true;
@@ -750,13 +754,13 @@ function prizeFor(){
  if((m===0||m===1)&&avail().length){S.lvl++;return openPick()}
  if(m>=0)S.hp=Math.min(S.max,S.hp+1);descend();
 }
-function begin(){audio();S.dead=S.rest=false;$('rest').hidden=true;S.run=S.den=null;clearTimeout(deadT);$('pop').style.opacity=0;E=[];orbs.length=0;shots.length=foe.length=booms.length=slime.length=graves.length=rises.length=0;for(const k in LV)LV[k]=0;for(const k in RL)delete RL[k];chests.length=0;Object.assign(S,{slow:0,dbl:0,echo:0,boss:null,bosses:0,max:5,cd:0,chg:1,shield:0,orbs:0,quakeT:0,loopT:0,floor:0,xp:0,lvl:1,on:true,hp:5,ko:0,wave:0,combo:0,best:0,comboT:0,time:0,stop:0,shake:0,queue:0,gap:0,pick:false,rush:0,freeze:0,dropT:6});drops.length=0;ringT=9;fires.length=minis.length=0;$('pick').hidden=true;$('map').hidden=$('xp').hidden=S.mode!=='dungeon';if(S.mode==='dungeon')descend();else{if(D||!!WORLD.lab!==(S.mode==='lab'))setWorld(S.mode==='lab'?labWorld():arenaWorld());place();wave();if(WORLD.lab)assets.preload(['floor.mossy','back.ruins']).then(()=>{if(WORLD.lab){floorArt();backArt()}})}applyUps();zero=null;$('start').hidden=$('tree').hidden=true;$('hud').hidden=false;try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}}
+function begin(){audio();goldT=0;$('gold').classList.remove('on');S.dead=S.rest=false;$('rest').hidden=true;S.run=S.den=null;clearTimeout(deadT);$('pop').style.opacity=0;E=[];orbs.length=coins.length=0;shots.length=foe.length=booms.length=slime.length=graves.length=rises.length=0;for(const k in LV)LV[k]=0;for(const k in RL)delete RL[k];chests.length=0;Object.assign(S,{gold:0,chime:0,coinT:-9,slow:0,dbl:0,echo:0,boss:null,bosses:0,max:5,cd:0,chg:1,shield:0,orbs:0,quakeT:0,loopT:0,floor:0,xp:0,lvl:1,on:true,hp:5,ko:0,wave:0,combo:0,best:0,comboT:0,time:0,stop:0,shake:0,queue:0,gap:0,pick:false,rush:0,freeze:0,dropT:6});drops.length=0;ringT=9;fires.length=minis.length=0;$('pick').hidden=true;$('map').hidden=$('xp').hidden=S.mode!=='dungeon';if(S.mode==='dungeon')descend();else{if(D||!!WORLD.lab!==(S.mode==='lab'))setWorld(S.mode==='lab'?labWorld():arenaWorld());place();wave();if(WORLD.lab)assets.preload(['floor.mossy','back.ruins']).then(()=>{if(WORLD.lab){floorArt();backArt()}})}applyUps();zero=null;$('start').hidden=$('tree').hidden=true;$('hud').hidden=false;try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}}
 function over(){if(S.den)return leaveDen(false);if(RL.wind===1){RL.wind=2;S.hp=Math.min(3,S.max);S.safe=3;hud();pop('Second wind!',1.6);burst(M.x,M.y,M.z,9,3,'#ffc531');return}
  endRun(S.boss?'Flattened!':'Swarmed!');
 }
 function endRun(say,wait=1100){ // also how you quit: the points you earned are kept
  if(S.dead||!S.on)return;S.on=false;S.dead=true;$('knob').hidden=true;inp.touch=null;haptic('HEAVY');sfx('over',.8);
- const won=S.mode==='lab'?0:(S.mode==='dungeon'?(S.floor-1)*2:S.wave-1)+Math.floor(S.ko/40)+3*S.bosses;SAVE.pts+=won;S.won=won;store();
+ const won=S.mode==='lab'?0:(S.mode==='dungeon'?(S.floor-1)*2:S.wave-1)+Math.floor(S.ko/40)+3*S.bosses;SAVE.pts+=won;S.won=won;if(S.mode==='arena')gain(5*Math.max(0,S.wave-1));store();
  pop(say,9);clearTimeout(deadT);deadT=setTimeout(()=>{if(!S.dead)return;S.dead=false;$('hud').hidden=true;$('pop').style.opacity=0;openTree(true)},wait);   // a slow-motion beat on the board, then straight to the tree
 }
 let deadT=0;
@@ -787,7 +791,7 @@ function hit(e,dmg,vx,vy,vz,gen){
 /* ---------- Dungeon play ---------- */
 function descend(){
  S.floor++;S.run=S.den=null;for(const k of[0,1])assets.preload(assets.group('floor.'+(S.floor+k)));                                                             // next floor's art loads while you play this one
- const w=dungeonWorld(S.floor);w.D.wantDoor=S.floor>1&&S.floor%3>0&&Math.random()<.5;setWorld(w);E=[];fires.length=drops.length=orbs.length=foe.length=booms.length=chests.length=0;S.slow=S.dbl=0;S.dropT=12;flowT=0;slime.length=graves.length=rises.length=0;
+ const w=dungeonWorld(S.floor);w.D.wantDoor=S.floor>1&&S.floor%3>0&&Math.random()<.5;setWorld(w);E=[];fires.length=drops.length=orbs.length=coins.length=foe.length=booms.length=chests.length=0;S.slow=S.dbl=0;S.dropT=12;flowT=0;slime.length=graves.length=rises.length=0;
  const st=D.rooms[0];S.sx=st.cx;S.sz=st.cz;place();look.set(M.x,M.y-6,M.z);
  for(const m of D.rooms)if(m!==st){const n=m===D.exit&&S.floor%3===0?0:(m===D.exit?16:11)+Math.min(14,S.floor*2);if(!n){spawnBoss(m);continue}
   const f=S.floor,put=(kind,k)=>{for(let i=0,t=0;i<k&&t<60;t++){const a=rnd(0,1)<.5?-1:1,b=rnd(0,1)<.5?-1:1,x=m.cx+a*(m.hx-rnd(4,6)),z=m.cz+b*(m.hz-rnd(4,6));if(nearPit(x,z,1.2)||E.some(e=>Math.hypot(e.x-x,e.z-z)<2.5))continue;newEnemy(x,z,false,m.id,kind);m.alive++;i++}};
@@ -798,25 +802,54 @@ function descend(){
  pop('Floor '+S.floor,1.4);hud();
 }
 function nextStage(){if(!D)wave();else if(D.slope)descend()}                                                                               // dungeon picks come from levels, mid-floor
+/* ---------- Gold ---------- */
+/* Buys looks, never strength. It is yours the moment you touch it, whatever happens to the run after. */
+const coins=[],COINS=160,PURSE=[60,40,25,10],WAVEGOLD=10;                                                                // PURSE: gold, silver, bronze, just finishing
+const coinMesh=new THREE.InstancedMesh(new THREE.CylinderGeometry(.34,.34,.1,18).rotateX(Math.PI/2),new THREE.MeshLambertMaterial({color:'#ffc531',emissive:'#b87400',emissiveIntensity:.5}),COINS);coinMesh.frustumCulled=false;coinMesh.count=0;scene.add(coinMesh);
+let saveT=0,goldT=0,coinArt=false;                                                                                        // no coin art if a browser still holds the sheet from before there were coins
+
+function gain(n){if(S.mode==='lab'||!n)return;SAVE.gold+=n;S.gold+=n;clearTimeout(saveT);saveT=setTimeout(store,600);$('goldN').textContent=S.gold;goldT=2.5;purse()}
+const purse=()=>{$('purse').hidden=!SAVE.gold;$('purseN').textContent=SAVE.gold.toLocaleString()};
+function spill(x,y,z,n,v=4){if(S.run||S.den)return;for(let i=0;i<n&&coins.length<COINS;i++){const a=rnd(0,7),q=rnd(1,v);coins.push({x,y,z,vx:Math.cos(a)*q,vy:rnd(5,10),vz:Math.sin(a)*q,t:0,go:0})}}
+function stepCoins(dt){
+ for(const c of coins)if(fly(c,dt,c.lie?1.1:PULL)){gain(1);S.chime=S.time-S.coinT<.6?Math.min(9,(S.chime||0)+1):0;S.coinT=S.time;sfx('coin',.3,.85+S.chime*.05)||thump(900+S.chime*60,.08,.09)}
+ for(let i=coins.length;i--;)if(coins[i].t>=99||(!coins[i].lie&&coins[i].t>ORBLIFE))coins.splice(i,1);
+}
+/* Down the hill, coins lie along the fast way through. */
+function layCoins(){
+ for(const g of D.segs)for(let t=2;t<g.L-1;t+=2.1){const l=g.kind==='slalom'?Math.sin((t-3)/6.5*Math.PI+Math.PI/2)*-1.7*g.s:0,[x,z]=along(g,t,l);if(!isFloor(x,z)||nearPit(x,z,.8)||coins.length>=COINS)continue;coins.push({x,y:groundY(x,z)+.75,z,vx:0,vy:0,vz:0,t:0,go:0,lie:true})}
+}
+function drawCoins(dt){
+ if(goldT>0){goldT-=dt;$('gold').classList.toggle('on',goldT>0)}
+ const dim=c=>!c.lie&&c.t>ORBLIFE-3&&!c.go?(Math.floor(c.t*8)%2?.5:.95):1;
+ if(pickS&&coinArt){coinMesh.count=0;coins.forEach((c,i)=>{const k=1.05*dim(c);bN.set(c.x,c.y+(c.go?0:Math.sin(S.time*4+i*.6)*.1),c.z);pickS.pin(Math.floor(S.time*8+i*.5)&3,2,bN,k,k,cam.quaternion)});return}
+ coinMesh.count=coins.length;coins.forEach((c,i)=>{o.position.set(c.x,c.y,c.z);o.rotation.set(0,S.time*4+i*.4,0);o.scale.setScalar(dim(c));o.updateMatrix();coinMesh.setMatrixAt(i,o.matrix)});coinMesh.instanceMatrix.needsUpdate=true;
+}
 /* XP orbs: burst out of smashed enemies, fade if you leave them, fly to you once you're close */
 const ORBN=[1,1.122,1.26,1.498,1.682,2,2.245,2.52,2.997,3.364].map(n=>n*.7);                          // the pling climbs a five-note scale as the bar fills
 const orbs=[],ORBS=260,ORBLIFE=11,PULL=4.6,orbMesh=new THREE.InstancedMesh(new THREE.OctahedronGeometry(.3),new THREE.MeshLambertMaterial({color:'#7a2cf0',emissive:'#7a2cf0',emissiveIntensity:.5}),ORBS);orbMesh.frustumCulled=false;orbMesh.count=0;scene.add(orbMesh);
 const xpNeed=()=>15+7*(S.lvl-1);
 function dropOrbs(e){for(let i=0;i<(e.big?4:1);i++){const a=rnd(0,7),v=rnd(1,e.big?5:3);orbs.push({x:e.x,y:e.y+.6,z:e.z,vx:Math.cos(a)*v,vy:rnd(4,7),vz:Math.sin(a)*v,t:0,go:0})}if(orbs.length>ORBS)orbs.splice(0,orbs.length-ORBS)}
+/* One thing lying about, a gem or a coin: it bounces, then flies to you once you are close. True when you have caught it. */
+function fly(b,dt,pull){
+ b.t+=dt;const dx=M.x-b.x,dy=M.y-b.y,dz=M.z-b.z,d=Math.hypot(dx,dy,dz)||.01;
+ if(!b.go&&b.t>.3&&d<pull+2.4*LV.magnet+R&&!M.fall)b.go=.01;
+ if(b.go){b.go+=dt;const v=6+b.go*46;if(d<R+.35+v*dt){b.t=99;return true}                                             // speeds up until it outruns you
+  b.x+=dx/d*v*dt;b.y+=dy/d*v*dt;b.z+=dz/d*v*dt;return false}
+ if(b.lie)return false;
+ b.vy-=G*dt;const nx=b.x+b.vx*dt,nz=b.z+b.vz*dt;if(isFloor(nx,nz)&&!nearPit(nx,nz,.3)){b.x=nx;b.z=nz}else{b.vx*=-.5;b.vz*=-.5}
+ b.y+=b.vy*dt;const g=groundY(b.x,b.z)+.4;if(b.y<g){b.y=g;b.vy=b.vy<-3?-b.vy*.4:0;b.vx*=.6;b.vz*=.6}return false;
+}
 function stepOrbs(dt){
- for(const b of orbs){b.t+=dt;const dx=M.x-b.x,dy=M.y-b.y,dz=M.z-b.z,d=Math.hypot(dx,dy,dz)||.01;
-  if(!b.go&&b.t>.3&&d<PULL+2.4*LV.magnet+R&&!M.fall)b.go=.01;
-  if(b.go){b.go+=dt;const v=6+b.go*46;                                                                             // speeds up until it outruns you
-   if(d<R+.35+v*dt){b.t=99;S.xp+=RL.greed?2:1;if(LV.recharge&&S.chg<1+LV.twin)S.cd-=.12*LV.recharge;if(LV.hole&&++S.orbs%25===0){for(const e of E)if(!e.mode){const x=M.x-e.x,z=M.z-e.z,d=Math.hypot(x,z)||1;if(d<10){e.awake=true;e.kx=x/d*d*4;e.kz=z/d*d*4}}S.rush=Math.max(S.rush,1.6);pop('Collapse!')}sfx('orb',.2,ORBN[Math.min(9,S.xp/xpNeed()*10|0)])||thump(500+Math.min(S.xp/xpNeed(),1)*500,.1,.09);continue}
-   b.x+=dx/d*v*dt;b.y+=dy/d*v*dt;b.z+=dz/d*v*dt;continue}
-  b.vy-=G*dt;const nx=b.x+b.vx*dt,nz=b.z+b.vz*dt;if(isFloor(nx,nz)&&!nearPit(nx,nz,.3)){b.x=nx;b.z=nz}else{b.vx*=-.5;b.vz*=-.5}
-  b.y+=b.vy*dt;const g=groundY(b.x,b.z)+.4;if(b.y<g){b.y=g;b.vy=b.vy<-3?-b.vy*.4:0;b.vx*=.6;b.vz*=.6}}
+ stepCoins(dt);
+ for(const b of orbs)if(fly(b,dt,PULL)){S.xp+=RL.greed?2:1;if(LV.recharge&&S.chg<1+LV.twin)S.cd-=.12*LV.recharge;if(LV.hole&&++S.orbs%25===0){for(const e of E)if(!e.mode){const x=M.x-e.x,z=M.z-e.z,d=Math.hypot(x,z)||1;if(d<10){e.awake=true;e.kx=x/d*d*4;e.kz=z/d*d*4}}S.rush=Math.max(S.rush,1.6);pop('Collapse!')}sfx('orb',.2,ORBN[Math.min(9,S.xp/xpNeed()*10|0)])||thump(500+Math.min(S.xp/xpNeed(),1)*500,.1,.09);}
  for(let i=orbs.length;i--;)if(orbs[i].t>ORBLIFE)orbs.splice(i,1);
  $('xp').firstChild.style.transform=`scaleX(${Math.min(1,S.xp/xpNeed())})`;
  if(S.xp>=xpNeed()&&!M.fall){S.xp-=xpNeed();S.lvl++;if(S.lvl%2===0||S.floor<4)S.hp=Math.min(S.max,S.hp+1); // heal every level early on, then every other
   hud();sfx('level',.6)||thump(700,.3,.4);if(avail().length)openPick();else pop('Level '+S.lvl)}
 }
 function drawOrbs(){
+ drawCoins(1/60);
  if(pickS){orbMesh.count=0;orbs.forEach((b,i)=>{const k=1.02*(b.t>ORBLIFE-3&&!b.go?(Math.floor(b.t*8)%2?.5:.95):1);bN.set(b.x,b.y+(b.go?0:Math.sin(b.t*5)*.08),b.z);pickS.pin(Math.floor(b.t*9+i*1.7)&3,1,bN,k,k,cam.quaternion,0,GEM,.6)});pickS.end();return}   // drawDrops began the sheet
  orbMesh.count=orbs.length;orbs.forEach((b,i)=>{const k=b.t>ORBLIFE-3&&!b.go?(Math.floor(b.t*8)%2?.45:.9):1;o.position.set(b.x,b.y+(b.go?0:Math.sin(b.t*5)*.08),b.z);o.rotation.set(0,b.t*3,0);o.scale.setScalar(k);o.updateMatrix();orbMesh.setMatrixAt(i,o.matrix)});orbMesh.instanceMatrix.needsUpdate=true}
 
@@ -858,7 +891,7 @@ function stepChests(dt){
  for(const c of chests){if(c.open){c.open+=dt;continue}
   if(!c.shut&&!M.fall&&Math.hypot(c.x-M.x,c.z-M.z)<R+1.3&&M.y-R<c.y+1.8){c.open=.01;S.shake=.4;haptic('MEDIUM');sfx('chest',.6)||thump(560,.35,.3);
    if(c.gold)return openRelics();
-   pop('Treasure!');for(let i=0;i<10+S.floor*2;i++){const a=rnd(0,7),v=rnd(2,6);orbs.push({x:c.x,y:c.y+1.2,z:c.z,vx:Math.cos(a)*v,vy:rnd(6,11),vz:Math.sin(a)*v,t:0,go:0})}S.hp=Math.min(S.max,S.hp+1);hud()}}
+   pop('Treasure!');spill(c.x,c.y+1.2,c.z,8,6);for(let i=0;i<10+S.floor*2;i++){const a=rnd(0,7),v=rnd(2,6);orbs.push({x:c.x,y:c.y+1.2,z:c.z,vx:Math.cos(a)*v,vy:rnd(6,11),vz:Math.sin(a)*v,t:0,go:0})}S.hp=Math.min(S.max,S.hp+1);hud()}}
 }
 function drawChests(){
  if(chestS){chestS.begin();if(S.on||S.dead)for(const c of chests){const k=(c.gold?3.1:2.6)*(c.open?1+.28*Math.exp(-c.open*6)*Math.sin(c.open*22):c.shut?1:1+.05*Math.sin(S.time*6));
@@ -945,6 +978,7 @@ function stepBoss(e,dt){
  e.gone=e.st==='gone';e.y=groundY(e.x,e.z)+e.yo;
 }
 function bossDown(e){
+ spill(e.x,e.y+1.5,e.z,e.s<3?6:20,7);
  if(!S.den)for(let i=0;i<(e.s<3?8:18);i++){const a=rnd(0,7),v=rnd(2,7);orbs.push({x:e.x,y:e.y+1.5,z:e.z,vx:Math.cos(a)*v,vy:rnd(6,12),vz:Math.sin(a)*v,t:0,go:0})}
  S.shake=1;S.stop=.12;sfx('boom',1,.7)||thump(50,.8,.7);
  if(e.b.twist==='split'&&!e.half){pop('It split!');for(const a of[-1,1]){const c=spawnBoss(e.m,{...e.b});c.x=clamp(e.x+a*3,e.m.cx-e.m.hx+2.5,e.m.cx+e.m.hx-2.5);c.z=e.z;c.half=true;c.s=2.3;c.hp=c.mhp=e.mhp*(e.b.weak==='shield'||e.b.weak==='thick'?.2:.3);c.shieldHp=2;c.awake=c.seen=true;c.tm=a>0?.8:2;c.y=e.y;S.boss=c}return}
@@ -1057,7 +1091,7 @@ function smash(e,vx,vy,vz,gen){
  if(gen<9){ // your own hits, and the bodies they knock over, but not fire or blasts
   if(LV.embers&&Math.random()<.3*LV.embers)flame(e.x,e.z,1.8);
   const v=Math.hypot(M.vx,M.vz);if(LV.plow&&v>1&&v<T.top*1.35){const k=1+.45*LV.plow/v;M.vx*=k;M.vz*=k}}
- if(D&&!S.run&&!S.den&&!e.raised&&!inPit(e.x,e.z))dropOrbs(e);                                                                      // raised bones give nothing, so they can't be farmed
+ if(D&&!S.run&&!S.den&&!e.raised&&!inPit(e.x,e.z)){dropOrbs(e);if(e.kind!=='boss'&&(e.big||e.el))spill(e.x,e.y+.6,e.z,2)}                                                                      // raised bones give nothing, so they can't be farmed
  if(D&&e.rm>=0&&--D.rooms[e.rm].alive===0&&!S.run&&!S.den)roomCleared(D.rooms[e.rm]);
  e.mode=1;e.t=0;e.gen=gen;e.vx=vx;e.vy=vy;e.vz=vz;e.spin=rnd(6,14);S.ko++;S.combo++;S.comboT=1.3;S.best=Math.max(S.best,S.combo);
  sfx(e.big?'big':e.sk?'bones':'hit',e.big?.8:.5,(e.big?.95:.92)+Math.min(S.combo,24)*.02+rnd(-.04,.04))||thump(150+Math.min(S.combo,24)*16,.28);if(S.run&&S.combo%10===0){S.run.off++;pop(S.combo+' combo! -1 second')}else if(S.combo>=5&&S.combo%5===0)pop(S.combo+' combo');
@@ -1098,7 +1132,7 @@ const medal=(fill,g,rim='#ffc531',lip='#c98200')=>`<svg viewBox="0 0 52 52" aria
 const icon=(k,off)=>off?medal('#6b6592',UP[k].g,'#a9a4c4','#6f6a8f'):medal(BR[UP[k].b][1],UP[k].g);
 const inBr=b=>Object.keys(UP).filter(k=>UP[k].b===b);
 /* saved between runs */
-const SAVE={pts:0,own:[],cls:'archer'};try{Object.assign(SAVE,JSON.parse(localStorage.getItem('marble-save')||'{}'))}catch(e){}
+const SAVE={pts:0,gold:0,own:[],cls:'archer'};try{Object.assign(SAVE,JSON.parse(localStorage.getItem('marble-save')||'{}'))}catch(e){}
 const store=()=>{try{localStorage.setItem('marble-save',JSON.stringify(SAVE))}catch(e){}mirrorSave('marble-save',JSON.stringify(SAVE))};
 const owned=k=>!UP[k].cost||SAVE.own.includes(k);
 const canBuy=k=>!owned(k)&&(!UP[k].cap||UP[k].b==='cls'||inBr(UP[k].b).some(j=>UP[j].cost&&!UP[j].cap&&owned(j)));
@@ -1222,7 +1256,7 @@ const afford=k=>canBuy(k)&&SAVE.pts>=UP[k].cost;
 const badge=()=>{const n=Object.keys(UP).some(afford);$('treeA').textContent=n?`Skill tree: ${SAVE.pts} to spend`:'Skill tree'};
 function openTree(ran){ // ran: the run just ended, so say how it went and offer the next one from here
  fresh='';const ks=Object.keys(UP);sel=ks.find(afford)||ks.find(canBuy)||'heavy';
- $('treeSay').textContent=(ran?`You reached ${S.mode==='dungeon'?'floor '+S.floor:'wave '+S.wave} and earned ${S.won} point${S.won===1?'':'s'}. `:'')+'Unlocked skills can turn up when you level up.';
+ $('treeSay').textContent=(ran?`You reached ${S.mode==='dungeon'?'floor '+S.floor:'wave '+S.wave} and earned ${S.won} point${S.won===1?'':'s'}${S.gold?` and ${S.gold} gold`:''}. `:'')+'Unlocked skills can turn up when you level up.';
  $('treeGo').hidden=!ran;$('treeX').textContent=ran?'Menu':'Done';$('tree').hidden=false;$('branches').scrollTop=0;drawTree();
  if(ran){$('tree').classList.add('wait');setTimeout(()=>$('tree').classList.remove('wait'),500)}                             // frantic taps from the run don't count
 }
@@ -1365,11 +1399,11 @@ for(const k in DROP){const c=document.createElement('canvas');c.width=c.height=1
  if(k==='blast'){x.beginPath();for(let i=0;i<16;i++){const a=i*Math.PI/8,l=i%2?18:42;x.lineTo(64+Math.cos(a)*l,64+Math.sin(a)*l)}x.fill()}
  if(k==='heart'){x.fillStyle='#f0364f';x.beginPath();x.moveTo(64,98);x.bezierCurveTo(8,62,30,22,64,46);x.bezierCurveTo(98,22,120,62,64,98);x.fill()}
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;d.mat=new THREE.SpriteMaterial({map:t});d.url=`url(${c.toDataURL()})`}
-/* The painted versions: row 0 is the four pickups in DROP's order, row 1 the XP gem turning. */
+/* The painted versions: row 0 is the four pickups in DROP's order, row 1 the XP gem turning, row 2 the coin. */
 const glowM=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(.5,'#777');g.addColorStop(1,'#000');x.fillStyle=g;x.fillRect(0,0,64,64);const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;
  const m=new THREE.InstancedMesh(new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map,opacity:.75,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6}),6);m.frustumCulled=false;m.count=0;m.renderOrder=2;scene.add(m);return m})(),glowC=new THREE.Color(),COLD=new THREE.Color('#1f8dff'),GEM=new THREE.Color('#ff35e0');   // the last two push the ice and gems away from blue and purple stone
 function pickArt(){
- const t=assets.texture('sprite.pickups');if(!t||pickS)return;pickS=new SpriteSheet(t,4,2,ORBS+6);scene.add(pickS.mesh);const im=t.image,q=im.width/4;
+ const t=assets.texture('sprite.pickups');if(!t||pickS)return;const rows=Math.round(4*t.image.height/t.image.width);coinArt=rows>2;pickS=new SpriteSheet(t,4,rows,ORBS+COINS+6);scene.add(pickS.mesh);const im=t.image,q=im.width/4;
  Object.keys(DROP).forEach((k,i)=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.beginPath();x.arc(64,64,58,0,7);x.fillStyle='#1f1a45';x.fill();x.lineWidth=7;x.strokeStyle=DROP[k].glow;x.stroke();x.drawImage(im,i*q,0,q,q,18,18,92,92);DROP[k].url=`url(${c.toDataURL()})`});   // for the edge of the screen
 }
 const dropSp=[0,1,2,3,4,5].map(()=>{const p=new THREE.Sprite(DROP.rush.mat);p.visible=false;p.renderOrder=4;scene.add(p);return p});
@@ -1560,7 +1594,7 @@ for(let i=0;i<46;i++){const a=i*2.4,r=2.6+Math.sqrt(i)*1.15,x=Math.cos(a)*r,z=Ma
 M.y=2.6+R;let prev=0;
 function loop(t){const dt=Math.min(.033,(t-prev)/1000||0);if(t>prev)fps+=(1000/(t-prev)-fps)*.03;prev=t;if(!window.__manual){if(S.dead){S.time+=dt*.25;stepCrowd(dt*.25)}else if(S.on)update(dt);else S.time+=dt;render()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.proto={heat,labWorld,dungeonWorld,mudAt,iceAt,useAbility,get held(){return held},get WORLD(){return WORLD},rest,gate,shaft,far:()=>far,enterDen,leaveDen,denDone,doorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes,runTime,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return kerb},get PILLARS(){return PILLARS},get posts(){return posts},lamps,get torchM(){return torchM},get deepS(){return deepS},DEEP,deepPack,slime,graves,rises,get bossS(){return bossS},get partS(){return partS},scene,cam,get chestS(){return chestS},get pickS(){return pickS},get bits(){return bits},glowM,hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,useAbility,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return D},get PITS(){return PITS},get N(){return N},get F(){return F},get H(){return H},isFloor,ground,roomAt,nearPit,setWorld,dungeonWorld,arenaWorld,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
+window.proto={endRun,coins,gain,spill,heat,labWorld,dungeonWorld,mudAt,iceAt,useAbility,get held(){return held},get WORLD(){return WORLD},rest,gate,shaft,far:()=>far,enterDen,leaveDen,denDone,doorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes,runTime,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return kerb},get PILLARS(){return PILLARS},get posts(){return posts},lamps,get torchM(){return torchM},get deepS(){return deepS},DEEP,deepPack,slime,graves,rises,get bossS(){return bossS},get partS(){return partS},scene,cam,get chestS(){return chestS},get pickS(){return pickS},get bits(){return bits},glowM,hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,useAbility,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return D},get PITS(){return PITS},get N(){return N},get F(){return F},get H(){return H},isFloor,ground,roomAt,nearPit,setWorld,dungeonWorld,arenaWorld,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
 
 /* ---------- Starting, and asking for the tilt sensor ---------- */
 let perms=null,mState='';
@@ -1594,7 +1628,7 @@ $('center').onclick=()=>{recenter();$('center').textContent='Centered'};
 $('quitRun').onclick=()=>{if($('quitRun').className!=='sure'){$('quitRun').className='sure';$('quitRun').textContent='Tap again to quit';sureT=setTimeout(unsure,3000);return}   // one stray tap can't end a run
  rest(false);S.den=S.run=S.boss=null;endRun('Run over',350)};
 addEventListener('keydown',e=>{if((e.code==='Escape'||e.code==='KeyP')&&S.on&&!e.repeat){e.preventDefault();rest(!S.rest)}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&!window.__manual)rest(true)});                                    // a call or a swipe home shouldn't cost you the run
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(saveT);store();if(!window.__manual)rest(true)}});                                    // a call or a swipe home shouldn't cost you the run
 $('recenter').onclick=()=>{recenter();pop('Centered',.6)};
 const tune=v=>{$('tune').hidden=!v;if(!v)S.safe=Math.max(S.safe,1)};
 $('tuneBtn').onclick=()=>tune($('tune').hidden);$('tuneX').onclick=()=>tune(false);
@@ -1604,8 +1638,8 @@ soundButtons();for(const n of['click','keydown'])addEventListener(n,()=>audio(),
 addEventListener('click',e=>{if(e.target.closest('button:not(#buy):not(#cards button)'))sfx('tap',.4)});
 artReady.then(()=>{snd.prime();snd.set();return assets.load('music.menu')}).then(()=>assets.load('music.crystal'));                 // after the art, so music never holds up the game
 let had=null;try{had=localStorage.getItem('marble-save')}catch(e){}
-setClass(SAVE.cls);hud();badge();
-if(!had)restoreSave('marble-save').then(v=>{if(v)try{Object.assign(SAVE,JSON.parse(v));setClass(SAVE.cls);badge();soundButtons()}catch(e){}});
+if(!(SAVE.gold>=0))SAVE.gold=0;setClass(SAVE.cls);hud();badge();purse();
+if(!had)restoreSave('marble-save').then(v=>{if(v)try{Object.assign(SAVE,JSON.parse(v));setClass(SAVE.cls);badge();purse();soundButtons()}catch(e){}});
 }
 </script>
 </body></html>
