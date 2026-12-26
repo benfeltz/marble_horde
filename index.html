@@ -48,7 +48,7 @@ body:has(#tune:not([hidden])) #level{margin:auto 0 calc(56vh - 20px)}
 </style>
 <canvas id="c" aria-label="Marble arena"></canvas>
 <div id="hud" hidden>
- <div class="row"><div id="info" class="plate"><div id="wave">Wave 1</div><div id="hp"></div><div id="xp" hidden><i></i></div><div id="gold" aria-live="off"><i class="coin"></i><span id="goldN">0</span></div><div><span id="ko">0</span> smashed</div><div id="ups"></div><div id="fx"><div class="rush" hidden><i></i><span>Rush</span></div><div class="freeze" hidden><i></i><span>Freeze</span></div></div></div>
+ <div class="row"><div id="info" class="plate"><div id="wave">Wave 1</div><div id="hp"></div><div id="xp" hidden><i></i></div><div id="gold" aria-live="off"><i class="coin"></i><span id="goldN">0</span></div><div><span id="ko">0</span> smashed</div><div id="fx"><div class="rush" hidden><i></i><span>Rush</span></div><div class="freeze" hidden><i></i><span>Freeze</span></div></div></div>
  <div class="row"><button id="recenter" hidden>Recenter</button><button id="tuneBtn" hidden>Tune</button></div></div>
  <div id="boss" hidden><b id="bossN"></b><div><i id="bossH"></i></div><span id="bossW"></span></div>
  <div class="far" hidden></div><div class="far" hidden></div><div class="far" hidden></div><div class="far" hidden></div><div class="far" hidden></div><div class="far" hidden></div>
@@ -93,13 +93,13 @@ h1{font-size:clamp(54px,17.5vw,84px);line-height:.86;margin:0 0 auto;text-align:
 #cards svg{grid-row:1/3;width:52px;height:52px}#cards b{font-size:18px;align-self:end}#cards span{color:var(--cream);font-weight:500;font-size:15px;line-height:1.35;align-self:start}
 .plate{background:var(--plate);border:2px solid #ffffff2b;border-radius:14px}#info{position:relative;min-width:152px;padding:7px 11px 9px;margin:-4px 0 0 -4px;font-size:14px;line-height:1.3}#wave{font-weight:700;font-size:15px}#hud #ko{font-size:24px;color:var(--sun)}
 #info.run #wave{font:400 34px/1.05 "Lilita One",Rubik,sans-serif;color:var(--cream);font-variant-numeric:tabular-nums}#info.run #xp{display:none}body.debug #map{top:66px;right:calc(14px + var(--r))}#map{position:absolute;right:calc(10px + var(--r));top:8px;width:120px;height:120px;background:var(--plate);border:2px solid #ffffff2b;border-radius:14px}
-#ups{font-size:14px;line-height:1.3;margin-top:6px;max-width:118px}
 #xp{width:120px;height:10px;border-radius:5px;margin:7px 0 2px;background:#0f0a2c;overflow:hidden}#xp i{display:block;height:100%;background:linear-gradient(#c79bff,#8b3dff);transform:scaleX(0);transform-origin:0 0}
 #fx{position:absolute;left:0;top:calc(100% + 8px);display:grid;gap:6px;width:112px}#fx div{height:24px;border-radius:12px;background:var(--plate);color:#fff;position:relative;overflow:hidden;font-size:14px;font-weight:700;line-height:24px;padding-left:10px}
 #fx i{position:absolute;inset:0;transform-origin:0 0}#fx span{position:relative}#fx .rush i{background:#d3283f}#fx .freeze i{background:#2470d8}
 .far{position:absolute;left:0;top:0;width:36px;height:36px;margin:-18px;background-size:cover}.far::before{content:"";position:absolute;inset:0;margin:auto;width:20px;height:26px;background:var(--c);clip-path:polygon(0 0,100% 50%,0 100%);transform:rotate(var(--a)) translateX(29px)}
 </style>
 <div id="rest" role="dialog" aria-labelledby="restT" hidden><div><h2 id="restT">Paused</h2>
+ <ul id="ups" aria-label="Your skills and relics"></ul>
  <button class="go" id="resume">Resume</button>
  <button id="center">Recenter tilt</button><p id="centerSay">Hold your phone how you like to play, then tap.</p>
  <div class="two"><button data-snd="music"><span></span></button><button data-snd="fx"><span></span></button></div>
@@ -125,7 +125,8 @@ h1{font-size:clamp(54px,17.5vw,84px);line-height:.86;margin:0 0 auto;text-align:
 #pop.lost{color:#ff6478}#pop{padding:0 20px;text-wrap:balance}
 #set p{margin:0}body.right #act{left:auto;right:16px}#act{--k:0deg;--c:#0c8a5b;position:absolute;left:16px;bottom:62px;width:84px;height:84px;padding:0;border-radius:50%;background:conic-gradient(var(--sun) var(--k),#1f1a45d0 0);box-shadow:0 4px 0 #1a1340;touch-action:none}
 #actI{position:absolute;inset:8px;opacity:.45}#act.ready #actI{opacity:1}#act.hint{animation:hint .9s ease-in-out infinite alternate}@keyframes hint{to{box-shadow:0 4px 0 #1a1340,0 0 22px 7px #ffc531b0}}#actI svg{width:100%;height:100%;display:block}#chg{position:absolute;right:0;top:0;min-width:26px;line-height:26px;border-radius:13px;background:#fff;color:var(--ink);font-size:15px}#chg:empty{display:none}
-#ups{display:flex;flex-wrap:wrap;gap:4px}#ups span{position:relative;width:26px;height:26px}#ups svg{width:26px;height:26px;display:block}#ups b{position:absolute;right:-3px;bottom:-4px;font-size:13px;line-height:15px;background:#fff;color:var(--ink);border-radius:7px;padding:0 3px}
+#ups{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:7px 10px;max-height:min(189px,28vh);overflow-y:auto;font-size:14px;line-height:1.15;text-align:left}#ups:empty{display:none}#ups li{display:flex;align-items:center;gap:7px;min-width:0}#ups svg{flex:none;width:28px;height:28px;display:block}#ups b{color:var(--sun)}
+@media(max-height:500px){#rest{padding:10px}#rest>div{width:min(100%,620px);grid-template-columns:1fr 1fr;gap:10px;padding:12px 16px}#rest h2{font-size:28px}#rest h2,#ups,#rest:has(#center:not([hidden])) #quitRun{grid-column:1/-1}#rest p{display:none}#ups{grid-template-columns:repeat(4,1fr);max-height:84px}}
 #sheet{position:fixed;inset:0;display:flex;flex-direction:column;gap:10px;padding:calc(12px + env(safe-area-inset-top)) max(14px + var(--r),50vw - 280px) calc(14px + env(safe-area-inset-bottom)) max(14px + var(--l),50vw - 280px);background:radial-gradient(120% 60% at 50% 26%,#4b3c99,#2b2358 55%,#1f1a45)}
 #sheet header{display:flex;align-items:center;justify-content:space-between;gap:10px}#sheet h2{margin:0;font-size:30px;line-height:1}#sheetX{width:44px;padding:0;border-radius:50%;display:grid;place-items:center}#sheetX svg{width:24px;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.gold{display:flex;align-items:center;gap:7px;font-weight:700;font-size:18px;background:#0f0a2c;border-radius:22px;padding:0 14px 0 9px;height:44px}
 #sheetV{position:relative;flex:none;height:clamp(190px,34vh,330px);touch-action:none}#sheetV canvas{position:absolute;inset:0;width:100%;height:100%}#sheetC{position:absolute;bottom:0;left:0;right:0;margin:0;text-align:center;font-weight:700;pointer-events:none}
@@ -166,7 +167,7 @@ h1{font-size:clamp(54px,17.5vw,84px);line-height:.86;margin:0 0 auto;text-align:
 import * as THREE from 'three';
 import { AssetManager } from './src/assets.js';
 import { SpriteSheet, viewOf, stride } from './src/sprites.js';
-import {Bits,BONE,SKULL,HORN,SHARD,STONE} from './src/bits.js';
+import {Bits,BONE,SKULL,HORN,SHARD,STONE as CHIP,SPARK as STALK} from './src/bits.js';
 import { Closet, SLOTS } from './src/packs.js';
 import { Wardrobe, worn, tidy, gearOf } from './src/wardrobe.js';
 import { Gear, Rack, frame } from './src/gear.js';
@@ -424,7 +425,7 @@ function drawBoost(){
 /* Your very first floor starts in a room that teaches by showing: pictures carved in the stone, no words. Lean the phone; tap at a straw dummy; flick through six of them, set up like bowling pins.
    Nothing stops you, dummies can't hurt you, and once you've left the room it never comes back (`SAVE.taught`). `?lesson` shows it every run, for trying it out. */
 const LESSON=new URLSearchParams(location.search).has('lesson'),teaches=()=>S.mode==='dungeon'&&S.floor===1&&(LESSON||!SAVE.taught&&!(SAVE.stats?.runs>0));
-let les=null,dummyS=null,extraS=null;
+let les=null,dummyS=null,crowS=null,extraS=null;
 function endLesson(){if(!les)return;scene.remove(les.g);les.g.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});les=null;$('act').classList.remove('hint')}
 function carve(cell,[x,z],w,h,yaw=Math.PI/4){                                                                     // a dark groove with light in it, lying on the floor. Cells: phone, arrows, hand / rings, swipe
  const t=assets.texture('sprite.lesson'),g=new THREE.PlaneGeometry(w,h).rotateX(-Math.PI/2),uv=g.attributes.uv,c=cell%3,r=cell/3|0;for(let i=0;i<4;i++)uv.setXY(i,(uv.getX(i)+c)/3,(uv.getY(i)+1-r)/2);
@@ -823,11 +824,11 @@ function denDone(){
  for(const k of d.keep){if(k==='xp')S.xp+=10+2*S.floor;if(k==='relic'&&Object.keys(RELIC).filter(k=>!RL[k]).length>relics)relics++;else if(k==='relic'||k==='level')S.xp+=xpNeed()+7*up++}    // levels open their cards as soon as you are back
  hud();const next=()=>{if(relics-->0)openRelics('Arena prize! Take one relic.',next)};next();
 }
-/* the run after a boss: enemies stand like bowling pins: they don't chase, and even a slow hit knocks one over */
+/* the run after a boss: scarecrows stand like bowling pins, and even a slow hit knocks one over */
 function bonus(){
  setWorld(slopeWorld(S.floor));E=[];fires.length=drops.length=orbs.length=coins.length=shots.length=foe.length=booms.length=chests.length=slime.length=graves.length=rises.length=0;flowT=S.slow=S.dbl=S.rush=S.freeze=S.combo=0;lid.visible=false;
  S.sx=D.segs[0].x;S.sz=D.segs[0].z;place();look.set(M.x,M.y-6,M.z);
- for(const m of D.rooms){const g=D.segs[m.id],put=(t,l,big=false)=>{const [x,z]=along(g,t,l);if(nearPit(x,z,.7)||!isFloor(x,z))return;const e=newEnemy(x,z,big,m.id,'grunt',true);e.hp=e.mhp=big?2:1;e.face=g.ax?-Math.PI/2:Math.PI;e.sp*=.45;m.alive++};
+ for(const m of D.rooms){const g=D.segs[m.id],put=(t,l,big=false)=>{const [x,z]=along(g,t,l);if(nearPit(x,z,.7)||!isFloor(x,z))return;const e=newEnemy(x,z,big,m.id,'grunt',true);e.hp=e.mhp=big?2:1;e.dummy=true;e.sk=false;e.look=big?3:E.length%3;e.face=g.ax?-Math.PI/2:Math.PI;e.sp*=.45;m.alive++};
   const pins=(t,n)=>{for(let a=0;a<n;a++)for(let b=0;b<=a;b++)put(t+a*1.5,(b-a/2)*1.7,n>3&&a===n-1&&b===a>>1)};
   if(g.kind==='ramp'){pins(6,4);pins(16,3)}
   if(g.kind==='stairs')for(let q=1;q<6;q++)for(let l=-3;l<=3;l+=2)put(q*4+1.4,l+(q%2?.7:-.4));
@@ -1178,10 +1179,10 @@ function clang(e,vx,vz,big){ // it took the hit
  bits.sparks(big?14:9,x,y,z,-dx/l,-dz/l,8);if(big)bits.flash(x,y+.3,z,3);else bits.flash(x,y+.2,z,2);if(e.arm>0)bits.chunks([SHARD],3,x,y,z,-dx/l,-dz/l,5,.65)}
 function shatter(e,vx,vz,gen){ // it didn't
  if(!seen(e))return;bits.power=e.big||e.kind==='boss'?1.8:1;const l=Math.hypot(vx,vz)||1,x=e.x,y=e.y+.8,z=e.z,k=e.big?1.5:1,f=Math.min(l,16),near=gen<2;
- if(e.dummy)bits.chunks([HORN,STONE],7,x,y,z,vx/l,vz/l,f*.7,.5,STRAW);else if(e.sk)bits.chunks([BONE,BONE,SKULL],near?6*k:3,x,y,z,vx/l,vz/l,f*.7,.72*k);else{bits.chunks([HORN],e.kind==='grunt'&&near?2:0,x,y,z,vx/l,vz/l,f*.7,.6*k,e.kind==='grunt'?null:e.c)}
+ if(e.dummy)bits.chunks([STALK],near?11:5,x,y,z,vx/l,vz/l,f*.7,.75,STRAW);else if(e.sk)bits.chunks([BONE,BONE,SKULL],near?6*k:3,x,y,z,vx/l,vz/l,f*.7,.72*k);else{bits.chunks([HORN],e.kind==='grunt'&&near?2:0,x,y,z,vx/l,vz/l,f*.7,.6*k,e.kind==='grunt'?null:e.c)}
  bits.dust(near?(e.sk?3:6)*k:2,x,y,z,5,1.25*k,e.sk?DUSTY:e.dummy?STRAW:e.c,.85);if(e.arm>0)bits.chunks([SHARD],3,x,y,z,vx/l,vz/l,f*.7,.65);
  if(gen===0){bits.flash((x+M.x)/2,y+.2,(z+M.z)/2,(e.big?3.4:1.7)+f*.05);bits.sparks(4*k,x,y,z,vx/l,vz/l,f)}}
-function chip(x,z,nx,nz,v){if(!bits||v<4)return;bits.power=1;const k=Math.min(1.8,v/8);if(v>8)bits.flash(x,M.y,z,1.1*k);bits.chunks([STONE],4*k,x,M.y,z,nx,nz,5*k,.5);bits.sparks(6*k,x,M.y,z,nx,nz,8*k);bits.dust(3*k,x,M.y-.2,z,2.5,1,DUSTY)}
+function chip(x,z,nx,nz,v){if(!bits||v<4)return;bits.power=1;const k=Math.min(1.8,v/8);if(v>8)bits.flash(x,M.y,z,1.1*k);bits.chunks([CHIP],4*k,x,M.y,z,nx,nz,5*k,.5);bits.sparks(6*k,x,M.y,z,nx,nz,8*k);bits.dust(3*k,x,M.y-.2,z,2.5,1,DUSTY)}
 function smash(e,vx,vy,vz,gen){
  if(e.kind==='boss'){vx*=.3;vz*=.3;vy=11;gen=9;e.mode=1;bossDown(e)}
  if(S.den&&!e.fell)commit();if(!e.fell)shatter(e,vx,vz,gen);
@@ -1247,7 +1248,7 @@ function applyUps(){
  R=R0*(1+.14*LV.heavy);ball.scale.setScalar(R/R0);
  const n=LV.split?LV.split+1:0;while(minis.length<n)minis.push({x:M.x,y:M.y,z:M.z,vx:0,vz:0,q:new THREE.Quaternion()});minis.length=n;
  S.max=5+LV.tough-(RL.glass?2:0);S.chg=Math.min(S.chg,1+LV.twin);
- $('ups').innerHTML=Object.keys(RL).map(k=>`<span title="${RELIC[k].name}">${rIcon(k)}</span>`).join('')+Object.keys(UP).filter(k=>LV[k]).map(k=>`<span title="${UP[k].name}">${icon(k)}${LV[k]>1?`<b>${LV[k]}</b>`:''}</span>`).join('');hud();
+ $('ups').innerHTML=Object.keys(RL).map(k=>`<li>${rIcon(k)}<span>${RELIC[k].name}</span></li>`).join('')+Object.keys(UP).filter(k=>LV[k]).map(k=>`<li>${icon(k)}<span>${UP[k].name}${LV[k]>1?` <b>${LV[k]}</b>`:''}</span></li>`).join('');hud();
 }
 function openPick(){
  const all=avail();if(!all.length)return nextStage();
@@ -1673,8 +1674,9 @@ function render(){
  heat.draw();
  drawUps();drawDrops();drawOrbs();bits?.draw(cam.quaternion);drawClass();drawFoe();drawDeep();drawChests();drawBoss();if(S.on)drawMap();
  const cnt=new Map([[crowd,0],[spitM,0],[turM,0]]);let caps=0,bars=0;for(const h of[hordeS,rangeS,deepS])if(h)h.begin();const rd=clamp(S.time-drawnAt,0,.1);drawnAt=S.time;
- dummyS?.begin();extraS?.begin();spitFly();for(const e of E){if(e.kind==='boss'||e.gone&&e.kind==='mole')continue;
-  if(e.dummy&&dummyS){const h=2.3*e.s*(e.mode?clamp((1.3-e.t)*3,.001,1):1);dummyS.add(0,0,e.x,e.y,e.z,h,h,cam.quaternion,e.mode?e.t*e.spin:Math.sin(S.time*1.5+e.ph)*.03,e.flash>0?TINT.hit:null,e.flash>0?2:0);if(e.mode!==2)blob(e.x,e.z,.5*e.s);continue}
+ if(S.run&&!crowS){const t=assets.texture('sprite.scarecrows');if(t){crowS=new SpriteSheet(t,4,1,MAX);scene.add(crowS.mesh)}}   // comes with floor 3's art
+ dummyS?.begin();crowS?.begin();extraS?.begin();spitFly();for(const e of E){if(e.kind==='boss'||e.gone&&e.kind==='mole')continue;
+  const straw=e.look>=0?crowS:dummyS;if(e.dummy&&straw){const h=2.3*e.s*(e.mode?clamp((1.3-e.t)*3,.001,1):1);straw.add(e.look||0,0,e.x,e.y,e.z,h,h,cam.quaternion,e.mode?e.t*e.spin:Math.sin(S.time*1.5+e.ph)*.03,e.flash>0?TINT.hit:null,e.flash>0?2:0);if(e.mode!==2)blob(e.x,e.z,.5*e.s);continue}
   const dk=DEEP[e.kind],far=e.kind==='spit'||e.kind==='turret',sheet=dk?deepS:far?rangeS:hordeS,flat=!!sheet,m=e.kind==='spit'?spitM:e.kind==='turret'?turM:crowd,n=cnt.get(m);if(n>=(m===crowd?MAX:60))continue;
   let hop=0,fr=0,sway=0;const idle=e.mode||S.freeze>0||!e.awake||e.kind==='turret'||e.stun>0;
   if(!flat)hop=idle?0:Math.abs(Math.sin(S.time*9*e.sp+e.ph))*.16;
@@ -1696,7 +1698,7 @@ function render(){
   else{m.setMatrixAt(n,o.matrix);m.setColorAt(n,e.flash>0||(e.el==='bomb'&&!e.mode&&Math.sin(S.time*14+e.ph)>.5)?TINT.hit:S.freeze>0&&!e.mode?ICE:e.c);cnt.set(m,n+1)}
   if(e.arm>0&&!(flat&&extraS)&&caps<200){if(flat)o.updateMatrix();capM.setMatrixAt(caps,o.matrix);capM.setColorAt(caps++,e.flash>0?TINT.hit:STEEL)}
   if(!e.mode&&!e.gone&&e.hp<e.mhp-.01&&bars<200){o.rotation.set(0,Math.PI/4,0);const w=.9*Math.sqrt(e.s),y=e.y+(flat?2.35:1.35)*e.s+.25;for(const b of barM){const k=b.userData.w,l=b===barM[1]?w*Math.max(.05,e.hp/e.mhp):w*k,a=-w/2-(b===barM[0]?w*(k-1)/2:0);o.position.set(e.x+a*Math.SQRT1_2,y,e.z-a*Math.SQRT1_2);o.scale.set(l,1,1);o.updateMatrix();b.setMatrixAt(bars,o.matrix)}bars++}}
- for(const h of[hordeS,rangeS,deepS,dummyS,extraS])if(h)h.end();blobs.count=blobN;blobs.instanceMatrix.needsUpdate=true;
+ for(const h of[hordeS,rangeS,deepS,dummyS,crowS,extraS])if(h)h.end();blobs.count=blobN;blobs.instanceMatrix.needsUpdate=true;
  for(const [m,n] of cnt){m.count=n;m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true}capM.count=caps;capM.instanceMatrix.needsUpdate=capM.instanceColor.needsUpdate=true;for(const b of barM){b.count=bars;b.instanceMatrix.needsUpdate=true}
  const gy=M.fall?M.pit.y:groundY(M.x,M.z);const sl=S.run?1:0,ah=.22+.16*sl;want.set(M.x+M.vx*ah+2.6*sl,gy+clamp(M.y-gy,0,5)*.5-1.2*sl,M.z+M.vz*ah+2.6*sl);look.lerp(want,.09);
  const a=cam.aspect,back=clamp((sl?17.5:15)/(.63*a),30,sl?56:50)*(1+Math.min(sp,20)*.006);dist+=(back-dist)*.05;const j=calm?0:S.shake*.5;
@@ -1712,7 +1714,7 @@ for(let i=0;i<46;i++){const a=i*2.4,r=2.6+Math.sqrt(i)*1.15,x=Math.cos(a)*r,z=Ma
 M.y=2.6+R;let prev=0;
 function loop(t){const dt=Math.min(.033,(t-prev)/1000||0);if(t>prev)fps+=(1000/(t-prev)-fps)*.03;prev=t;if(!window.__manual){if(S.dead){S.time+=dt*.25;stepCrowd(dt*.25)}else if(S.on)update(dt);else S.time+=dt;render()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.proto={roomCleared,denHole,get extraS(){return extraS},capM,foeM,lid,hatG,upG,get les(){return les},boost,swipe,halo,closet,gear,wardrobe,worn,endRun,coins,gain,spill,heat,labWorld,dungeonWorld,mudAt,iceAt,useAbility,get held(){return held},get WORLD(){return WORLD},rest,gate,shaft,far:()=>far,enterDen,leaveDen,denDone,doorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes,runTime,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return kerb},get PILLARS(){return PILLARS},get posts(){return posts},lamps,get torchM(){return torchM},get deepS(){return deepS},DEEP,deepPack,slime,graves,rises,get bossS(){return bossS},get partS(){return partS},scene,cam,get chestS(){return chestS},get pickS(){return pickS},get bits(){return bits},glowM,hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,useAbility,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return D},get PITS(){return PITS},get N(){return N},get F(){return F},get H(){return H},isFloor,ground,roomAt,nearPit,setWorld,dungeonWorld,arenaWorld,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
+window.proto={chip,get crowS(){return crowS},roomCleared,denHole,get extraS(){return extraS},capM,foeM,lid,hatG,upG,get les(){return les},boost,swipe,halo,closet,gear,wardrobe,worn,endRun,coins,gain,spill,heat,labWorld,dungeonWorld,mudAt,iceAt,useAbility,get held(){return held},get WORLD(){return WORLD},rest,gate,shaft,far:()=>far,enterDen,leaveDen,denDone,doorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes,runTime,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return kerb},get PILLARS(){return PILLARS},get posts(){return posts},lamps,get torchM(){return torchM},get deepS(){return deepS},DEEP,deepPack,slime,graves,rises,get bossS(){return bossS},get partS(){return partS},scene,cam,get chestS(){return chestS},get pickS(){return pickS},get bits(){return bits},glowM,hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,useAbility,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return D},get PITS(){return PITS},get N(){return N},get F(){return F},get H(){return H},isFloor,ground,roomAt,nearPit,setWorld,dungeonWorld,arenaWorld,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
 
 /* ---------- Starting, and asking for the tilt sensor ---------- */
 let perms=null,mState='';

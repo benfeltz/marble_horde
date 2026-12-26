@@ -21,6 +21,7 @@
     "sprite.extras":  { "src": "textures/extras.webp" },
     "prop.hatch":     { "src": "textures/hatch.webp" },
     "sprite.dummy":   { "src": "textures/dummy.webp" },
+    "sprite.scarecrows": { "src": "textures/scarecrows.webp" },
     "sprite.chests":  { "src": "textures/chests.webp" },
     "sprite.pickups": { "src": "textures/pickups.webp" },
     "sprite.bits":    { "src": "textures/bits.webp" },
@@ -66,7 +67,7 @@
   "groups": {
     "core": ["sprite.horde", "sprite.extras", "prop.hatch", "sprite.lesson", "sprite.dummy", "sprite.ranged", "sprite.chests", "sprite.pickups", "sprite.bits", "sprite.vinecolumn", "sprite.vinewall", "sprite.webwall", "sprite.mud", "sprite.ice", "sprite.brazier", "sprite.decor", "back.crystal", "floor.tile", "floor.cracked", "sfx.slam", "sfx.chest",
       "sfx.hit", "sfx.bones", "sfx.big", "sfx.hurt", "sfx.wall", "sfx.boing", "sfx.coin", "sfx.twang", "sfx.arrow", "sfx.fire", "sfx.boom", "sfx.pound", "sfx.shield", "sfx.spit", "sfx.shots", "sfx.roar", "sfx.orb", "sfx.level", "sfx.pickup", "sfx.hatch", "sfx.hatchshut", "sfx.gate", "sfx.tap", "sfx.over"],
-    "floor.3": ["sprite.bosses", "sprite.traits", "music.boss"],
+    "floor.3": ["sprite.scarecrows", "sprite.bosses", "sprite.traits", "music.boss"],
     "floor.4": ["sprite.deep", "floor.flagstone", "back.forge", "music.forge"],
     "floor.7": ["floor.mossy", "back.ruins", "music.ruins"]
   }
