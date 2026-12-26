@@ -118,6 +118,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
 - **Native:** `npm run build` collects `www/` for Capacitor and fails if anything points at another site.
 - **Tuning:** the `TUNE` table drives the sliders and is saved in localStorage.
 - **Testing hook:** `window.proto`; set `window.__manual = true` before load to step frames yourself.
+- **`main` is locked:** changes arrive by pull request, once the `all tests` check has passed. A new suite must be added to the list in `ci.yml`. The iPhone build (`app.yml`) isn't required, because GitHub sometimes has no Mac free.
 
 ## Constraints
 
