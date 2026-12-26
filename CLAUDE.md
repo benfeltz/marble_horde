@@ -19,7 +19,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
   Looks only; the bounce is in `stepBall`.
 - **Light:** the scene is dim and cool. `dress` hangs torches on the tall walls (by the plate, mirrored for the other wall; drawn right after the walls, so they stay behind whatever is in the room) and `bake` stores their
   light in the floor and wall vertices once per floor (`glow`), so it is free while playing. A small real lamp follows the marble.
-- **Columns:** `PILLARS`, 0-2 per room, none in the start, exit or boss room. The marble banks off, enemies slide round or get hurt when thrown into
+- **Columns:** `PILLARS`, 0-2 per room (2-3 in the arena), none in the start, exit or boss room. The marble banks off, enemies slide round or get hurt when thrown into
   one, rams stun themselves, bolts stop. `nearPit` counts them, so nothing spawns inside. They fade when the marble is behind.
 - **Modes:** `S.mode` is `dungeon` (default), `arena` (`arenaWorld`, the original waves mode; keep it working) or `daily`.
 - **Daily downhill:** `daily` calls `bonus` with a seed from the UTC date, so everyone gets the same track and scarecrows (`seeded` lends `Math.random` a seed and gives it back). Anything new on the track must be placed inside `slopeWorld` or `stand`.
@@ -45,7 +45,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
   `setZero` works out the screen's quarter turn from the resting pose, because `screen.orientation` can't be trusted
   on the iPhone Duo's inner display (mounted 90 degrees from the chassis). The Tune panel shows live sensor values.
 - **One Play button:** `findTilt` asks for the sensor; without it the game still starts. Tilt, drag and keys all work in the same run: `byHand()` says when a drag or key has taken over from the tilt. A finger steers only after `DRAG` pixels. A drag is gentler than a tilt on purpose (`T.reach`, `T.curve`, `T.ease`, all in Tune), or you'd always be at top speed.
-- **Flick to boost:** a finger that lifts while still moving fast (`swipe`) calls `boost`: the marble shoots that way just above top speed. Smashes fill it (`fillBoost`, `T.fill`), one at a time, one ready per floor. Within `BANK` seconds of a bounce it goes further. Off in the downhill. The speed bar shows it as a gold strip; `halo` glows when it's ready. Shift on a keyboard. `test/boost.py`.
+- **Flick to boost:** a finger that lifts while still moving fast (`swipe`) calls `boost`: the marble shoots that way just above top speed. Smashes fill it (`fillBoost`, `T.fill`), one at a time, one ready per floor. Within `BANK` seconds of a bounce it goes further. Downhill you start with one, and a scarecrow counts for `T.straw` of an enemy. The speed bar shows it as a gold strip; `halo` glows when it's ready. Shift on a keyboard. `test/boost.py`.
 - **Settings:** `#set`, opened from the opening page and the pause menu. `SAVE.hand` puts the ability button left (default) or right (`side`). `test/controls.py`.
 - **Tilt level:** `drawLevel` shows raw tilt (`inp.rx/ry`, degrees). The dot moves the way the marble is pushed,
   which is opposite to a real spirit-level bubble. Rim = full power, inner ring = dead zone.
@@ -74,6 +74,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
 - **Impact bits:** `src/bits.js` is one capped pool of bones, dust, sparks and flashes in one draw call. `shatter` (it died), `clang` (it survived), `chip` (wall or column), landings in `stepBall` and `take` feed it.
   It has its own random numbers: never use `Math.random` there, or looks would change how a run plays.
 - **Terrain:** `growTerrain` places it when a floor is built (`FROM` says which floor each thing starts on; the rules are in `DESIGN.md`), and `bankLeft` flattens the bank in front of it. Vines always bounce, flicking away within `FLICK` seconds of the hit (`flicked`) throws you harder. Webs (on walls) catch you: tilt to aim, tap to launch (`slingWay`, `letFly`); they hold enemies. Mud slows, ice keeps your speed but takes your grip, flat walls (brass edging) keep most of your speed. A world can carry `strips` (unbanked edges: `vine`, `web` or bare), `muds`, `ices`, and `PILLARS` with `vine`.
+  `growArena` does the same for the arena (both the mode and the one behind the gates), new each visit; columns are solid to bosses (`clearOf`).
   `labWorld` is the test room, for trying new things first: the third mode button, shown only with `DEBUG`. Bounces are in `stepBall`, webs in `stuck`, mud in `mudDrag`, enemies in `stepCrowd`. `test/terrain.py`.
 - **Damage:** everything goes through `hit(e,dmg,...)`, which calls `smash` when health runs out. Contact damage is
   speed / `T.smash`, so speed stays the weapon. Armor is a flat cut per hit; fire ignores it; pits ignore everything.
@@ -118,6 +119,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
 - **Native:** `npm run build` collects `www/` for Capacitor and fails if anything points at another site.
 - **Tuning:** the `TUNE` table drives the sliders and is saved in localStorage.
 - **Testing hook:** `window.proto`; set `window.__manual = true` before load to step frames yourself.
+- **`main` is locked:** changes arrive by pull request, once the `all tests` check has passed. A new suite must be added to the list in `ci.yml`. The iPhone build (`app.yml`) isn't required, because GitHub sometimes has no Mac free.
 
 ## Constraints
 
