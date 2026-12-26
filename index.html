@@ -637,23 +637,6 @@ const ball=new THREE.Mesh(new THREE.SphereGeometry(R,32,20),ballMat);ball.castSh
 /* the class hat: rides on top without rolling, turns to face the way you go, leans into speed and lifts off in a fall */
 const hatG=new THREE.Group(),hats=new Rack(hatG,closet),wearing=()=>Object.keys(SLOTS).map(n=>worn(SAVE,n)).filter(Boolean);scene.add(hatG);let hatYaw=Math.PI/4,hatLean=0,hatUp=0;
 const upG=new THREE.Group(),gear=new Gear(upG,scene,ball,closet);scene.add(upG);const softly=(x,z)=>isFloor(x,z)&&!inPit(x,z)?ground(x,z).h:-1e3;let gearT=0,gearV=0;                                              // upG: at the marble's centre, never rolls
-/* ---------- Outline ---------- */
-/* A thin bright ring round the marble that shows through whatever is in the way: a crowd, a big enemy, an explosion. It fades in only then.
-   Pixels where the marble, hat or cape really show are marked (`seenBy`, the stencil), and the ring keeps off them. */
-const rim=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');for(const [r,w,col] of[[113,20,'#1a1340'],[111,11,'#ffffff']]){g.lineWidth=w;g.strokeStyle=col;g.beginPath();g.arc(128,128,r,0,7);g.stroke()}
- const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,opacity:0,depthTest:false,depthWrite:false,stencilWrite:true,stencilRef:1,stencilFunc:THREE.NotEqualStencilFunc}));s.visible=false;s.renderOrder=4;scene.add(s);return s})();
-const seenBy=m=>{if(m.stencilRef!==1){m.stencilWrite=true;m.stencilRef=1;m.stencilZPass=THREE.ReplaceStencilOp}},rU=new THREE.Vector3(),uU=new THREE.Vector3(),fU=new THREE.Vector3();let rimAt=0;
-function covered(){                                                                                                // 0 to 1: how hard the marble is to see
- rU.set(1,0,0).applyQuaternion(cam.quaternion);uU.set(0,1,0).applyQuaternion(cam.quaternion);fU.set(0,0,1).applyQuaternion(cam.quaternion);let near=0;
- const over=(x,y,z,w,h)=>{x-=M.x;y-=M.y;z-=M.z;return x*fU.x+y*fU.y+z*fU.z>-.3&&Math.abs(x*rU.x+y*rU.y+z*rU.z)<w+R*.6&&Math.abs(x*uU.x+y*uU.y+z*uU.z)<h+R*.6};
- for(const e of E){if(e.gone)continue;const d=Math.hypot(e.x-M.x,e.z-M.z);if(d>7)continue;if(d<3.4&&!e.mode)near++;if(over(e.x+uU.x*.85*e.s,e.y+uU.y*.85*e.s,e.z+uU.z*.85*e.s,.45*e.s,.85*e.s))return 1}
- if(bits&&near){let n=0;                                                                                          // your own dust doesn't count when nobody is about
-  for(const b of bits.all)if(over(b.x,b.y,b.z,b.s*.4,b.s*.4)&&++n>3)return 1}
- return clamp((near-2)/3,0,1)}
-function drawRim(){
- ball.traverse(o=>o.material&&seenBy(o.material));for(const g of[hatG,upG])g.traverse(o=>o.material&&seenBy(o.material));
- const to=S.on&&!M.fall?covered():0,dt=clamp(S.time-rimT,0,.05);rimT=S.time;rimAt+=clamp(to-rimAt,-dt*4,dt*12);rim.visible=rimAt>.02;if(rim.visible){rim.material.opacity=rimAt;rim.position.set(M.x,M.y,M.z);rim.scale.setScalar(R*2.42)}}
-let rimT=0;
 function drawHat(){
  hats.set(worn(SAVE,'hat'),SAVE.cls,CLS[SAVE.cls].col);
  const v=Math.hypot(M.vx,M.vz);if(v>.6){const d=Math.atan2(M.vx,M.vz)-hatYaw;hatYaw+=Math.atan2(Math.sin(d),Math.cos(d))*.14}
@@ -1684,7 +1667,7 @@ function render(){
  if(!$('tune').hidden)$('sensor').textContent=`${Math.round(fps)} frames a second. ${sensor||''}`;
  if(S.run)$('wave').textContent=clock(runTime());padM.visible=!!(D&&D.slope);if(padM.visible)padM.material.opacity=.6+.3*Math.sin(S.time*9);
  if(DEBUG&&S.on)drawLevel();drawBeam();
- ball.position.set(M.x,M.y,M.z);drawHat();blobN=0;drawTorches();drawTerrain();drawRim();drawLesson();drawDoor();const blink=S.safe>0&&S.hp<S.max&&Math.floor(S.safe*10)%2;
+ ball.position.set(M.x,M.y,M.z);drawHat();blobN=0;drawTorches();drawTerrain();drawLesson();drawDoor();const blink=S.safe>0&&S.hp<S.max&&Math.floor(S.safe*10)%2;
  const sp=speed(),hot=sp>=T.smash;ballMat.emissiveIntensity=S.rush>0?.8+.3*Math.sin(S.time*25):blink?1.2:hot?.45:0;
  heat.draw();
  drawUps();drawDrops();drawOrbs();bits?.draw(cam.quaternion);drawClass();drawFoe();drawDeep();drawChests();drawBoss();if(S.on)drawMap();
@@ -1728,7 +1711,7 @@ for(let i=0;i<46;i++){const a=i*2.4,r=2.6+Math.sqrt(i)*1.15,x=Math.cos(a)*r,z=Ma
 M.y=2.6+R;let prev=0;
 function loop(t){const dt=Math.min(.033,(t-prev)/1000||0);if(t>prev)fps+=(1000/(t-prev)-fps)*.03;prev=t;if(!window.__manual){if(S.dead){S.time+=dt*.25;stepCrowd(dt*.25)}else if(S.on)update(dt);else S.time+=dt;render()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.proto={ball,rim,covered,get extraS(){return extraS},capM,foeM,lid,hatG,upG,get les(){return les},boost,swipe,halo,closet,gear,wardrobe,worn,endRun,coins,gain,spill,heat,labWorld,dungeonWorld,mudAt,iceAt,useAbility,get held(){return held},get WORLD(){return WORLD},rest,gate,shaft,far:()=>far,enterDen,leaveDen,denDone,doorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes,runTime,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return kerb},get PILLARS(){return PILLARS},get posts(){return posts},lamps,get torchM(){return torchM},get deepS(){return deepS},DEEP,deepPack,slime,graves,rises,get bossS(){return bossS},get partS(){return partS},scene,cam,get chestS(){return chestS},get pickS(){return pickS},get bits(){return bits},glowM,hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,useAbility,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return D},get PITS(){return PITS},get N(){return N},get F(){return F},get H(){return H},isFloor,ground,roomAt,nearPit,setWorld,dungeonWorld,arenaWorld,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
+window.proto={get extraS(){return extraS},capM,foeM,lid,hatG,upG,get les(){return les},boost,swipe,halo,closet,gear,wardrobe,worn,endRun,coins,gain,spill,heat,labWorld,dungeonWorld,mudAt,iceAt,useAbility,get held(){return held},get WORLD(){return WORLD},rest,gate,shaft,far:()=>far,enterDen,leaveDen,denDone,doorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes,runTime,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return kerb},get PILLARS(){return PILLARS},get posts(){return posts},lamps,get torchM(){return torchM},get deepS(){return deepS},DEEP,deepPack,slime,graves,rises,get bossS(){return bossS},get partS(){return partS},scene,cam,get chestS(){return chestS},get pickS(){return pickS},get bits(){return bits},glowM,hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,useAbility,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return D},get PITS(){return PITS},get N(){return N},get F(){return F},get H(){return H},isFloor,ground,roomAt,nearPit,setWorld,dungeonWorld,arenaWorld,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
 
 /* ---------- Starting, and asking for the tilt sensor ---------- */
 let perms=null,mState='';
