@@ -124,7 +124,7 @@ h1{font-size:clamp(54px,17.5vw,84px);line-height:.86;margin:0 0 auto;text-align:
 @media(max-height:680px){#tree header{padding:8px 14px}#treeSay{padding:0 14px 8px;font-size:14px}#sel{padding:8px 14px}#treeGo{min-height:50px}#boss{bottom:158px;padding:4px 10px;font-size:13px}#boss b{font-size:16px}#boss div{height:8px;margin:3px 0}}
 #pop.lost{color:#ff6478}#pop{padding:0 20px;text-wrap:balance}
 #set p{margin:0}body.right #act{left:auto;right:16px}#act{--k:0deg;--c:#0c8a5b;position:absolute;left:16px;bottom:62px;width:84px;height:84px;padding:0;border-radius:50%;background:conic-gradient(var(--sun) var(--k),#1f1a45d0 0);box-shadow:0 4px 0 #1a1340;touch-action:none}
-#actI{position:absolute;inset:8px;opacity:.45}#act.ready #actI{opacity:1}#actI svg{width:100%;height:100%;display:block}#chg{position:absolute;right:0;top:0;min-width:26px;line-height:26px;border-radius:13px;background:#fff;color:var(--ink);font-size:15px}#chg:empty{display:none}
+#actI{position:absolute;inset:8px;opacity:.45}#act.ready #actI{opacity:1}#act.hint{animation:hint .9s ease-in-out infinite alternate}@keyframes hint{to{box-shadow:0 4px 0 #1a1340,0 0 22px 7px #ffc531b0}}#actI svg{width:100%;height:100%;display:block}#chg{position:absolute;right:0;top:0;min-width:26px;line-height:26px;border-radius:13px;background:#fff;color:var(--ink);font-size:15px}#chg:empty{display:none}
 #ups{display:flex;flex-wrap:wrap;gap:4px}#ups span{position:relative;width:26px;height:26px}#ups svg{width:26px;height:26px;display:block}#ups b{position:absolute;right:-3px;bottom:-4px;font-size:13px;line-height:15px;background:#fff;color:var(--ink);border-radius:7px;padding:0 3px}
 #sheet{position:fixed;inset:0;display:flex;flex-direction:column;gap:10px;padding:calc(12px + env(safe-area-inset-top)) max(14px + var(--r),50vw - 280px) calc(14px + env(safe-area-inset-bottom)) max(14px + var(--l),50vw - 280px);background:radial-gradient(120% 60% at 50% 26%,#4b3c99,#2b2358 55%,#1f1a45)}
 #sheet header{display:flex;align-items:center;justify-content:space-between;gap:10px}#sheet h2{margin:0;font-size:30px;line-height:1}#sheetX{width:44px;padding:0;border-radius:50%;display:grid;place-items:center}#sheetX svg{width:24px;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.gold{display:flex;align-items:center;gap:7px;font-weight:700;font-size:18px;background:#0f0a2c;border-radius:22px;padding:0 14px 0 9px;height:44px}
@@ -411,15 +411,48 @@ function boost(sx,sy){
  if(bits){bits.power=1;bits.flash(M.x,M.y,M.z,bank?2.6:1.8,GOLD);bits.sparks(bank?16:9,M.x,M.y,M.z,-x,-z,10,GOLD);bits.dust(7,M.x,M.y-.3,M.z,3,1,DUSTY,.8)}
  sfx('arrow',.6,bank?.9:.7)||thump(bank?620:420,.35,.25);haptic('HEAVY');S.shake=Math.min(.5,S.shake+.2);if(bank)pop('Bank shot!',.9);return true;
 }
-const halo=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=g.createRadialGradient(64,64,30,64,64,63);r.addColorStop(0,'#ffc53100');r.addColorStop(.12,'#ffd76ae0');r.addColorStop(.4,'#ffc53155');r.addColorStop(1,'#ffc53100');g.fillStyle=r;g.fillRect(0,0,128,128);
- const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false,depthWrite:false}));s.visible=false;s.renderOrder=2;scene.add(s);return s})();
+const halo=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=g.createRadialGradient(64,64,30,64,64,63);r.addColorStop(0,'#ffffff00');r.addColorStop(.12,'#ffffffe0');r.addColorStop(.4,'#ffffff55');r.addColorStop(1,'#ffffff00');g.fillStyle=r;g.fillRect(0,0,128,128);
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),color:'#ffcc48',transparent:false,blending:THREE.CustomBlending,depthTest:false,depthWrite:false}));s.visible=false;                                              // drawn with the solid things, after the floor and before the marble, hat and cape, so it always sits behind them
+ s.renderOrder=2;scene.add(s);return s})();
 function drawBoost(){
  const can=canBoost(),full=can&&S.boost>=1,b=$('boost');if(b.hidden===can){b.hidden=!can;$('bar').classList.toggle('boosts',can)}
  $('bar').classList.toggle('full',full);if(can)b.firstChild.style.transform=`scaleX(${S.boost})`;
  halo.visible=full&&S.on&&!M.fall;if(halo.visible){halo.position.set(M.x,M.y,M.z);halo.scale.setScalar(R*4.2*(calm?1:1+.05*Math.sin(S.time*5)))}return full;
 }
+/* ---------- First lesson ---------- */
+/* Your very first floor starts in a room that teaches by showing: pictures carved in the stone, no words. Lean the phone; tap at a straw dummy; flick through six of them, set up like bowling pins.
+   Nothing stops you, dummies can't hurt you, and once you've left the room it never comes back (`SAVE.taught`). `?lesson` shows it every run, for trying it out. */
+const LESSON=new URLSearchParams(location.search).has('lesson'),teaches=()=>S.mode==='dungeon'&&S.floor===1&&(LESSON||!SAVE.taught&&!(SAVE.stats?.runs>0));
+let les=null,dummyS=null;
+function endLesson(){if(!les)return;scene.remove(les.g);les.g.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});les=null;$('act').classList.remove('hint')}
+function carve(cell,[x,z],w,h,yaw=Math.PI/4){                                                                     // a dark groove with light in it, lying on the floor. Cells: phone, arrows, hand / rings, swipe
+ const t=assets.texture('sprite.lesson'),g=new THREE.PlaneGeometry(w,h).rotateX(-Math.PI/2),uv=g.attributes.uv,c=cell%3,r=cell/3|0;for(let i=0;i<4;i++)uv.setXY(i,(uv.getX(i)+c)/3,(uv.getY(i)+1-r)/2);
+ const o=new THREE.Group(),layer=(k,x,y,more)=>{const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,...more}));m.position.set(x,y,x);m.renderOrder=k;o.add(m);return m.material};
+ o.cut=[layer(1,-.1,-.02,{color:'#000'}),layer(1,.07,-.02,{color:'#000'})];o.lit=layer(2,0,0);o.halo=layer(2,0,.01,{blending:THREE.AdditiveBlending});
+ o.position.set(x,groundY(x,z)+.08,z);o.rotation.y=yaw;o.at=[x,z];les.g.add(o);return o}
+function teach(){
+ if(!teaches()||!assets.texture('sprite.lesson'))return;
+ const a=D.rooms[0],b=D.rooms[1],dx=Math.sign(b.gx-a.gx),dz=Math.sign(b.gz-a.gz),L=dx?a.hx:a.hz,hall=D.halls.find(h=>h.a===a&&h.b===b||h.a===b&&h.b===a),way=dx?(hall.z0+hall.z1)/2-a.cz:(hall.x0+hall.x1)/2-a.cx;
+ const p=(t,l=0)=>dx?[a.cx+dx*t,a.cz+way+l]:[a.cx+way+l,a.cz+dz*t];                                              // t metres towards the way out, l to the side
+ les={g:new THREE.Group(),fired:false};scene.add(les.g);
+ const from=p(-5.5),on=[clamp(from[0]+2.9,a.cx+4.2-a.hx,a.cx+a.hx-4.2),clamp(from[1]+2.9,a.cz+4.2-a.hz,a.cz+a.hz-4.2)],sign=on.map(v=>v-2.9);          // you start on level floor, with the first picture just above you on screen
+ les.sides=carve(1,sign,13,9);les.lean=carve(inp.tilt?0:2,sign,5,6.4);les.rings=carve(3,p(1),5,6.4);les.tap=carve(2,p(1),4.2,5.4);les.swipe=carve(4,p(L-3),6,8,Math.atan2(-dx,-dz));
+ for(const [t,l] of[[5.2,-3.4],[L+2.4,0],[L+3.6,-.75],[L+3.6,.75],[L+4.8,-1.5],[L+4.8,0],[L+4.8,1.5]]){const [x,z]=p(t,l);if(!isFloor(x,z))continue;Object.assign(newEnemy(x,z,false,-1,'grunt',true),{dummy:true,raised:true,sk:false,sp:0,hp:.5,mhp:.5,s:1.1})}
+ [S.sx,S.sz]=on;place();
+}
+function drawLesson(){
+ if(!les)return;const t=S.time,near=(o,far)=>1-clamp((Math.hypot(o.at[0]-M.x,o.at[1]-M.z)-3)/far,0,1),glow=(o,k,groove=1)=>{o.lit.opacity=Math.min(1,k*1.15);o.halo.opacity=.45*k*k;for(const c of o.cut)c.opacity=(.45+.35*k)*groove},sway=calm?0:Math.sin(t*2.4);
+ if(S.chg<1+LV.twin)les.fired=true;
+ const a=.35+.65*near(les.lean,7),b=(.35+.65*near(les.tap,6))*(les.fired?.45:1),c=.45+.55*near(les.swipe,6),beat=calm?.6:(t*1.1)%1,go=calm?.5:(t*.9)%1,w=les.swipe,k=(go-.5)*2.4;
+ if(inp.tilt)les.lean.rotation.y=Math.PI/4+sway*.3;else{les.lean.position.x=les.lean.at[0]+sway*.8;les.lean.position.z=les.lean.at[1]-sway*.8}
+ glow(les.lean,a);glow(les.sides,a*(.5+.5*Math.abs(sway)));
+ les.tap.scale.setScalar(1-.1*Math.max(0,1-beat*4));glow(les.tap,b);les.rings.scale.setScalar(.55+.55*beat);glow(les.rings,b*(1-beat),1-beat);                                        // the finger presses, the ripple spreads
+ w.position.x=w.at[0]-Math.sin(w.rotation.y)*k;w.position.z=w.at[1]-Math.cos(w.rotation.y)*k;glow(w,c*Math.sin(Math.PI*go),Math.sin(Math.PI*go));
+ $('act').classList.toggle('hint',!les.fired&&near(les.tap,6)>.2);
+ if(!SAVE.taught&&D?.rooms.some(m=>m.id&&m.awake)){SAVE.taught=true;store()}
+}
 function dressTerrain(){
- knock=-9;
+ endLesson(); knock=-9;
  for(const g of growth){scene.remove(g);g.geometry.dispose();g.material.dispose()}growth=[];loose=inMud=0;held=whip=thrower=null;
  const vt=assets.texture('sprite.vinewall'),wt=assets.texture('sprite.webwall'),mt=assets.texture('sprite.mud'),it=assets.texture('sprite.ice');
  for(const s of WORLD.strips||[]){const cx=(s.from+s.to)/2,y=groundY(...(s.a==='x'?[s.at+s.in*.2,cx]:[cx,s.at+s.in*.2])),put=(t,d,h)=>s.a==='x'?[s.at+d*s.in,y+h,t]:[t,y+h,s.at+d*s.in];
@@ -585,7 +618,7 @@ const bUp=new THREE.Vector3(0,1,0),bN=new THREE.Vector3(),bO=new THREE.Object3D(
 function blob(x,z,r){if(blobN>=360||!isFloor(x,z)||inPit(x,z))return;const g=ground(x,z);bN.set(-g.gx,1,-g.gz).normalize();bO.position.set(x,g.h,z).addScaledVector(bN,.06);bO.quaternion.setFromUnitVectors(bUp,bN);bO.scale.setScalar(r);bO.updateMatrix();blobs.setMatrixAt(blobN++,bO.matrix)}
 function useArt(){
  const ht=assets.texture('sprite.horde'),ct=assets.texture('sprite.chests');
- const rt=assets.texture('sprite.ranged');
+ const rt=assets.texture('sprite.ranged'),dt=assets.texture('sprite.dummy');if(dt&&!dummyS){dummyS=new SpriteSheet(dt,1,1,12);scene.add(dummyS.mesh)}
  if(ht&&!hordeS){hordeS=new SpriteSheet(ht,12,4,320);scene.add(hordeS.mesh)}if(rt&&!rangeS){rangeS=new SpriteSheet(rt,12,2,120);scene.add(rangeS.mesh)}if(ct&&!chestS){chestS=new SpriteSheet(ct,4,1,8);scene.add(chestS.mesh)}pickArt();const bt=assets.texture('sprite.bits');if(bt&&!bits)bits=new Bits(bt,scene,(x,z)=>isFloor(x,z)&&!inPit(x,z)?groundY(x,z):null);
  for(const [id,m] of[['enemy.grunt',crowd],['enemy.spit',spitM],['enemy.turret',turM]]){const f=assets.geometry(id);if(f){m.geometry=f.geometry;m.material=f.material}}
  floorArt();backArt();
@@ -858,7 +891,7 @@ function hit(e,dmg,vx,vy,vz,gen){
 function descend(){
  S.boost=1;S.floor++;S.run=S.den=null;for(const k of[0,1])assets.preload(assets.group('floor.'+(S.floor+k)));                                                             // next floor's art loads while you play this one
  const w=dungeonWorld(S.floor);w.D.wantDoor=S.floor>1&&S.floor%3>0&&Math.random()<.5;setWorld(w);E=[];fires.length=drops.length=orbs.length=coins.length=foe.length=booms.length=chests.length=0;S.slow=S.dbl=0;S.dropT=12;flowT=0;slime.length=graves.length=rises.length=0;
- const st=D.rooms[0];S.sx=st.cx;S.sz=st.cz;place();look.set(M.x,M.y-6,M.z);
+ const st=D.rooms[0];S.sx=st.cx;S.sz=st.cz;place();teach();look.set(M.x,M.y-6,M.z);
  for(const m of D.rooms)if(m!==st){const n=m===D.exit&&S.floor%3===0?0:(m===D.exit?16:11)+Math.min(14,S.floor*2);if(!n){spawnBoss(m);continue}
   const f=S.floor,put=(kind,k)=>{for(let i=0,t=0;i<k&&t<60;t++){const a=rnd(0,1)<.5?-1:1,b=rnd(0,1)<.5?-1:1,x=m.cx+a*(m.hx-rnd(4,6)),z=m.cz+b*(m.hz-rnd(4,6));if(nearPit(x,z,1.2)||E.some(e=>Math.hypot(e.x-x,e.z-z)<2.5))continue;newEnemy(x,z,false,m.id,kind);m.alive++;i++}};
   for(const k of deepPack(f))put(k,k==='spider'||k==='knight'&&f>6?2:1);
@@ -1135,14 +1168,14 @@ function drawMap(){ // turned 45 degrees to match the camera
  c.fillStyle='#2447e0';c.strokeStyle='#fff';c.lineWidth=2.5;c.beginPath();c.arc(M.x,M.z,5,0,7);c.fill();c.stroke();
 }
 /* Impact bits. `power` is how much flies: 1 for ordinary hits, 1.8 for bosses and big enemies. Skipped when far away, and when the art didn't load. */
-const seen=e=>bits&&Math.hypot(e.x-M.x,e.z-M.z)<20,DUSTY=new THREE.Color('#e8d3b0');
+const seen=e=>bits&&Math.hypot(e.x-M.x,e.z-M.z)<20,DUSTY=new THREE.Color('#e8d3b0'),STRAW=new THREE.Color('#e3b95a');
 function clang(e,vx,vz,big){ // it took the hit
  if(!seen(e))return;bits.power=big||e.big?1.8:1;const dx=e.x-M.x,dz=e.z-M.z,l=Math.hypot(dx,dz)||1,x=M.x+dx/l*R*1.3,z=M.z+dz/l*R*1.3,y=e.y+.8;
  bits.sparks(big?14:9,x,y,z,-dx/l,-dz/l,8);if(big)bits.flash(x,y+.3,z,3);else bits.flash(x,y+.2,z,2);if(e.arm>0)bits.chunks([SHARD],3,x,y,z,-dx/l,-dz/l,5,.65)}
 function shatter(e,vx,vz,gen){ // it didn't
  if(!seen(e))return;bits.power=e.big||e.kind==='boss'?1.8:1;const l=Math.hypot(vx,vz)||1,x=e.x,y=e.y+.8,z=e.z,k=e.big?1.5:1,f=Math.min(l,16),near=gen<2;
- if(e.sk)bits.chunks([BONE,BONE,SKULL],near?6*k:3,x,y,z,vx/l,vz/l,f*.7,.72*k);else{bits.chunks([HORN],e.kind==='grunt'&&near?2:0,x,y,z,vx/l,vz/l,f*.7,.6*k,e.kind==='grunt'?null:e.c)}
- bits.dust(near?(e.sk?3:6)*k:2,x,y,z,5,1.25*k,e.sk?DUSTY:e.c,.85);if(e.arm>0)bits.chunks([SHARD],3,x,y,z,vx/l,vz/l,f*.7,.65);
+ if(e.dummy)bits.chunks([HORN,STONE],7,x,y,z,vx/l,vz/l,f*.7,.5,STRAW);else if(e.sk)bits.chunks([BONE,BONE,SKULL],near?6*k:3,x,y,z,vx/l,vz/l,f*.7,.72*k);else{bits.chunks([HORN],e.kind==='grunt'&&near?2:0,x,y,z,vx/l,vz/l,f*.7,.6*k,e.kind==='grunt'?null:e.c)}
+ bits.dust(near?(e.sk?3:6)*k:2,x,y,z,5,1.25*k,e.sk?DUSTY:e.dummy?STRAW:e.c,.85);if(e.arm>0)bits.chunks([SHARD],3,x,y,z,vx/l,vz/l,f*.7,.65);
  if(gen===0){bits.flash((x+M.x)/2,y+.2,(z+M.z)/2,(e.big?3.4:1.7)+f*.05);bits.sparks(4*k,x,y,z,vx/l,vz/l,f)}}
 function chip(x,z,nx,nz,v){if(!bits||v<4)return;bits.power=1;const k=Math.min(1.8,v/8);if(v>8)bits.flash(x,M.y,z,1.1*k);bits.chunks([STONE],4*k,x,M.y,z,nx,nz,5*k,.5);bits.sparks(6*k,x,M.y,z,nx,nz,8*k);bits.dust(3*k,x,M.y-.2,z,2.5,1,DUSTY)}
 function smash(e,vx,vy,vz,gen){
@@ -1587,7 +1620,7 @@ function stepCrowd(dt){
     else if(vn>0){const b=(e.kind==='boss'?1.8:e.big?1.45:1.15)*(S.rush>0?.3:1);M.vx-=b*vn*nx;M.vz-=b*vn*nz;S.shake=Math.min(.6,S.shake+.12)}   // it held: you bounce
    }else if(S.shield>0){e.kx=nx*22;e.kz=nz*22}
    else{if(vn>0){const b=e.big?1.5:1;M.vx-=b*vn*nx;M.vz-=b*vn*nz;if(e.kind!=='turret'){e.kx+=nx*vn;e.kz+=nz*vn}}
-    if(!immune()&&!(S.freeze>0)&&e.stun<=0&&e.kind!=='turret'&&!(e.guardT>S.time)){hurt();if(!S.on)return}}
+    if(!e.dummy&&!immune()&&!(S.freeze>0)&&e.stun<=0&&e.kind!=='turret'&&!(e.guardT>S.time)){hurt();if(!S.on)return}}
   }}
  E=E.filter(e=>!e.dead);
 }
@@ -1625,12 +1658,14 @@ function render(){
  if(!$('tune').hidden)$('sensor').textContent=`${Math.round(fps)} frames a second. ${sensor||''}`;
  if(S.run)$('wave').textContent=clock(runTime());padM.visible=!!(D&&D.slope);if(padM.visible)padM.material.opacity=.6+.3*Math.sin(S.time*9);
  if(DEBUG&&S.on)drawLevel();drawBeam();
- ball.position.set(M.x,M.y,M.z);drawHat();blobN=0;drawTorches();drawTerrain();drawDoor();const blink=S.safe>0&&S.hp<S.max&&Math.floor(S.safe*10)%2;
+ ball.position.set(M.x,M.y,M.z);drawHat();blobN=0;drawTorches();drawTerrain();drawLesson();drawDoor();const blink=S.safe>0&&S.hp<S.max&&Math.floor(S.safe*10)%2;
  const sp=speed(),hot=sp>=T.smash;ballMat.emissiveIntensity=S.rush>0?.8+.3*Math.sin(S.time*25):blink?1.2:hot?.45:0;
  heat.draw();
  drawUps();drawDrops();drawOrbs();bits?.draw(cam.quaternion);drawClass();drawFoe();drawDeep();drawChests();drawBoss();if(S.on)drawMap();
  const cnt=new Map([[crowd,0],[spitM,0],[turM,0]]);let caps=0,bars=0;for(const h of[hordeS,rangeS,deepS])if(h)h.begin();const rd=clamp(S.time-drawnAt,0,.1);drawnAt=S.time;
- for(const e of E){if(e.kind==='boss'||e.gone&&e.kind==='mole')continue;const dk=DEEP[e.kind],far=e.kind==='spit'||e.kind==='turret',sheet=dk?deepS:far?rangeS:hordeS,flat=!!sheet,m=e.kind==='spit'?spitM:e.kind==='turret'?turM:crowd,n=cnt.get(m);if(n>=(m===crowd?MAX:60))continue;
+ dummyS?.begin();for(const e of E){if(e.kind==='boss'||e.gone&&e.kind==='mole')continue;
+  if(e.dummy&&dummyS){const h=2.3*e.s*(e.mode?clamp((1.3-e.t)*3,.001,1):1);dummyS.add(0,0,e.x,e.y,e.z,h,h,cam.quaternion,e.mode?e.t*e.spin:Math.sin(S.time*1.5+e.ph)*.03,e.flash>0?TINT.hit:null,e.flash>0?2:0);if(e.mode!==2)blob(e.x,e.z,.5*e.s);continue}
+  const dk=DEEP[e.kind],far=e.kind==='spit'||e.kind==='turret',sheet=dk?deepS:far?rangeS:hordeS,flat=!!sheet,m=e.kind==='spit'?spitM:e.kind==='turret'?turM:crowd,n=cnt.get(m);if(n>=(m===crowd?MAX:60))continue;
   let hop=0,fr=0,sway=0;const idle=e.mode||S.freeze>0||!e.awake||e.kind==='turret'||e.stun>0;
   if(!flat)hop=idle?0:Math.abs(Math.sin(S.time*9*e.sp+e.ph))*.16;
   else if(e.mode)fr=e.kind==='turret'?0:e.kind==='spit'?2:1+(e.ph>3?1:0);
@@ -1649,7 +1684,7 @@ function render(){
   else{m.setMatrixAt(n,o.matrix);m.setColorAt(n,e.flash>0||(e.el==='bomb'&&!e.mode&&Math.sin(S.time*14+e.ph)>.5)?TINT.hit:S.freeze>0&&!e.mode?ICE:e.c);cnt.set(m,n+1)}
   if(e.arm>0&&caps<200){if(flat)o.updateMatrix();capM.setMatrixAt(caps,o.matrix);capM.setColorAt(caps++,e.flash>0?TINT.hit:STEEL)}
   if(!e.mode&&!e.gone&&e.hp<e.mhp-.01&&bars<200){o.rotation.set(0,Math.PI/4,0);const w=.9*Math.sqrt(e.s),y=e.y+(flat?2.35:1.35)*e.s+.25;for(const b of barM){const k=b.userData.w,l=b===barM[1]?w*Math.max(.05,e.hp/e.mhp):w*k,a=-w/2-(b===barM[0]?w*(k-1)/2:0);o.position.set(e.x+a*Math.SQRT1_2,y,e.z-a*Math.SQRT1_2);o.scale.set(l,1,1);o.updateMatrix();b.setMatrixAt(bars,o.matrix)}bars++}}
- for(const h of[hordeS,rangeS,deepS])if(h)h.end();blobs.count=blobN;blobs.instanceMatrix.needsUpdate=true;
+ for(const h of[hordeS,rangeS,deepS,dummyS])if(h)h.end();blobs.count=blobN;blobs.instanceMatrix.needsUpdate=true;
  for(const [m,n] of cnt){m.count=n;m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true}capM.count=caps;capM.instanceMatrix.needsUpdate=capM.instanceColor.needsUpdate=true;for(const b of barM){b.count=bars;b.instanceMatrix.needsUpdate=true}
  const gy=M.fall?M.pit.y:groundY(M.x,M.z);const sl=S.run?1:0,ah=.22+.16*sl;want.set(M.x+M.vx*ah+2.6*sl,gy+clamp(M.y-gy,0,5)*.5-1.2*sl,M.z+M.vz*ah+2.6*sl);look.lerp(want,.09);
  const a=cam.aspect,back=clamp((sl?17.5:15)/(.63*a),30,sl?56:50)*(1+Math.min(sp,20)*.006);dist+=(back-dist)*.05;const j=calm?0:S.shake*.5;
@@ -1665,7 +1700,7 @@ for(let i=0;i<46;i++){const a=i*2.4,r=2.6+Math.sqrt(i)*1.15,x=Math.cos(a)*r,z=Ma
 M.y=2.6+R;let prev=0;
 function loop(t){const dt=Math.min(.033,(t-prev)/1000||0);if(t>prev)fps+=(1000/(t-prev)-fps)*.03;prev=t;if(!window.__manual){if(S.dead){S.time+=dt*.25;stepCrowd(dt*.25)}else if(S.on)update(dt);else S.time+=dt;render()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.proto={boost,swipe,halo,closet,gear,wardrobe,worn,endRun,coins,gain,spill,heat,labWorld,dungeonWorld,mudAt,iceAt,useAbility,get held(){return held},get WORLD(){return WORLD},rest,gate,shaft,far:()=>far,enterDen,leaveDen,denDone,doorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes,runTime,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return kerb},get PILLARS(){return PILLARS},get posts(){return posts},lamps,get torchM(){return torchM},get deepS(){return deepS},DEEP,deepPack,slime,graves,rises,get bossS(){return bossS},get partS(){return partS},scene,cam,get chestS(){return chestS},get pickS(){return pickS},get bits(){return bits},glowM,hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,useAbility,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return D},get PITS(){return PITS},get N(){return N},get F(){return F},get H(){return H},isFloor,ground,roomAt,nearPit,setWorld,dungeonWorld,arenaWorld,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
+window.proto={hatG,upG,get les(){return les},boost,swipe,halo,closet,gear,wardrobe,worn,endRun,coins,gain,spill,heat,labWorld,dungeonWorld,mudAt,iceAt,useAbility,get held(){return held},get WORLD(){return WORLD},rest,gate,shaft,far:()=>far,enterDen,leaveDen,denDone,doorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes,runTime,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return kerb},get PILLARS(){return PILLARS},get posts(){return posts},lamps,get torchM(){return torchM},get deepS(){return deepS},DEEP,deepPack,slime,graves,rises,get bossS(){return bossS},get partS(){return partS},scene,cam,get chestS(){return chestS},get pickS(){return pickS},get bits(){return bits},glowM,hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,useAbility,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return D},get PITS(){return PITS},get N(){return N},get F(){return F},get H(){return H},isFloor,ground,roomAt,nearPit,setWorld,dungeonWorld,arenaWorld,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
 
 /* ---------- Starting, and asking for the tilt sensor ---------- */
 let perms=null,mState='';

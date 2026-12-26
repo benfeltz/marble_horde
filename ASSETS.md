@@ -14,6 +14,8 @@
 | `sprite.traits` | what a boss wears and carries | 4x3 grid. Attack: thunder, mortars, embers, void. Weakness: front shield, target, collar, dizzy star. Twist: split, summon, rage, mines |
 | `back.crystal`, `back.forge`, `back.ruins` | the void below floors 1-3, 4-6, 7-9 (`BACK`) | must tile; keep it darker and calmer than the floor. `scripts/seamless.py` fixes the edges |
 | `sprite.chests` | chests | 4 cells: wood shut, wood open, gold shut, gold open |
+| `sprite.lesson` | the first room's floor carvings | 3x2 grid of 256px cells, gold on transparent. Top: phone, pair of arrows, hand. Bottom: tap rings, swipe arrow, empty. The game draws the dark groove and the glow. Without it there is no lesson |
+| `sprite.dummy` | the straw training dummy | one 256px cell, standing on the bottom edge |
 | `sprite.pickups` | power-ups, XP gems and coins | 4x3 grid of 256px cells. Top: rush, freeze, blast, heart. Middle: the gem, four steps of a turn. Bottom: the coin, the same. The game tints the ice and the gem (`COLD`, `GEM`) so they show on blue and purple stone |
 | `sprite.bits` | what flies off when you hit things (`src/bits.js`) | 4x2 grid of 256px cells. Top: bone, skull, horn, armour shard. Bottom: dust, stone chip, hit flash, spark (pointing up). Dust and horns are tinted by the game |
 | `sprite.vinecolumn` | bouncy columns | One 512px cell, the column in the same place and size as in `sprite.decor` |

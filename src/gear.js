@@ -145,6 +145,9 @@ const MAKE = {
 /* Meshes from a pack are shared by every copy, so only what was made for this one is thrown away. */
 const scrap = o => { o.removeFromParent(); o.traverse(m => { const s = m.userData.shared; if (!s) m.geometry?.dispose(); if (!s || m.userData.dyed) { if (!s && m.material?.map?.isCanvasTexture) m.material.map.dispose(); m.material?.dispose(); } if (m.isInstancedMesh) m.dispose(); }); };
 
+/* Drawn after the boost ring, so the ring stays behind. Every part needs it: an inner group starts the order again. */
+const over = o => { o.traverse(p => { p.renderOrder = 3; }); return o; };
+
 /** The hat on its own group, because it leans and lifts off. `on` is the id being shown. */
 /** How far back a 26 degree camera must stand, and how high it must look, to show the marble and everything up to `top`, with `room` below the middle. Never closer than asked. */
 export const frame = (top, far, aim, room = .72) => { far = Math.max(far, (top + room) / .462); return [far, Math.max(aim, top + .06 - far * .231)]; };
@@ -152,7 +155,7 @@ export class Rack {
   constructor(group, closet) { this.group = group; this.closet = closet; this.on = this.part = null; this.key = ''; this.top = 0; }
   set(id, cls, col) {
     const key = id ? id + cls : ''; if (key === this.key || id && !this.closet.ready(id)) return; this.key = key; this.on = id; if (this.part) scrap(this.part); this.part = null; this.top = 0; if (!id) return;
-    const it = ITEMS[id]; this.part = it && this.closet.model(it, it.mesh, col) || mesh(new THREE.SphereGeometry(.48, 22, 9, 0, Math.PI * 2, 0, Math.PI / 2), cloth({ color: col })); this.top = .4 + new THREE.Box3().setFromObject(this.part).max.y; this.group.add(this.part);      // a plain cap when the real one is missing
+    const it = ITEMS[id]; this.part = it && this.closet.model(it, it.mesh, col) || mesh(new THREE.SphereGeometry(.48, 22, 9, 0, Math.PI * 2, 0, Math.PI / 2), cloth({ color: col })); this.top = .4 + new THREE.Box3().setFromObject(this.part).max.y; this.group.add(over(this.part));      // a plain cap when the real one is missing
   }
 }
 const BACK = new THREE.Vector3(), HOLD = new THREE.Vector3();
@@ -164,7 +167,7 @@ export class Gear {
     ids = ids.filter(id => this.closet.ready(id) && ITEMS[id]); const key = [cls, ...ids].join(); if (key === this.key) return; this.key = key; for (const p of this.parts) scrap(p); this.parts = []; this.ropes = []; this.glass = [];
     const kit = { closet: this.closet, cls, col, dye: c => c === 'class' ? col : c };
     if (this.ball.material !== this.skin) { this.ball.material.dispose(); this.ball.material = this.skin; }
-    for (const id of ids) { const m = MAKE[ITEMS[id].kind || 'mesh'](ITEMS[id], kit); for (const p of m.up || []) { this.up.add(p); this.parts.push(p); } for (const p of m.world || []) { this.world.add(p); this.parts.push(p); } this.ropes.push(...m.ropes || []);
+    for (const id of ids) { const m = MAKE[ITEMS[id].kind || 'mesh'](ITEMS[id], kit); for (const p of m.up || []) { this.up.add(over(p)); this.parts.push(p); } for (const p of m.world || []) { this.world.add(over(p)); this.parts.push(p); } this.ropes.push(...m.ropes || []);
       for (const p of m.roll || []) { this.ball.add(p); this.parts.push(p); if (p.material?.uniforms?.hot) this.glass.push(p.material); } if (m.shell) { this.ball.material = m.shell; this.glass.push(m.shell); }
     }
   }
