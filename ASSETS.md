@@ -18,6 +18,7 @@
 | `sprite.extras` | armor helmets and toad spit | 4x2 grid of 256px cells. Top: the helmet from the front, facing right, back, facing left, spike in the middle of the cell. Bottom: spit round, squashed, stretched, drips on the right. `HELM` says how each body wears the helmet |
 | `prop.hatch` | the shut exit | 384px square, seen from straight above |
 | `sprite.dummy` | the straw training dummy | one 256px cell, standing on the bottom edge |
+| `sprite.scarecrows` | what you smash downhill | four 256px cells in a row, standing on the bottom edge: three ordinary ones, then the big one |
 | `sprite.pickups` | power-ups, XP gems and coins | 4x3 grid of 256px cells. Top: rush, freeze, blast, heart. Middle: the gem, four steps of a turn. Bottom: the coin, the same. The game tints the ice and the gem (`COLD`, `GEM`) so they show on blue and purple stone |
 | `sprite.bits` | what flies off when you hit things (`src/bits.js`) | 4x2 grid of 256px cells. Top: bone, skull, horn, armour shard. Bottom: dust, stone chip, hit flash, spark (pointing up). Dust and horns are tinted by the game |
 | `sprite.vinecolumn` | bouncy columns | One 512px cell, the column in the same place and size as in `sprite.decor` |

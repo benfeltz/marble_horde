@@ -49,7 +49,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
   which is opposite to a real spirit-level bubble. Rim = full power, inner ring = dead zone.
 - **Beam:** `drawBeam` lays a soft light on the ground where you push, longer with more tilt, orange at smashing speed. Same direction math as `stepBall`.
 - **Hot stone:** `heat` makes the floor glow where you rolled at smashing speed, cracks brightest. Each strip is written once and the shader cools it (`COOL`). Orange, so it isn't mistaken for an enemy's red marks. It takes its picture from the floor's own stone.
-- **Pause:** `rest(true)` stops `update` and shows `#rest`. The button, Escape and leaving the app all call it. Quitting goes through `endRun`, like dying, so points are kept. `test/pause.py`.
+- **Pause:** `rest(true)` stops `update` and shows `#rest`. The button, Escape and leaving the app all call it. Quitting goes through `endRun`, like dying, so points are kept. Your skills and relics are listed here (`#ups`), not on the board, so the box on the board never grows. `test/pause.py`.
 - **Website:** `site/` is the public page (how to play, support, privacy policy). Plain HTML, not part of the game or the app. `npm run web` puts it in `_site/`, stamps the script names so browsers never mix versions, with the game under `/play`, and `web.yml` publishes that to marblehorde.app on every push to `main`; its Play links only work there. `test/site.py`. `scripts/screenshots.py OUTDIR` takes the App Store pictures from the real game;
   the site's `shot-*.webp` are smaller copies. Keep the privacy text true if the game ever stores or sends anything new.
 - **Debug flag:** `DEBUG` shows Tune, Recenter and the tilt level: `?debug` on the web, `npm run ios:debug` for the phone. Without it, saved tuning is ignored.
@@ -89,7 +89,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
   (the old arena as a one-room floor); `S.den` is the visit, else null, and `denDone` puts the old floor back. After each wave the hole opens (`denHole`) and stays open until
   `commit`: you smash something or get hurt. Each wave counts as one floor deeper (`deep`), and every tenth is a boss. `PRIZE` is the ladder; leaving keeps it all, dropping keeps half and never ends the run. `test/arena.py`.
 - **Downhill:** falling out of a boss room calls `bonus`, a race down `slopeWorld` (zigzag of `ramp`, `stairs`, `slalom`, `jump`; add a stretch in `DROP_AT` and `LONG`, enemies in `bonus`).
-  `S.run` is the run in progress, else null. Nothing hurts, enemies don't chase, no orbs or drops. Misses and pits add time, combos take it off; `finish` gives a medal and
+  `S.run` is the run in progress, else null. Everything on the track is a scarecrow (`e.dummy` with `e.look`, drawn from `crowS`): nothing hurts or chases, no orbs or drops. Misses and pits add time, combos take it off; `finish` gives a medal and
   `prizeFor` pays it (relic, level, heart), then `descend`. `D.pads` are speed pads. `test/downhill.py`.
 - **Chests and relics:** a side-room chest gives XP and a heart. The boss chest gives one relic of three (`RELIC`, owned in
   `RL`) and then opens the hole. Relics last one run and bend a rule; effects are inline, search for `RL.<name>`.
