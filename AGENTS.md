@@ -17,7 +17,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
   marble bounces at the edge, and `ground()` is only meaningful where `isFloor()`; use `groundY()` for drawing.
 - **Walls:** `buildKerb` puts stone round every edge, outside the floor: `TALL` on the far sides, `LOW` wherever it could hide the marble.
   Looks only; the bounce is in `stepBall`.
-- **Light:** the scene is dim and cool. `dress` hangs torches on the tall walls (by the plate, mirrored for the other wall) and `bake` stores their
+- **Light:** the scene is dim and cool. `dress` hangs torches on the tall walls (by the plate, mirrored for the other wall; drawn right after the walls, so they stay behind whatever is in the room) and `bake` stores their
   light in the floor and wall vertices once per floor (`glow`), so it is free while playing. A small real lamp follows the marble.
 - **Columns:** `PILLARS`, 0-2 per room, none in the start, exit or boss room. The marble banks off, enemies slide round or get hurt when thrown into
   one, rams stun themselves, bolts stop. `nearPit` counts them, so nothing spawns inside. They fade when the marble is behind.
