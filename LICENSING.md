@@ -9,7 +9,7 @@ This is a plain summary, not legal advice. Which file came from where is in `ASS
 2. **Keep the companies' names out of marketing.** No service names or logos in the App Store text, on the website or in ads, and nothing that sounds like they approve of the game. They are named in this repo only as a record of sources.
 3. **Don't call these services from the game.** Everything was made beforehand and ships as plain files. Google's terms don't allow its service inside an app that under-18s are likely to use, and ours is rated 13+.
 4. **Don't train AI models on the files** or use them to build a competing AI service.
-5. **Keep AI labels in new files.** See "Open question" below.
+5. **Keep the original of every generated file**, with its AI label. See "AI labels inside the files" below.
 6. **Ship the library and font licences** in `vendor/`. `npm run vendor` puts them there.
 
 No service asks for credit or a share of income, and we found no limit on the countries where the game can be released.
@@ -38,15 +38,15 @@ Worth knowing:
 
 Tencent Hunyuan3D 3.6 made the hats, bands, collar and banner pole up to TestFlight build 518564. All 15 were replaced by our own Blender scripts. [Its terms](https://www.tencentcloud.com/en/document/product/301/78869) matter only for builds and commits that still contain them.
 
-## Open question: AI labels inside the files
+## AI labels inside the files
 
-The services put a hidden, signed label (Content Credentials, also called C2PA) in what they return. Our cutting, resizing and converting removed it, so the files in the game don't have one.
+The services put a hidden, signed label (Content Credentials, also called C2PA) in what they return. Cutting, resizing and converting the files dropped it, so the files in the game don't have one.
 
 - **BytePlus** forbids removing its labels, and the original sounds we kept have them.
 - **Black Forest Labs** forbids it too. The original floor pictures weren't kept, so we can't tell whether they had one.
 - **Google**: the originals we kept have labels. We found no rule against losing them in the terms we read.
 
-Our public notice tells players the same thing, but it doesn't replace the label. Not solved yet. For new files, keep the original and use tools that carry the label over.
+**Decided 27 December 2026: leave the files as they are.** The label was lost as a side effect of editing, not to hide anything; it described the original, not our edited version; and we tell players openly that AI was used. The terms have no exception for edited files that we found, so this is a small risk we accept. Keep the originals, so a label can be added later if anyone asks.
 
 ## Our own work
 
