@@ -867,10 +867,10 @@ function bonus(seed=0){ // a seed gives everyone the same track and the same sca
   if(g.kind==='jump'){put(3,-1.8);put(3,1.8);pins(20,2)}
   if(m!==D.exit){put(g.L+4,-1);put(g.L+6,1);put(g.L+6,-1.5)}}};
  if(seed)seeded(seed+1,stand);else stand();
- const L=D.segs.reduce((a,g)=>a+g.L,0);S.run={t:0,go:false,n:E.length,ko:S.ko,pen:0,off:0,gold:.055*L,smashed:()=>Math.min(S.run.n,S.ko-S.run.ko)};
+ const L=D.segs.reduce((a,g)=>a+g.L,0);S.run={t:0,go:false,n:E.length,ko:S.ko,pen:0,off:0,gold:.05*L,smashed:()=>Math.min(S.run.n,S.ko-S.run.ko)};
  S.boost=1;layCoins();pop('Downhill! Combos cut your time',2.4);hud();
 }
-const STREAK=5,MEDAL=[['Gold','#ffc531','a relic'],['Silver','#dfe5f2','a level'],['Bronze','#d98d4a','a heart']],medalTimes=()=>[1,1.35,2].map(k=>Math.round(S.run.gold*k*2)/2);
+const STREAK=5,MEDAL=[['Gold','#ffc531','a relic'],['Silver','#dfe5f2','a level'],['Bronze','#d98d4a','a heart']],medalTimes=()=>[1,1.6,2.3].map(k=>Math.round(S.run.gold*k*2)/2);
 const clock=t=>`${Math.floor(t/60)}:${(t%60).toFixed(1).padStart(4,'0')}`,runTime=()=>Math.max(0,S.run.t+S.run.pen-S.run.off);   // every STREAK in a row takes a second off, a miss costs nothing
 function stepRun(dt){
  const u=S.run;if(!u.go){if(Math.hypot(M.vx,M.vz)>1.5&&!M.air)u.go=true;else return}u.t+=dt;
