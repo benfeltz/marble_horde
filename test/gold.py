@@ -20,7 +20,7 @@ with sync_playwright() as p:
     ev("()=>{const P=proto;P.coins.length=0;P.S.floor=3;P.bonus()}")
     T('coins lie down the hill, on solid ground',ev("()=>{const P=proto;return [P.coins.length,P.coins.every(c=>c.lie&&!P.PITS.some(q=>c.x>q.x0&&c.x<q.x1&&c.z>q.z0&&c.z<q.z1))]}"),lambda v:25<v[0]<=160 and v[1])
     T('they wait for you',ev("()=>{const n=proto.coins.length;for(let i=0;i<900;i++){proto.M.vx=proto.M.vz=0;proto.S.pick=false;proto.update(1/60)}return proto.coins.length>=n-3}"),lambda v:v)
-    for m,want in((.5,60),(1.1,40),(1.5,25),(4,10)):
+    for m,want in((.5,60),(1.1,40),(1.9,25),(4,10)):
         T(f'a run at {m} of gold time pays',ev("m=>{const P=proto,{S}=P;S.floor=3;S.pick=false;P.bonus();P.coins.length=0;const a=S.gold;S.ko+=S.run.n;S.run.t=S.run.gold*m;P.finish();const v=[S.gold-a,document.getElementById('pick').textContent.includes('+'+(S.gold-a)+' gold')];document.getElementById('pick').hidden=true;return v}",m),lambda v:v==[want,True])
     T('each arena wave pays, and being thrown out keeps it',ev("()=>{const P=proto,{S}=P;P.begin();P.S.floor=1;P.descend();P.coins.push({x:P.M.x+15,y:1,z:P.M.z,vx:0,vy:0,vz:0,t:0,go:0});P.WORLD.D.door={id:1,x:0,z:0,left:true};const a=S.gold;P.enterDen();const none=P.coins.length;S.den.wave=1;S.den.rest=0;S.den.queue=0;P.E.length=0;S.hp=5;P.update(1/60);const w=S.gold-a;P.leaveDen(false);return [none,w,S.gold-a]}"),lambda v:v==[0,10,10])
     T('coins left in the dungeon are still there after the arena',ev("()=>{proto.denDone();return proto.coins.length}"),lambda v:v==1)

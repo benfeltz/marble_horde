@@ -867,11 +867,11 @@ function bonus(seed=0){ // a seed gives everyone the same track and the same sca
   if(g.kind==='jump'){put(3,-1.8);put(3,1.8);pins(20,2)}
   if(m!==D.exit){put(g.L+4,-1);put(g.L+6,1);put(g.L+6,-1.5)}}};
  if(seed)seeded(seed+1,stand);else stand();
- const L=D.segs.reduce((a,g)=>a+g.L+2*TW,0);S.run={t:0,go:false,n:E.length,ko:S.ko,pen:0,off:0,gold:Math.round(10+.055*L+.13*E.length),smashed:()=>Math.min(S.run.n,S.ko-S.run.ko)};
- S.boost=1;layCoins();pop('Downhill! Smash them all, fast',2.4);hud();
+ const L=D.segs.reduce((a,g)=>a+g.L,0);S.run={t:0,go:false,n:E.length,ko:S.ko,pen:0,off:0,gold:.05*L,smashed:()=>Math.min(S.run.n,S.ko-S.run.ko)};
+ S.boost=1;layCoins();pop('Downhill! Combos cut your time',2.4);hud();
 }
-const MISS=.5,MEDAL=[['Gold','#ffc531','a relic'],['Silver','#dfe5f2','a level'],['Bronze','#d98d4a','a heart']],medalTimes=()=>[1,1.2,1.65].map(k=>Math.round(S.run.gold*k));
-const clock=t=>`${Math.floor(t/60)}:${(t%60).toFixed(1).padStart(4,'0')}`,runTime=()=>Math.max(0,S.run.t+S.run.pen-S.run.off);
+const STREAK=5,MEDAL=[['Gold','#ffc531','a relic'],['Silver','#dfe5f2','a level'],['Bronze','#d98d4a','a heart']],medalTimes=()=>[1,1.6,2.3].map(k=>Math.round(S.run.gold*k*2)/2);
+const clock=t=>`${Math.floor(t/60)}:${(t%60).toFixed(1).padStart(4,'0')}`,runTime=()=>Math.max(0,S.run.t+S.run.pen-S.run.off);   // every STREAK in a row takes a second off, a miss costs nothing
 function stepRun(dt){
  const u=S.run;if(!u.go){if(Math.hypot(M.vx,M.vz)>1.5&&!M.air)u.go=true;else return}u.t+=dt;
  for(const p of D.pads){p.t-=dt;const a=M.x-p.x,b=M.z-p.z;if(p.t>0||M.air||M.fall||Math.abs(p.ax?a:b)>1.6||Math.abs(p.ax?b:a)>2)continue;p.t=1;const k=p.ax?'vx':'vz';M[k]=Math.max(M[k],T.top*1.35);S.shake=Math.max(S.shake,.25);haptic('MEDIUM');sfx('arrow',.6,.7)||thump(420,.3,.25)}
@@ -890,8 +890,8 @@ function dayDone(){
  return {best:!was?'Your first time today.':t<was?`New best! ${(was-t).toFixed(1)}s faster.`:`Your best is ${clock(was)}.`,pay,left,gold:got<all?`Gold today: ${got} of ${all}.`:'You have all of today\'s gold.'}}
 function toMenu(){S.on=S.dead=S.pick=false;S.run=null;$('pick').hidden=$('hud').hidden=true;$('pop').style.opacity=0;$('start').hidden=false;purse();sayMode()}
 function finish(){
- const u=S.run,ko=u.smashed(),miss=u.n-ko,t=runTime()+miss*MISS,at=medalTimes(),m=at.findIndex(q=>t<=q),[name,col,prize]=MEDAL[m]||['Good','#8d8aa6',''];u.final=t;u.medal=m;const day=S.mode==='daily'&&dayDone(),pay=PURSE[m<0?3:m];if(!day)gain(pay);sfx('level',.6)||thump(700,.3,.4);haptic('HEAVY');
- const why=[`${ko} of ${u.n} smashed`];if(miss)why.push(`${miss} missed: +${(miss*MISS).toFixed(1)}s`);if(u.pen)why.push(`Pits: +${u.pen}s`);if(u.off)why.push(`Combos: -${u.off}s`);
+ const u=S.run,ko=u.smashed(),t=runTime(),at=medalTimes(),m=at.findIndex(q=>t<=q),[name,col,prize]=MEDAL[m]||['Good','#8d8aa6',''];u.final=t;u.medal=m;const day=S.mode==='daily'&&dayDone(),pay=PURSE[m<0?3:m];if(!day)gain(pay);sfx('level',.6)||thump(700,.3,.4);haptic('HEAVY');
+ const why=[`${ko} of ${u.n} smashed`];if(u.off)why.push(`Combos: -${u.off}s`);if(u.pen)why.push(`Pits: +${u.pen}s`);
  const star='<path d="M26 14l4 8 9 1-6.500 6 1.500 9-8-4.500-8 4.500 1.500-9-6.500-6 9-1z"/>',next=m?`${MEDAL[m<0?2:m-1][0]} was ${clock(at[m<0?2:m-1])}.`:'Best medal there is!';
  if(day)return showPick(`${name} run! ${clock(t)}`,[{id:'dayGo',icon:medal(col,star),name:'Go again',say:`${day.best} ${why.join('. ')}. ${next}${day.pay?` +${day.pay} gold.`:''}`,go:begin},
   {id:'dayX',icon:medal('#5a4bb0','<path d="M12 27l14-13 14 13h-4v12h-7v-8h-6v8h-7V27z"/>'),name:'Menu',say:`A new track in ${day.left} hour${day.left===1?'':'s'}. ${day.gold}`,go:toMenu}]);
@@ -1252,7 +1252,7 @@ function smash(e,vx,vy,vz,gen){
  if(D&&!S.run&&!S.den&&!e.raised&&!inPit(e.x,e.z)){dropOrbs(e);if(e.kind!=='boss'&&(e.big||e.el))spill(e.x,e.y+.6,e.z,2)}                                                                      // raised bones give nothing, so they can't be farmed
  if(D&&e.rm>=0&&--D.rooms[e.rm].alive===0&&!S.run&&!S.den)roomCleared(D.rooms[e.rm]);
  e.mode=1;e.t=0;e.gen=gen;e.vx=vx;e.vy=vy;e.vz=vz;e.spin=rnd(6,14);S.ko++;S.combo++;S.comboT=1.3;S.best=Math.max(S.best,S.combo);
- sfx(e.big?'big':e.sk?'bones':'hit',e.big?.8:.5,(e.big?.95:.92)+Math.min(S.combo,24)*.02+rnd(-.04,.04))||thump(150+Math.min(S.combo,24)*16,.28);if(S.run&&S.combo%10===0){S.run.off++;pop(S.combo+' combo! -1 second')}else if(S.combo>=5&&S.combo%5===0)pop(S.combo+' combo');
+ sfx(e.big?'big':e.sk?'bones':'hit',e.big?.8:.5,(e.big?.95:.92)+Math.min(S.combo,24)*.02+rnd(-.04,.04))||thump(150+Math.min(S.combo,24)*16,.28);if(S.run&&S.combo%STREAK===0){S.run.off++;pop(S.combo+' combo! -1 second')}else if(S.combo>=5&&S.combo%5===0)pop(S.combo+' combo');
  S.shake=Math.min(.7,S.shake+(e.big?.35:.1));if(e.big)S.stop=.05;hud();haptic(e.big?'MEDIUM':'LIGHT');
  if(e.kind==='caller')for(const o of [...E])if(o.raised===e&&!o.mode)smash(o,rnd(-3,3),7,rnd(-3,3),9);                     // its bones fall apart with it
 }
@@ -1673,7 +1673,7 @@ function stepCrowd(dt){
   e.y=ground(e.x,e.z).h}
   if(!S.on||M.fall||e.gone)continue;
   dx=e.x-M.x;dz=e.z-M.z;d=Math.hypot(dx,dz)||.01;const reach=R+.46*e.s;
-  if(d<reach&&M.y-R<e.y+.85*e.s&&M.y+R>e.y){
+  if(d<reach&&M.y-R<e.y+(S.run?1.6:.85)*e.s&&M.y+R>e.y){
    const nx=dx/d,nz=dz/d,vn=M.vx*nx+M.vz*nz;
    if(e.kind==='boss'){const p=reach-d;let ox=-nx,oz=-nz;if(!isFloor(M.x+ox*(p+R+.3),M.z+oz*(p+R+.3))){ox=e.m.cx-e.x;oz=e.m.cz-e.z;const l=Math.hypot(ox,oz)||1;ox/=l;oz/=l}               // never pinned: slide you out, toward the room if you're against the edge
     if(isFloor(M.x+ox*p,M.z+oz*p)){M.x+=ox*p;M.z+=oz*p}if(sp<T.smash){M.vx+=ox*7;M.vz+=oz*7}}
@@ -1789,7 +1789,7 @@ $('play').onclick=async()=>{
  const w=artOrTimeout();if(w)await w;inp.tilt=got;$('note').hidden=true;busy=false;begin();
  if(!got)setTimeout(()=>{if(S.on&&!inp.tilt)pop(navigator.maxTouchPoints?'Drag to steer':'Arrow keys to steer',2)},1500);
 };
-function sayMode(){const m=S.mode,t=m==='daily'&&dayBook().best[SAVE.cls];$('modeSay').textContent=m==='dungeon'?'Hit them fast, then drop down the hole.':m==='daily'?t?`A new track every day. Your best: ${clock(t)}`:'A new track every day. Race the clock.':m==='lab'?'Try out boosts, vines, webs, mud and ice.':'One arena, endless waves.'}
+function sayMode(){const m=S.mode,t=m==='daily'&&dayBook().best[SAVE.cls];$('modeSay').textContent=m==='dungeon'?'Hit them fast, then drop down the hole.':m==='daily'?t?`A new track every day. Your best: ${clock(t)}`:'Combos take time off the clock.':m==='lab'?'Try out boosts, vines, webs, mud and ice.':'One arena, endless waves.'}
 function setMode(m){S.mode=m;if(m==='daily'&&assets.ready)dayArt();$('mDungeon').ariaPressed=m==='dungeon';$('mArena').ariaPressed=m==='arena';$('mDaily').ariaPressed=m==='daily';$('mLab').ariaPressed=m==='lab';$('mLab').hidden=!DEBUG;sayMode()}
 $('mDungeon').onclick=()=>setMode('dungeon');$('mArena').onclick=()=>setMode('arena');$('mDaily').onclick=()=>setMode('daily');$('mLab').onclick=()=>setMode('lab');setMode(S.mode);
 /* ---------- Pause ---------- */
