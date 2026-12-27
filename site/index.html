@@ -12,6 +12,7 @@
 
 <header class="hero">
   <picture><source media="(max-width:700px)" srcset="images/hero-tall.webp"><img src="images/hero.webp" alt="Four glass marbles in hats roll down a dungeon staircase, sending imps and skeletons flying" width="2200" height="1238"></picture>
+  <video muted loop playsinline disablepictureinpicture preload="none" aria-hidden="true" tabindex="-1"></video>
   <div class="hero-in">
     <h1>Marble Horde</h1>
     <p class="tag">You're a marble. They're a horde. Roll faster.</p>
@@ -23,6 +24,14 @@
     <p class="free">Free. No ads, no accounts.</p>
   </div>
 </header>
+<script>
+// The picture comes to life once the page has loaded: the tall one on phones, the wide one elsewhere. Metered lines and anyone who asked for less motion keep the still.
+addEventListener('load',()=>{const v=document.querySelector('.hero video'),tall=matchMedia('(max-width:700px)');let seen=true;
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches||navigator.connection?.saveData)return;
+  const go=()=>{if(seen)v.play().catch(()=>{})},pick=()=>{v.classList.remove('on');v.src=tall.matches?'images/hero-tall.mp4':'images/hero.mp4';go()};
+  v.muted=true;v.onplaying=()=>v.classList.add('on');tall.onchange=pick;pick();   // a folding phone changes shape while the page is open
+  new IntersectionObserver(([e])=>{seen=e.isIntersecting;seen?go():v.pause()}).observe(v)});
+</script>
 
 <main>
   <section class="wrap" id="how">
