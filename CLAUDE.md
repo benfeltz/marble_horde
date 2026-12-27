@@ -88,7 +88,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
 - **Bosses:** every third floor, in the exit room. `rollBoss` picks one trait each from `BT` (move, attack, weak, twist) and
   re-rolls unfair pairs. Each trait shows on the body (`paintBoss`; `bossBody` is the 3D fallback) and has its own warning and a line in the health bar.
   `stepBoss` is the state machine; `bossMult` decides how much of a hit gets through. `test/boss.py` fights all 212.
-- **Arena door:** `descend` sets `wantDoor` on about a third of floors; `hangDoor` puts a gate on a side room's tall wall, open once the room is clear. `enterDen` swaps in `denWorld`
+- **Arena door:** `descend` sets `wantDoor` on about a third of floors; `hangDoor` puts a gate (`dressGate`: three painted ones take turns) on a side room's tall wall, open once the room is clear. `enterDen` swaps in `denWorld`
   (the old arena as a one-room floor); `S.den` is the visit, else null, and `denDone` puts the old floor back. After each wave the hole opens (`denHole`) and stays open until
   `commit`: you smash something or get hurt. Each wave counts as one floor deeper (`deep`), and every tenth is a boss. `PRIZE` is the ladder; leaving keeps it all, dropping keeps half and never ends the run. `test/arena.py`.
 - **Downhill:** falling out of a boss room calls `bonus`, a race down `slopeWorld` (zigzag of `ramp`, `stairs`, `slalom`, `jump`; add a stretch in `DROP_AT` and `LONG`, enemies in `bonus`).
