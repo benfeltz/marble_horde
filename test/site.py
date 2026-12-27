@@ -18,6 +18,13 @@ with sync_playwright() as p:
     ok('no sideways scrolling',pg.evaluate('document.documentElement.scrollWidth<=innerWidth'))
     ok('every menu link has its section',pg.evaluate("[...document.querySelectorAll('a[href^=\"#\"]')].every(a=>document.querySelector(a.getAttribute('href')))"))
     share=pg.get_attribute('meta[property="og:image"]','content');ok('the share picture exists',(ROOT/'_site'/share.split('marblehorde.app/')[-1]).is_file())
+    HERO="()=>{const v=document.querySelector('.hero video');return [v.classList.contains('on'),v.currentSrc.split('/').pop()]}"
+    pg.wait_for_timeout(500);ok('a phone keeps the still picture',pg.evaluate(HERO)==[False,''])
+    for motion in('no-preference','reduce'):
+        c=b.new_context(viewport={'width':1280,'height':800},reduced_motion=motion);w=c.new_page();w.goto(url)
+        if motion=='reduce':w.wait_for_timeout(500);ok('so does anyone who asked for less motion',w.evaluate(HERO)==[False,''])
+        else:w.wait_for_selector('.hero video.on',timeout=15000);ok('on a wide screen the picture moves',w.evaluate(HERO)==[True,'hero.mp4'])
+        c.close()
     pg.click('a.go');ready(pg)
     ok('Play opens the game at /play',pg.url==urljoin(url,'play/'))
     ok(f'nothing is missing {missing}',not missing);ok(f'no page errors {errs}',not errs)

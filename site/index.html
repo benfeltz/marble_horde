@@ -12,6 +12,7 @@
 
 <header class="hero">
   <picture><source media="(max-width:700px)" srcset="images/hero-tall.webp"><img src="images/hero.webp" alt="Four glass marbles in hats roll down a dungeon staircase, sending imps and skeletons flying" width="2200" height="1238"></picture>
+  <video data-src="images/hero.mp4" muted loop playsinline disablepictureinpicture preload="none" aria-hidden="true" tabindex="-1"></video>
   <div class="hero-in">
     <h1>Marble Horde</h1>
     <p class="tag">You're a marble. They're a horde. Roll faster.</p>
@@ -23,6 +24,13 @@
     <p class="free">Free. No ads, no accounts.</p>
   </div>
 </header>
+<script>
+// The picture comes to life once the page has loaded. Phones, slow or metered lines and anyone who asked for less motion keep the still.
+addEventListener('load',()=>{const v=document.querySelector('.hero video'),m=q=>matchMedia(q).matches;
+  if(m('(max-width:700px)')||m('(prefers-reduced-motion:reduce)')||navigator.connection?.saveData)return;
+  v.muted=true;v.onplaying=()=>v.classList.add('on');v.src=v.dataset.src;v.play().catch(()=>{});
+  new IntersectionObserver(([e])=>e.isIntersecting?v.play().catch(()=>{}):v.pause()).observe(v)});
+</script>
 
 <main>
   <section class="wrap" id="how">
