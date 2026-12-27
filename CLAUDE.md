@@ -92,7 +92,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
   (the old arena as a one-room floor); `S.den` is the visit, else null, and `denDone` puts the old floor back. After each wave the hole opens (`denHole`) and stays open until
   `commit`: you smash something or get hurt. Each wave counts as one floor deeper (`deep`), and every tenth is a boss. `PRIZE` is the ladder; leaving keeps it all, dropping keeps half and never ends the run. `test/arena.py`.
 - **Downhill:** falling out of a boss room calls `bonus`, a race down `slopeWorld` (zigzag of `ramp`, `stairs`, `slalom`, `jump`; add a stretch in `DROP_AT` and `LONG`, enemies in `bonus`).
-  `S.run` is the run in progress, else null. Everything on the track is a scarecrow (`e.dummy` with `e.look`, drawn from `crowS`): nothing hurts or chases, no orbs or drops. Misses and pits add time, combos take it off; `finish` gives a medal and
+  `S.run` is the run in progress, else null. Everything on the track is a scarecrow (`e.dummy` with `e.look`, drawn from `crowS`): nothing hurts or chases, no orbs or drops. Pits add time, every `STREAK` smashed in a row takes a second off, misses cost nothing; `finish` gives a medal and
   `prizeFor` pays it (relic, level, heart), then `descend`. `D.pads` are speed pads. `test/downhill.py`.
 - **Chests and relics:** a side-room chest gives XP and a heart. The boss chest gives one relic of three (`RELIC`, owned in
   `RL`) and then opens the hole. Relics last one run and bend a rule; effects are inline, search for `RL.<name>`.
