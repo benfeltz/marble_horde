@@ -15,6 +15,16 @@ the marble plays. Packs ship with the game; nothing is downloaded from anywhere 
 3. Take that mesh out of `scripts/make-classic-pack.mjs`, which built the first ones and would write over yours.
 4. Note where it came from, and its licence, in `ASSETS.md`.
 
+## Build a mesh with a script
+
+Our own models are Blender scripts in `models/blender/`: free, ours, and easy to change. `pirate.py` is the example, and `kit.py` has the shared parts (sheets, balls, tubes, soft shadows).
+
+1. Write `models/blender/<name>.py`. Colours are painted on the points, so there is no picture to load. Anything random needs a seed. Keep it bold: in the game a hat is about as big as a thumbnail, and seen from above.
+2. `npm run models <name>` writes `assets/packs/classic/<name>.glb` (needs `brew install --cask blender`). Commit both.
+3. It is already in the game's units, so in `pack.json` use `"pivot": "keep"`.
+
+The `Models` check on GitHub builds them again and fails if a script and its `.glb` don't match.
+
 ## Add a pack
 
 1. Make `assets/packs/winter/pack.json`:

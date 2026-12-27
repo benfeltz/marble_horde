@@ -99,6 +99,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
 - **Gold:** `SAVE.gold`, for looks only, never strength. `gain` adds it and saves, so it is kept however the run ends. It comes from coins (`coins`, `spill`, and `layCoins` along the fast way downhill), medals (`PURSE`) and arena waves (`WAVEGOLD`).
   Gems and coins share `fly`. None in the test room. `test/gold.py`.
 - **Packs:** everything the marble can wear is data in `assets/packs/`: read `PACKS.md` before adding any. `src/packs.js` knows the format (`ITEMS`, `faults`) and loads meshes when they are needed (`Closet`); `npm run packs` checks them.
+  New meshes are Blender scripts in `models/blender/` (`npm run models`, see `PACKS.md`); commit the script and its `.glb` together.
   Cloth (capes, banner, tails) moves in code and can wear a `picture` from the pack.
   Swapping a mesh or adding a pack takes no code. A new *kind* of thing that moves does: a builder in `MAKE` and a line in `KINDS`. `test/packs.py`.
 - **Wardrobe:** `src/wardrobe.js` is the character sheet. Looks only. `SAVE.have` is what you bought, `SAVE.wear` what you chose per slot; no choice means the default look, and the default hat follows your class.

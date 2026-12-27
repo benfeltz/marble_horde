@@ -1,0 +1,37 @@
+name: Models
+
+# Rebuilds the models that are Blender scripts and fails if the ones in the pack don't match. The website and the app use the finished files, so neither needs Blender.
+on:
+  pull_request:
+    paths: ['models/**', 'scripts/build-models.mjs', 'assets/packs/**', 'package-lock.json', '.github/workflows/models.yml']
+
+permissions:
+  contents: read
+
+env:
+  VERSION: 5.3.1
+  SHA256: 32949925325bb85ee4273ea4c05841aa7abad81c5549c1543409f6824bc182fe
+
+jobs:
+  models:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/cache@v4
+        id: blender
+        with:
+          path: ~/blender
+          key: blender-${{ env.VERSION }}-${{ env.SHA256 }}
+      - if: steps.blender.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL -o /tmp/blender.tar.xz "https://download.blender.org/release/Blender${VERSION%.*}/blender-$VERSION-linux-x64.tar.xz"
+          echo "$SHA256  /tmp/blender.tar.xz" | sha256sum -c
+          mkdir -p ~/blender && tar -xJf /tmp/blender.tar.xz -C ~/blender --strip-components=1
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6 libgl1 libegl1
+      - run: npm ci
+      - run: BLENDER=~/blender/blender npm run models -- --check
