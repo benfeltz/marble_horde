@@ -1673,7 +1673,7 @@ function stepCrowd(dt){
   e.y=ground(e.x,e.z).h}
   if(!S.on||M.fall||e.gone)continue;
   dx=e.x-M.x;dz=e.z-M.z;d=Math.hypot(dx,dz)||.01;const reach=R+.46*e.s;
-  if(d<reach&&M.y-R<e.y+.85*e.s&&M.y+R>e.y){
+  if(d<reach&&M.y-R<e.y+(S.run?1.6:.85)*e.s&&M.y+R>e.y){
    const nx=dx/d,nz=dz/d,vn=M.vx*nx+M.vz*nz;
    if(e.kind==='boss'){const p=reach-d;let ox=-nx,oz=-nz;if(!isFloor(M.x+ox*(p+R+.3),M.z+oz*(p+R+.3))){ox=e.m.cx-e.x;oz=e.m.cz-e.z;const l=Math.hypot(ox,oz)||1;ox/=l;oz/=l}               // never pinned: slide you out, toward the room if you're against the edge
     if(isFloor(M.x+ox*p,M.z+oz*p)){M.x+=ox*p;M.z+=oz*p}if(sp<T.smash){M.vx+=ox*7;M.vz+=oz*7}}
