@@ -54,11 +54,10 @@ Things the marble wears are not listed here: they come in packs, see `PACKS.md`.
 - **Sound:** `.m4a` only. Phone speakers give almost nothing below 500 Hz, so a sound that is all rumble can't be heard: give it some mid. It plays on every iPhone the app supports; `.ogg` needs iOS 18.4 or later.
 - `sounds/*.m4a`: generated with Seed Audio 1.5 (`bytedance-seed/seed-audio-1-5`) through OpenRouter, December 2026, then trimmed, levelled and
   looped with `scripts/make-sounds.py`. `slam` and `chest` are older starter sounds.
-- Record where each file came from and its licence here. Most files are made by `scripts/make-starter-*`.
-- `packs/classic/`: the hats were generated with Tencent Hunyuan3D 3.6 (`tencent/hy-3d-3.6`) through OpenRouter, December 2026, with `scripts/generate-mesh.py`, then brightened, shrunk and fitted by hand.
-  The crown's cushion was added in code. The cap's white cloth is a separate material named `class`, so it takes the class colour. The scarf, gold band, wreath, royal collar and banner pole came the same way;
-  the three rings were then rebuilt as clean rings with the model's colours painted on. The cloth pictures (`.webp`) were made with Gemini Nano Banana 3 (`google/gemini-nano-banana-3`) through OpenRouter. The rest is made by `scripts/make-classic-pack.mjs`.
-  Tencent's terms give the output to whoever made it, but anything published must say it is AI-generated: the website's footer does, and the App Store text must too.
+- Record where each file came from here. What each service and library asks of us is in `LICENSING.md`; read it before using a new one. Most files are made by `scripts/make-starter-*`.
+- `packs/classic/`: every mesh is our own, with no outside licence. The hats, bands, collar and banner pole are built by the scripts of the same name in `models/blender/` (`npm run models`); the small moving pieces and what goes inside the marble by `scripts/make-classic-pack.mjs`.
+  The cloth pictures (`.webp`) were made with Gemini Nano Banana 3 (`google/gemini-nano-banana-3`) through OpenRouter.
+  Up to build 518564 the hats, bands, collar and pole were generated with Tencent Hunyuan3D 3.6; none of those are left.
 - `textures/title.webp`: the opening page picture, set in the page's CSS rather than the manifest. Same source as the next line.
 - `textures/horde.webp`, `ranged.webp`, `deep.webp`, `decor.webp`, `bosses.webp`, `traits.webp`, `back-*.webp`, `chests.webp`, `pickups.webp`, `bits.webp`, `vine-column.webp`, `vine-wall.webp`, `web-wall.webp`, `mud.webp`, `ice.webp`, `brazier.webp`: generated with Gemini Nano Banana 3 through OpenRouter, December 2026, on a
   flat green background, then cut out with `scripts/cut-sprites.py`. Ask for a camera looking down 45 degrees and four even views.

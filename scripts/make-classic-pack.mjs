@@ -1,4 +1,4 @@
-// Builds the small moving pieces of the first cosmetic pack from code (its hats are generated models, see ASSETS.md), into assets/packs/classic/. To replace one with a better model, just replace its .glb (see PACKS.md)
+// Builds the small moving pieces of the first cosmetic pack from code (its hats and bands are Blender scripts, see PACKS.md), into assets/packs/classic/. To replace one with a better model, just replace its .glb (see PACKS.md)
 // and take it out of here, or the next run writes over it. Name one or more to make only those: node scripts/make-classic-pack.mjs bauble stars
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';

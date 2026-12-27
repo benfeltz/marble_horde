@@ -6,6 +6,7 @@
     "vendor": "node scripts/vendor.mjs",
     "build": "node scripts/build.mjs",
     "packs": "node scripts/check-packs.mjs",
+    "models": "node scripts/build-models.mjs",
     "web": "node scripts/web.mjs",
     "ios": "npm run build && npx cap sync ios && npx cap open ios",
     "ios:debug": "npm run build -- --debug && npx cap sync ios && npx cap open ios",

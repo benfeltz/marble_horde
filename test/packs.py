@@ -50,7 +50,7 @@ with sync_playwright() as p:
     T('no page errors',pg.er,lambda v:v==[]);pg.close()
     # packs that can't be read at all
     # cloth pictures: worn when there, plain colours when not
-    CLOTH="async()=>{const P=proto,o=[];await P.closet.load(['cape_red','ribbons']);for(const w of[{back:'cape_red'},{wrap:'ribbons'}]){P.SAVE.wear=w;P.render();let n=0,plain=0;for(const p of P.gear.parts)p.traverse(m=>{if(m.isMesh&&m.material.vertexColors){m.material.map?n++:plain++}});o.push([n,plain])}return o}"
+    CLOTH="async()=>{const P=proto,o=[];await P.closet.load(['cape_red','ribbons']);for(const w of[{back:'cape_red'},{wrap:'ribbons'}]){P.SAVE.wear=w;P.render();let n=0,plain=0;for(const p of P.gear.parts)p.traverse(m=>{if(m.isMesh&&!m.userData.shared&&m.material.vertexColors){m.material.map?n++:plain++}});o.push([n,plain])}return o}"
     for n,routes,ok in[('cloth wears its picture',[],lambda v:v==[[1,0],[3,0]]),('without the pictures it keeps its plain colours',[('**/classic/*.webp',lambda r:r.fulfill(status=404))],lambda v:v==[[0,1],[0,3]])]:
         pg=page({'cls':'mage','have':['cape_red','ribbons']},routes);T(n,pg.evaluate(CLOTH),ok);T('no page errors',pg.er,lambda v:v==[]);pg.close()
     S={'cls':'archer','gold':7,'have':['cap','crown'],'wear':{'hat':'cap'}};pg=page(S,[('**/pack.json',lambda r:r.fulfill(status=404))])
