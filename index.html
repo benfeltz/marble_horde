@@ -557,18 +557,26 @@ function buildKerb(side,tile){
 }
 /* Torches on the tall walls and columns in the rooms. Without the picture you get plain stone columns and just the glow. */
 /* The arena door: a gate on a tall wall of a side room. Dark until the room is clear, a heap once used.
-   Three painted gates take turns (`sprite.gates`: one column each; rows are stone, magic, used). The boxes are the fallback. */
+   Three painted gates take turns (`sprite.gates`: one column each; rows are the stone, its gems lit, the used stone, the rubble in it, the outline of its thick part) with a turning swirl set back in the arch. The boxes are the fallback. */
 const gate=new THREE.Group(),shaft=(()=>{const c=document.createElement('canvas');c.width=1;c.height=64;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,64);g.addColorStop(0,'rgba(255,196,90,0)');g.addColorStop(1,'rgba(255,196,90,.6)');x.fillStyle=g;x.fillRect(0,0,1,64);
  const m=new THREE.Mesh(new THREE.CylinderGeometry(2.5,1.9,11,24,1,true).translate(0,5.5,0),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}));m.visible=false;scene.add(m);return m})();   // light from the open way out
 {const st=new THREE.MeshLambertMaterial({color:'#a59cc4'}),box=(w,h,d,x,y)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),st);m.position.set(x,y,0);m.castShadow=true;gate.add(m);return m};
  for(const k of[-1,1]){box(.75,3.5,.8,k*1.65,1.75);box(1,.4,1,k*1.65,.2)}const top=box(4.5,.75,.95,0,3.8),gem=new THREE.Mesh(new THREE.OctahedronGeometry(.42),new THREE.MeshBasicMaterial({color:'#c46bff'}));gem.position.set(0,3.85,.45);
  const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,70,4,64,64,86);g.addColorStop(0,'#fff0ff');g.addColorStop(.25,'#e08bff');g.addColorStop(.6,'#8b2df0');g.addColorStop(1,'#2a0d5c');x.fillStyle=g;x.fillRect(0,0,128,128);
  const veil=new THREE.Mesh(new THREE.PlaneGeometry(2.6,3.5),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));veil.position.set(0,1.75,.1);gate.add(gem,veil);gate.userData={top,gem,veil,plain:[...gate.children]};gate.visible=false;scene.add(gate)}
-const GATE=5.6;let gateN=Date.now()%3;
-function dressGate(d){const u=gate.userData,map=assets.texture('sprite.gates');d.look??=gateN++%3;
- if(map&&!u.stone){const mk=()=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(GATE,GATE).translate(0,GATE/2-.2,.35),new THREE.MeshBasicMaterial({map,transparent:true,alphaTest:.03,color:'#f2ecff'}));gate.add(m);return m};u.stone=mk();u.magic=mk();u.magic.position.z=.02}
- for(const m of u.plain)m.visible=!map;if(!map)return;
- const cell=(m,row)=>{const v=m.geometry.attributes.uv;[[0,1],[1,1],[0,0],[1,0]].forEach(([x,y],i)=>v.setXY(i,(d.look+x)/3,(2-row+y)/3));v.needsUpdate=true};cell(u.stone,d.used?2:0);cell(u.magic,1)}
+const GATE=5.6,ARCH=[[1.3,2.68,1.28],[1.09,1.85,.95],[1.09,2.2,.89]],DEEPG=[.6,-.5,28];let gateN=Date.now()%3;   // per gate: half the opening, where its curve starts, how high the curve is. Then front, back and slices of the stone
+function dressGate(d){const u=gate.userData,map=assets.texture('sprite.gates'),swirl=assets.texture('sprite.swirl');d.look??=gateN++%3;
+ if(map&&swirl&&!u.stone){const flat=z=>new THREE.PlaneGeometry(GATE,GATE).translate(0,GATE/2-.2,z),pic=(z,o={})=>{const m=new THREE.Mesh(flat(z),new THREE.MeshBasicMaterial({map,transparent:true,alphaTest:.03,color:'#f2ecff',...o}));gate.add(m);return m};
+  const [f,b,n]=DEEPG;u.stone=pic(f);u.gems=pic(f+.02);u.heap=pic(.12);
+  const side=new THREE.MeshBasicMaterial({map,alphaTest:.5});side.onBeforeCompile=q=>{q.fragmentShader=q.fragmentShader.replace('#include <map_fragment>','diffuseColor.a*=texture2D(map,vMapUv).a;')};   // only the outline of the picture, in plain stone
+  u.thick=new THREE.InstancedMesh(flat(0),side,n);const c=new THREE.Color();for(let i=0;i<n;i++){const k=i/(n-1);u.thick.setMatrixAt(i,new THREE.Matrix4().makeTranslation(0,0,f-.03-k*(f-b)));u.thick.setColorAt(i,c.set(Math.abs(k-.5)<.03?'#3f3a57':'#736c8d').multiplyScalar(1.08-.4*k))}u.thick.frustumCulled=false;gate.add(u.thick);   // stacked: that is its thickness, with one joint halfway
+  swirl.center.set(.5,.5);u.pools=ARCH.map(([w,s,r])=>{const p=new THREE.Shape();p.moveTo(-w-.12,-.3);p.lineTo(w+.12,-.3);p.lineTo(w+.12,s);p.absellipse(0,s,w+.12,r+.12,0,Math.PI,false);const g=new THREE.ShapeGeometry(p,20).translate(0,0,.1),P=g.attributes.position,v=g.attributes.uv,cy=(s+r)/2,L=2*Math.hypot(w,cy)+.4;for(let i=0;i<P.count;i++)v.setXY(i,P.getX(i)/L+.5,(P.getY(i)-cy)/L+.5);
+   const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:swirl}));gate.add(m);return m});
+  const e=document.createElement('canvas');e.width=e.height=64;const x=e.getContext('2d'),q=x.createRadialGradient(32,32,2,32,32,32);q.addColorStop(0,'rgba(190,90,255,.45)');q.addColorStop(.45,'rgba(150,60,255,.28)');q.addColorStop(1,'rgba(120,40,255,0)');x.fillStyle=q;x.fillRect(0,0,64,64);
+  u.halo=new THREE.Mesh(new THREE.PlaneGeometry(7,7).translate(0,1.7,f+.25),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(e),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));gate.add(u.halo)}
+ const art=!!u.stone;for(const m of u.plain)m.visible=!art;if(!art)return;
+ const cell=(m,row)=>{const v=m.geometry.attributes.uv;[[0,1],[1,1],[0,0],[1,0]].forEach(([x,y],i)=>v.setXY(i,(d.look+x)/3,(4-row+y)/5));v.needsUpdate=true};cell(u.stone,d.used?2:0);cell(u.thick,4);cell(u.gems,1);cell(u.heap,3);u.heap.visible=!!d.used;
+}
 function hangDoor(){
  gate.visible=false;if(!D||!D.wantDoor)return;
  if(!D.door){const ks=new Set(far.map(f=>f.join())),at=[];
@@ -579,7 +587,8 @@ function hangDoor(){
  const {top,gem,veil}=gate.userData;gem.visible=veil.visible=!d.used;top.position.set(d.used?.5:0,d.used?.45:3.8,d.used?.9:0);top.rotation.z=d.used?.12:0;dressGate(d);
 }
 const doorOpen=()=>D&&D.door&&!D.door.used&&D.rooms[D.door.id].seen&&D.rooms[D.door.id].alive<=0;
-function drawDoor(){const t=calm?0:S.time,on=doorOpen();if(gate.visible){const {gem,veil,magic}=gate.userData,k=on?1+.12*Math.sin(t*4):.28;veil.material.color.setScalar(k);gem.material.color.set('#c46bff').multiplyScalar(on?1:.4);gem.rotation.y=t*1.5;if(magic){magic.visible=on;magic.material.color.setScalar(k)}}
+function drawDoor(){const t=calm?0:S.time,on=doorOpen();if(gate.visible){const u=gate.userData,{gem,veil}=u,k=on?1+.12*Math.sin(t*4):.28;veil.material.color.setScalar(k);gem.material.color.set('#c46bff').multiplyScalar(on?1:.4);gem.rotation.y=t*1.5;
+  if(u.stone){u.gems.visible=u.halo.visible=on;u.gems.material.color.setScalar(k);u.halo.material.opacity=.7+.3*Math.sin(t*4);u.pools.forEach((m,i)=>{m.visible=!D.door.used&&i===D.door.look;m.material.color.setScalar(on?1.05+.1*Math.sin(t*4):.2);if(m.visible)m.material.map.rotation=on?-t*1.1:0})}}
  shaft.visible=!!S.den&&S.den.open;if(shaft.visible){shaft.position.set(0,-.4,0);shaft.material.opacity=.8+.2*Math.sin(t*5)}}
 const COLH=3.6,TORCH=3.7,PLATE=[200/512,1-383/512],FIRE=[283/512,1-265/512];let posts=[],torchM=null,haloM=null;
 const inFront=(m,by)=>{m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>\nvec4 nz=projectionMatrix*(mvPosition+vec4(0.,0.,${by.toFixed(2)},0.));gl_Position.z=nz.z/nz.w*gl_Position.w;`)};m.customProgramCacheKey=()=>'front'+by;return m}; // drawn where it is, but sorted as if nearer, so it doesn't sink into the wall

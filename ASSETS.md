@@ -21,7 +21,8 @@
 | `sprite.scarecrows` | what you smash downhill | four 256px cells in a row, standing on the bottom edge: three ordinary ones, then the big one |
 | `sprite.pickups` | power-ups, XP gems and coins | 4x3 grid of 256px cells. Top: rush, freeze, blast, heart. Middle: the gem, four steps of a turn. Bottom: the coin, the same. The game tints the ice and the gem (`COLD`, `GEM`) so they show on blue and purple stone |
 | `sprite.bits` | what flies off when you hit things (`src/bits.js`) | 4x2 grid of 256px cells. Top: bone, skull, horn, armour shard. Bottom: dust, stone chip, hit flash, spark (pointing up). Dust and horns are tinted by the game |
-| `sprite.gates` | arena doors | 3x3 cells of 512px: one gate per column. Rows: the stone with its magic asleep, only the magic (drawn on top, it pulses), and the used gate. A cell is 5.6 units; the gate stands 18px above its bottom edge |
+| `sprite.gates` | arena doors | 3 across, 5 down, cells of 512px: one gate per column, with its opening cut out. Rows: the stone, its gems lit, the used stone, the rubble that fills a used opening, and the outline of the part that is thick (no horns or axes). A cell is 5.6 units; the gate stands 18px above its bottom edge. The opening must match `ARCH` |
+| `sprite.swirl` | the magic in an arena door | 512px, round, centred: the game turns it |
 | `sprite.vinecolumn` | bouncy columns | One 512px cell, the column in the same place and size as in `sprite.decor` |
 | `sprite.vinewall` | bouncy walls | 1024x256, one whole piece with natural ends, not a repeating strip |
 | `sprite.webwall` | slingshot webs on walls | Same shape and rules as `sprite.vinewall` |
