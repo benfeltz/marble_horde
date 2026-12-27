@@ -1,5 +1,5 @@
 """The pirate hat: a three-cornered hat with a braided gold edge, a red sash, a big skull and a plume that sweeps back over the side."""
-import os, random, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 
 FELT, FELT_HI, LINING, GOLD, GOLD_LO, SASH, SASH_LO = map(rgb, ('#1c2860', '#2d3e8e', '#161e48', '#ffe066', '#ffb52b', '#e0263c', '#96122a'))
@@ -55,17 +55,6 @@ m.ball((.014, .014, .024), SOCKET, at=put(0, -.103, -.012), nu=6, nv=4)
 for x in (-.026, 0, .026): m.ball((.0065, .012, .034), SOCKET, at=put(x, -.088, -.062), nu=6, nv=4)
 
 # --- the plume: a curved quill with soft barbs down both sides ---
-rnd = random.Random(7); SPINE, ACROSS = [(.40, -.16, .16), (.46, -.20, .66), (.70, .06, 1.10), (1.04, .52, .78), (.92, .70, .36)], Vector((.55, -.75, .1))
-quill = lambda t: bezier(SPINE, t)
-m.tube(quill, lambda t, a: lerp(.022, .006, t), PLUME_LO, n=14, sides=5, up=ACROSS)
-def barb(t, s, lift, size):
-    e = 1e-3; d = (quill(t + e) - quill(t - e)).normalized(); w = (ACROSS - d * d.dot(ACROSS)).normalized(); n = w.cross(d); go = (d * .75 + w * s * .8 + n * lift).normalized()
-    a = quill(t); path = lambda k: a + go * size * k + d * size * .38 * k * k - Vector((0, 0, 1)) * size * .16 * k * k; hue = rnd.random() * .25
-    m.tube(path, lambda k, _: size * .2 * (math.sin(min(1, k * .93 + .07) * math.pi) ** .8 + .02), lambda k, _: mix(PLUME_LO, mix(PLUME, PLUME_HI, hue), smooth(-.1, .6, k)), n=4, sides=4, up=n, flat=.36)
-N = 27
-for i in range(N):
-    t = lerp(.2, .985, i / (N - 1)); size = .275 * math.sin(lerp(.32, .80, i / (N - 1)) * math.pi) ** .9
-    for s in (1, -1): barb(t, s, rnd.uniform(-.1, .5), size * rnd.uniform(.85, 1.15))
-barb(.985, .1, 0, .17)
+m.plume([(.40, -.16, .16), (.46, -.20, .66), (.70, .06, 1.10), (1.04, .52, .78), (.92, .70, .36)], (.55, -.75, .1), lambda k: .275 * math.sin(lerp(.32, .80, k) * math.pi) ** .9, 27, (PLUME_LO, PLUME, PLUME_HI))
 
 m.shade(); m.save('pirate')

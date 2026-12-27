@@ -9,8 +9,8 @@ m = Model()
 def brim(a, u):
     r = lerp(.36, .77 + .03 * math.sin(2 * a + .6), u); return Vector((math.cos(a) * r, math.sin(a) * r, .035 - .10 * u ** 1.7 + u * u * (.07 * math.sin(2 * a + .4) + .045 * math.sin(3 * a + 1.9))))
 top = lambda u, v: brim(u * TAU, v) + Vector((0, 0, .02))
-m.grid(top, 54, 7, lambda u, v: mix(DEEP, CLOTH, smooth(.1, .8, v)), loop_u=True)
-m.grid(lambda u, v: brim(u * TAU, v) - Vector((0, 0, .02)), 48, 4, LINING, loop_u=True, flip=True)
+m.grid(top, 54, 7, lambda u, v: mix(DEEP, CLOTH, smooth(.1, .8, v)), loop_u=True, flip=True)
+m.grid(lambda u, v: brim(u * TAU, v) - Vector((0, 0, .02)), 48, 4, LINING, loop_u=True)
 m.tube(lambda t: brim(t * TAU, 1), .034, lambda t, a: mix(GOLD_LO, GOLD, .5 + .5 * math.sin(a)), n=66, sides=6, loop=True)
 
 # --- the cone. It bends in one upright plane, S along the ground, so it leans back and to one side ---

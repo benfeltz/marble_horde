@@ -17,9 +17,9 @@ the marble plays. Packs ship with the game; nothing is downloaded from anywhere 
 
 ## Build a mesh with a script
 
-Our own models are Blender scripts in `models/blender/`: free, ours, and easy to change. `pirate.py` is the example, and `kit.py` has the shared parts (sheets, balls, tubes, soft shadows).
+Our own models are Blender scripts in `models/blender/`: free, ours, and easy to change. All the hats are made this way. `kit.py` has the shared parts: turned shapes, tubes, cords, stitches, fur, pompoms, feathers, badges and soft shadows.
 
-1. Write `models/blender/<name>.py`. Colours are painted on the points, so there is no picture to load. Anything random needs a seed. Keep it bold: in the game a hat is about as big as a thumbnail, and seen from above.
+1. Write `models/blender/<name>.py`. Colours are painted on the points, so there is no picture to load. Anything random needs a seed. Set `m.paint` to `'class'` for parts in the class colour, or `'glow'`. Only the outside of a part is drawn, so if you can see through one, it is inside out. Keep it bold: in the game a hat is about as big as a thumbnail, and seen from above.
 2. `npm run models <name>` writes `assets/packs/classic/<name>.glb` (needs `brew install --cask blender`). Commit both.
 3. It is already in the game's units, so in `pack.json` use `"pivot": "keep"`.
 
