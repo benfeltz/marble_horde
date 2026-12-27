@@ -84,19 +84,32 @@ class Model:
         base, go = Vector(base), Vector(go).normalized(); curl = Vector(curl) if curl else Vector((0, 0, 0))
         path = lambda k: base + go * size * k + curl * size * .38 * k * k - Vector((0, 0, 1)) * size * droop * k * k
         self.tube(path, lambda k, _: size * wide * (math.sin(min(1, k * .93 + .07) * math.pi) ** .8 + .02), lambda k, _: mix(lo, hi, smooth(-.1, .6, k)), n=4, sides=4, up=up, flat=flat)
-    def fur(self, path, r, n, rows, size, lo, hi, seed=1):
-        """A thick roll of fur round the loop path(t): short locks in rows, each combed a little to one side."""
-        rnd = random.Random(seed); self.tube(path, r * .8, lo, n=40, sides=8, loop=True); e = 1e-3
+    def lock(self, p, go, long, wide, lo, hi):
+        """One soft rounded lump of fur, lying along `go`."""
+        q = Matrix.Translation(p) @ Vector(go).to_track_quat('Z', 'Y').to_matrix().to_4x4(); self.ball((wide, wide, long), lambda u, v: mix(lo, hi, smooth(0, .6, v)), at=q, nu=6, nv=4)
+    def fur(self, path, r, n, rows, size, lo, hi, middle=(0, 0, 0), seed=1, loop=True):
+        """A thick roll of fur along path(t): soft lumps in rows, combed to one side. It bulges away from `middle`."""
+        rnd = random.Random(seed); m = Vector(middle); self.tube(path, r * .85, lo, n=40, sides=8, loop=loop, up=(.01, .02, 1)); e = 1e-3
         for row in range(rows):
             for i in range(n):
-                t = (i + row * .5 + rnd.uniform(-.2, .2)) / n; p = path(t); d = (path(t + e) - path(t - e)).normalized(); out = d.cross(Vector((0, 0, 1))).normalized(); a = lerp(-.95, 1.35, row / (rows - 1)); o = out * math.cos(a) + Vector((0, 0, 1)) * math.sin(a)
-                self.tuft(p + o * r * .45, o * .8 + d * rnd.uniform(.35, .8) - Vector((0, 0, .15)), size * rnd.uniform(.85, 1.15), mix(lo, hi, .35), hi, wide=.36, up=o, flat=.55)
-    def pom(self, centre, size, n, colours, light, seed=1):
-        """A pompom of soft spikes; the colours take turns."""
+                t = min(1, max(0, (i + row * .5 + rnd.uniform(-.25, .25)) / n)); p = path(t); d = (path(t + e) - path(t - e)).normalized(); out = p - m; out = (out - d * out.dot(d)).normalized(); side = d.cross(out)
+                a = lerp(-1.25, 1.45, row / (rows - 1)) + rnd.uniform(-.12, .12); o = out * math.cos(a) - side * math.sin(a); k = rnd.uniform(.82, 1.2)
+                self.lock(p + o * r * rnd.uniform(.78, .95), d * rnd.uniform(.7, 1.2) + side * rnd.uniform(-.2, .7) + o * .35, size * k, size * .56 * k, lo, hi)
+    def pom(self, centre, size, n, lo, hi, seed=1):
+        """A fluffy white pompom."""
+        rnd = random.Random(seed); c = Vector(centre); self.ball((size * .8,) * 3, lo, at=Matrix.Translation(c), nu=8, nv=5)
+        for i in range(n):
+            z = 1 - (2 * i + 1) / n; a = i * 2.399963; d = Vector((math.cos(a) * math.sqrt(1 - z * z), math.sin(a) * math.sqrt(1 - z * z), z)); s = d.cross(Vector((.3, .5, .8))).normalized(); self.lock(c + d * size * .74, d + s * .8, size * .42 * rnd.uniform(.85, 1.15), size * .25, lo, hi)
+    def spikes(self, centre, size, n, colours, light, seed=1):
+        """A pompom of paper spikes; the colours take turns."""
         rnd = random.Random(seed); c = Vector(centre); self.ball((size * .42,) * 3, colours[0], at=Matrix.Translation(c), nu=8, nv=5)
         for i in range(n):
             z = 1 - (2 * i + 1) / n; a = i * 2.399963; d = Vector((math.cos(a) * math.sqrt(1 - z * z), math.sin(a) * math.sqrt(1 - z * z), z)); k = colours[i % len(colours)]
             self.tuft(c, d, size * rnd.uniform(.88, 1.1), k, mix(k, light, .5), wide=.2, up=d.cross(Vector((.3, .5, .8))), droop=0, flat=.8)
+    def gem(self, p, out, w, h, lo, hi, rim, turn=0):
+        """An oval stone in a setting, `w` wide and `h` high, on the point p and facing `out`."""
+        q = Matrix.Translation(p) @ Vector(out).to_track_quat('Z', 'Y').to_matrix().to_4x4() @ Matrix.Rotation(turn, 4, 'Z')
+        self.ball((w * 1.32, h * 1.32, .022), rim, at=q, nu=12, nv=4); self.ball((w, h, .046), lambda u, v: mix(lo, hi, smooth(.5, 1, v) * .75 + .25 * math.sin(u * math.pi) ** 6), at=q, nu=10, nv=5)
     def plume(self, line, across, size, n, colours, start=.2, seed=7, stem=.022):
         """A feather along the curve `line`. size(k) is how long the barbs are, k from 0 to 1. colours: dark, middle, light. `across` is the way the feather is wide."""
         rnd = random.Random(seed); across = Vector(across); quill = lambda t: bezier(line, t); lo, mid, hi = colours; self.tube(quill, lambda t, a: lerp(stem, .006, t), lo, n=14, sides=5, up=across)

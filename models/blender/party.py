@@ -13,5 +13,5 @@ for k, (r, z, lift) in enumerate(((.555, .0, .035), (.50, .075, .03))):         
     m.grid(fold, 108, 3, lambda u, v: mix(PINK if k else CREAM, WHITE, smooth(0, .9, v)), loop_u=True, flip=True); m.grid(lambda u, v: fold(u, v) - Vector((0, 0, .02)), 108, 2, CREAM, loop_u=True)
 m.cord(ring(.405, .105), .022, GOLD_LO, GOLD, twists=22, n=66, sides=5)
 for a, z, size, turn in ((0, .40, .105, .1), (2.1, .36, .09, -.3), (4.2, .42, .095, .4), (1.05, .60, .07, 0), (3.2, .62, .07, .2), (5.3, .64, .065, -.2)): d = facing(a, 1); m.stick(star(), GOLD, d + Vector((0, 0, z)), -d, turn=turn, size=size)
-m.pom((0, 0, Z + H + .04), .17, 46, (PINK, YELLOW, BLUE), WHITE, seed=5)
+m.spikes((0, 0, Z + H + .04), .17, 46, (PINK, YELLOW, BLUE), WHITE, seed=5)
 m.shade(dark=.62); m.save('party')

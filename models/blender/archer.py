@@ -10,7 +10,7 @@ def pinch(p, a, v): k = smooth(.45, 1, v); return Vector((p.x * (1 - .38 * k), p
 crown = m.lathe([(.425, -.02), (.425, .15), (.395, .36), (.29, .54), (.13, .61), (0, .61)], 32, 12, lambda u, v: mix(DARK, GREEN, smooth(0, .45, v)), pinch)
 # --- the brim: long in front, turned up at the back and sides ---
 def brim(a, u):
-    c = -math.sin(a); f = smooth(.35, 1, c); q = bezier([(.41, .01, 0), (lerp(.66, .62, f), lerp(-.14, .04, f), 0), (lerp(.555, .90, f ** 1.5), lerp(.33 + .05 * smooth(0, -1, c), -.03, f ** .8), 0)], u); return Vector((math.cos(a) * q.x, math.sin(a) * q.x * 1.08, q.y))
+    c = -math.sin(a); f = smooth(.35, 1, c); q = bezier([(.41, .01, 0), (lerp(.66, .62, f), lerp(-.14, .04, f), 0), (lerp(.535, .82, f ** 1.5), lerp(.33 + .05 * smooth(0, -1, c), -.03, f ** .8), 0)], u); return Vector((math.cos(a) * q.x, math.sin(a) * q.x * 1.08, q.y))
 def off(d):
     def fn(u, v): a = u * TAU; e = 1e-3; return brim(a, v) + (brim(a + e, v) - brim(a - e, v)).cross(brim(a, min(1, v + e)) - brim(a, max(0, v - e))).normalized() * d
     return fn

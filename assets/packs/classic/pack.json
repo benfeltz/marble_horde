@@ -16,9 +16,9 @@
     { "id": "cape_red",   "slot": "back", "name": "Red cape",   "cost": 500, "kind": "cape", "colour": "#d8263c", "trim": "#ffc531", "picture": "cape-red.webp" },
     { "id": "cape_race",  "slot": "back", "name": "Race cape",  "cost": 650, "kind": "cape", "checks": ["#1f1a45", "#f4f1ff"], "picture": "cape-race.webp" },
     { "id": "banner",     "slot": "back", "name": "Banner",     "cost": 750, "kind": "banner", "trim": "#ffc531", "pole": "#8a5a2c", "picture": "banner-cloth.webp",
-      "mesh": { "src": "pole.glb", "height": 1.95, "at": [0, -0.27, 0] } },
+      "mesh": { "src": "pole.glb", "pivot": "keep", "at": [0, -0.27, 0] } },
     { "id": "cape_royal", "slot": "back", "name": "Royal cape", "cost": 900, "kind": "cape", "colour": "#6a35c9", "trim": "#fff3d8", "picture": "cape-royal.webp",
-      "mesh": { "src": "collar.glb", "scale": 0.92, "pivot": "keep", "at": [0, 0.02, -0.03] } },
+      "mesh": "collar.glb" },
 
     { "id": "tinsel", "slot": "wrap", "name": "Tinsel", "cost": 350, "kind": "wrap",
       "band": { "pieces": [

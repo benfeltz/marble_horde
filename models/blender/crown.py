@@ -10,9 +10,7 @@ def shell(u, v):                                                                
 m.grid(shell, 80, 9, lambda u, v: mix(GOLD_LO, mix(GOLD, GOLD_HI, smooth(.25, .55, v) * .6), smooth(0, .35, v)) if v < .66 else mix(GOLD, GOLD_LO, (v - .65) * 2), loop_u=True)
 m.tube(lambda t: wall(t * TAU, top(t * TAU) + .008), .017, GOLD_HI, n=80, sides=4, loop=True)
 m.cord(lambda t: wall(t * TAU, .195, .026), .019, GOLD_LO, GOLD_HI, twists=28, n=80, sides=4)
-def gem(a, z, w, h, lo, hi):
-    n = Vector((math.cos(a), math.sin(a), 0)); q = Matrix.Translation(wall(a, z, .022)) @ n.to_track_quat('Z', 'Y').to_matrix().to_4x4()
-    m.ball((w * 1.32, h * 1.32, .022), GOLD_HI, at=q, nu=12, nv=4); m.ball((w, h, .046), lambda u, v: mix(lo, hi, smooth(.5, 1, v) * .75 + .25 * math.sin(u * math.pi) ** 6), at=q, nu=10, nv=5)
+gem = lambda a, z, w, h, lo, hi: m.gem(wall(a, z, .022), (math.cos(a), math.sin(a), 0), w, h, lo, hi, GOLD_HI)
 for i in range(N):
     a = i / N * TAU + TAU / 4; b = a + TAU / N / 2; kind = ((RED, RED_HI), (BLUE, BLUE_HI))[i % 2]
     gem(a, .115, .05, .058, *kind); gem(a, .335, .026, .04, GREEN, GREEN_HI); m.ball((.026,) * 3, PEARL, at=Matrix.Translation(wall(b, .115, .03)), nu=6, nv=4)

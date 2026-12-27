@@ -8,7 +8,7 @@ the marble plays. Packs ship with the game; nothing is downloaded from anywhere 
 
 ## Swap a mesh for a better one
 
-1. Get one. `scripts/generate-mesh.py` makes a model from a description, for about $1.40. Then shrink it; this line gets it small enough for a phone. It leaves about 5,000 of 200,000 triangles; if big smooth curves turn into flat facets, try `--simplify-ratio 0.045 --simplify-error 0.004`:
+1. Get one. Best is to build it with a script, below. `scripts/generate-mesh.py` can also make one from a description for about $1.40, but read the seller's terms first; nothing in the game uses it now. Then shrink it; this line gets it small enough for a phone. It leaves about 5,000 of 200,000 triangles; if big smooth curves turn into flat facets, try `--simplify-ratio 0.045 --simplify-error 0.004`:
    `npx gltf-transform optimize big.glb assets/packs/classic/crown.glb --simplify-ratio 0.025 --simplify-error 0.03 --compress meshopt --texture-compress webp --texture-size 512`
 2. In `pack.json`, say how big it is and where it sits: `"mesh": { "src": "crown.glb", "height": 0.55, "at": [0, 0, 0] }`. If something sticks out on one side, like a feather, move it back to the middle with `at`. The character sheet steps back for tall hats by itself
    Rings (anything with many overlapping leaves, stitches or gems) crumple when shrunk this way. Lay a clean ring over them and paint the colours onto it instead.
@@ -17,7 +17,7 @@ the marble plays. Packs ship with the game; nothing is downloaded from anywhere 
 
 ## Build a mesh with a script
 
-Our own models are Blender scripts in `models/blender/`: free, ours, and easy to change. All the hats are made this way. `kit.py` has the shared parts: turned shapes, tubes, cords, stitches, fur, pompoms, feathers, badges and soft shadows.
+Our own models are Blender scripts in `models/blender/`: free, ours, and easy to change. The hats, bands, collar and banner pole are all made this way. `kit.py` has the shared parts: turned shapes, tubes, cords, stitches, fur, pompoms, feathers, badges and soft shadows.
 
 1. Write `models/blender/<name>.py`. Colours are painted on the points, so there is no picture to load. Anything random needs a seed. Set `m.paint` to `'class'` for parts in the class colour, or `'glow'`. Only the outside of a part is drawn, so if you can see through one, it is inside out. Keep it bold: in the game a hat is about as big as a thumbnail, and seen from above.
 2. `npm run models <name>` writes `assets/packs/classic/<name>.glb` (needs `brew install --cask blender`). Commit both.
