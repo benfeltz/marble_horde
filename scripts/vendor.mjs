@@ -11,5 +11,6 @@ for (const f of ['basis_transcoder.js', 'basis_transcoder.wasm']) put(J + 'libs/
 const faces = [['Lilita One', 'lilita-one', 400], ['Rubik', 'rubik', 500], ['Rubik', 'rubik', 700]];
 for (const [, p, w] of faces) put(`node_modules/@fontsource/${p}/files/${p}-latin-${w}-normal.woff2`, `fonts/${p}-${w}.woff2`);
 for (const p of ['lilita-one', 'rubik']) put(`node_modules/@fontsource/${p}/LICENSE`, `fonts/${p}.LICENSE`);
+cpSync('licenses', V + 'licenses', { recursive: true });   // the texts for libraries that don't bring their own; they must ship with the game
 writeFileSync(V + 'fonts/fonts.css', faces.map(([n, p, w]) => `@font-face{font-family:"${n}";font-weight:${w};font-display:swap;src:url(${p}-${w}.woff2) format("woff2")}`).join('\n') + '\n');
 console.log('vendor/ ready, three r' + JSON.parse(readFileSync(T + 'package.json')).version);

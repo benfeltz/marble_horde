@@ -54,7 +54,7 @@ Things the marble wears are not listed here: they come in packs, see `PACKS.md`.
 - **Sound:** `.m4a` only. Phone speakers give almost nothing below 500 Hz, so a sound that is all rumble can't be heard: give it some mid. It plays on every iPhone the app supports; `.ogg` needs iOS 18.4 or later.
 - `sounds/*.m4a`: generated with Seed Audio 1.5 (`bytedance-seed/seed-audio-1-5`) through OpenRouter, December 2026, then trimmed, levelled and
   looped with `scripts/make-sounds.py`. `slam` and `chest` are older starter sounds.
-- Record where each file came from and its licence here. Most files are made by `scripts/make-starter-*`.
+- Record where each file came from here. What each service and library asks of us is in `LICENSING.md`; read it before using a new one. Most files are made by `scripts/make-starter-*`.
 - `packs/classic/`: every mesh is our own, with no outside licence. The hats, bands, collar and banner pole are built by the scripts of the same name in `models/blender/` (`npm run models`); the small moving pieces and what goes inside the marble by `scripts/make-classic-pack.mjs`.
   The cloth pictures (`.webp`) were made with Gemini Nano Banana 3 (`google/gemini-nano-banana-3`) through OpenRouter.
   Up to build 518564 the hats, bands, collar and pole were generated with Tencent Hunyuan3D 3.6; none of those are left.
