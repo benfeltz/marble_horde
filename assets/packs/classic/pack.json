@@ -3,7 +3,7 @@
   "name": "Classic",
   "items": [
     { "id": "archer",   "slot": "hat", "name": "Archer",   "earn": "run_archer", "mesh": { "src": "archer.glb", "height": 1.28, "yaw": -90, "at": [0, -0.04, 0.14] } },
-    { "id": "mage",     "slot": "hat", "name": "Mage",     "earn": "run_mage", "mesh": { "src": "mage.glb", "height": 1.36, "at": [0, -0.2, 0.02], "tilt": [-8, 0, 0] } },
+    { "id": "mage",     "slot": "hat", "name": "Mage",     "earn": "run_mage", "mesh": { "src": "mage.glb", "pivot": "keep", "at": [0, 0, 0], "tilt": [-8, 0, 0] } },
     { "id": "bruiser",  "slot": "hat", "name": "Bruiser",  "earn": "run_bruiser", "mesh": { "src": "bruiser.glb", "height": 1.08, "at": [0, -0.1, 0] } },
     { "id": "guardian", "slot": "hat", "name": "Guardian", "earn": "run_guardian", "mesh": { "src": "guardian.glb", "height": 1.5, "at": [0, -0.17, -0.02], "tilt": [-14, 0, 0] } },
     { "id": "party",  "slot": "hat", "name": "Party hat", "cost": 150, "mesh": { "src": "party.glb", "height": 1.42, "at": [0, -0.03, 0], "tilt": [-14, 0, 0] } },

@@ -18,6 +18,24 @@ def bezier(ps, t):
     while len(ps) > 1: ps = [a.lerp(b, t) for a, b in zip(ps, ps[1:])]
     return ps[0]
 
+def star(points=5, inner=.5, thick=.3, both=False):
+    """A puffy star, 1 across the middle to a tip. `both` gives it a back, for one that hangs free."""
+    n = points * 2; ring = [(math.sin(i / n * TAU) * (inner if i % 2 else 1), math.cos(i / n * TAU) * (inner if i % 2 else 1)) for i in range(n)]
+    v = [(x * .9, y * .9, thick * .55) for x, y in ring] + [(x, y, 0 if both else -.12) for x, y in ring] + [(0, 0, thick)]; f = []
+    for i in range(n): j = (i + 1) % n; f += [(2 * n, j, i), (i, j, n + j, n + i)]
+    if both:
+        v += [(x * .9, y * .9, -thick * .55) for x, y in ring] + [(0, 0, -thick)]; k = 2 * n + 1
+        for i in range(n): j = (i + 1) % n; f += [(k + n, k + i, k + j), (n + i, n + j, k + j, k + i)]
+    return v, f
+def moon(thick=.26, n=18):
+    """A puffy crescent moon, 1 from the middle to the edge, open to the right."""
+    v, f = [], []
+    for i in range(n + 1):
+        t = i / n; a = lerp(.13, .87, t) * TAU; o = Vector((math.cos(a), math.sin(a))); w = .62 * math.sin(t * math.pi) ** .8 + .015
+        for k, h in ((0, -.12), (.06, .55), (.5, 1), (.94, .55), (1, -.12)): v.append((*(o * (1 - w * k)), thick * h * (1 if h < 0 else min(1, w * 2.4))))
+    for i in range(n): f += [(i * 5 + k, i * 5 + k + 5, i * 5 + k + 6, i * 5 + k + 1) for k in range(4)]
+    return v, f
+
 class Model:
     def __init__(self): self.v, self.f, self.c = [], [], []
     def add(self, verts, faces, colour, at=None):
@@ -45,9 +63,15 @@ class Model:
             r = radius(u, a) if callable(radius) else radius; return path(u) + side * math.cos(a) * r + top * math.sin(a) * r * flat
         self.grid(fn, n, sides, (lambda u, v: colour(u, v * TAU)) if callable(colour) else colour, loop_u=loop, loop_v=True, at=at, flip=True)
 
-    def touch(self, start, way):
-        """Where a line from `start` going `way` first meets the model so far. None if it misses."""
-        return BVHTree.FromPolygons(self.v, self.f).ray_cast(Vector(start), Vector(way).normalized())[0]
+    def stick(self, shape, colour, start, way, up=(0, 0, 1), turn=0, size=1, lift=0):
+        """Lay a badge on the model so far, bent to follow it. It goes where a line from `start` going `way` first lands.
+        `shape` is (points, faces) from `star` or `moon`: x right, y up, and z how far it stands off."""
+        tree = BVHTree.FromPolygons(self.v, self.f); way = Vector(way).normalized(); hit, n, *_ = tree.ray_cast(Vector(start), way)
+        if n.dot(way) > 0: n = -n
+        side = Vector(up).cross(n).normalized(); top = n.cross(side); c, s = math.cos(turn), math.sin(turn); out = []
+        for x, y, z in shape[0]:
+            x, y = x * size, y * size; p = hit + side * (x * c - y * s) + top * (x * s + y * c); h = tree.ray_cast(p + n * .15, -n, .4)[0]; out.append((h or p) + n * (z * size + lift))
+        self.add(out, shape[1], colour)
 
     def shade(self, dark=.45, reach=.5, rays=64):
         """Paint soft shadows into the corners: each point looks round and sees how much of the sky is blocked."""
