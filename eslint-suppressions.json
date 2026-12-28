@@ -30,7 +30,7 @@
       "count": 1
     }
   },
-  "src/sound.js": {
+  "src/sound/mixer.js": {
     "complexity": {
       "count": 1
     }

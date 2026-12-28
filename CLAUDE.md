@@ -138,11 +138,12 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
   Heart are instant. Pictures come from `sprite.pickups` (the drawn ones in `icons.js` are the fallback), one draw call for power-ups, coins and gems; `.far` elements pin those off screen to its edge.
 - **Assets:** look things up by id, never by path. Ids, file rules and the iPhone build are in `ASSETS.md`. Every id must keep a
   built-in fallback. Horde models go through `assets.geometry(id)` (one draw call for all), never a clone per enemy.
-- **Sound:** `src/sound.js` mixes; `sfx(name, volume, rate)||thump(...)` plays, with a beep as fallback. Smashes rise in pitch with the combo, orbs climb a scale.
-  `pickMusic` runs every frame and says what should be playing. The Music and Effects switches live in `SAVE`. Silent mode on the phone mutes it all.
+- **Sound:** `src/sound/play.js` is what the game calls: `sfx(name, volume, rate)||thump(...)` plays, with a beep as fallback. `mixer.js` mixes. What goes with enemies and abilities is in the `feel.js` next to them, by the name they pass to `game.effect`. Smashes rise in pitch with the combo, orbs climb a scale.
+  `pickMusic` runs every frame and says what should be playing (`musicFor`). The Music and Effects switches live in `SAVE`. Silent mode on the phone mutes it all.
 - **Floor stone:** `STONE` changes the floor texture after each boss (`w.tex`, `dressFloor`). Later ones load during the floor before.
 - **Native:** `npm run build` collects `www/` for Capacitor and fails if anything points at another site.
-- **Tuning:** the `TUNE` table drives the sliders and is saved in localStorage.
+- **Tuning:** `src/tuning.js`. The `TUNE` table drives the sliders and is saved in localStorage; read the numbers from `settings`. `T.top` in these notes is `settings.top`.
+- **Save:** `src/save.js` owns it (`SAVE` in these notes). Read it from `save`, change it with what happened (`earnGold`, `tally`, `chooseClass`), then `store()`. Only the wardrobe, skill tree, settings and daily downhill write their own part, through `pages`. Never rename a field, or old saves break. `test/save.py`.
 - **Testing hook:** `window.proto`; set `window.__manual = true` before load to step frames yourself.
 - **`main` is locked:** changes arrive by pull request, once the `all tests` check has passed. A new suite must be added to the list in `ci.yml`. The iPhone build (`app.yml`) isn't required, because GitHub sometimes has no Mac free.
 

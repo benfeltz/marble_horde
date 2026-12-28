@@ -13,12 +13,6 @@ export function worn(save, slot) {
 }
 /** The things worn besides the hat, for Gear. */
 export const gearOf = look => Object.keys(SLOTS).filter(s => s !== 'hat' && look[s]).map(s => look[s]);
-/** Old or damaged saves: make sure both lists are there and hold nothing odd. */
-export function tidy(save) {
-  if (!Array.isArray(save.have)) save.have = [];
-  if (!save.wear || typeof save.wear !== 'object' || Array.isArray(save.wear)) save.wear = {};
-  if (!save.stats || typeof save.stats !== 'object') save.stats = {};
-}
 
 const COIN = '<i class="coin" aria-hidden="true"></i>';
 const $ = id => document.getElementById(id);
