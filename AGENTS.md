@@ -1,6 +1,6 @@
 # Handoff notes for coding agents
 
-The game is in `index.html`. `src/assets.js` loads art, `src/native.js` covers haptics and saves in the iPhone app.
+The game is in `src/main.js`; `index.html` is the page, its styles and menus. `src/assets.js` loads art, `src/native.js` covers haptics and saves in the iPhone app.
 No build step: plain ES modules with an import map. **Nothing may load from a CDN**; libraries, decoders and fonts live in
 `vendor/`, refreshed with `npm install && npm run vendor`. It must be served over http, not opened as a file.
 `npm run phone` serves the working copy over https so tilt works on a phone without merging (`scripts/phone.py`).
