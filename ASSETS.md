@@ -33,7 +33,7 @@
 | `prop.brazier` | 3D stand-in for `sprite.brazier` | keeps its own colours |
 | `floor.tile` | arena floor, and the stand-in for the ones below | seamless, near-white; multiplied by each floor's colours. Covers 4x4 world units |
 | `floor.cracked`, `floor.flagstone`, `floor.mossy` | dungeon floors 1-3, 4-6, 7-9, then round again (`STONE`) | same rules; `"tile": 8` makes one copy cover 8x8 units. Slabs 2 units wide line up with the checker |
-| `sfx.*` | one per event; search `index.html` for `sfx('name'` | must be in `core`. A missing one falls back to a beep |
+| `sfx.*` | one per event; search `src/main.js` for `sfx('name'` | must be in `core`. A missing one falls back to a beep |
 | `music.menu`, `.crystal`, `.forge`, `.ruins`, `.boss` | menu, floors 1-3, 4-6, 7-9, boss fights (`pickMusic`) | `loop` is the loop length in seconds, printed by `scripts/make-sounds.py` |
 
 Other ids need a line of code in `useArt()` first.

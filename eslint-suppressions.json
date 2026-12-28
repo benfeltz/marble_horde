@@ -1,30 +1,4 @@
 {
-  "index.html": {
-    "complexity": {
-      "count": 40
-    },
-    "max-depth": {
-      "count": 27
-    },
-    "max-params": {
-      "count": 7
-    },
-    "no-dupe-keys": {
-      "count": 2
-    },
-    "no-empty": {
-      "count": 1
-    },
-    "no-shadow": {
-      "count": 51
-    },
-    "no-unused-vars": {
-      "count": 6
-    },
-    "prefer-const": {
-      "count": 2
-    }
-  },
   "scripts/make-classic-pack.mjs": {
     "complexity": {
       "count": 1
@@ -63,6 +37,32 @@
     },
     "no-unused-vars": {
       "count": 1
+    }
+  },
+  "src/main.js": {
+    "complexity": {
+      "count": 40
+    },
+    "max-depth": {
+      "count": 27
+    },
+    "max-params": {
+      "count": 7
+    },
+    "no-dupe-keys": {
+      "count": 2
+    },
+    "no-empty": {
+      "count": 1
+    },
+    "no-shadow": {
+      "count": 51
+    },
+    "no-unused-vars": {
+      "count": 6
+    },
+    "prefer-const": {
+      "count": 2
     }
   },
   "src/packs.js": {
