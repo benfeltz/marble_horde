@@ -231,3 +231,177 @@ test('a blast hits near the middle and shoves the rest', () => {
   assert.deepEqual([near.hp, edge.hp, far.hp], [47, 50, 50]);
   assert.deepEqual([edge.kx, far.kx, turret.kz], [30, 0, 4]);
 });
+
+/* ---------- Rules that are easy to lose ---------- */
+
+/** Goes round a circle of 2.5 m at 9 m/s. */
+const circle = seconds => {
+  for (let t = 0; t < seconds; t += DT) {
+    const a = now * 3.6;
+    Object.assign(game.marble, { vx: Math.cos(a) * 9, vz: Math.sin(a) * 9 });
+    roll(DT);
+  }
+};
+const middle = () => {
+  const a = now * 3.6;
+  return [game.marble.x - Math.sin(a) * 2.5, game.marble.z + Math.cos(a) * 2.5];
+};
+
+test('rolling a loop closes a ring only with the skill, and only after a full round', () => {
+  learn({ fire: 3 });
+  add(...middle(), { hp: 999 });
+  circle(2.2);
+  assert.equal(effects.includes('loop'), false);
+  learn({ loop: 1 });
+  fires.resetFires();
+  roster.clear();
+  const e = add(...middle(), { hp: 999 });
+  circle(1.2);
+  assert.equal(effects.includes('loop'), false);
+  circle(1);
+  assert.deepEqual([effects.filter(x => x === 'loop').length, e.hp < 996], [1, true]);
+});
+
+test('embers do not count as trail, and a second ring needs a full second', () => {
+  const e = add(0, 0);
+  const ring = trail => {
+    fires.resetFires();
+    for (let i = 0; i < 20; i++) fires.light(Math.cos(i * 0.314) * 3, Math.sin(i * 0.314) * 3, 9, trail);
+  };
+  const close = () => {
+    Object.assign(game.marble, { x: 3, z: 0, vx: 0, vz: 0 });
+    fires.closeLoop(game);
+    return effects.filter(x => x === 'loop').length;
+  };
+  ring(false);
+  assert.equal(close(), 0);
+  ring(true);
+  assert.equal(close(), 1);
+  e.hp = 50;
+  roll(0.8);
+  ring(true);
+  assert.equal(close(), 1);
+  roll(0.3);
+  ring(true);
+  assert.equal(close(), 2);
+  resetSkills();
+  ring(true);
+  assert.equal(close(), 3, 'a new run can ring at once');
+});
+
+test('flames smash at no health, and burn wider and harder with level and power', () => {
+  const lost = (x, fire, power = 1) => {
+    resetSkills();
+    roster.clear();
+    learn({ fire });
+    game.power = () => power;
+    fires.light(0, 0, 9);
+    const e = add(x, 0);
+    roll(DT);
+    return (50 - e.hp) / DT;
+  };
+  assert.ok(Math.abs(lost(0, 0) - 3.4) < 1e-6);
+  assert.ok(Math.abs(lost(0, 3) - 7.6) < 1e-6);
+  assert.ok(Math.abs(lost(0, 0, 2) - 6.8) < 1e-6);
+  assert.deepEqual([lost(0.9, 0), lost(0.9, 1) > 0], [0, true]);
+  const weak = add(0, 0, { hp: 0.01 });
+  const thrown = add(0, 0, { mode: 1 });
+  roll(DT);
+  assert.deepEqual([weak.mode, thrown.hp], [1, 50]);
+});
+
+test('a trail stops over a pit, is evenly spaced, and lasts longer with level', () => {
+  learn({ fire: 1 });
+  Object.assign(game.marble, { x: -8, vx: 8, fall: 1 });
+  roll(0.3);
+  assert.equal(fires.views().length, 0);
+  game.marble.fall = 0;
+  roll(1);
+  const [a, b] = fires.views();
+  assert.ok(b.x - a.x > 0.85 && b.x - a.x < 1.1);
+  assert.ok(Math.abs(a.life - 1.7) < 1e-9);
+  learn({ fire: 1 });
+  roll(0.3);
+  assert.ok(Math.abs(fires.views().at(-1).life - 2.3) < 1e-9);
+});
+
+test('Afterburner does nothing in the air or near top speed, and pushes the way you go', () => {
+  learn({ after: 1 });
+  const push = (vx, vz, air = false) => {
+    fires.resetFires();
+    fires.light(0, 0, 9);
+    fires.forTests[0].t = 1;
+    Object.assign(game.marble, { x: 0, z: 0, vx, vz, air });
+    stepSkills(DT, game);
+    return [game.marble.vx - vx, game.marble.vz - vz];
+  };
+  assert.deepEqual([push(6, 0, true), push(28, 0)], [[0, 0], [0, 0]]); // prettier-ignore
+  const [x, z] = push(3, 4);
+  assert.ok(x > 0 && Math.abs(z / x - 4 / 3) < 1e-9);
+});
+
+test('small marbles swing to both sides, wider with Long leash, never too fast, and they roll', () => {
+  const width = () => {
+    minis.resetMinis();
+    minis.matchSkill(Object.assign(game.marble, { x: 0, z: 0, vx: 8, vz: 0 }));
+    roll(1.5);
+    game.marble.vx = 0;
+    const [a, b] = minis.views().map(m => m.z);
+    assert.ok(a < -1 && b > 1);
+    return b - a;
+  };
+  learn({ split: 1 });
+  const plain = width();
+  assert.ok(minis.views()[0].q.w < 0.9999);
+  learn({ wide: 2 });
+  assert.ok(width() > plain * 1.5);
+  minis.moveTo(-20, 0);
+  roll(0.1);
+  assert.ok(minis.views().every(m => Math.hypot(m.vx, m.vz) < 26.001 && Math.hypot(m.vx, m.vz) > 20));
+});
+
+test('Pinball goes after enemies near you, and big ones only with Steel shot', () => {
+  learn({ split: 1, pinball: 1 });
+  minis.matchSkill(game.marble);
+  const far = add(9.5, 0);
+  const big = add(3, 0, { big: true });
+  roll(DT);
+  assert.ok(minis.views().every(m => !m.tgt));
+  learn({ shell: 1 });
+  const small = add(-5, 0);
+  roll(0.4);
+  assert.deepEqual([far.hp, big.hp < 50, small.hp < 50], [50, true, true]);
+});
+
+test('Undertow needs smashing speed, has a reach, and never drags anyone off the floor', () => {
+  learn({ drag: 1 });
+  const dragged = (x, z, vx = 8) => {
+    roster.clear();
+    const e = add(x, z);
+    Object.assign(game.marble, { x: 0, z: 0, vx });
+    stepSkills(DT, game);
+    return e.z !== z;
+  };
+  assert.equal(dragged(5, 2), true);
+  assert.deepEqual([dragged(5, 2, 5), dragged(9.5, 2), dragged(5, 3.6), dragged(5, 0.2)], [false, false, false, false]); // prettier-ignore
+  game.speed = () => 9; // falling straight down
+  assert.equal(dragged(5, 2, 0), false);
+});
+
+test('a blast wakes and stuns, and starts no chain', () => {
+  const smashed = [];
+  game.reward = (e, gen) => smashed.push(gen);
+  const [edge, dead] = [add(6, 0, { awake: false }), add(1, 0, { hp: 1 })];
+  const [gone, thrown] = [add(1, 1, { gone: true }), add(1, 1, { mode: 1 })];
+  blast({ x: 0, z: 0 }, { radius: 7, kill: 3, damage: 3 }, game);
+  assert.deepEqual([edge.awake, edge.stun, dead.mode, smashed], [true, 0.5, 1, [9]]);
+  assert.deepEqual([gone.kx, thrown.kx], [0, 0]);
+});
+
+test('a new run forgets levels, flames and small marbles', () => {
+  learn({ split: 2, fire: 1 });
+  minis.matchSkill(game.marble);
+  fires.light(0, 0, 9);
+  resetSkills();
+  assert.deepEqual([levels.skill.split, fires.views().length, minis.views().length], [0, 0, 0]);
+});

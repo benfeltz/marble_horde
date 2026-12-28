@@ -170,3 +170,4 @@ export const UP = Object.freeze({
     g: '<circle cx="19" cy="26" r="8"/><circle cx="34" cy="26" r="8"/>',
   },
 });
+for (const u of Object.values(UP)) Object.freeze(u);

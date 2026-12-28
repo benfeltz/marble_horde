@@ -38,6 +38,7 @@ function undertow(dt, game) {
   const { marble: M, you } = game;
   if (game.speed() < you.smashSpeed) return;
   const v = Math.hypot(M.vx, M.vz);
+  if (!v) return; // falling straight down
   const [a, b] = [M.vx / v, M.vz / v];
   const reach = 7 + 2 * skill.drag;
   for (const e of all()) {

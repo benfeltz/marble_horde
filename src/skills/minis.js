@@ -65,7 +65,6 @@ function placeOf(i, M, way) {
 function targetOf(m, M) {
   let near = 7;
   let best = null;
-  m.tgt = null;
   for (const e of all()) {
     if (e.mode || e.gone || e.t <= 0.35 || (e.big && !skill.shell) || Math.hypot(e.x - M.x, e.z - M.z) >= 9) continue;
     if (minis.some(o => o !== m && o.tgt === e)) continue;
