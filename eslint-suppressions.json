@@ -19,13 +19,13 @@
   },
   "src/main.js": {
     "complexity": {
-      "count": 29
+      "count": 26
     },
     "max-depth": {
       "count": 22
     },
     "max-params": {
-      "count": 6
+      "count": 5
     }
   },
   "src/packs.js": {
