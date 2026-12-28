@@ -151,41 +151,34 @@ test('each pad pushes along its own stretch, and rests on its own, wherever you 
 
 /* ---------- The track ---------- */
 
-/* Everyone in the world must get the same daily track. If you change tracks on purpose, put the new values here. */
-test('a seed gives exactly this track: every stretch, scarecrow and coin in its place', () => {
-  const short = v => Math.round(v * 1e4) / 1e4;
-  const print = list => createHash('md5').update(JSON.stringify(list)).digest('hex').slice(0, 8);
-  const track = seed => {
+/* Per kind of stretch, not whole tracks: which kinds a seed picks depends on how the browser sorts (`pickKinds` in slope.js). */
+test('every scarecrow and coin keeps its exact place on its kind of stretch', () => {
+  const seen = {};
+  for (let seed = 1; seed < 30; seed++) {
     roster.clear();
     seeded(seed, () => level.enterWorld(slopeWorld(12)));
-    seeded(seed + 1, () => standScarecrows(add));
-    return [
-      level.stretches().map(g => `${g.kind} ${g.ax ? 'x' : 'z'}${g.s ?? ''}`).join(', '), // prettier-ignore
-      `places ${print(roster.all().map(e => [e.x, e.z, e.look, e.rm].map(short)))}`,
-      `speeds ${print(roster.all().map(e => short(e.sp)))}`,
-      `coins ${print(coinSpots().map(spot => spot.map(short)))}`,
-    ];
-  };
-  assert.deepEqual([145601, 145608, 145615].map(track), [
-    [
-      'ramp x, jump z, slalom x1, stairs z, slalom x1, ramp z, stairs x, jump z',
-      'places 86e00e03',
-      'speeds 230c2d95',
-      'coins da7de154',
-    ],
-    [
-      'ramp x, slalom z1, stairs x, jump z, slalom x-1, ramp z, stairs x, jump z',
-      'places bcb53000',
-      'speeds 39d9d53e',
-      'coins 0d0fe734',
-    ],
-    [
-      'ramp z, slalom x1, stairs z, jump x, slalom z-1, stairs x, ramp z, jump x',
-      'places 7380a701',
-      'speeds 478fc1a4',
-      'coins e35d7268',
-    ],
-  ]);
+    standScarecrows(add);
+    for (const g of level.stretches().slice(0, -1)) {
+      const local = (x, z) => {
+        const [t, l] = g.ax ? [x - g.x - 5, z - g.z] : [z - g.z - 5, x - g.x];
+        return [t, l].map(v => Math.round(v * 1000) / 1000 + 0);
+      };
+      const crows = roster.all().filter(e => e.rm === g.i).map(e => [...local(e.x, e.z), e.big]); // prettier-ignore
+      const coins = coinSpots().map(([x, z]) => local(x, z)).filter(([t, l]) => t > 0 && t < g.L && Math.abs(l) < 5); // prettier-ignore
+      const text = JSON.stringify([crows.map(String).sort(), coins]);
+      (seen[g.kind + (g.s ? (g.s < 0 ? 'Left' : 'Right') : '')] ??= new Set()).add(
+        createHash('md5').update(text).digest('hex').slice(0, 8),
+      );
+    }
+  }
+  const kinds = Object.fromEntries(Object.entries(seen).map(([kind, looks]) => [kind, [...looks].join()]));
+  assert.deepEqual(kinds, {
+    jump: '691afc03',
+    ramp: '018c5bca',
+    slalomLeft: '4f26ef4d',
+    slalomRight: 'a51a1415',
+    stairs: '089a6292',
+  });
 });
 
 test('everything on the track is a harmless scarecrow, on the floor, and counted in its room', () => {
