@@ -1,9 +1,9 @@
 // Draws vines, webs, flat walls, mud and ice, and the arrow while a web holds you. Looks only: the rules are in src/world/.
 import * as THREE from 'three';
-import { clamp } from './util.js';
-import * as level from './world/level.js';
-import * as sling from './world/sling.js';
-import { spotOf, swing } from './world/surfaces.js';
+import { clamp } from '../util.js';
+import * as level from '../world/level.js';
+import * as sling from '../world/sling.js';
+import { spotOf, swing } from '../world/surfaces.js';
 
 /* A picture bent over the wall: hung on the tall walls, draped across the low ones so it never hides the marble. [metres into the room, height] */
 const TALL = [[0.8, -0.2], [0.35, 0.9], [-0.05, 1.9], [-0.4, 2.8]]; // prettier-ignore
