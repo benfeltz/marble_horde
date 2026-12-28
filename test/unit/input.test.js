@@ -233,7 +233,7 @@ test('Shift boosts where you push, once per press, and only in a run', () => {
 
 test('turning or folding the phone takes a new resting pose, a small resize does not', t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
-  const away = () => Math.round(tilt.leanFrom(pose(50)).away);
+  const away = () => Math.round(tilt.leanFrom(pose(50)).away) + 0; // no -0
   tilt.leanFrom(pose(30));
   set('innerWidth', 460);
   send('resize');
