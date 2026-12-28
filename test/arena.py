@@ -8,11 +8,12 @@ with sync_playwright() as p:
     def T(name,v,ok):
         print(('ok  ' if ok(v) else 'FAIL'),name,v);bad.append(name) if not ok(v) else None
     pg=b.new_page(viewport={'width':390,'height':780});pg.on('pageerror',lambda e:errs.append(str(e)));pg.add_init_script('window.__manual=true');pg.goto(serve());ready(pg);ev=pg.evaluate
+    # inside() waits for the way out: a big smash just before holds the game still for a few frames, so counting frames isn't enough
     ev('''()=>{const P=proto,{S,M,inp}=P;P.setMode('dungeon');
       window.run=(n,f)=>{for(let i=0;i<n;i++){if(f&&f(i))return i;P.update(1/60)}return -1};window.push=(x,z)=>{const l=Math.hypot(x,z)||1;inp.tilt=true;inp.tx=x||z?(x-z)/l*.7071:0;inp.ty=x||z?(-x-z)/l*.7071:0};
       window.hung=(f=5,clear=true)=>{P.begin();do{S.floor=f-1;P.descend()}while(!P.D.door);const d=P.D.door,m=P.D.rooms[d.id];if(clear){for(let i=P.E.length;i--;)if(P.E[i].rm===d.id)P.E.splice(i,1);m.alive=0;m.seen=m.awake=true}else for(const e of P.E)e.stun=99;const x=d.x+(d.left?3:0),z=d.z+(d.left?0:3);Object.assign(M,{x,z,y:P.ground(x,z).h+.7,vx:0,vy:0,vz:0,fall:0,air:false});S.safe=9;return d};
       window.into=()=>{const d=P.D.door;return d.left?push(-1,0):push(0,-1)};
-      window.inside=(waves=0,f=5)=>{hung(f);P.enterDen();for(let w=0;w<waves;w++){run(400,()=>S.den.wave>w&&!S.den.queue);if(S.den.open)P.commit();P.E.length=0;put(9,0);run(5)}};
+      window.inside=(waves=0,f=5)=>{hung(f);P.enterDen();for(let w=0;w<waves;w++){run(400,()=>S.den.wave>w&&!S.den.queue);if(S.den.open)P.commit();P.E.length=0;put(9,0);run(5);run(60,()=>S.den.open)}};
       window.put=(x,z)=>{push(0,0);Object.assign(M,{x,z,y:P.ground(x,z).h+.7,vx:0,vy:0,vz:0,fall:0,air:false});S.safe=9}}''')
     T('doors: about half the floors that can have one, never on floor 1 or a boss floor, always in a side room',ev('''()=>{const {S}=proto;let n=0,wrong=0,m=0;proto.begin();for(let i=0;i<240;i++){S.floor=i%12;proto.descend();const f=S.floor,d=proto.D.door;if(f>1&&f%3){m++;if(d)n++}else if(d)wrong++;if(d&&(d.id===0||d.id===proto.D.exit.id))wrong++}return [+(n/m).toFixed(2),wrong]}'''),lambda v:.35<v[0]<.65 and v[1]==0)
     T('shut until the room is clear, and only opens to a push',ev('''()=>{const {S}=proto,out=[];hung(5,false);into();run(90);out.push(!!S.den);hung();push(0,0);const {M}=proto,d=proto.D.door;M[d.left?'vx':'vz']=-12;run(40);out.push(!!S.den);hung();into();run(120,()=>S.den);out.push(!!S.den,S.hp===S.max);return out}'''),lambda v:v==[False,False,True,True])
