@@ -14,7 +14,7 @@ async function save(name, parts) {
   if (only.length && !only.includes(name)) return;
   const sets = new Map(), O = new THREE.Object3D();
   for (const [geo, colour, pos, rot, more] of parts) {
-    const dyed = colour === CLASS, key = JSON.stringify([dyed, more || {}]); let g = geo.index ? geo.toNonIndexed() : geo.clone();
+    const dyed = colour === CLASS, key = JSON.stringify([dyed, more || {}]); const g = geo.index ? geo.toNonIndexed() : geo.clone();
     O.position.set(...pos || [0, 0, 0]); O.rotation.set(...rot || [0, 0, 0]); O.updateMatrix(); g.applyMatrix4(O.matrix); if (!g.attributes.normal) g.computeVertexNormals();
     if (!g.attributes.color) { const n = g.attributes.position.count, c = new THREE.Color(dyed ? '#fff' : colour), a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); }
     for (const k in g.attributes) if (!['position', 'normal', 'color'].includes(k)) g.deleteAttribute(k); g.morphAttributes = {};
@@ -37,12 +37,12 @@ await save('petal-eye', [[new THREE.SphereGeometry(.055, 8, 6), '#ffc531', [0, .
 await save('leaves', [.4, 2.7].map(a => [new THREE.SphereGeometry(.11, 8, 5).scale(1, .2, .5).translate(.1, 0, 0).rotateY(a), '#58b84e', null, null, CLOTH]));
 
 /* inside the marble */
-const part = i => { const x = Math.sin(i * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); }, GLOW = { roughness: 1, emissive: '#fff', emissiveIntensity: .12 }, UP = new THREE.Vector3(0, 1, 0), dir = (i, n) => { const y = 1 - 2 * (i + .5) / n, r = Math.sqrt(1 - y * y), a = i * 2.4; return new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r); };
+const part = i => { const x = Math.sin(i * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); }, UP = new THREE.Vector3(0, 1, 0), dir = (i, n) => { const y = 1 - 2 * (i + .5) / n, r = Math.sqrt(1 - y * y), a = i * 2.4; return new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r); };
 /* a closed skin over a grid of rows of points; every row is a loop */
 const skin = rows => { const n = rows[0].length, g = new THREE.BufferGeometry(), I = []; for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < n; j++) { const a = i * n + j, b = i * n + (j + 1) % n; I.push(a, a + n, b, b, a + n, b + n); } g.setAttribute('position', new THREE.Float32BufferAttribute(rows.flat(2), 3)); g.setIndex(I); g.computeVertexNormals(); return g; };
 // a cat's eye: three thick vanes of colour round the middle, twisted, pointed at both ends
 await save('swirl', ['#ffffff', '#ffc531', '#2fd6c3'].map((k, v) => [skin(Array.from({ length: 41 }, (_, i) => { const t = i / 40, w = .43 * Math.sin(Math.PI * t) ** .75 + .004, a = v * Math.PI * 2 / 3 + (t - .5) * 4.2, y = (t - .5) * .98;
-  return Array.from({ length: 12 }, (_, j) => { const q = j * Math.PI / 6, r = w * (.54 + .46 * Math.cos(q)), d = Math.sin(q) * (.012 + .13 * w); return [Math.sin(a) * r + Math.cos(a) * d, y, Math.cos(a) * r - Math.sin(a) * d]; }); })), k, null, null, { roughness: .35, emissive: '#fff', emissiveIntensity: .1 }]));
+  return Array.from({ length: 12 }, (none, j) => { const q = j * Math.PI / 6, r = w * (.54 + .46 * Math.cos(q)), d = Math.sin(q) * (.012 + .13 * w); return [Math.sin(a) * r + Math.cos(a) * d, y, Math.cos(a) * r - Math.sin(a) * d]; }); })), k, null, null, { roughness: .35, emissive: '#fff', emissiveIntensity: .1 }]));
 { // puffy stars
   const edge = a => { const k = .94, m = 3 * Math.PI, f = x => Math.cos((2 * Math.asin(x) + m) / 10); return .15 * f(k) / f(k * Math.cos(5 * a)); }, A = 30, rows = [];
   for (const q of [0, .3, .62, .86, 1, 1.14, 1.38, 1.7, 2]) { const r = Math.sin(q * Math.PI / 2), h = Math.cos(q * Math.PI / 2) * .055; rows.push(Array.from({ length: A }, (_, i) => { const a = i / A * Math.PI * 2, e = edge(a) * Math.max(r, .001); return [Math.sin(a) * e, Math.cos(a) * e, h]; })); }

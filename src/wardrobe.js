@@ -90,8 +90,8 @@ export class Wardrobe {
     $('sheetC').textContent = it ? (mine ? it.name : it.earn ? `${it.name}: ${FEATS[it.earn].toLowerCase()}` : `Trying on: ${it.name}`) : 'Tap anything to try it on';
     const b = $('sheetB'); b.disabled = !it || (!mine && (it.earn || short > 0)) || (mine && worn(save, it.slot) === trying);
     b.innerHTML = !it ? 'Choose something' : mine ? (worn(save, it.slot) === trying ? 'Wearing it' : 'Wear it') : it.earn ? 'Gold can\'t buy this' : short > 0 ? `${COIN}${short.toLocaleString()} more to go` : `Buy for ${COIN}${it.cost.toLocaleString()}`;
-    for (const b of $('tabs').children) b.onclick = () => { this.tab = b.dataset.tab; this.draw(); };
-    for (const b of $('items').children) b.onclick = () => { this.trying = b.dataset.item; this.#face(ITEMS[this.trying].slot); this.draw(); };
+    for (const tabGo of $('tabs').children) tabGo.onclick = () => { this.tab = tabGo.dataset.tab; this.draw(); };
+    for (const item of $('items').children) item.onclick = () => { this.trying = item.dataset.item; this.#face(ITEMS[this.trying].slot); this.draw(); };
   }
   card(id, note, on, off = false) { const s = id === NONE || id === CLASS ? this.slot : ITEMS[id].slot, pic = this.shot(s, id === NONE ? null : id === CLASS ? this.save.cls : id); return `<button class="item${off ? ' off' : ''}" data-item="${id}" aria-pressed="${on}">${pic ? `<img src="${pic}" alt="">` : ''}<b>${id === NONE ? SLOTS[s][2] : id === CLASS ? 'Class hat' : ITEMS[id].name}</b><small>${note}</small></button>`; }
   /* An empty slot shows a faint example of what goes there. */

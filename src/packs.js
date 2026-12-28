@@ -35,7 +35,7 @@ export function faults(it, pack) {
   const walk = (v, k) => { if (['colour', 'trim', 'pole'].includes(k)) no(COLOUR.test(v), `${k} "${v}" is not a colour`); else if (['colours', 'checks'].includes(k)) no(Array.isArray(v) && v.length && v.every(c => COLOUR.test(c)), `${k} must be a list of colours`); else if (k === 'count') no(Number.isInteger(v) && num(v, 1, 600), 'count must be 1 to 600'); else if (v && typeof v === 'object') for (const n in v) walk(v[n], n); };
   walk(it, '');
   if (kind === 'cape') no(it.checks || it.colour && it.trim, 'a cape needs colour and trim, or checks (they show if its picture is missing)');
-  if (kind === 'wrap') { const t = it.tails; no(Array.isArray(t) && num(t.length, 1, 3) && t.every(t => num(t.length, .5, 4)), 'a wrap needs 1 to 3 tails, each with a length from 0.5 to 4'); for (const x of Array.isArray(t) ? t : []) no(!x.cloth || num(x.cloth.width, .02, 1) && x.cloth.colours, 'cloth needs a width up to 1 and colours'); }
+  if (kind === 'wrap') { const t = it.tails; no(Array.isArray(t) && num(t.length, 1, 3) && t.every(size => num(size.length, .5, 4)), 'a wrap needs 1 to 3 tails, each with a length from 0.5 to 4'); for (const x of Array.isArray(t) ? t : []) no(!x.cloth || num(x.cloth.width, .02, 1) && x.cloth.colours, 'cloth needs a width up to 1 and colours'); }
   if (kind === 'glass') { no(it.mesh || it.pulse, 'glass needs a mesh or a pulse'); no(!it.pulse || it.pulse.mesh && Array.isArray(it.pulse.at) && it.pulse.at.every(p => Array.isArray(p) && p.length === 4 && p.slice(0, 3).every(n => num(n, -.5, .5)) && COLOUR.test(p[3])), 'pulse needs a mesh, and `at` as a list of [x, y, z, colour]'); }
   return bad;
 }
