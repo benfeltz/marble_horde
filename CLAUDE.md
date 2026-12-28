@@ -6,6 +6,8 @@ No build step: plain ES modules with an import map. **Nothing may load from a CD
 `npm run phone` serves the working copy over https so tilt works on a phone without merging (`scripts/phone.py`).
 `just` lists the commands: `just setup` once, `just check` runs what a pull request must pass, `just lint` takes seconds. Lint problems from before the linter are listed in `eslint-suppressions.json`;
 new ones fail. After fixing old ones run `npx eslint . --prune-suppressions`, and never add to that file to get past a failure.
+**Recorded runs:** `test/replay.py` plays seeded runs that must come out exactly as recorded, so work that shouldn't change the game can prove it. If you change the game on purpose, run `just record` and say so in the pull request;
+never record to get past a failure you can't explain. They reach nearly every rule but not every timing. `test/save.py` loads a save written by 1.0.
 Sections are marked with `/* ---------- Name ---------- */`.
 
 **Read `DESIGN.md` before adding or changing terrain, enemies, skills or rooms.** In short: speed is the reward, slowing down is the price of a mistake.

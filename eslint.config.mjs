@@ -36,6 +36,6 @@ export default defineConfig(
       'max-lines-per-function': ['error', { max: 60, skipBlankLines: true, skipComments: true }],
     },
   },
-  { files: ['index.html', 'src/**'], languageOptions: { globals: { ...globals.browser, claude: 'readonly' } } },
+  { files: ['index.html', 'src/**', 'test/**'], languageOptions: { globals: { ...globals.browser, claude: 'readonly' } } },
   { files: ['scripts/**', '*.config.mjs'], languageOptions: { globals: globals.node } },
 );

@@ -25,6 +25,10 @@ fix:
 test *suites:
     scripts/test.sh {{suites}}
 
+# Record the runs in test/replay.py again, after changing the game on purpose
+record *runs:
+    python3 test/replay.py --record {{runs}}
+
 # What a pull request must pass
 check: lint build test
 
