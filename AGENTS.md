@@ -86,7 +86,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
   In `src/menus/`: `cards.js` is every choice of cards (`showCards`; the game stands still while `isChoosing()`), `skill-tree.js`, `pause.js`, `settings.js`, `opening.js`, `portraits.js` and `icons.js`. Those with buttons have a `connect…` that `main.js` calls once with what the menu may do to the game.
   Class portraits are drawn at startup from the real marble and hats. The opening page splits into two columns from 700px wide.
 - **Nothing jumps:** controls keep their place whatever the text next to them says, so give text that changes a fixed height. `test/steady.py` tries every choice and measures.
-- **First lesson:** a new player's first floor starts in a room that teaches with pictures carved in the floor, no words: lean, tap at a straw dummy, flick through six more (`teach`, `drawLesson`, `les`).
+- **First lesson:** a new player's first floor starts in a room that teaches with pictures carved in the floor, no words: lean, tap at a straw dummy, flick through six more. In `src/lesson/`: `layout.js` says who gets it and where things go, `carving.js` is one picture, `lesson.js` the lesson as it goes on.
   Nothing blocks the way. Dummies are enemies with `e.dummy`: they can't hurt you and give no XP or gold. Leaving the room sets `SAVE.taught`, and anyone with a run in their save never sees it. `?lesson` shows it every run. `test/lesson.py`.
 - **Skill tree:** points from runs (`over`) unlock skills into that pool. By design it adds variety, not starting power.
   Saved with the chosen class in localStorage `marble-save` (`SAVE`). Keep skill ids stable or old saves break.
