@@ -19,7 +19,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
 `src/main.js` is being split up, one part per pull request, without changing the game. New code goes in its own file, not in `main.js`.
 
 - **One job per file**, about 400 lines at most, with a first line that says what it is for. Functions stay under 60 lines, complexity 15, depth 4 and 5 parameters; lint checks these. Too big means it has more than one job: split it, don't squeeze it.
-- **State stays private to the file that owns it.** Everyone else goes through its functions, named for what happens (`level.openExit()`, `level.enemyLeft(id)`), as in `src/world/level.js`. Never export a variable that changes. What a function hands out is frozen, so writing to it is an error. Every such function gets a unit test.
+- **State stays private to the file that owns it.** Everyone else goes through its functions, named for what happens (`level.openExit()`, `level.enemyLeft(id)`), as in `src/world/level.js`. Never export a variable that changes. What a function hands out is frozen, so writing to it is an error; for things that change every frame, `readOnly` in `src/util.js` gives a live view instead. Every such function gets a unit test.
 - **Keep rules apart from drawing**, so they run without a browser and get a test in `test/unit/` (`just unit`, under a second).
 - **Types are checked, nothing is built.** `just types` checks all of `src/`, so using a level field that was renamed or removed fails lint. Shapes shared by several files are in `types/`. Complaints from before the checker are in `types-known.json`; after fixing some run `just types --prune`, and never add to it to get past a failure.
 - **Each owner has one reset**, called where the level changes (`settle` in `main.js`), never from drawing code.
@@ -53,7 +53,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
   `T.smash`. Flying bodies knock down others for two generations. Enemies fall into pits.
 - **Rendering:** the horde is one `InstancedMesh`, one draw call. All enemies, chests and braziers are flat pictures that face the
   camera (`src/sprites.js`), which works because the camera never turns. Old 3D shapes remain as fallbacks.
-  Armor helmets (`HELM`) and toad spit (`spitFly`) share one more sheet, `extraS`; the shut exit wears a picture too (`dressLid`).
+  Armor helmets (`HELM`) and toad spit (`drawSpit`) share one more sheet, `extraS`; the shut exit wears a picture too (`dressLid`).
   `e.sk` = skeleton (floor 4+, looks only). `drawHat` keeps it upright on the rolling marble.
 - **Animation:** a sheet cell is view + 4 * frame. `stride` picks the walk frame from ground covered, not time, so feet don't slide.
   Toads hop (`leap`); turrets follow `e.wind` and `e.shot`. All of it is looks only and lives in `render` and `paintBoss`.
@@ -99,7 +99,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
   speed / `T.smash`, so speed stays the weapon. Armor is a flat cut per hit; fire ignores it; pits ignore everything.
   Health, armor and elites scale by floor in `newEnemy`. You scale by level (`power()`). A survivor bounces you off.
 - **Enemy kinds:** `grunt`, `spit` (floor 2+, lobs at a marked circle), `turret` (floor 3+, marked line then three bolts).
-  Elites (`el`, floor 4+): quick, bomb, split. Every attack must be marked on the ground first (`drawFoe`).
+  Elites (`el`, floor 4+): quick, bomb, split. Every attack must be marked on the ground first. What they throw is in `src/enemies/attacks.js` (`lob`, `bolts`, `fire`, `ring`, `mark`) and `bombs.js`, drawn by `attack-art.js`; `target` in `main.js` says what an attack may ask about you and do to you.
   Shield reflects bolts, Knockback and Blast clear shots, and shoving into the floor's edge hurts.
 - **Deep enemies:** `DEEP` (floor it starts on, size, health, picture row, pose); `prowl` is their thinking, `quit` drops whatever they were doing.
   Knight (4) blocks the front, ram (5) charges a marked line, spider (6) leaps to a mark, mole (7) comes up at a mark, snake (7) leaves
