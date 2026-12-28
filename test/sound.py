@@ -23,7 +23,7 @@ with sync_playwright() as p:
     for f,t in [(4,'forge'),(7,'ruins'),(10,'crystal')]:
         ev('f=>{proto.S.floor=f-1;proto.descend()}',f);now('music.'+t)
     ev('()=>{proto.S.floor=2;proto.descend();const e=proto.E.find(e=>e.kind==="boss");e.seen=true;proto.S.boss=e}');now('music.boss');ev('()=>{proto.S.boss=null}');now('music.crystal');print('music follows floor and boss')
-    ev('()=>{proto.S.pick=true;proto.render()}');assert ev('()=>proto.snd.low');ev('()=>{proto.S.pick=false;proto.render()}');assert not ev('()=>proto.snd.low')
+    ev('()=>{proto.choice.open=true;proto.render()}');assert ev('()=>proto.snd.low');ev('()=>{proto.choice.open=false;proto.render()}');assert not ev('()=>proto.snd.low')
     n=ev('()=>{for(let i=0;i<200;i++)for(const k of ["hit","bones","big","boom","orb"])proto.snd.play("sfx."+k);return proto.snd.live.size}');print('voices in a pile-up',n);assert 3<=n<=14
     assert ev('()=>{const s=proto.snd,n=()=>s.live.size;s.last.clear();while(n()<14){s.last.clear();s.play("sfx.roar")}const a=n();s.play("sfx.hatch");return n()-a}')==1,'the hatch is heard even over a crowd'
     d=ev('''()=>{const {snd,S}=proto,r=[],hear=f=>{snd.last.clear();for(const n of [...snd.live])n.stop();snd.live.clear();f();return ['hatch','hatchshut','gate'].filter(k=>snd.last.has('sfx.'+k)).join()};S.floor=0;proto.descend();const D=proto.D,m=D.rooms[1],keep=D.door;

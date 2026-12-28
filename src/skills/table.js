@@ -1,4 +1,6 @@
 // Every skill in the game: its branch, how many levels it has, its price in the tree and its picture. Numbers and words only.
+// Within a run you find skills by levelling. Between runs, points unlock which ones can turn up at all.
+// Each should change how you want to roll, not just add damage.
 
 /** By branch: name and colour. */
 export const BR = Object.freeze({

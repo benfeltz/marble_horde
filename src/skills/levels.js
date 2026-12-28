@@ -30,6 +30,17 @@ export function canBuy(save, k) {
   return !cap || b === 'cls' || inBranch(b).some(j => UP[j].cost && !UP[j].cap && isOwned(save, j));
 }
 
+/** Whether you can unlock it right now. @param {{own: string[], pts: number}} save @param {string} k */
+export const canAfford = (save, k) => canBuy(save, k) && save.pts >= UP[k].cost;
+
+/** Unlock it for points. Returns whether it worked. @param {{own: string[], pts: number}} save @param {string} k */
+export function buy(save, k) {
+  if (!canAfford(save, k)) return false;
+  save.pts -= UP[k].cost;
+  save.own.push(k);
+  return true;
+}
+
 /** What a level-up may offer: a branch's core first, then its side skills, and the big one once the core is at 2. @param {{own: string[]}} save */
 export function offers(save) {
   return Object.keys(UP).filter(k => {
@@ -38,6 +49,14 @@ export function offers(save) {
     if (!isOwned(save, k) || levels[k] >= max) return false;
     return k === core || levels[core] >= (cap && b !== 'cls' ? 2 : 1);
   });
+}
+
+/** Up to three of those, at random. @param {{own: string[]}} save */
+export function pickThree(save) {
+  const left = offers(save);
+  const picked = [];
+  while (picked.length < 3 && left.length) picked.push(...left.splice((Math.random() * left.length) | 0, 1));
+  return picked;
 }
 
 export const forTests = levels;

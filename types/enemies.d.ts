@@ -29,6 +29,8 @@ export interface Enemy {
   arm: number;
   /** speed against a grunt's 1 */
   sp: number;
+  /** a boss you have come close to: its health bar shows */
+  seen?: boolean;
   /** the trick an elite one has */
   el: string | null;
   /** its colour */

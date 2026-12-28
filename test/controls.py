@@ -14,7 +14,7 @@ with sync_playwright() as p:
     def page(js,touch=True,w=430,h=932):
         c=b.new_context(viewport={'width':w,'height':h},has_touch=touch);pg=c.new_page();pg.on('pageerror',lambda e:er.append(str(e)));pg.add_init_script(js);pg.goto(url);ready(pg);return pg
     def go(pg):pg.click('#play');pg.wait_for_function('proto.S.on',timeout=5000)
-    STEP="n=>{const P=proto;for(let i=0;i<n;i++){P.S.hp=5;P.S.pick=false;P.update(1/60)}P.render();return [+P.inp.sx.toFixed(2),+P.inp.sy.toFixed(2)]}"
+    STEP="n=>{const P=proto;for(let i=0;i<n;i++){P.S.hp=5;proto.choice.open=false;P.update(1/60)}P.render();return [+P.inp.sx.toFixed(2),+P.inp.sy.toFixed(2)]}"
     pg=page(PHONE+ASK%"'granted'");ev=pg.evaluate;go(pg)
     T('Play turns tilt on',ev('()=>proto.inp.tilt'),lambda v:v is True)
     heard=lambda:(ev('()=>{told=0}'),pg.wait_for_function('told>2'))   # the first word after Play is the resting pose
