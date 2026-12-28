@@ -1,6 +1,6 @@
 # Handoff notes for coding agents
 
-The game is in `src/main.js`; `index.html` is the page, its styles and menus. `src/assets.js` loads art, `src/native.js` covers haptics and saves in the iPhone app.
+The game is in `src/main.js`, and its levels in `src/world/`; `index.html` is the page, its styles and menus. `src/assets.js` loads art, `src/native.js` covers haptics and saves in the iPhone app.
 No build step: plain ES modules with an import map. **Nothing may load from a CDN**; libraries, decoders and fonts live in
 `vendor/`, refreshed with `npm install && npm run vendor`. It must be served over http, not opened as a file.
 `npm run phone` serves the working copy over https so tilt works on a phone without merging (`scripts/phone.py`).
@@ -14,9 +14,21 @@ Sections are marked with `/* ---------- Name ---------- */`.
 Anything that slows the player must be visible, beatable by skill, over in about a second, and usable against enemies.
 Monsters, terrain and props are 2D sprites whenever possible; the marble and its cosmetics get high quality 3D models.
 
+## Code rules
+
+`src/main.js` is being split up, one part per pull request, without changing the game. New code goes in its own file, not in `main.js`.
+
+- **One job per file**, about 400 lines at most, with a first line that says what it is for. Functions stay under 60 lines, complexity 15, depth 4 and 5 parameters; lint checks these. Too big means it has more than one job: split it, don't squeeze it.
+- **Shared state has one owner.** The owner file exports it with `export let`; everyone may read it, and only the owner replaces it, through a function (`enterWorld` in `src/world/now.js`). JavaScript enforces this.
+- **Keep rules apart from drawing**, so they run without a browser and get a test in `test/unit/` (`just unit`, under a second).
+- **No circular imports.** What two files need goes in a third.
+- Say what a value is when its name can't: units, ranges, and types in `/** */` comments. Comments give reasons, not a retelling.
+- **Moving code must not change the game:** the recorded runs stay identical, so keep random draws in the same order. Fix bugs in a separate pull request.
+- Prettier formats files as they leave `main.js` (`tidy` in `package.json` lists them; `just fix` applies it). Add new files there.
+
 ## How it works
 
-- **World:** `setWorld(w)` swaps the level. A world is a floor mask `F` (cells), corner heights `H`, room ids `RID`, `PITS`,
+- **World:** `src/world/` builds levels (`dungeon.js`, `terrain.js`, `arena.js`, `slope.js`, on the grid in `plan.js`); `now.js` owns the one you are on. `setWorld(w)` swaps the level. A world is a floor mask `F` (cells), corner heights `H`, room ids `RID`, `PITS`,
   a palette and, for dungeons, `D` (rooms, halls, exit). Mesh and physics share the same data. Off the mask is void: the
   marble bounces at the edge, and `ground()` is only meaningful where `isFloor()`; use `groundY()` for drawing.
 - **Walls:** `buildKerb` puts stone round every edge, outside the floor: `TALL` on the far sides, `LOW` wherever it could hide the marble.
