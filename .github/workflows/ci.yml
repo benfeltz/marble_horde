@@ -2,6 +2,7 @@ name: CI
 
 on:
   pull_request: # notes-only changes too: main won't take a pull request until "all tests" has passed
+  workflow_call: # release.yml runs the same tests on the tagged code
 
 permissions:
   contents: read

@@ -1,6 +1,8 @@
 name: Release
 
-# Uploads Marble Horde (com.benfeltz.marblehorde) to TestFlight when a GitHub release is published, as Reticle does.
+# Publish a GitHub release and its tagged code is tested, built and uploaded to TestFlight. Nothing goes to the App Store by itself.
+# Tags: v1.1-beta.1 for TestFlight (tick "pre-release"), v1.1 for the App Store, v1.0-fix.1 for a fix Apple asks for. scripts/release-version.sh checks them.
+# "Run workflow" does the same by hand, for any branch or tag.
 on:
   release:
     types: [published]
@@ -14,15 +16,30 @@ permissions:
   contents: read
 
 jobs:
+  tests:
+    uses: ./.github/workflows/ci.yml
+
   release:
+    needs: tests
     runs-on: xcode-27
     timeout-minutes: 45
+    outputs:
+      version: ${{ steps.number.outputs.version }}
+      build: ${{ steps.number.outputs.build }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24 # Capacitor 9 needs it
           cache: npm
+
+      - name: Check the tag against the version
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+          ASKED: ${{ github.event.inputs.version }}
+        run: |
+          VERSION=$(scripts/release-version.sh "$TAG" "$ASKED")
+          echo "VERSION=$VERSION" >> $GITHUB_ENV
 
       - name: Import distribution certificate
         env:
@@ -48,16 +65,13 @@ jobs:
           echo "PROFILE_UUID=$PROFILE_UUID" >> $GITHUB_ENV
 
       # Minutes since 2026-01-01 (UTC). Reticle uses the run number, but build 1 of 1.0 was already uploaded by hand.
-      - name: Set version and build number
-        env:
-          VERSION: ${{ github.event.inputs.version }}
+      - name: Set build number
+        id: number
         run: |
-          if [ -z "$VERSION" ]; then
-            VERSION=$(sed -n 's/.*MARKETING_VERSION = \(.*\);/\1/p' ios/App/App.xcodeproj/project.pbxproj | head -1)
-          fi
-          echo "$VERSION" | grep -Eq '^[0-9]+(\.[0-9]+){0,2}$' || { echo "Not a version: $VERSION"; exit 1; }
-          echo "VERSION=$VERSION" >> $GITHUB_ENV
-          echo "BUILD_NUMBER=$(( ($(date -u +%s) - 1767225600) / 60 ))" >> $GITHUB_ENV
+          BUILD_NUMBER=$(( ($(date -u +%s) - 1767225600) / 60 ))
+          echo "BUILD_NUMBER=$BUILD_NUMBER" >> $GITHUB_ENV
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "build=$BUILD_NUMBER" >> $GITHUB_OUTPUT
 
       - run: npm ci
       - run: npm run build
@@ -118,3 +132,22 @@ jobs:
             -authenticationKeyPath "$HOME/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8" \
             -authenticationKeyID "$KEY_ID" \
             -authenticationKeyIssuerID "$ISSUER_ID"
+
+  # So you can always tell which code a TestFlight build came from.
+  note:
+    needs: release
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Write the build number in the release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          LINE: 'TestFlight: ${{ needs.release.outputs.version }} (${{ needs.release.outputs.build }})'
+        run: |
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json body -q .body > notes.md
+          printf '\n\n%s\n' "$LINE" >> notes.md
+          gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --notes-file notes.md
