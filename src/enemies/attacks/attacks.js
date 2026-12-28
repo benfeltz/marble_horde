@@ -1,10 +1,10 @@
 // What enemies throw at you and mark on the ground: spit, bolts, fire, rings and warnings. How each moves and when it hits.
-import { exitRoom, inCol, isFloor, roomAt } from '../world/level.js';
-import { readOnly } from '../util.js';
+import { exitRoom, inCol, isFloor, roomAt } from '../../world/level.js';
+import { readOnly } from '../../util.js';
 
-/** @typedef {import('../../types/attacks').Attack} Attack */
-/** @typedef {import('../../types/attacks').Point} Point */
-/** @typedef {import('../../types/attacks').ShotTarget} ShotTarget */
+/** @typedef {import('../../../types/attacks').Attack} Attack */
+/** @typedef {import('../../../types/attacks').Point} Point */
+/** @typedef {import('../../../types/attacks').ShotTarget} ShotTarget */
 
 const BOLT = { speed: 15, returned: 22, life: 1.7, every: 0.13 }; // metres a second, seconds
 const ARC = 4; // metres a lob rises above the straight line

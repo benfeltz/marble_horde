@@ -1,7 +1,7 @@
 // Bombs lying on the floor: how long each has left, and whether it catches you.
-import { readOnly } from '../util.js';
+import { readOnly } from '../../util.js';
 
-/** @typedef {import('../../types/attacks').Bomb} Bomb */
+/** @typedef {import('../../../types/attacks').Bomb} Bomb */
 
 /** @type {Bomb[]} */
 const bombs = [];
@@ -16,7 +16,7 @@ export function resetBombs() {
   bombs.length = 0;
 }
 
-/** One going off can drop more, and those start counting in the same step. @param {number} dt @param {import('../../types/attacks').BombTarget} you */
+/** One going off can drop more, and those start counting in the same step. @param {number} dt @param {import('../../../types/attacks').BombTarget} you */
 export function stepBombs(dt, you) {
   for (const b of bombs) {
     b.t += dt;

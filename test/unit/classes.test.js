@@ -1,7 +1,7 @@
 // Class abilities: charges, the shield, aiming, and what each one does. `just unit`.
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import * as attacks from '../../src/enemies/attacks.js';
+import * as attacks from '../../src/enemies/attacks/attacks.js';
 import { addEnemy } from '../../src/enemies/newcomers.js';
 import * as roster from '../../src/enemies/roster.js';
 import * as ability from '../../src/classes/ability.js';

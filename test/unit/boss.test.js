@@ -1,10 +1,10 @@
 // How bosses fight: every move and attack warns first, and every weakness is real. `just unit`.
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import * as attacks from '../../src/enemies/attacks.js';
-import * as bombs from '../../src/enemies/bombs.js';
-import { makeBoss, makeHalf, stepBoss, takeHit } from '../../src/enemies/boss.js';
-import { TRAITS } from '../../src/enemies/traits.js';
+import * as attacks from '../../src/enemies/attacks/attacks.js';
+import * as bombs from '../../src/enemies/attacks/bombs.js';
+import { makeBoss, makeHalf, stepBoss, takeHit } from '../../src/enemies/boss/boss.js';
+import { TRAITS } from '../../src/enemies/boss/traits.js';
 import { arenaWorld } from '../../src/world/arena.js';
 import * as level from '../../src/world/level.js';
 
@@ -41,7 +41,7 @@ beforeEach(() => {
   }; // prettier-ignore
 });
 
-/** @param {Partial<import('../../src/enemies/traits.js').Traits>} [traits] */
+/** @param {Partial<import('../../src/enemies/boss/traits.js').Traits>} [traits] */
 function boss(traits = {}, more = {}) {
   const b = { move: 'charge', attack: 'rings', weak: 'dizzy', twist: 'split', ...traits };
   const e = makeBoss({ x: -4, y: 0, z: -4, rm: -1, mode: 0, awake: true, stun: 0 }, b, room, 2); // prettier-ignore

@@ -1,10 +1,10 @@
 // The boss as 3D shapes, for when its pictures didn't load: a gumdrop, plus one part for each trait.
 import * as THREE from 'three';
-import { clamp } from '../util.js';
+import { clamp } from '../../util.js';
 import { isMad } from './boss.js';
-import { HIT } from './tints.js';
+import { HIT } from '../tints.js';
 
-/** @typedef {import('../../types/enemies').Boss} Boss */
+/** @typedef {import('../../../types/enemies').Boss} Boss */
 
 const COLOUR = { split: '#ff6fc4', summon: '#2f9e58', rage: '#c2122f', mines: '#e07b00' };
 const DARK = '#1f1a45';

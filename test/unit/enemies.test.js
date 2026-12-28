@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { pointToMarble, resetPaths, stepPaths } from '../../src/enemies/paths.js';
-import { TRAITS, bossHint, bossName, hitShare, isUnfair, rollBoss } from '../../src/enemies/traits.js';
+import { TRAITS, bossHint, bossName, hitShare, isUnfair, rollBoss } from '../../src/enemies/boss/traits.js';
 import { dungeonWorld } from '../../src/world/dungeon.js';
 import * as level from '../../src/world/level.js';
 

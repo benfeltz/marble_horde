@@ -1,11 +1,11 @@
-// Draws the deep enemies: which picture each shows, and what they leave on the floor (slime, opening graves, a mole's heap). Looks only.
+// Draws the special enemies: which picture each shows, and what they leave on the floor (slime, opening graves, a mole's heap). Looks only. Toads and turrets are drawn in `render` in main.js.
 import * as THREE from 'three';
-import { stride } from '../sprites.js';
-import { flatMesh } from './flat-mesh.js';
+import { stride } from '../../sprites.js';
+import { flatMesh } from '../flat-mesh.js';
 import * as graves from './graves.js';
 import * as slime from './slime.js';
 
-/** @typedef {import('../../types/enemies').Enemy} Enemy */
+/** @typedef {import('../../../types/enemies').Enemy} Enemy */
 /** What to show: which walking frame (0 to 2), how far off the floor, and how far it leans in radians. @typedef {[number, number, number]} Pose */
 
 /* ---------- Poses. `dt` is the time since the last picture ---------- */
@@ -84,7 +84,7 @@ function put(mesh) {
   mesh.setMatrixAt(mesh.count++, at.matrix);
 }
 
-export class DeepArt {
+export class SpecialArt {
   #groundY;
   #slime;
   #rises;

@@ -1,0 +1,66 @@
+// The kinds of enemy that think or shoot. Grunts, big ones and elites only walk and are made in newcomers.js; bosses are in ../boss/.
+// A new special: a file here, a line in THINKERS, a pose in art.js, a colour in ../tints.js, and a row in the picture `sprite.deep` with its zoom in the manifest.
+// A new shooter: a file here, a line in SHOOTERS, a colour, and its place in `render` and where rooms are filled, both in main.js.
+import { hasRooms, roomAt } from '../../world/level.js';
+import * as caller from './caller.js';
+import * as knight from './knight.js';
+import * as mole from './mole.js';
+import * as ram from './ram.js';
+import * as snake from './snake.js';
+import * as spider from './spider.js';
+import * as toad from './toad.js';
+import * as turret from './turret.js';
+
+/** @typedef {import('../../../types/enemies').Enemy} Enemy */
+/** @typedef {import('../../../types/enemies').Game} Game */
+/** @typedef {import('../../../types/enemies').Way} Way */
+/** `from`: the floor it starts on. `row`: in the picture sheet. `s`: size. `hp`, `sp`: health and speed against a grunt's 1. `h`: height of the picture. @typedef {Readonly<{from: number, row: number, s: number, hp: number, sp: number, h: number}>} Stats */
+
+/* ---------- Specials: from floor 4 on. They think for themselves, and each asks for a different way of rolling ---------- */
+
+const THINKERS = { knight, ram, spider, mole, snake, caller }; // in the order they turn up, which the random draws depend on
+/** @type {Readonly<Record<string, Stats>>} */
+export const SPECIALS = Object.freeze(Object.fromEntries(Object.entries(THINKERS).map(([k, { stats }]) => [k, stats])));
+
+export const isSpecial = e => e.kind in SPECIALS;
+
+/** Which kinds a room gets: the newest one always turns up on its first floor, the rest are drawn at random. */
+export function pickSpecials(floor) {
+  const all = Object.keys(SPECIALS).filter(k => SPECIALS[k].from <= floor);
+  const pack = all.filter(k => SPECIALS[k].from === floor);
+  const others = all.filter(k => !pack.includes(k));
+  const size = floor < 5 ? 1 : floor < 7 ? 2 : 3;
+  while (pack.length < size && others.length) pack.push(...others.splice((Math.random() * others.length) | 0, 1));
+  return pack;
+}
+
+/**
+ * One step of thinking. Turns `way.dir` to where it wants to go and returns how fast. Not for one that is asleep, stunned or frozen.
+ * @param {Enemy} e @param {Way} way @param {number} dt @param {Game} game
+ */
+export function think(e, way, dt, game) {
+  if (game.isSlowed()) dt *= 0.5;
+  const { x, z, fall } = game.marble;
+  const room = roomAt(x, z);
+  const spotted = !fall && (!hasRooms() || (room >= 0 && roomAt(e.x, e.z) === room));
+  e.tm -= dt;
+  return THINKERS[e.kind].think(e, { ...way, dt, room, spotted, at: Math.atan2(way.dx, way.dz), game });
+}
+
+/* ---------- Shooters ---------- */
+
+/** By the name the game knows them by. */
+export const SHOOTERS = Object.freeze({ spit: toad, turret });
+
+export const isShooter = e => e.kind in SHOOTERS;
+
+/** @param {Enemy} e @param {{dx: number, dz: number, d: number}} way to the marble @param {number} dt @param {Game} game */
+export function shoot(e, way, dt, game) {
+  const { marble } = game;
+  const near = !hasRooms() || roomAt(e.x, e.z) === roomAt(marble.x, marble.z);
+  if (marble.fall || !near || way.d > SHOOTERS[e.kind].stats.range) {
+    e.wind = 0;
+    return;
+  }
+  SHOOTERS[e.kind].shoot(e, way, dt, game);
+}

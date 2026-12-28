@@ -2,9 +2,9 @@
 import * as THREE from 'three';
 import * as attacks from './attacks.js';
 import * as bombs from './bombs.js';
-import { flatMesh } from './flat-mesh.js';
+import { flatMesh } from '../flat-mesh.js';
 
-/** @typedef {Readonly<import('../../types/attacks').Attack>} Attack */
+/** @typedef {Readonly<import('../../../types/attacks').Attack>} Attack */
 
 const SPIT = new THREE.Color('#0b6e64');
 const BOLT = new THREE.Color('#f0364f');

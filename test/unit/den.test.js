@@ -4,7 +4,7 @@ import { afterEach, beforeEach, mock, test } from 'node:test';
 import { cardFor, goldOf, inWords, isBossWave, keptFrom, prizeAt, prizesOf } from '../../src/den/prizes.js';
 import * as den from '../../src/den/visit.js';
 import { bossSpot, landingSpot, planWave } from '../../src/den/waves.js';
-import { DEEP } from '../../src/enemies/kinds.js';
+import { SPECIALS } from '../../src/enemies/kinds/index.js';
 import { addEnemy } from '../../src/enemies/newcomers.js';
 import * as roster from '../../src/enemies/roster.js';
 import { denWorld } from '../../src/world/arena.js';
@@ -91,7 +91,7 @@ test('a boss wave is won as one, whatever the number of waves cleared', () => {
   assert.throws(() => Object.assign(won, { wave: 1 }));
 });
 
-test('a rest, then everyone lands one after another, special ones first', () => {
+test('a rest, then everyone lands one after another, grunts last', () => {
   step(1.5);
   assert.deepEqual([said, den.waveNow()], [[], 0]);
   step(0.15);
@@ -138,10 +138,10 @@ test('how many come: more each wave and floor, a hundred at most, and eight with
   assert.deepEqual([count(1), count(2), count(1, 5), count(9), count(13), count(10)], [18, 26, 24, 82, 100, 8]);
 });
 
-test('what comes: toads from wave two, deep ones by depth, twice as many from wave five', () => {
+test('what comes: toads from wave two, specials by depth, twice as many from wave five', () => {
   const kinds = (wave, depth) => {
     const all = planWave({ wave, floor: 2, depth }).kinds;
-    return [all.filter(k => k === 'spit').length, all.filter(k => k in DEEP).length];
+    return [all.filter(k => k === 'spit').length, all.filter(k => k in SPECIALS).length];
   };
   assert.deepEqual(kinds(1, 9), [0, 0]);
   assert.deepEqual(kinds(2, 3), [1, 0]);

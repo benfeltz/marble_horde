@@ -1,11 +1,15 @@
-// The deep enemies: what each asks of you. `just unit`.
+// The special enemies, from floor 4 on: what each asks of you. `just unit`.
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import * as attacks from '../../src/enemies/attacks.js';
-import { block, quit, think } from '../../src/enemies/deep.js';
-import * as graves from '../../src/enemies/graves.js';
-import { DEEP, deepPack } from '../../src/enemies/kinds.js';
-import * as slime from '../../src/enemies/slime.js';
+import { readFileSync } from 'node:fs';
+import * as attacks from '../../src/enemies/attacks/attacks.js';
+import { poseOf } from '../../src/enemies/kinds/art.js';
+import * as graves from '../../src/enemies/kinds/graves.js';
+import { SHOOTERS, SPECIALS, pickSpecials, think } from '../../src/enemies/kinds/index.js';
+import { block } from '../../src/enemies/kinds/knight.js';
+import { quit } from '../../src/enemies/kinds/shared.js';
+import * as slime from '../../src/enemies/kinds/slime.js';
+import { TINT } from '../../src/enemies/tints.js';
 import { arenaWorld } from '../../src/world/arena.js';
 import * as level from '../../src/world/level.js';
 
@@ -34,7 +38,7 @@ beforeEach(() => {
 
 /** One in the arena, ready to act, `x` metres from the marble. */
 function enemy(kind, x, more = {}) {
-  const s = DEEP[kind]?.s ?? 1;
+  const s = SPECIALS[kind]?.s ?? 1;
   const e = { kind, x, y: 0, z: 0, rm: -1, s, hp: 1, mhp: 1, mode: 0, kx: 0, kz: 0, face: 0, ph: 1, awake: true, stun: 0, st: null, tm: 0, yo: 0, wind: 0, guard: 3, ...more }; // prettier-ignore
   enemies.push(e);
   return e;
@@ -58,14 +62,14 @@ function live(e, seconds, done = () => false) {
 const marks = () => attacks.views().filter(a => !a.dead);
 
 test('a room gets the newest kind on its first floor, and never the same twice', () => {
-  for (const [kind, { from }] of Object.entries(DEEP)) assert.ok(deepPack(from).includes(kind), kind);
-  assert.deepEqual(deepPack(3), []);
+  for (const [kind, { from }] of Object.entries(SPECIALS)) assert.ok(pickSpecials(from).includes(kind), kind);
+  assert.deepEqual(pickSpecials(3), []);
   for (let floor = 4; floor < 20; floor++) {
-    const pack = deepPack(floor);
+    const pack = pickSpecials(floor);
     assert.equal(new Set(pack).size, pack.length);
-    assert.ok(pack.every(k => DEEP[k].from <= floor));
+    assert.ok(pack.every(k => SPECIALS[k].from <= floor));
   }
-  assert.throws(() => { DEEP.ram.s = 9; }, TypeError); // prettier-ignore
+  assert.throws(() => { SPECIALS.ram.s = 9; }, TypeError); // prettier-ignore
 });
 
 test('a knight blocks from the front, not from behind, and its guard breaks at the third', () => {
@@ -193,4 +197,17 @@ test('slowed, they think at half speed', () => {
   game.slowed = true;
   live(e, 1);
   assert.ok(Math.abs(e.tm - 0.5) < 0.01);
+});
+
+test('every kind can be drawn: a colour, and for a special one a pose and a picture row of its own', () => {
+  for (const kind of [...Object.keys(SPECIALS), ...Object.keys(SHOOTERS)])
+    assert.ok(TINT[kind], `${kind} has no colour`);
+  const manifest = JSON.parse(readFileSync(new URL('../../assets/manifest.json', import.meta.url), 'utf8'));
+  const rows = Object.values(SPECIALS).map(s => s.row);
+  assert.deepEqual(rows.toSorted(), [...manifest.assets['sprite.deep'].zoom.keys()]);
+  for (const kind of Object.keys(SPECIALS)) {
+    const e = { kind, x: 0, z: 0, s: 1, ph: 0, wind: 0, stun: 0, tm: 0, st: null, awake: true, mode: 0 };
+    const pose = poseOf(e, DT, 0);
+    assert.ok(pose.length === 3 && pose.every(Number.isFinite), `${kind} has no pose: ${pose}`);
+  }
 });

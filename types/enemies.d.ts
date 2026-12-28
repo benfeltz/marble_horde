@@ -29,7 +29,7 @@ export interface Enemy {
   arm: number;
   /** speed against a grunt's 1 */
   sp: number;
-  /** what makes an elite one special */
+  /** the trick an elite one has */
   el: string | null;
   /** its colour */
   c: import('three').Color;

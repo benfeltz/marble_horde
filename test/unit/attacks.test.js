@@ -1,8 +1,8 @@
 // What enemies throw at you: when it hits, when it misses, and what stops it. `just unit`.
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import * as attacks from '../../src/enemies/attacks.js';
-import * as bombs from '../../src/enemies/bombs.js';
+import * as attacks from '../../src/enemies/attacks/attacks.js';
+import * as bombs from '../../src/enemies/attacks/bombs.js';
 import { readOnly } from '../../src/util.js';
 import { dungeonWorld } from '../../src/world/dungeon.js';
 import * as level from '../../src/world/level.js';

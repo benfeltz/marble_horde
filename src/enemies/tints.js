@@ -4,7 +4,7 @@ import * as THREE from 'three';
 export const HIT = new THREE.Color('#ffffff');
 export const ICE = new THREE.Color('#9fd0ff');
 
-/** By kind, or by what makes an elite one special. */
+/** By kind, or by the trick an elite one has. */
 export const TINT = {
   knight: new THREE.Color('#2f6fd0'),
   ram: new THREE.Color('#ff7a1a'),

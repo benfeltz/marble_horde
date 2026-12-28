@@ -23,7 +23,7 @@ export function touch(e, speed, game) {
   const nz = dz / d;
   const meet = { nx, nz, into: M.vx * nx + M.vz * nz };
   if (e.kind === 'boss') slideOut(/** @type {Boss} */ (e), meet, { gap: reach - d, isSlow: speed < you.smashSpeed }, game); // prettier-ignore
-  if (speed >= speedNeeded(e, meet, game) && game.time() >= e.hitT) ram(e, speed, meet, game);
+  if (speed >= speedNeeded(e, meet, game) && game.time() >= e.hitT) smashInto(e, speed, meet, game);
   else if (game.isShielded()) {
     e.kx = nx * 22;
     e.kz = nz * 22;
@@ -70,7 +70,7 @@ function damageAt(speed, game) {
 }
 
 /** @param {Enemy} e @param {number} speed @param {Meet} meet @param {Game} game */
-function ram(e, speed, { nx, nz, into }, game) {
+function smashInto(e, speed, { nx, nz, into }, game) {
   const { marble: M, you } = game;
   const kick = speed * 0.45 + (game.isShielded() ? 9 : 0);
   const damage = damageAt(speed, game);

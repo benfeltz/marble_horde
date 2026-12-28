@@ -1,13 +1,13 @@
 // How a boss fights: it rests, makes its move, is dizzy for a moment, attacks, and rests again. Its traits are in traits.js.
-import * as attacks from './attacks.js';
-import { dropMine } from './bombs.js';
+import * as attacks from '../attacks/attacks.js';
+import { dropMine } from '../attacks/bombs.js';
 import { hitShare } from './traits.js';
-import { clamp, rnd } from '../util.js';
-import { inCol, roomAt } from '../world/level.js';
+import { clamp, rnd } from '../../util.js';
+import { inCol, roomAt } from '../../world/level.js';
 
-/** @typedef {import('../../types/enemies').Boss} Boss */
-/** @typedef {import('../../types/enemies').Game} Game */
-/** @typedef {import('../../types/world').Room} Room */
+/** @typedef {import('../../../types/enemies').Boss} Boss */
+/** @typedef {import('../../../types/enemies').Game} Game */
+/** @typedef {import('../../../types/world').Room} Room */
 /** What it knows this frame. `pace` stretches its warnings: below 1 is quicker. `away`: you aren't in its room. @typedef {{dt: number, dx: number, dz: number, d: number, mad: boolean, pace: number, away: boolean, game: Game}} Look */
 
 const SIZE = 3.3;
@@ -24,7 +24,7 @@ const MOST_HELPERS = 9;
 
 /* ---------- Making one ---------- */
 
-/** Turn a new enemy into a boss. `tier`: 1 for the first one, on floor 3. @param {import('../../types/enemies').Enemy} e @param {Room} m @returns {Boss} */
+/** Turn a new enemy into a boss. `tier`: 1 for the first one, on floor 3. @param {import('../../../types/enemies').Enemy} e @param {Room} m @returns {Boss} */
 export function makeBoss(e, b, m, tier) {
   const hp = tier > 1 ? 18 + 12 * tier : 21;
   const body = { b, m, s: SIZE, hp, mhp: hp, arm: 0, shieldHp: SHIELD.hits, yo: 0, face: Math.PI / 4 };

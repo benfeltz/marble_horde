@@ -1,8 +1,8 @@
 // The crowd: who is here, what a hit does, and how they walk, fly, shoot and touch you. `just unit`.
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import * as attacks from '../../src/enemies/attacks.js';
-import * as bombs from '../../src/enemies/bombs.js';
+import * as attacks from '../../src/enemies/attacks/attacks.js';
+import * as bombs from '../../src/enemies/attacks/bombs.js';
 import { touch } from '../../src/enemies/contact.js';
 import { stepCrowd } from '../../src/enemies/crowd.js';
 import { ALONE, hit, smash } from '../../src/enemies/damage.js';

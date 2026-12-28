@@ -1,15 +1,15 @@
 // One step for every enemy: walk, push apart, meet the edges, then meet the marble.
 import { ground, inCol, inPit, isFloor, hasRooms, roomAt } from '../world/level.js';
 import { iceAt, mudAt, strike, vineAt } from '../world/surfaces.js';
-import { stepBoss } from './boss.js';
+import { stepBoss } from './boss/boss.js';
 import { touch } from './contact.js';
 import { ALONE, hit, smash } from './damage.js';
-import { quit, think } from './deep.js';
 import { fly } from './flying.js';
-import { isDeep } from './kinds.js';
+import { isShooter, isSpecial, shoot, think } from './kinds/index.js';
+import { quit } from './kinds/shared.js';
+import { keepAway } from './kinds/toad.js';
 import { pointToMarble } from './paths.js';
 import * as roster from './roster.js';
-import { isShooter, shoot } from './shooters.js';
 
 /** @typedef {import('../../types/enemies').Enemy} Enemy */
 /** @typedef {import('../../types/enemies').Boss} Boss */
@@ -82,24 +82,15 @@ function walkOf(e, way, dt, game) {
   if (!still && isShooter(e)) shoot(e, way, dt, game);
   let v = still || e.kind === 'turret' ? 0 : paceOf(e, game);
   follow(e, way, game);
-  if (isDeep(e) && !still) {
+  if (isSpecial(e) && !still) {
     v = think(e, { ...way, dir, speed: v }, dt, game);
     if (!game.isOn()) return null;
   }
   if (v && mudAt(e.x, e.z)) v *= 0.4;
-  if (e.kind === 'spit') keepAway(e, way.d);
+  if (e.kind === 'spit') keepAway(e, way.d, dir);
   const walk = { mx: dir[0] * v, mz: dir[1] * v, v };
   pushApart(e, walk);
   return walk;
-}
-
-/** A toad backs off when you are close, then circles. @param {Enemy} e @param {number} d */
-function keepAway(e, d) {
-  const ahead = d < 6.5 ? -1 : d < 11 ? 0 : 1;
-  const aside = d < 11 ? 0.5 * Math.sign(Math.sin(e.ph)) : 0;
-  const [a, b] = dir;
-  dir[0] = a * ahead - b * aside;
-  dir[1] = b * ahead + a * aside;
 }
 
 /** Every pair, every frame: fine up to about 150. @param {Enemy} e @param {Walk} walk */
@@ -132,7 +123,7 @@ function move(e, walk, way, dt, game) {
   const grip = Math.exp(-(iceAt(e.x, e.z) ? 1 : 5) * dt);
   e.kx *= grip;
   e.kz *= grip;
-  if (e.awake && !isDeep(e)) e.face = Math.atan2(way.dx, way.dz);
+  if (e.awake && !isSpecial(e)) e.face = Math.atan2(way.dx, way.dz);
   if (!e.gone && inPit(e.x, e.z)) {
     e.fell = Math.hypot(e.kx, e.kz) < 3; // walked in by itself
     smash(e, { vx: walk.mx * 0.5, vy: 0, vz: walk.mz * 0.5 }, ALONE, game);

@@ -1,11 +1,12 @@
 // Everything that hurts an enemy goes through `hit`, and `smash` is what happens when its health runs out.
 import { clamp, rnd } from '../util.js';
 import { enemyJoined, enemyLeft, hasRooms, inPit, isFloor } from '../world/level.js';
-import { dropBomb } from './bombs.js';
-import { takeHit } from './boss.js';
-import { block, quit } from './deep.js';
-import { bury } from './graves.js';
-import { DEEP, isDeep } from './kinds.js';
+import { dropBomb } from './attacks/bombs.js';
+import { takeHit } from './boss/boss.js';
+import { bury } from './kinds/graves.js';
+import { SPECIALS, isSpecial } from './kinds/index.js';
+import { block } from './kinds/knight.js';
+import { quit } from './kinds/shared.js';
 import { addEnemy } from './newcomers.js';
 import * as roster from './roster.js';
 import { TINT } from './tints.js';
@@ -25,7 +26,7 @@ export const ALONE = 9;
 export function hit(e, damage, push, gen, game) {
   if (e.mode || e.gone) return false;
   if (e.kind === 'knight' && isBlocked(e, damage, push, gen, game)) return false;
-  if (isDeep(e)) quit(e);
+  if (isSpecial(e)) quit(e);
   let force = damage * game.power();
   if (e.kind === 'boss') {
     const share = takeHit(/** @type {Boss} */ (e), game.marble, game.isFast());
@@ -107,9 +108,9 @@ export function smash(e, push, gen, game) {
 
 /** A grave for the caller, a bomb, or two halves. @param {Enemy} e @param {Game} game */
 function leaveBehind(e, game) {
-  if (isDeep(e)) quit(e);
+  if (isSpecial(e)) quit(e);
   if (inPit(e.x, e.z)) return;
-  if (e.kind === 'grunt' && !e.raised && hasRooms() && game.stage() >= DEEP.caller.from) bury(e);
+  if (e.kind === 'grunt' && !e.raised && hasRooms() && game.stage() >= SPECIALS.caller.from) bury(e);
   if (e.el === 'bomb') dropBomb(e);
   if (e.el === 'split') splitUp(e, game);
 }
