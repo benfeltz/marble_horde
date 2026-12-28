@@ -196,7 +196,14 @@ test('walls are knee-high or taller than you, and low where they would hide the 
 });
 
 test('ramps have their own colours, the way out glows below, and the picture repeats every four metres', () => {
-  level.enterWorld(dungeonWorld(3));
+  const hasRamp = () => {
+    const HALF = level.size() / 2;
+    for (let x = 0.5 - HALF; x < HALF; x++)
+      for (let z = 0.5 - HALF; z < HALF; z++) if (level.isFloor(x, z) && level.isRamp(x, z)) return true;
+    return false;
+  };
+  do level.enterWorld(dungeonWorld(3));
+  while (!hasRamp()); // not every floor has one
   const { color, position, uv } = floorShape({ slabs: ['#000', '#000'], ramps: ['#fff', '#fff'] }).attributes;
   const exit = level.exitPit();
   let [ramps, glows] = [0, 0];
