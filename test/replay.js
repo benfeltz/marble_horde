@@ -80,10 +80,22 @@ const driver = () => {
   };
 };
 
+// The game shuffles by sorting with random answers, and browsers change how they sort while they run. This one never does.
+const fixedSort = function (compare = (a, b) => (String(a) < String(b) ? -1 : 1)) {
+  for (let i = 1; i < this.length; i++) {
+    const v = this[i];
+    let j = i;
+    while (j > 0 && compare(this[j - 1], v) > 0) { this[j] = this[j - 1]; j--; }
+    this[j] = v;
+  }
+  return this;
+};
+
 const start = ({ mode, cls, seed: from, skills, floor = 1, den = false }) => {
   const P = window.proto;
   seed = from;
   Math.random = seededRandom;
+  Array.prototype.sort = fixedSort;
   P.ren.render = () => {}; // everything but the drawing itself
   P.setClass(cls);
   P.SAVE.own = skills ? Object.keys(P.UP).filter(k => P.UP[k].cost) : [];
