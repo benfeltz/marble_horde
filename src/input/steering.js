@@ -1,18 +1,15 @@
 // Where you push, whatever you push with: keys first, then a drag, then the tilt. They all work in the same run.
 import { readOnly } from '../util.js';
 import * as finger from './finger.js';
+import { connectKeys, isAnyHeld, letGoOfKeys, pushOfKeys } from './keys.js';
 import * as tilt from './tilt.js';
 
 /** Right and up on screen, -1 to 1. @typedef {{readonly sx: number, readonly sy: number}} Stick */
 /** `smooth`, `ease`: ms it takes to follow the tilt, and a drag. For the others see tilt.js and finger.js. @typedef {{dead: number, full: number, smooth: number, ease: number, reach: number, curve: number, flick: number}} Settings */
 
-const KEYS = {
-  ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r',
-}; // prettier-ignore
-
 /** `sx`, `sy`: the push. `tx`, `ty`: what the tilt asks for. `rx`, `ry`: the tilt in degrees. `tilt`: there is a sensor. */
 const input = {
-  sx: 0, sy: 0, tx: 0, ty: 0, rx: 0, ry: 0, tilt: false, keys: {},
+  sx: 0, sy: 0, tx: 0, ty: 0, rx: 0, ry: 0, tilt: false,
   get touch() { return finger.held(); },
 }; // prettier-ignore
 /** @type {Settings} */
@@ -29,8 +26,7 @@ export function setTilting(isOn) {
 
 /** A drag or a key has taken over from the tilt, or there is none. */
 export function isByHand() {
-  const { u, d, l, r } = input.keys;
-  return !!(input.touch?.on || u || d || l || r || !input.tilt);
+  return !!input.touch?.on || isAnyHeld() || !input.tilt;
 }
 
 /** Where you want to go right now: the stick follows a tilt with a little delay. */
@@ -50,10 +46,8 @@ export function tilted(e) {
 }
 
 function wish() {
-  const { u = 0, d = 0, l = 0, r = 0 } = input.keys;
-  const [x, y] = [r - l, u - d];
-  const far = Math.hypot(x, y);
-  if (far) return { x: x / far, y: y / far, delay: 0 };
+  const pressed = pushOfKeys();
+  if (pressed) return { ...pressed, delay: 0 };
   if (input.touch?.on) return { x: input.touch.dx, y: input.touch.dy, delay: settings.ease };
   if (input.tilt) return { x: input.tx, y: input.ty, delay: settings.smooth };
   return { x: 0, y: 0, delay: 0 };
@@ -70,26 +64,7 @@ export function stepSteering(dt) {
 /** Let go of everything. */
 export function letGo() {
   finger.drop();
-  input.keys = {};
-}
-
-function connectKeys(flicked, isPlaying) {
-  addEventListener('keydown', e => {
-    if (e.key !== 'Shift' || e.repeat || !isPlaying()) return;
-    const far = Math.hypot(input.sx, input.sy);
-    if (far > 0.1) flicked(input.sx / far, input.sy / far);
-  });
-  addEventListener('keydown', e => {
-    if (!KEYS[e.code] || /** @type {HTMLElement} */ (e.target).tagName === 'INPUT') return;
-    input.keys[KEYS[e.code]] = 1;
-    e.preventDefault();
-  });
-  addEventListener('keyup', e => {
-    if (KEYS[e.code]) input.keys[KEYS[e.code]] = 0;
-  });
-  addEventListener('blur', () => {
-    input.keys = {};
-  });
+  letGoOfKeys();
 }
 
 /** You hold the phone differently after turning, folding or unfolding it. */
@@ -112,7 +87,12 @@ export function connectSteering(canvas, doing) {
   settings = doing.settings;
   connectTurning();
   finger.connectFinger(canvas, doing);
-  connectKeys(doing.flicked, doing.isPlaying);
+  connectKeys({
+    shifted() {
+      const far = Math.hypot(input.sx, input.sy);
+      if (doing.isPlaying() && far > 0.1) doing.flicked(input.sx / far, input.sy / far);
+    },
+  });
 }
 
 export const forTests = { input };

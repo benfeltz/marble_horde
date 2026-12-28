@@ -62,7 +62,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
 - **Animation:** a sheet cell is view + 4 * frame. `stride` picks the walk frame from ground covered, not time, so feet don't slide.
   Toads hop (`hop` in `src/sprites.js`); turrets follow `e.wind` and `e.shot`. All of it is looks only and lives in `kinds/poses.js` and `boss/art.js`.
 - **Backdrop:** `src/scenery/backdrop.js` picks a picture per floor stone and moves it slower than the floor so the void looks deep.
-- **Input:** in `src/input/`. Tilt, touch and keys all become `stick.sx/sy` (screen right/up, -1..1) in `steering.js`, then rotate 45 degrees
+- **Input:** in `src/input/`. Tilt (`tilt.js`, `sensor.js`), touch (`finger.js`) and keys (`keys.js`) all become `stick.sx/sy` (screen right/up, -1..1) in `steering.js`, then rotate 45 degrees
   to world axes. `tilt.js` uses a gravity vector, not raw beta/gamma, and measures from the pose you started in.
   `setRest` works out the screen's quarter turn from the resting pose, because `screen.orientation` can't be trusted
   on the iPhone Duo's inner display (mounted 90 degrees from the chassis). The Tune panel shows live sensor values.

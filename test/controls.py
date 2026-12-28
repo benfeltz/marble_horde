@@ -46,6 +46,7 @@ with sync_playwright() as p:
     for n,js in(('motion refused',PHONE+ASK%"'denied'"),('no sensor','window.__manual=true')):
         pg=page(js);go(pg);T(n+': the game starts, by touch',pg.evaluate('()=>[proto.S.on,proto.inp.tilt]'),lambda v:v==[True,False])
         pg.wait_for_timeout(1700);T(n+': it says how to steer',pg.inner_text('#pop'),lambda v:v=='Drag to steer');pg.evaluate(STEP,1);pg.screenshot(path='shots/controls-drag.png')
+    pg=page("window.__manual=true;window.asked=0;DeviceOrientationEvent.requestPermission=async()=>{asked++;return 'denied'}");T('iOS is asked before the tap is over',pg.evaluate("()=>{document.getElementById('play').click();return asked}"),lambda v:v==1)
     pg=page("window.__manual=true;let n=0;DeviceOrientationEvent.requestPermission=async()=>{if(!n++)throw new DOMException('','NotAllowedError');return 'denied'}");pg.click('#play');pg.wait_for_timeout(100)
     T('when Safari wants a second tap, it says so',[pg.inner_text('#note'),pg.evaluate('()=>proto.S.on')],lambda v:v==['Tap Play once more to turn on tilt.',False]);go(pg)
     pg=page('window.__manual=true',False);go(pg);pg.keyboard.down('ArrowRight');T('keys work on a computer',pg.evaluate(STEP,5),lambda v:v[0]>.9)
