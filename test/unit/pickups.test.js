@@ -158,12 +158,12 @@ test('it falls, bounces lower, and comes to rest on the floor', () => {
 
 test('it turns back at a pit and at the edge of the floor', () => {
   level.enterWorld(flat({ PITS: [pit] }));
-  const b = loose(3.6, 0, { y: 3, vx: 9 });
+  const b = loose(3.6, 0, { y: 9, vx: 9 });
   game.marble.x = -15;
   fly(b, DT, 4.6, game);
   assert.deepEqual([b.x, b.vx], [3.6, -4.5]);
   const edge = level.size() / 2;
-  const out = loose(0, edge - 0.01, { y: 3, vz: 9 });
+  const out = loose(0, edge - 0.01, { y: 9, vz: 9 });
   fly(out, DT, 4.6, game);
   assert.deepEqual([out.z, out.vz], [edge - 0.01, -4.5]);
 });
