@@ -314,19 +314,19 @@ const inDungeon = () => {
   return level.rooms().find(r => r.id !== level.exitRoom().id && r.kind !== 'start');
 };
 
-test('a room is empty only when both halves of a split one are gone too', () => {
+test('a room is empty only when both halves of a split one are gone too', t => {
   const room = inDungeon();
   const e = Object.assign(add(room.cx, room.cz, { rm: room.id }), { el: 'split', mhp: 1 });
   while (!level.isClear(room.id)) level.enemyLeft(room.id);
   level.enemyJoined(room.id);
   Object.assign(e, { x: spot(room).x, z: spot(room).z });
-  const pace = e.sp;
+  t.mock.method(Math, 'random', () => 0.5); // a plain grunt's pace would be 1
   smash(e, UP, 0, game);
   const halves = roster.all().filter(o => !o.mode);
   assert.equal(halves.length, 2);
   assert.ok(
-    halves.every(o => o.sp > 0.8 * 1.25 && o.sp <= 1.2 * 1.25),
-    `quicker, whatever their parent's ${pace}`,
+    halves.every(o => Math.abs(o.sp - 1.25) < 1e-9),
+    'quicker',
   );
   smash(halves[0], UP, 0, game);
   assert.equal(names().includes('roomEmpty'), false);
