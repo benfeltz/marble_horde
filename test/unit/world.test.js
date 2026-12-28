@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { arenaWorld, denWorld } from '../../src/world/arena.js';
 import { dungeonWorld } from '../../src/world/dungeon.js';
-import * as now from '../../src/world/now.js';
+import * as level from '../../src/world/level.js';
 import { blankPlan, fill, raise } from '../../src/world/plan.js';
 import { along, slopeWorld } from '../../src/world/slope.js';
 
@@ -89,10 +89,10 @@ test('ground() reads heights and slopes between the corners', () => {
   const plan = blankPlan(8);
   fill(plan, { x0: -4, x1: 4, z0: -4, z1: 4 }, 0);
   raise(plan, 3, x => x * 0.5);
-  now.enterWorld({ ...plan, PITS: [{ x0: 1, x1: 2, z0: 1, z1: 2 }], D: null });
-  assert.deepEqual({ ...now.ground(1.5, -2.25) }, { h: 0.75, gx: 0.5, gz: 0 });
-  assert.equal(now.isFloor(3.9, 0), true);
-  assert.equal(now.isFloor(4.1, 0), false);
-  assert.equal(now.roomAt(9, 9), -1);
-  assert.ok(now.inPit(1.5, 1.5) && now.nearPit(2.5, 1.5, 1) && !now.inPit(2.5, 1.5));
+  level.enterWorld({ ...plan, PITS: [{ x0: 1, x1: 2, z0: 1, z1: 2 }], D: null });
+  assert.deepEqual({ ...level.ground(1.5, -2.25) }, { h: 0.75, gx: 0.5, gz: 0 });
+  assert.equal(level.isFloor(3.9, 0), true);
+  assert.equal(level.isFloor(4.1, 0), false);
+  assert.equal(level.roomAt(9, 9), -1);
+  assert.ok(level.inPit(1.5, 1.5) && level.nearPit(2.5, 1.5, 1) && !level.inPit(2.5, 1.5));
 });
