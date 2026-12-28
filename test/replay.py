@@ -20,6 +20,7 @@ RUNS = {
     'lab': dict(mode='lab', cls='bruiser', seed=79, seconds=60, skills=True),
     'arena': dict(mode='arena', cls='mage', seed=88, seconds=120, skills=True),
     'den': dict(mode='dungeon', cls='archer', seed=99, seconds=120, skills=True, floor=4, den=True),
+    'waves': dict(mode='dungeon', cls='guardian', seed=106, seconds=150, skills=True, floor=4, den=True, stay=True),
     'daily': dict(mode='daily', cls='archer', seed=12, seconds=90, skills=False),
 }
 args = [a for a in sys.argv[1:] if a != '--record']

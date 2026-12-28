@@ -4,7 +4,11 @@ let seed = 1;
 const seededRandom = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 
 const steps = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-const inPit = (x, z) => window.proto.PITS.some(p => !p.exit && x > p.x0 - .5 && x < p.x1 + .5 && z > p.z0 - .5 && z < p.z1 + .5);
+let staying = false; // in the arena behind the gates, whatever is open
+const inPit = (x, z) => window.proto.PITS.some(p => {
+  const wide = p.exit ? 2 : .5;
+  return (!p.exit || (staying && window.proto.den)) && x > p.x0 - wide && x < p.x1 + wide && z > p.z0 - wide && z < p.z1 + wide;
+});
 
 // How many cells every cell is from the target, going round pits.
 const distances = to => {
@@ -26,7 +30,7 @@ const distances = to => {
 const target = () => {
   const P = window.proto, { M } = P;
   const hole = P.PITS.find(p => p.exit);
-  if (hole && !hole.shut) return { x: (hole.x0 + hole.x1) / 2, z: (hole.z0 + hole.z1) / 2 };
+  if (hole && !hole.shut && !(staying && P.den)) return { x: (hole.x0 + hole.x1) / 2, z: (hole.z0 + hole.z1) / 2 };
   const chest = P.chests.find(c => c.gold && !c.open);
   if (chest) return chest;
   let best = null, near = 1e9;
@@ -56,7 +60,7 @@ const ahead = d => {
 
 const r = v => Math.round(v * 1000) / 1000;
 const look = () => {
-  const P = window.proto, { S, M } = P, place = P.race ? 'slope' : S.den ? 'den' : S.boss ? 'boss' : S.mode;
+  const P = window.proto, { S, M } = P, place = P.race ? 'slope' : P.den ? 'den' : S.boss ? 'boss' : S.mode;
   let sum = 0;
   for (const e of P.E) sum += e.x + e.z * 3 + (e.hp || 0) * 7;
   return [r(S.time), S.floor, place, r(M.x), r(M.y), r(M.z), r(M.vx), r(M.vz), S.hp, S.ko, S.xp, S.lvl, S.gold, P.E.length, r(sum), P.shots.length + P.foe.length + P.booms.length, seed];
@@ -91,9 +95,10 @@ const fixedSort = function (compare = (a, b) => (String(a) < String(b) ? -1 : 1)
   return this;
 };
 
-const start = ({ mode, cls, seed: from, skills, floor = 1, den = false }) => {
+const start = ({ mode, cls, seed: from, skills, floor = 1, den = false, stay = false }) => {
   const P = window.proto;
   seed = from;
+  staying = stay;
   Math.random = seededRandom;
   Array.prototype.sort = fixedSort;
   P.ren.render = () => {}; // everything but the drawing itself
