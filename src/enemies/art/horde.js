@@ -64,7 +64,7 @@ export class HordeArt {
     this.#bars = new HealthBars(shown.scene);
   }
 
-  /** Every mesh of the built-in shapes. */
+  /** The grunt's built-in shape, and the helmets. */
   get plain() {
     return { grunt: this.#bodies.grunt.mesh, helmets: this.#helmets.mesh };
   }

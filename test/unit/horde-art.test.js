@@ -16,11 +16,11 @@ const foe = more => ({
 }); // prettier-ignore
 const now = { time: 3, dt: 1 / 60, frozen: false, marble: { x: 4, z: 0 }, facing: new THREE.Quaternion() };
 
-function newArt(isLoaded) {
+function newArt(isLoaded, facts = {}) {
   const scene = new THREE.Scene();
   const [shadows, spat] = [[], []];
   const picture = new THREE.Texture();
-  const assets = { texture: id => (isLoaded(id) ? picture : null), geometry: () => null, manifest: { assets: {} } };
+  const assets = { texture: id => (isLoaded(id) ? picture : null), geometry: () => null, manifest: { assets: facts } };
   const drawSpit = sheet => spat.push(sheet);
   const art = new HordeArt({ scene, assets, shadow: (...a) => shadows.push(a), drawSpit });
   art.dress();
@@ -158,4 +158,65 @@ test('straw dummies and scarecrows have their own sheets', () => {
   assert.deepEqual([art.sheets.dummies.n, art.sheets.crows.n, art.sheets.horde.n], [1, 2, 0]);
   assert.equal(art.sheets.crows.cell.getX(0), 2);
   assert.equal(shadows.length, 2, 'none for one that lies flat');
+});
+
+test('each special shows what it is about to do', () => {
+  const frame = more => poseOf(foe({ still: 1, wk: 0, tm: 0, ...more }), now)[0];
+  assert.equal(frame({ kind: 'ram', wind: 0.3 }), 2, 'shakes');
+  assert.deepEqual([frame({ kind: 'spider', st: 'crouch' }), frame({ kind: 'spider', st: 'leap' })], [1, 2]);
+  assert.deepEqual([frame({ kind: 'mole', st: 'up', tm: 2 }), frame({ kind: 'mole', st: 'up', tm: 1 })], [1, 2]);
+  assert.deepEqual([frame({ kind: 'caller', st: 'cast' }), frame({ kind: 'caller' })], [2, 0]);
+  assert.ok(poseOf(foe({ kind: 'caller' }), now)[1] > 0, 'floats');
+  for (const kind of ['knight', 'ram']) assert.notEqual(poseOf(foe({ kind, stun: 1 }), now)[2], 0, `${kind} reels`);
+});
+
+/** Where the first of a mesh is, and how big. */
+function placed(mesh) {
+  const m = new THREE.Matrix4();
+  mesh.getMatrixAt(0, m);
+  const at = new THREE.Vector3().setFromMatrixPosition(m);
+  return { x: at.x, y: at.y, z: at.z, size: new THREE.Vector3().setFromMatrixScale(m).x };
+}
+
+test('a picture is as high as its enemy leaps, and as big as the manifest says', () => {
+  const draw = (more, zoom) => {
+    const { art } = newArt(() => true, { 'sprite.deep': { zoom } });
+    art.draw([foe({ kind: 'spider', st: 'leap', ...more })], now);
+    return placed(art.sheets.specials.mesh);
+  };
+  const flat = draw({ yo: 0 });
+  assert.ok(Math.abs(draw({ yo: 3 }).y - flat.y - 3) < 1e-5);
+  const { row } = SPECIALS.spider;
+  const zoom = Object.values(SPECIALS).map(s => (s.row === row ? 2 : 1));
+  assert.ok(Math.abs(draw({ yo: 0 }, zoom).size / flat.size - 2) < 1e-5);
+});
+
+test('a helmet sits on the head and grows with its owner', () => {
+  const { extras, horde } = newDrawn({ arm: 1 }).sheets;
+  const [helmet, body] = [placed(extras.mesh), placed(horde.mesh)];
+  assert.ok(helmet.y > body.y - body.size && helmet.size < body.size);
+  assert.ok(placed(newDrawn({ arm: 1, s: 2 }).sheets.extras.mesh).size > helmet.size);
+});
+
+function newDrawn(more) {
+  const { art } = newArt(() => true);
+  art.draw([foe(more)], now);
+  return art;
+}
+
+test('health bars hang over the hurt, and never over the thrown or untouchable', () => {
+  const bars = more => {
+    const { art, scene } = newArt(() => true);
+    art.draw([foe({ hp: 1, mhp: 2, ...more })], now);
+    return scene.children.slice(4, 6);
+  };
+  const [dark, red] = bars({});
+  assert.ok(placed(red).y > 2);
+  assert.ok(placed(red).size < placed(dark).size);
+  assert.ok(placed(dark).x < placed(red).x, 'the dark rim starts before the red');
+  for (const more of [{ mode: 1 }, { gone: true }, { hp: 2 }])
+    assert.deepEqual(
+      bars(more).map(m => m.count),
+      [0, 0],
+    );
 });

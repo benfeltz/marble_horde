@@ -59,7 +59,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
   Armor helmets (`FIT`) and toad spit (`drawSpit`) share one more sheet, `extras`; the shut exit wears a picture too (`hatch.js`).
   `e.sk` = skeleton (floor 4+, looks only). `drawHat` keeps it upright on the rolling marble.
 - **Animation:** a sheet cell is view + 4 * frame. `stride` picks the walk frame from ground covered, not time, so feet don't slide.
-  Toads hop (`leap`); turrets follow `e.wind` and `e.shot`. All of it is looks only and lives in `kinds/poses.js` and `boss/art.js`.
+  Toads hop (`hop` in `src/sprites.js`); turrets follow `e.wind` and `e.shot`. All of it is looks only and lives in `kinds/poses.js` and `boss/art.js`.
 - **Backdrop:** `src/scenery/backdrop.js` picks a picture per floor stone and moves it slower than the floor so the void looks deep.
 - **Input:** tilt, touch and keys all become `inp.sx/sy` (screen right/up, -1..1), then rotate 45 degrees
   to world axes. `onTilt` uses a gravity vector, not raw beta/gamma, and measures from a saved zero pose.

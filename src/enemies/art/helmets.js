@@ -1,5 +1,6 @@
 // The helmet of an armoured enemy: a picture that turns with its owner, or a steel cap without it.
 import * as THREE from 'three';
+import { isShooter } from '../kinds/index.js';
 import { HIT } from '../tints.js';
 import { Bodies, merged } from './plain-bodies.js';
 
@@ -65,7 +66,7 @@ export class Helmets {
 
   /** A cap on the brow of a painted enemy, clear of the eyes. @param {Enemy} e @param {Body} body @param {THREE.Quaternion} facing */
   addCap(e, { tall, up, turn, s }, facing) {
-    const brow = (e.big ? 0.3 : e.kind === 'spit' || e.kind === 'turret' ? 0.24 : 0.36) * tall;
+    const brow = (e.big ? 0.3 : isShooter(e) ? 0.24 : 0.36) * tall;
     const at = this.#middle(e, up, tall, facing);
     at.addScaledVector(this.#offset.set(-Math.sin(turn), Math.cos(turn), 0).applyQuaternion(facing), brow);
     this.#at.quaternion
