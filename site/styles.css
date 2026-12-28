@@ -41,6 +41,10 @@ h1{font-size:clamp(58px,9vw,124px);-webkit-text-stroke:.13em var(--ink);paint-or
 .shots h2{text-align:center}
 .strip{display:flex;gap:22px;overflow-x:auto;scroll-snap-type:x proximity;margin-top:34px;padding:0 max(24px,calc(50vw - 640px)) 16px;scrollbar-color:var(--sun) transparent}
 .strip img{flex:none;width:238px;height:auto;border-radius:28px;border:5px solid #0c0920;scroll-snap-align:center}
+.follow{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;align-items:center;margin-top:26px;padding:0 20px}
+.follow p{font-weight:700;margin-right:4px}
+.follow a{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 22px;border-radius:16px;background:#0c0920;border:2px solid #ffffff50;color:#fff;font-weight:700;text-decoration:none}
+.follow a:hover{border-color:var(--sun)}.follow svg{width:26px;height:26px;fill:var(--sun);color:var(--sun)}
 
 #support,#privacy{max-width:760px}
 details{border-bottom:2px solid #ffffff24}
@@ -60,6 +64,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:center;margi
  .wrap{padding-top:60px;padding-bottom:60px}
  .hero{height:min(94vh,760px)}.hero img,.hero video{top:26%;height:74%}.hero::after{background:linear-gradient(var(--ink) 26%,#1a153800 55%,#1a153800 72%,var(--ink))}
  .steps,.features article{grid-template-columns:1fr;gap:24px}
+ .follow{gap:12px 10px}.follow p{width:100%;margin:0;text-align:center}.follow a{padding:6px 14px}
  .features{gap:56px}.features article:nth-child(even) img{order:0}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}

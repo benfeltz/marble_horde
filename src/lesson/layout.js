@@ -4,10 +4,14 @@ import { clamp } from '../util.js';
 /** @typedef {[number, number]} Spot x and z */
 /** A direction on the floor, one step long. @typedef {{x: number, z: number}} Way */
 
-/** Metres `[towards the way out, to the side]`. The first is in the room, to tap at; the rest stand just past the far wall of the room like bowling pins. */
+/** The dummy to tap at: metres from the middle of the room towards the way out, and to the side. */
 const TO_TAP = [5.2, -3.4];
+/** The ones to flick at stand in the corridor like bowling pins: metres past the edge of the room, and to the side. */
 const PINS = [[2.4, 0], [3.6, -0.75], [3.6, 0.75], [4.8, -1.5], [4.8, 0], [4.8, 1.5]]; // prettier-ignore
 const FROM_WALL = 4.2; // the marble starts this far from it, on level floor
+const START = -5.5; // metres from the middle of the room, so away from the way out
+const TAP_PICTURE = 1;
+const FLICK_PICTURE = 3; // metres before the edge
 const ABOVE = 2.9; // the first picture is just above the marble on screen
 
 /** `isAsked`: by the address, for trying it out. @param {{mode: string, floor: number}} run @param {{taught?: boolean, stats?: {runs?: number}}} save @param {boolean} isAsked */
@@ -26,11 +30,11 @@ export function layOut([room, next], halls) {
   const at = (along, side = 0) =>
     way.x ? [room.cx + way.x * along, room.cz + aside + side] : [room.cx + aside + side, room.cz + way.z * along];
   const inside = (v, middle, half) => clamp(v, middle + FROM_WALL - half, middle + half - FROM_WALL);
-  const [x, z] = at(-5.5);
+  const [x, z] = at(START);
   /** @type {Spot} */
   const start = [inside(x + ABOVE, room.cx, room.hx), inside(z + ABOVE, room.cz, room.hz)];
   /** @type {Spot} */
   const lean = [start[0] - ABOVE, start[1] - ABOVE];
   const dummies = [at(TO_TAP[0], TO_TAP[1]), ...PINS.map(([along, side]) => at(long + along, side))];
-  return { way, start, lean, tap: at(1), flick: at(long - 3), dummies };
+  return { way, start, lean, tap: at(TAP_PICTURE), flick: at(long - FLICK_PICTURE), dummies };
 }
