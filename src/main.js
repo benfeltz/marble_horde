@@ -697,7 +697,7 @@ $('play').onclick=async()=>{
  let got=false;
  try{got=await findTilt({said:steering.tilted,note:opening.note})}catch(e){}
  if(typeof got==='string'){busy=false;return opening.note(got)}
- const w=artOrTimeout();if(w)await w;steering.setTilting(got===true);opening.clearNote();busy=false;begin();
+ const w=artOrTimeout();if(w)await w;steering.setTilting(!!got);opening.clearNote();busy=false;begin();
  if(!got)setTimeout(()=>{if(S.on&&!steering.isTilting())pop(navigator.maxTouchPoints?'Drag to steer':'Arrow keys to steer',2)},1500);
 };
 const sayMode=()=>opening.showMode(S.mode,S.mode==='daily'?daily.bookOf(SAVE).best[SAVE.cls]:0);
