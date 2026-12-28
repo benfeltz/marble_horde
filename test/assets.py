@@ -1,7 +1,7 @@
 """The asset system: every format loads from our own files, bad files fall back, odd scales are fixed, the horde stays one draw call."""
 from playwright.sync_api import sync_playwright
 from page import serve, ready, ROOT
-import json, os, subprocess
+import os, subprocess
 os.chdir(ROOT); os.makedirs('shots',exist_ok=True)
 ARGS=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox']
 with sync_playwright() as p:

@@ -9,9 +9,9 @@ def T(n,v,ok):
 DAY=20800
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chrome',args=['--use-gl=angle','--use-angle=metal' if sys.platform=='darwin' else '--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox']);er=[];url=serve()
-    def page(day,save={},art=True):
+    def page(day,save=None,art=True):
         pg=b.new_context(viewport={'width':390,'height':780}).new_page();pg.on('pageerror',lambda e:er.append(str(e)))
-        pg.add_init_script("window.__manual=true;window.day=%d;Date.now=()=>(window.day+.5)*864e5;if(!localStorage.getItem('marble-save'))localStorage.setItem('marble-save',%s)"%(day,json.dumps(json.dumps(save))));pg.goto(url);ready(pg)
+        pg.add_init_script("window.__manual=true;window.day=%d;Date.now=()=>(window.day+.5)*864e5;if(!localStorage.getItem('marble-save'))localStorage.setItem('marble-save',%s)"%(day,json.dumps(json.dumps(save or {}))));pg.goto(url);ready(pg)
         pg.evaluate("""()=>{const P=proto,{S}=P;window.look=()=>JSON.stringify([P.D.segs.map(g=>[g.kind,g.ax,g.s]),S.floor,P.PILLARS,P.E.map(e=>[e.x,e.z,+e.s.toFixed(4),e.look])]);window.end=(t)=>{S.run.ko=S.ko-S.run.n;S.run.t=t;S.run.pen=S.run.off=0;P.finish()};window.txt=()=>document.getElementById('pick').innerText.replace(/\\s+/g,' ')}""");return pg
     a,c,d=page(DAY),page(DAY,{'cls':'mage','gold':900,'stats':{'runs':50}}),page(DAY+1)
     for q in(a,c,d):q.click('#mDaily');q.evaluate("()=>{Math.random();Math.random()}");q.click('#play')

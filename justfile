@@ -1,0 +1,37 @@
+# Everything you'd want to run here. `just` alone lists it.
+export PATH := justfile_directory() / ".venv/bin:" + env("PATH")
+
+default:
+    @just --list
+
+# Install what the linters and tests need (once per checkout; the tests drive your own Chrome)
+setup:
+    npm install
+    python3 -m venv .venv
+    .venv/bin/pip install -q -r requirements-dev.txt
+
+# Find mistakes without running the game (seconds)
+lint:
+    npx eslint .
+    ruff check .
+    node scripts/check-repo.mjs
+
+# Fix what the linters can fix by themselves
+fix:
+    npx eslint . --fix
+    ruff check . --fix
+
+# Play-test: all suites, or only the ones you name (just test boss arena)
+test *suites:
+    scripts/test.sh {{suites}}
+
+# What a pull request must pass
+check: lint build test
+
+# Collect the app's files into www/, checking the cosmetic packs
+build:
+    npm run build
+
+# Try the working copy on a phone, over https so tilt works
+phone:
+    npm run phone

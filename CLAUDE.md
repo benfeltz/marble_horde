@@ -4,6 +4,8 @@ The game is in `index.html`. `src/assets.js` loads art, `src/native.js` covers h
 No build step: plain ES modules with an import map. **Nothing may load from a CDN**; libraries, decoders and fonts live in
 `vendor/`, refreshed with `npm install && npm run vendor`. It must be served over http, not opened as a file.
 `npm run phone` serves the working copy over https so tilt works on a phone without merging (`scripts/phone.py`).
+`just` lists the commands: `just setup` once, `just check` runs what a pull request must pass, `just lint` takes seconds. Lint problems from before the linter are listed in `eslint-suppressions.json`;
+new ones fail. After fixing old ones run `npx eslint . --prune-suppressions`, and never add to that file to get past a failure.
 Sections are marked with `/* ---------- Name ---------- */`.
 
 **Read `DESIGN.md` before adding or changing terrain, enemies, skills or rooms.** In short: speed is the reward, slowing down is the price of a mistake.
