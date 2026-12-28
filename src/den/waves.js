@@ -1,0 +1,41 @@
+// What comes in each wave of the arena behind the gates, and where it lands.
+import { deepPack } from '../enemies/kinds.js';
+import { rnd } from '../util.js';
+import { nearPit } from '../world/level.js';
+import { isBossWave } from './prizes.js';
+
+const HALF = 22; // metres from the middle they land in
+const CLEAR = 11; // metres from you
+
+/** `kinds`: the special ones, last first; grunts make up the `count`. @typedef {{kinds: string[], count: number, boss: boolean}} Wave */
+
+/** `depth`: how deep this wave plays, which is one floor more each wave. @param {{wave: number, floor: number, depth: number}} at @returns {Wave} */
+export function planWave({ wave, floor, depth }) {
+  /** @type {string[]} */
+  const kinds = [];
+  for (let i = 1; i < Math.min(6, wave); i++) kinds.push('spit');
+  if (wave > 1 && depth >= 4) kinds.push(...deepPack(depth));
+  if (wave > 4) kinds.push(...deepPack(depth));
+  if (isBossWave(wave)) return { kinds: [], count: 8, boss: true };
+  return { kinds, count: Math.min(100, 14 + floor * 2 + (wave - 1) * 8), boss: false };
+}
+
+/** Somewhere away from you and off the pits. Null if there is no room. @param {{x: number, z: number}} marble */
+export function landingSpot(marble) {
+  for (let t = 0; t < 60; t++) {
+    const x = rnd(-HALF, HALF);
+    const z = rnd(-HALF, HALF);
+    if (Math.hypot(x - marble.x, z - marble.z) >= CLEAR && !nearPit(x, z, 1.2)) return { x, z };
+  }
+  return null;
+}
+
+/** @type {[number, number][]} */
+const BOSS_SPOTS = [[-12, 4], [12, -4], [-4, -14], [4, 14]]; // prettier-ignore
+
+/** As far from you as it can land. @param {{x: number, z: number}} marble */
+export function bossSpot(marble) {
+  const away = ([x, z]) => Math.hypot(x - marble.x, z - marble.z);
+  const [x, z] = BOSS_SPOTS.reduce((best, spot) => (away(spot) > away(best) ? spot : best));
+  return { x, z };
+}

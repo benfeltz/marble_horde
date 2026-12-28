@@ -30,6 +30,6 @@ with sync_playwright() as p:
     for w,h in((375,667),(466,678),(844,390),(667,375)):
         q.set_viewport_size({'width':w,'height':h});T(f'the menu fits {w} by {h} with every skill there is',q.evaluate("()=>[document.querySelector('#rest>div'),document.getElementById('quitRun')].every(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth})"),lambda v:v)
     q.close()
-    pg.wait_for_timeout(600);pg.click('#treeGo');T('and play again works',ev("()=>[proto.S.on,proto.S.floor,proto.S.den,proto.race]"),lambda v:v==[True,1,None,None])
+    pg.wait_for_timeout(600);pg.click('#treeGo');T('and play again works',ev("()=>[proto.S.on,proto.S.floor,proto.den,proto.race]"),lambda v:v==[True,1,None,None])
     print('errors',errs);assert not errs and not bad,bad
     b.close()

@@ -56,7 +56,7 @@ const ahead = d => {
 
 const r = v => Math.round(v * 1000) / 1000;
 const look = () => {
-  const P = window.proto, { S, M } = P, place = P.race ? 'slope' : S.den ? 'den' : S.boss ? 'boss' : S.mode;
+  const P = window.proto, { S, M } = P, place = P.race ? 'slope' : P.den ? 'den' : S.boss ? 'boss' : S.mode;
   let sum = 0;
   for (const e of P.E) sum += e.x + e.z * 3 + (e.hp || 0) * 7;
   return [r(S.time), S.floor, place, r(M.x), r(M.y), r(M.z), r(M.vx), r(M.vz), S.hp, S.ko, S.xp, S.lvl, S.gold, P.E.length, r(sum), P.shots.length + P.foe.length + P.booms.length, seed];
