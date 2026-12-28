@@ -26,7 +26,8 @@ import { DeepArt, poseOf } from './enemies/deep-art.js';
 import * as graves from './enemies/graves.js';
 import * as slime from './enemies/slime.js';
 import { pointToMarble, resetPaths, stepPaths } from './enemies/paths.js';
-import { TRAITS, bossHint, bossName, hitShare, rollBoss } from './enemies/traits.js';
+import { TRAITS, bossHint, bossName, rollBoss } from './enemies/traits.js';
+import { makeBoss, makeHalf, stepBoss, takeHit } from './enemies/boss.js';
 {
 const $=id=>document.getElementById(id);
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -714,7 +715,7 @@ function drawChests(){
 /* ---------- Bosses: every third floor, one trait from each list. Each trait has its own part on the body and its own warning ---------- */
 const BCOL={split:'#ff6fc4',summon:'#2f9e58',rage:'#c2122f',mines:'#e07b00'};
 function spawnBoss(m,b=rollBoss()){
- const e=newEnemy(m.cx-4,m.cz-4,true,m.id,'boss',true),tier=S.den?Math.max(2,S.floor/3):S.floor/3;Object.assign(e,{b,s:3.3,hp:tier>1?18+12*tier:21,arm:0,shieldHp:3,st:'rest',tm:1.6,cyc:0,yo:0,face:Math.PI/4,m});e.mhp=e.hp;level.enemyJoined(m.id);return e;
+ const e=makeBoss(newEnemy(m.cx-4,m.cz-4,true,m.id,'boss',true),b,m,S.den?Math.max(2,S.floor/3):S.floor/3);level.enemyJoined(m.id);return e;
 }
 /* the body: gumdrop plus one part per trait */
 function bossBody(b){
@@ -741,52 +742,15 @@ function bossBody(b){
 }
 /* how much of a hit gets through */
 function bossMult(e){
- const w=e.b.weak;if(w!=='shield')return hitShare(w,{angle:Math.atan2(M.x-e.x,M.z-e.z)-e.face,dizzy:e.st==='dizzy',fast:speed()>=T.top*.72});
- if(e.shieldHp>0){e.shieldHp--;S.shake=.4;sfx('wall',.8,.8)||thump(1000,.3,.12);if(e.shieldHp<=0){e.shieldT=7;pop('Shield down!')}return 0}return 1.15;
+ const k=takeHit(e,M,speed()>=T.top*.72);if(!k){S.shake=.4;sfx('wall',.8,.8)||thump(1000,.3,.12);if(e.shieldHp<=0)pop('Shield down!')}return k;
 }
-const inRoom=(m,x,z,p)=>x>m.cx-m.hx+p&&x<m.cx+m.hx-p&&z>m.cz-m.hz+p&&z<m.cz+m.hz-p;
 function slam(x,z,rad){S.shake=.7;haptic('HEAVY');sfx('slam',.7)||thump(55,.7,.35);ringT=0;ringR=rad;ring.material.color.set('#f0364f');ring.position.set(x,groundY(x,z)+.3,z);if(Math.hypot(M.x-x,M.z-z)<rad+R*.3&&M.y-R<groundY(x,z)+1.2&&!immune()&&!M.fall)hurt()}
-/* Columns are solid to a boss too (the arena has both): the nearest spot beside the one it would stand in, or null. */
-const clearOf=(x,z)=>{const c=inCol(x,z,1.5);if(!c)return null;const a=x-c.x,b=z-c.z,l=Math.hypot(a,b)||.01,q=c.r+1.52;return {x:c.x+a/l*q,z:c.z+b/l*q,nx:a/l,nz:b/l}};
-const beside=e=>{const p=clearOf(e.x1,e.z1);if(p){e.x1=p.x;e.z1=p.z}};
-function stepBoss(e,dt){
- const b=e.b,m=e.m;e.kx=e.kz=0;if(!e.awake)return;
- if(!e.seen){e.seen=true;S.boss=e;S.hp=Math.min(S.max,S.hp+2);hud();pop(bossName(b),2.6);sfx('roar',.9)||thump(70,.7,.8)}
- if(S.freeze>0)dt*=.35;if(S.slow>0)dt*=.45;
- const mad=b.twist==='rage'&&e.hp<e.mhp*.55,k=(mad?.62:1)*(deep()<4?1.25:1),dx=M.x-e.x,dz=M.z-e.z,d=Math.hypot(dx,dz)||1,away=M.fall||roomAt(M.x,M.z)!==m.id;
- if(b.weak==='shield'&&e.shieldHp<=0&&(e.shieldT-=dt)<=0)e.shieldHp=e.half?2:3;
- const turn=r=>{const a=Math.atan2(dx,dz)-e.face,w=Math.atan2(Math.sin(a),Math.cos(a));e.face+=clamp(w,-r*dt,r*dt)},go=(st,tm)=>{e.st=st;e.tm=tm},step=(vx,vz)=>{let hitWall=false;const x=e.x+vx*dt,z=e.z+vz*dt;if(inRoom(m,x,e.z,2))e.x=x;else{hitWall=true;e.ux=-e.ux}if(inRoom(m,e.x,z,2))e.z=z;else{hitWall=true;e.uz=-e.uz}
-  const p=clearOf(e.x,e.z);if(p){e.x=p.x;e.z=p.z;const v=e.ux*p.nx+e.uz*p.nz;if(v<-.3){hitWall=true;e.ux-=2*v*p.nx;e.uz-=2*v*p.nz}}return hitWall};   // a column stops a charge and turns a roll, like a wall; a graze slides past
- const mines=()=>{if(b.twist==='mines'&&(e.mt=(e.mt||0)-dt)<=0){e.mt=.55;bombs.dropMine(e.x,groundY(e.x,e.z),e.z)}};
- e.tm-=dt;e.yo=0;
- if(e.st==='rest'){turn(2.2);if(!away)step(dx/d*(mad?4:2.4),dz/d*(mad?4:2.4));
-  if(e.tm<=0){if(away)e.tm=.4;else{
-   if(b.twist==='summon'&&e.cyc%2===1&&E.filter(o=>o.rm===m.id&&!o.mode).length<9){sfx('roar',.4,1.5)||thump(740,.3,.5);for(let i=0;i<3;i++){const a=i*2.1+e.face,x=e.x+Math.cos(a)*3.2,z=e.z+Math.sin(a)*3.2;if(inRoom(m,x,z,1.5)){newEnemy(x,z,false,m.id,'grunt',true).awake=true;level.enemyJoined(m.id)}}}
-   const l=d;e.ux=dx/l;e.uz=dz/l;e.cyc++;
-   if(b.move==='charge')go('aim',.95*k);if(b.move==='roll')go('aim',.8*k);
-   if(b.move==='hop'){go('leap',1.05*k);e.x0=e.x;e.z0=e.z;e.T=e.tm;e.x1=clamp(M.x+M.vx*.35,m.cx-m.hx+2.5,m.cx+m.hx-2.5);e.z1=clamp(M.z+M.vz*.35,m.cz-m.hz+2.5,m.cz+m.hz-2.5);beside(e);attacks.mark(e.x1,e.z1,3.4,e.T)}
-   if(b.move==='blink'){go('gone',1.05*k);const a=rnd(0,7);e.x1=clamp(M.x+M.vx*.4+Math.cos(a)*1.5,m.cx-m.hx+2.5,m.cx+m.hx-2.5);e.z1=clamp(M.z+M.vz*.4+Math.sin(a)*1.5,m.cz-m.hz+2.5,m.cz+m.hz-2.5);beside(e);attacks.mark(e.x1,e.z1,3,e.tm)}}}}
- else if(e.st==='aim'){e.face=Math.atan2(e.ux,e.uz);if(e.tm<=0){go('run',b.move==='charge'?1.5:3.4);sfx('roar',.5,1.25)||thump(120,.4,.3)}}
- else if(e.st==='run'){mines();if(b.move==='charge'){e.face=Math.atan2(e.ux,e.uz);if(step(e.ux*24,e.uz*24)||e.tm<=0){S.shake=.7;sfx('pound',.7)||thump(60,.6,.3);go('dizzy',1.9)}}
-  else{const w=2.2*dt;e.ux+=dx/d*w;e.uz+=dz/d*w;const l=Math.hypot(e.ux,e.uz);e.ux/=l;e.uz/=l;if(step(e.ux*12.5,e.uz*12.5)){S.shake=Math.max(S.shake,.35);sfx('wall',.8,.6)||thump(80,.4,.2)}e.face+=dt*14;if(e.tm<=0)go('dizzy',2)}}
- else if(e.st==='leap'){mines();const u=clamp(1-e.tm/e.T,0,1);e.x=e.x0+(e.x1-e.x0)*u;e.z=e.z0+(e.z1-e.z0)*u;e.yo=Math.sin(Math.PI*u)*7;if(e.tm<=0){e.yo=0;slam(e.x,e.z,3.4);go('dizzy',1.6)}}
- else if(e.st==='gone'){if(e.tm<=0){e.x=e.x1;e.z=e.z1;e.face=Math.atan2(M.x-e.x,M.z-e.z);slam(e.x,e.z,3);mines();go('dizzy',1.6)}}
- else if(e.st==='dizzy'){e.stun=.15;if(e.tm<=0)go('wind',.75*k)}
- else if(e.st==='wind'){turn(4);if(e.tm<=0){go('cast',1);const n=e.s<3?0:1;
-   if(b.attack==='rings'){const c=mad?3:2;for(let i=0;i<c;i++)attacks.ring(e.x,e.z,i,Math.atan2(dx,dz)+rnd(.95,1.6)*(i%2?1:-1));e.tm=c*attacks.RING_EVERY+.6}
-   if(b.attack==='lobs'){const c=(mad?8:5)+n;for(let i=0;i<c;i++){const a=rnd(0,7),q=i?rnd(2,6):0,x=clamp(M.x+M.vx*.5+Math.cos(a)*q,m.cx-m.hx+1,m.cx+m.hx-1),z=clamp(M.z+M.vz*.5+Math.sin(a)*q,m.cz-m.hz+1,m.cz+m.hz-1);attacks.lob({x:e.x,y:e.y+3,z:e.z},{x,z},{r:1.8,time:1.2+i*.12})}sfx('spit',.7,.7)||thump(150,.4,.3);e.tm=1.6}
-   if(b.attack==='fire'){for(let i=0;i<(mad?7:5);i++){const a=rnd(0,7),q=i?rnd(3,8):0;const x=clamp(M.x+Math.cos(a)*q,m.cx-m.hx+1.5,m.cx+m.hx-1.5),z=clamp(M.z+Math.sin(a)*q,m.cz-m.hz+1.5,m.cz+m.hz-1.5);attacks.fire(x,z)}e.tm=1.4}
-   if(b.attack==='pull'){attacks.mark(e.x,e.z,5,1.9*k);e.tm=e.pt=1.9*k}}}
- else if(e.st==='cast'){
-  if(b.attack==='pull'){if(d<17&&!M.fall&&S.shield<=0){M.vx-=dx/d*17*dt;M.vz-=dz/d*17*dt}if(e.tm<=0)slam(e.x,e.z,5)}
-  if(e.tm<=0)go('rest',(1.1+(b.weak==='dizzy'?0:.3))*k)}
- e.gone=e.st==='gone';e.y=groundY(e.x,e.z)+e.yo;
-}
+function meetBoss(e){S.boss=e;S.hp=Math.min(S.max,S.hp+2);hud();pop(bossName(e.b),2.6);sfx('roar',.9)||thump(70,.7,.8)}
 function bossDown(e){
  spill(e.x,e.y+1.5,e.z,e.s<3?6:20,7);
  if(!S.den)for(let i=0;i<(e.s<3?8:18);i++){const a=rnd(0,7),v=rnd(2,7);orbs.push({x:e.x,y:e.y+1.5,z:e.z,vx:Math.cos(a)*v,vy:rnd(6,12),vz:Math.sin(a)*v,t:0,go:0})}
  S.shake=1;S.stop=.12;sfx('boom',1,.7)||thump(50,.8,.7);
- if(e.b.twist==='split'&&!e.half){pop('It split!');for(const a of[-1,1]){const c=spawnBoss(e.m,{...e.b});c.x=clamp(e.x+a*3,e.m.cx-e.m.hx+2.5,e.m.cx+e.m.hx-2.5);c.z=e.z;c.half=true;c.s=2.3;c.hp=c.mhp=e.mhp*(e.b.weak==='shield'||e.b.weak==='thick'?.2:.3);c.shieldHp=2;c.awake=c.seen=true;c.tm=a>0?.8:2;c.y=e.y;S.boss=c}return}
+ if(e.b.twist==='split'&&!e.half){pop('It split!');for(const a of[-1,1]){const c=spawnBoss(e.m,{...e.b});makeHalf(c,e,a);S.boss=c}return}
  const left=E.filter(o=>o!==e&&o.kind==='boss'&&!o.mode);if(left.length){S.boss=left[0];return}
  S.boss=null;S.bosses++;attacks.resetAttacks();for(const o of[...E])if(o!==e&&!o.mode&&o.rm===e.rm)smash(o,rnd(-5,5),9,rnd(-5,5),9);                         // its helpers go with it
  pop('Boss smashed!',2);
@@ -1096,10 +1060,13 @@ function stepFoe(dt){if(S.freeze>0)return;if(S.slow>0)dt*=.5;if(attacks.stepAtta
 const attackArt=new AttackArt({scene,groundY});
 const bU=new THREE.Vector3(),Zed=new THREE.Vector3(0,0,1),HELM={imp:[.79,.64,.06],bones:[.79,.64,-.04],big:[.8,.5,0],turret:[.8,.52,0],lord:[.79,.53,-.02]};                    // per body: how far up it sits, how wide, how far forward in a side view. All in body heights
 
-/* ---------- Deep enemies: what they may ask about the game and do in it. Their thinking is in src/enemies/deep.js ---------- */
-const DEEPSFX={charge:()=>sfx('roar',.25,1.9)||thump(240,.25,.2),leap:()=>sfx('spit',.3,1.5)||thump(500,.12,.12),dig:()=>sfx('pound',.25,1.7)||thump(70,.4,.12),raise:()=>sfx('bones',.5,.6)||thump(300,.6,.25)};
-const den={marble:M,time:()=>S.time,isSlowed:()=>S.slow>0,depth:deep,enemies:()=>E,sound:k=>{DEEPSFX[k]()},trample:(e,o)=>{hit(o,2.5,e.ax*13,6,e.az*13,2)},
- pound:(e,r)=>{sfx('hit',.5,.7)||thump(90,.35,.2);S.shake=Math.min(.6,S.shake+.12);if(Math.hypot(M.x-e.x,M.z-e.z)<r+R*.4&&M.y-R<e.y+1&&!immune()&&!M.fall)hurt()}};
+/* ---------- What enemies may ask about the game and do in it. Their thinking is in src/enemies/deep.js and boss.js ---------- */
+const EFFECTS={charge:()=>sfx('roar',.25,1.9)||thump(240,.25,.2),leap:()=>sfx('spit',.3,1.5)||thump(500,.12,.12),dig:()=>sfx('pound',.25,1.7)||thump(70,.4,.12),raise:()=>sfx('bones',.5,.6)||thump(300,.6,.25),
+ call:()=>sfx('roar',.4,1.5)||thump(740,.3,.5),run:()=>sfx('roar',.5,1.25)||thump(120,.4,.3),lob:()=>sfx('spit',.7,.7)||thump(150,.4,.3),
+ crash:()=>{S.shake=.7;sfx('pound',.7)||thump(60,.6,.3)},bounce:()=>{S.shake=Math.max(S.shake,.35);sfx('wall',.8,.6)||thump(80,.4,.2)}};
+const game={marble:M,time:()=>S.time,isSlowed:()=>S.slow>0,isFrozen:()=>S.freeze>0,depth:deep,enemies:()=>E,groundY,effect:k=>{EFFECTS[k]()},trample:(e,o)=>{hit(o,2.5,e.ax*13,6,e.az*13,2)},
+ pound:(e,r)=>{sfx('hit',.5,.7)||thump(90,.35,.2);S.shake=Math.min(.6,S.shake+.12);if(Math.hypot(M.x-e.x,M.z-e.z)<r+R*.4&&M.y-R<e.y+1&&!immune()&&!M.fall)hurt()},
+ meetBoss,slam,pull:(vx,vz)=>{if(!M.fall&&S.shield<=0){M.vx+=vx;M.vz+=vz}},addHelper:(x,z,rm)=>{newEnemy(x,z,false,rm,'grunt',true).awake=true;level.enemyJoined(rm)}};
 /* A rush, a freeze or your shield goes straight through a knight's guard. */
 function shielded(e,dmg,vx,vz,gen){
  const b=S.freeze>0||S.rush>0||S.shield>0?'':block(e,{dmg,vx,vz,gen},S.time);if(!b)return false;
@@ -1219,9 +1186,9 @@ function stepCrowd(dt){
    if(e.t>1.3)e.dead=true;continue}
   if(e.t<.35)continue;
   let dx=M.x-e.x,dz=M.z-e.z,d=Math.hypot(dx,dz)||1;e.stun-=dt;e.flash-=dt;
-  if(e.kind==='boss'){stepBoss(e,dt);if(!S.on)return;if(e.gone||e.mode)continue}else{
+  if(e.kind==='boss'){stepBoss(e,dt,game);if(!S.on)return;if(e.gone||e.mode)continue}else{
   const still=S.freeze>0||!e.awake||e.stun>0;if(!still&&(e.kind==='spit'||e.kind==='turret'))shoot(e,dx,dz,d,dt);
-  let v=still||e.kind==='turret'?0:(S.slow>0?.35:1)*(T.espeed+(level.hasRooms()?(deep()-1)*.1+Math.max(0,deep()-3)*.25:0))*e.sp;follow(e,dx,dz,d);if(isDeep(e)&&!still){v=think(e,{dx,dz,d,dir,speed:v},dt,den);if(!S.on)return}if(v&&mudAt(e.x,e.z))v*=.4;if(e.kind==='spit'){const w=d<6.5?-1:d<11?0:1,o=d<11?.5*Math.sign(Math.sin(e.ph)):0,a=dir[0],b=dir[1];dir[0]=a*w-b*o;dir[1]=b*w+a*o}let mx=dir[0]*v,mz=dir[1]*v;
+  let v=still||e.kind==='turret'?0:(S.slow>0?.35:1)*(T.espeed+(level.hasRooms()?(deep()-1)*.1+Math.max(0,deep()-3)*.25:0))*e.sp;follow(e,dx,dz,d);if(isDeep(e)&&!still){v=think(e,{dx,dz,d,dir,speed:v},dt,game);if(!S.on)return}if(v&&mudAt(e.x,e.z))v*=.4;if(e.kind==='spit'){const w=d<6.5?-1:d<11?0:1,o=d<11?.5*Math.sign(Math.sin(e.ph)):0,a=dir[0],b=dir[1];dir[0]=a*w-b*o;dir[1]=b*w+a*o}let mx=dir[0]*v,mz=dir[1]*v;
   if(e.awake&&!e.gone&&e.st!=='run')for(let j=0;j<E.length;j++){const o=E[j];if(o===e||o.mode||o.gone)continue;const qx=e.x-o.x,qz=e.z-o.z,r=.5*(e.s+o.s),q=qx*qx+qz*qz;if(q<r*r&&q>1e-6){const l=Math.sqrt(q),f=(r-l)/l*9;mx+=qx*f;mz+=qz*f}}
   const nx=e.x+(mx+e.kx)*dt,nz=e.z+(mz+e.kz)*dt;let wall=false;if(isFloor(nx+Math.sign(nx-e.x)*.5,e.z))e.x=nx;else wall=true;if(isFloor(e.x,nz+Math.sign(nz-e.z)*.5))e.z=nz;else wall=true;
   const post=!e.gone&&(inCol(e.x,e.z,.4*e.s)||S.den&&S.den.open&&Math.hypot(e.x,e.z)<3+.4*e.s&&HOLE);if(post){const a=e.x-post.x,b=e.z-post.z,l=Math.hypot(a,b)||.01,q=post.r+.4*e.s;e.x=post.x+a/l*q;e.z=post.z+b/l*q;if(post===HOLE){const w=(a*dz-b*dx<0?1:-1)*v*.7*dt/l;e.x+=b*w;e.z-=a*w}if((mx+e.kx)*a+(mz+e.kz)*b<-.5*l*Math.hypot(mx+e.kx,mz+e.kz))wall=true}                 // slides round, unless it hit square on

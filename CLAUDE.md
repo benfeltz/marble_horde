@@ -101,12 +101,12 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
 - **Enemy kinds:** `grunt`, `spit` (floor 2+, lobs at a marked circle), `turret` (floor 3+, marked line then three bolts).
   Elites (`el`, floor 4+): quick, bomb, split. Every attack must be marked on the ground first. What they throw is in `src/enemies/attacks.js` (`lob`, `bolts`, `fire`, `ring`, `mark`) and `bombs.js`, drawn by `attack-art.js`; `target` in `main.js` says what an attack may ask about you and do to you.
   Shield reflects bolts, Knockback and Blast clear shots, and shoving into the floor's edge hurts.
-- **Deep enemies:** in `src/enemies/`: `kinds.js` (`DEEP`: floor it starts on, size, health, picture row), `deep.js` (one function each for how they think; `quit` drops whatever they were doing), `slime.js`, `graves.js`, and `deep-art.js` for poses and what lies on the floor. `den` in `main.js` says what they may ask and do.
+- **Deep enemies:** in `src/enemies/`: `kinds.js` (`DEEP`: floor it starts on, size, health, picture row), `deep.js` (one function each for how they think; `quit` drops whatever they were doing), `slime.js`, `graves.js`, and `deep-art.js` for poses and what lies on the floor. `game` in `main.js` says what enemies may ask and do.
   Knight (4) blocks the front, ram (5) charges a marked line, spider (6) leaps to a mark, mole (7) comes up at a mark, snake (7) leaves
   slime that saps speed, caller (8) raises `graves` until smashed. `e.gone` = untouchable. `deepPack` picks each room's kinds; `test/deep.py`.
 - **Bosses:** every third floor, in the exit room. `rollBoss` picks one trait each from `TRAITS` in `src/enemies/traits.js` (move, attack, weak, twist) and
   re-rolls unfair pairs. Each trait shows on the body (`paintBoss`; `bossBody` is the 3D fallback) and has its own warning and a line in the health bar.
-  `stepBoss` is the state machine; `hitShare` decides how much of a hit gets through. `test/boss.py` fights all 212.
+  `src/enemies/boss.js` is how it fights, one function per state (`STATE`), move (`MOVE`) and attack (`ATTACK`); `hitShare` decides how much of a hit gets through. `test/boss.py` fights all 212.
 - **Arena door:** `descend` asks for one (`setWorld`'s second argument) on about a third of floors; `hangDoor` puts a gate (`dressGate`: three painted ones take turns) on a side room's tall wall, open once the room is clear. `enterDen` swaps in `denWorld`
   (the old arena as a one-room floor); `S.den` is the visit, else null, and `denDone` puts the old floor back. After each wave the hole opens (`denHole`) and stays open until
   `commit`: you smash something or get hurt. Each wave counts as one floor deeper (`deep`), and every tenth is a boss. `PRIZE` is the ladder; leaving keeps it all, dropping keeps half and never ends the run. `test/arena.py`.

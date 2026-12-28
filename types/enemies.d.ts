@@ -50,17 +50,48 @@ export interface Rise extends Grave { T: number; by: Enemy; dead?: boolean }
 /** Where the marble is, seen from an enemy. `dir` is where the enemy will walk, length 1; thinking may turn it. */
 export interface Way { dx: number; dz: number; d: number; dir: number[]; speed: number }
 
-/** What a thinking enemy may ask about the game and do in it. */
-export interface Den {
+/** `b`: its traits, `m`: its room. */
+export interface Boss extends Enemy {
+  b: { move: string; attack: string; weak: string; twist: string };
+  m: import('./world').Room;
+  /** which way it charges or rolls, length 1 */
+  ux?: number; uz?: number;
+  /** how long its jump takes */
+  T?: number;
+  /** how many times it has moved */
+  cyc?: number;
+  /** seconds until the next mine */
+  mt?: number;
+  /** hits its shield still takes, and seconds until a broken one is back */
+  shieldHp?: number; shieldT?: number;
+  /** one of the two that a splitting boss leaves */
+  half?: boolean;
+  /** you have met */
+  seen?: boolean;
+}
+
+/** What enemies may ask about the game and do in it. */
+export interface Game {
   marble: { x: number; z: number; vx: number; vz: number; fall: unknown };
   time(): number;
   isSlowed(): boolean;
+  isFrozen(): boolean;
   /** how deep you are: the floor, or more in the arena behind a gate */
   depth(): number;
   enemies(): Enemy[];
+  groundY(x: number, z: number): number;
+  /** A sound, and a shake of the screen when it's a big one. */
+  effect(name: 'charge' | 'leap' | 'dig' | 'raise' | 'call' | 'run' | 'crash' | 'bounce' | 'lob'): void;
   /** It lands with its weight on whatever is within `r` metres. */
   pound(e: Enemy, r: number): void;
   /** A charging ram runs into another enemy. */
   trample(e: Enemy, other: Enemy): void;
-  sound(name: 'charge' | 'leap' | 'dig' | 'raise'): void;
+
+  /* Bosses only */
+  meetBoss(e: Boss): void;
+  /** A boss lands: like `pound`, but the whole room feels it. */
+  slam(x: number, z: number, r: number): void;
+  /** Drag the marble along, unless it is shielded or falling. Metres a second. */
+  pull(vx: number, vz: number): void;
+  addHelper(x: number, z: number, room: number): void;
 }
