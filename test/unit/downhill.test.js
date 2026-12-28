@@ -152,20 +152,40 @@ test('each pad pushes along its own stretch, and rests on its own, wherever you 
 /* ---------- The track ---------- */
 
 /* Everyone in the world must get the same daily track. If you change tracks on purpose, put the new values here. */
-test('a seed gives exactly this track: every scarecrow and coin in its place', () => {
-  const print = seed => {
+test('a seed gives exactly this track: every stretch, scarecrow and coin in its place', () => {
+  const short = v => Math.round(v * 1e4) / 1e4;
+  const print = list => createHash('md5').update(JSON.stringify(list)).digest('hex').slice(0, 8);
+  const track = seed => {
     roster.clear();
     seeded(seed, () => level.enterWorld(slopeWorld(12)));
     seeded(seed + 1, () => standScarecrows(add));
-    const short = v => Math.round(v * 1e4) / 1e4;
-    const crows = roster.all().map(e => [e.x, e.z, e.sp, e.look, e.rm].map(short));
-    const coins = coinSpots().map(spot => spot.map(short));
-    return createHash('md5')
-      .update(JSON.stringify([crows, coins]))
-      .digest('hex')
-      .slice(0, 8);
+    return [
+      level.stretches().map(g => `${g.kind} ${g.ax ? 'x' : 'z'}${g.s ?? ''}`).join(', '), // prettier-ignore
+      `places ${print(roster.all().map(e => [e.x, e.z, e.look, e.rm].map(short)))}`,
+      `speeds ${print(roster.all().map(e => short(e.sp)))}`,
+      `coins ${print(coinSpots().map(spot => spot.map(short)))}`,
+    ];
   };
-  assert.deepEqual([145601, 145608, 145615].map(print), ['70a8239e', '5c5091a7', '1a5f12ef']);
+  assert.deepEqual([145601, 145608, 145615].map(track), [
+    [
+      'ramp x, jump z, slalom x1, stairs z, slalom x1, ramp z, stairs x, jump z',
+      'places 86e00e03',
+      'speeds 230c2d95',
+      'coins da7de154',
+    ],
+    [
+      'ramp x, slalom z1, stairs x, jump z, slalom x-1, ramp z, stairs x, jump z',
+      'places bcb53000',
+      'speeds 39d9d53e',
+      'coins 0d0fe734',
+    ],
+    [
+      'ramp z, slalom x1, stairs z, jump x, slalom z-1, stairs x, ramp z, jump x',
+      'places 7380a701',
+      'speeds 478fc1a4',
+      'coins e35d7268',
+    ],
+  ]);
 });
 
 test('everything on the track is a harmless scarecrow, on the floor, and counted in its room', () => {
