@@ -25,6 +25,19 @@ with sync_playwright() as p:
     again = pg.evaluate("()=>{proto.begin();for(let i=0;i<60;i++){proto.update(1/60);proto.render()}proto.endRun('Run over');return JSON.parse(localStorage.getItem('marble-save'))}")
     assert again['have'] == old['have'] and again['own'] == old['own'] and again['wear'] == old['wear'], again
     assert again['gold'] >= old['gold'] and again['stats']['runs'] == old['stats']['runs'] + 1, again
+    # iOS cleared the browser's storage: the copy in the iPhone app comes back, and stays there
+    app = b.new_context(viewport={'width': 390, 'height': 780}).new_page()
+    app.on('pageerror', lambda e: errors.append(str(e)))
+    app.add_init_script("""window.__manual=true;window.copy=%s;
+        const Preferences={get:async()=>({value:copy}),set:async o=>{copy=o.value},remove:async()=>{copy=null}};
+        window.Capacitor={isNativePlatform:()=>true,Plugins:{Preferences}}""" % json.dumps(json.dumps(old)))
+    app.goto(serve())
+    ready(app)
+    app.wait_for_function('proto.SAVE.pts===%d' % old['pts'], timeout=5000)
+    back, copy, shown = app.evaluate("()=>[JSON.parse(localStorage.getItem('marble-save')),JSON.parse(copy),document.getElementById('purseN').textContent]")
+    assert all(back[k] == copy[k] == old[k] for k in ('pts', 'gold', 'own', 'have', 'wear', 'cls')), (back, copy)
+    assert shown.replace(',', '') == str(old['gold']), shown
+    print('brought back', back['pts'], 'points and', back['gold'], 'gold')
     b.close()
 print('errors', errors)
 assert not errors, errors

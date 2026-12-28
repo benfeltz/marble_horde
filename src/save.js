@@ -46,6 +46,8 @@ function stored() {
 
 const found = stored();
 read(found);
+/** With nothing in the browser, the app may still have a copy. Until `bringBack` has looked, writing would put a blank save over it. */
+let mayWrite = found !== null;
 
 /** The save, to read. */
 export const save = readOnly(book);
@@ -54,7 +56,7 @@ export const pages = book;
 
 export function store() {
   clearTimeout(waiting);
-  if (isWiped) return;
+  if (isWiped || !mayWrite) return;
   const text = JSON.stringify(book);
   try {
     localStorage.setItem(KEY, text);
@@ -64,13 +66,14 @@ export function store() {
   mirrorSave(KEY, text);
 }
 
-/** Nothing in the browser: look for the app's own copy. True if it brought one back. */
+/** Once, at the start. Nothing in the browser: look for the app's own copy. True if it brought one back. */
 export async function bringBack() {
-  if (found) return false;
+  if (mayWrite) return false;
   const copy = await restoreSave(KEY);
-  if (!copy) return false;
-  read(copy);
-  return true;
+  if (copy) read(copy);
+  mayWrite = true;
+  store();
+  return !!copy;
 }
 
 /** Forget everything, here and in the app. Nothing is saved again until the page has loaded anew. */

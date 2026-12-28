@@ -12,7 +12,7 @@ const storage = {
 Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true });
 
 let times = 0;
-/** The game starting, with this in the browser. */
+/** The game starting, with this in the browser. Without it nothing is written until `bringBack` has looked in the app. */
 async function start(text) {
   drawer.clear();
   if (text !== undefined) drawer.set('marble-save', text);
@@ -62,7 +62,9 @@ test('others can read the save but not write to it', async () => {
 
 test('gold is yours at once and written a moment later', async t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
-  const { save, earnGold } = await start();
+  const { save, earnGold, bringBack } = await start();
+  await bringBack();
+  drawer.clear();
   earnGold(2);
   t.mock.timers.tick(500);
   earnGold(3);
@@ -83,7 +85,8 @@ test('a run adds to the sheet and keeps the bests; a race is no run', async () =
 });
 
 test('points, class and the lesson', async () => {
-  const { earnPoints, chooseClass, rememberLesson } = await start();
+  const { earnPoints, chooseClass, rememberLesson, bringBack } = await start();
+  await bringBack();
   earnPoints(4);
   chooseClass('mage');
   assert.deepEqual([written().pts, written().cls, written().taught], [4, 'mage', undefined]);
@@ -101,6 +104,25 @@ test('the app brings a lost save back, but never over one that is there', async 
     assert.equal(kept.save.pts, 1);
   });
   assert.equal(await (await start()).bringBack(), false, 'a browser has no copy');
+});
+
+test('a blank save at the start never overwrites the copy in the app before it is read', async () => {
+  await inTheApp('{"pts":7,"gold":900}', async app => {
+    const { save, store, bringBack } = await start();
+    store();
+    assert.deepEqual([JSON.parse(app.copy).pts, written()], [7, null], 'nothing is written until the copy is read');
+    assert.equal(await bringBack(), true);
+    assert.deepEqual([save.pts, save.gold, written().gold], [7, 900, 900]);
+  });
+});
+
+test('without a copy anywhere, what was saved at the start is written after all', async () => {
+  await inTheApp(null, async app => {
+    const { chooseClass, bringBack } = await start();
+    chooseClass('mage');
+    await bringBack();
+    assert.deepEqual([written().cls, JSON.parse(app.copy).cls], ['mage', 'mage']);
+  });
 });
 
 test('wiping forgets both copies, and nothing is written on the way out', async () => {
