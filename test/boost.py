@@ -9,8 +9,8 @@ def T(n,v,ok):
 # a finger with an exact clock: [ms, x, y] points, then the lift. Real touches would depend on how busy the machine is.
 FINGER="""pts=>{const c=document.querySelector('canvas'),t0=performance.now();pts.forEach(([t,x,y],i)=>{const go=(k,t)=>{const e=new PointerEvent(k,{pointerId:7,clientX:x,clientY:y,bubbles:true});Object.defineProperty(e,'timeStamp',{value:t0+t});c.dispatchEvent(e)};
  go(i?'pointermove':'pointerdown',t);if(i===pts.length-1)go('pointerup',t+8)})}"""
-FULL="()=>{const P=proto,M=P.M;P.S.boost=1;P.S.chg=1;P.S.cd=0;P.S.time+=9;P.E.length=0;M.x=M.z=0;M.vx=M.vz=M.vy=0;M.fall=0;P.inp.sx=P.inp.sy=0}"
-SAY="()=>{const {M,S,T}=proto;return {v:+Math.hypot(M.vx,M.vz).toFixed(2),vx:+M.vx.toFixed(1),vz:+M.vz.toFixed(1),boost:S.boost,chg:S.chg,top:T.top}}"
+FULL="()=>{const P=proto,M=P.M;P.S.boost=1;proto.ability.charges=1;proto.ability.cooldown=0;P.S.time+=9;P.E.length=0;M.x=M.z=0;M.vx=M.vz=M.vy=0;M.fall=0;P.inp.sx=P.inp.sy=0}"
+SAY="()=>{const {M,S,T}=proto;return {v:+Math.hypot(M.vx,M.vz).toFixed(2),vx:+M.vx.toFixed(1),vz:+M.vz.toFixed(1),boost:S.boost,chg:proto.ability.charges,top:T.top}}"
 line=lambda n,ms,dx,dy=0:[[i*ms/n,215+dx*i/n,500+dy*i/n] for i in range(n+1)]
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chrome',args=['--use-gl=angle','--use-angle=metal' if sys.platform=='darwin' else '--use-angle=swiftshader','--enable-unsafe-swiftshader']);url=serve();er=[]

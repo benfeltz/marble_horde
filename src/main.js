@@ -39,6 +39,11 @@ import * as fires from './skills/fires.js';
 import * as minis from './skills/minis.js';
 import { resetSkills, stepSkills } from './skills/effects.js';
 import { SkillArt } from './skills/art.js';
+import { CLS } from './classes/table.js';
+import * as ability from './classes/ability.js';
+import * as shots from './classes/shots.js';
+import * as classes from './classes/cast.js';
+import { ClassArt } from './classes/art.js';
 import { makeBoss, makeHalf } from './enemies/boss.js';
 {
 const $=id=>document.getElementById(id);
@@ -161,7 +166,7 @@ function teach(){
 }
 function drawLesson(){
  if(!les)return;const t=S.time,near=(o,far)=>1-clamp((Math.hypot(o.at[0]-M.x,o.at[1]-M.z)-3)/far,0,1),glow=(o,k,groove=1)=>{o.lit.opacity=Math.min(1,k*1.15);o.halo.opacity=.45*k*k;for(const c of o.cut)c.opacity=(.45+.35*k)*groove},sway=calm?0:Math.sin(t*2.4);
- if(S.chg<1+skill.twin)les.fired=true;
+ if(!ability.isFull())les.fired=true;
  const a=.35+.65*near(les.lean,7),b=(.35+.65*near(les.tap,6))*(les.fired?.45:1),c=.45+.55*near(les.swipe,6),beat=calm?.6:(t*1.1)%1,go=calm?.5:(t*.9)%1,w=les.swipe,k=(go-.5)*2.4;
  if(inp.tilt)les.lean.rotation.y=Math.PI/4+sway*.3;else{les.lean.position.x=les.lean.at[0]+sway*.8;les.lean.position.z=les.lean.at[1]-sway*.8}
  glow(les.lean,a);glow(les.sides,a*(.5+.5*Math.abs(sway)));
@@ -476,10 +481,10 @@ function pickMusic(){ // called every frame; only a change does anything
 function soundButtons(){for(const [k,n] of[['music','Music'],['fx','Effects']]){snd[k]=SAVE[k]!==false;for(const b of document.querySelectorAll(`[data-snd=${k}]`)){b.ariaPressed=snd[k];const t=b.querySelector('span');if(t)t.textContent=n+(snd[k]?' on':' off')}}snd.set()}
 
 /* ---------- Game state ---------- */
-const S={boost:1,boosted:-9,gold:0,rest:false,run:null,den:null,dead:false,won:0,slow:0,dbl:0,echo:0,boss:null,bosses:0,max:5,cd:0,chg:1,shield:0,orbs:0,quakeT:0,mode:'dungeon',xp:0,lvl:1,floor:0,sx:0,sz:0,on:false,hp:5,ko:0,wave:0,combo:0,best:0,comboT:0,safe:0,time:0,stop:0,shake:0,queue:0,spawnT:0,gap:0};
+const S={boost:1,boosted:-9,gold:0,rest:false,run:null,den:null,dead:false,won:0,slow:0,dbl:0,boss:null,bosses:0,max:5,orbs:0,quakeT:0,mode:'dungeon',xp:0,lvl:1,floor:0,sx:0,sz:0,on:false,hp:5,ko:0,wave:0,combo:0,best:0,comboT:0,safe:0,time:0,stop:0,shake:0,queue:0,spawnT:0,gap:0};
 const M={x:0,y:4,z:0,vx:0,vy:0,vz:0,air:false,fall:0};
 const speed=()=>Math.hypot(M.vx,M.vy,M.vz);
-const immune=()=>S.safe>0||S.shield>0||S.rush>0||!$('tune').hidden;
+const immune=()=>S.safe>0||ability.isShielded()||S.rush>0||!$('tune').hidden;
 let popT=0;function pop(t,d=.9,lost=false){$('pop').textContent=t;$('pop').classList.toggle('lost',lost);$('pop').style.opacity=1;popT=d}
 function hud(){$('info').classList.toggle('run',!!S.run);$('ko').textContent=S.run?`${S.run.smashed()} of ${S.run.n}`:S.ko;$('wave').textContent=S.run?clock(runTime()):S.den?(S.den.wave?'Wave '+S.den.wave:'Arena'):S.mode==='dungeon'?`Floor ${S.floor}, level ${S.lvl}`:'Wave '+S.wave;$('hp').innerHTML=Array.from({length:S.max},(_,i)=>`<i class="${i<S.hp?'':'off'}"></i>`).join('')}
 function place(){gear.moved();const inside=level.hasRooms(),x=inside?S.sx:0,z=inside?S.sz:0;Object.assign(M,{x,y:(inside?ground(x,z).h:0)+6,z,vx:0,vy:0,vz:0,fall:0,air:true});minis.moveTo(x,z);heat.clear();S.safe=2}
@@ -488,7 +493,7 @@ function wave(){S.wave++;S.queue=Math.min(MAX-60,Math.round(T.horde+(S.wave-1)*1
 /* Waves until you leave or drop. After each wave the way out opens, and it stays open until you smash something or get hurt.
    `S.den` is the visit in progress. `back` is the floor you came from, put back exactly as it was. Each wave cleared adds a prize; dropping keeps only the first half. */
 const PRIZE=['xp','heart','level','xp','relic'],prizeAt=n=>PRIZE[(n-1)%5];
-const keepAll=()=>({enemies:roster.keep(),orbs:[...orbs],coins:[...coins],drops:[...drops],chests:[...chests],graves:graves.keepGraves(),slime:slime.keepSlime()}),sweep=()=>{fires.resetFires();for(const a of[drops,orbs,coins,shots,chests])a.length=0;clearFloor();S.slow=S.dbl=S.rush=S.freeze=S.combo=0;resetPaths()};
+const keepAll=()=>({enemies:roster.keep(),orbs:[...orbs],coins:[...coins],drops:[...drops],chests:[...chests],graves:graves.keepGraves(),slime:slime.keepSlime()}),sweep=()=>{fires.resetFires();shots.resetShots();for(const a of[drops,orbs,coins,chests])a.length=0;clearFloor();S.slow=S.dbl=S.rush=S.freeze=S.combo=0;resetPaths()};
 function enterDen(){
  assets.preload(['sprite.deep','sprite.bosses','sprite.traits']);
  S.den={wave:0,done:0,queue:0,spawnT:0,rest:1.6,open:false,want:false,bank:[],hp:S.hp,world:level.bookmark(),back:keepAll()};roster.clear();sweep();setWorld(denWorld(S.floor));
@@ -529,7 +534,7 @@ function denDone(){
 }
 /* the run after a boss: scarecrows stand like bowling pins, and even a slow hit knocks one over */
 function bonus(seed=0){ // a seed gives everyone the same track and the same scarecrows
- setWorld(seed?seeded(seed,()=>slopeWorld(S.floor)):slopeWorld(S.floor));roster.clear();fires.resetFires();drops.length=orbs.length=coins.length=shots.length=chests.length=0;clearFloor();resetPaths();S.slow=S.dbl=S.rush=S.freeze=S.combo=0;lid.visible=false;
+ setWorld(seed?seeded(seed,()=>slopeWorld(S.floor)):slopeWorld(S.floor));roster.clear();fires.resetFires();shots.resetShots();drops.length=orbs.length=coins.length=chests.length=0;clearFloor();resetPaths();S.slow=S.dbl=S.rush=S.freeze=S.combo=0;lid.visible=false;
  const track=level.stretches();S.sx=track[0].x;S.sz=track[0].z;place();look.set(M.x,M.y-6,M.z);
  const stand=()=>{for(const m of level.rooms()){const g=track[m.id],put=(t,l,big=false)=>{const [x,z]=along(g,t,l);if(nearPit(x,z,.7)||!isFloor(x,z))return;const e=newEnemy(x,z,big,m.id,'grunt',true);e.hp=e.mhp=big?2:1;e.dummy=true;e.sk=false;e.look=big?3:roster.all().length%3;e.face=g.ax?-Math.PI/2:Math.PI;e.sp*=.45;level.enemyJoined(m.id)};
   const pins=(t,n)=>{for(let a=0;a<n;a++)for(let b=0;b<=a;b++)put(t+a*1.5,(b-a/2)*1.7,n>3&&a===n-1&&b===a>>1)};
@@ -575,7 +580,7 @@ function prizeFor(){
  if((m===0||m===1)&&avail().length){S.lvl++;return openPick()}
  if(m>=0)S.hp=Math.min(S.max,S.hp+1);descend();
 }
-function begin(){audio();goldT=0;$('gold').classList.remove('on');S.dead=S.rest=false;$('rest').hidden=true;S.run=S.den=null;clearTimeout(deadT);$('pop').style.opacity=0;roster.clear();orbs.length=coins.length=0;shots.length=0;clearFloor();resetSkills();for(const k in RL)delete RL[k];chests.length=0;Object.assign(S,{boost:1,boosted:-9,gold:0,chime:0,coinT:-9,slow:0,dbl:0,echo:0,boss:null,bosses:0,max:5,cd:0,chg:1,shield:0,orbs:0,quakeT:0,floor:0,xp:0,lvl:1,on:true,hp:5,ko:0,wave:0,combo:0,best:0,comboT:0,time:0,stop:0,shake:0,queue:0,gap:0,pick:false,rush:0,freeze:0,dropT:6});drops.length=0;ringT=9;$('pick').hidden=true;$('map').hidden=$('xp').hidden=S.mode!=='dungeon'&&S.mode!=='daily';if(S.mode==='dungeon')descend();else if(S.mode==='daily')daily();else{setWorld(S.mode==='lab'?labWorld():arenaWorld());place();wave();if(level.isLab())assets.preload(['floor.mossy','back.ruins']).then(()=>{if(level.isLab()){floorArt();backArt()}})}applyUps();zero=null;$('start').hidden=$('tree').hidden=true;$('hud').hidden=false;try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}}
+function begin(){audio();goldT=0;$('gold').classList.remove('on');S.dead=S.rest=false;$('rest').hidden=true;S.run=S.den=null;clearTimeout(deadT);$('pop').style.opacity=0;roster.clear();orbs.length=coins.length=0;shots.resetShots();clearFloor();resetSkills();ability.resetAbility();for(const k in RL)delete RL[k];chests.length=0;Object.assign(S,{boost:1,boosted:-9,gold:0,chime:0,coinT:-9,slow:0,dbl:0,boss:null,bosses:0,max:5,orbs:0,quakeT:0,floor:0,xp:0,lvl:1,on:true,hp:5,ko:0,wave:0,combo:0,best:0,comboT:0,time:0,stop:0,shake:0,queue:0,gap:0,pick:false,rush:0,freeze:0,dropT:6});drops.length=0;ringT=9;$('pick').hidden=true;$('map').hidden=$('xp').hidden=S.mode!=='dungeon'&&S.mode!=='daily';if(S.mode==='dungeon')descend();else if(S.mode==='daily')daily();else{setWorld(S.mode==='lab'?labWorld():arenaWorld());place();wave();if(level.isLab())assets.preload(['floor.mossy','back.ruins']).then(()=>{if(level.isLab()){floorArt();backArt()}})}applyUps();zero=null;$('start').hidden=$('tree').hidden=true;$('hud').hidden=false;try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}}
 function over(){if(S.den)return leaveDen(false);if(RL.wind===1){RL.wind=2;S.hp=Math.min(3,S.max);S.safe=3;hud();pop('Second wind!',1.6);burst(M.x,M.y,M.z,9,3,'#ffc531');return}
  endRun(S.boss?'Flattened!':'Swarmed!');
 }
@@ -650,7 +655,7 @@ function fly(b,dt,pull){
 }
 function stepOrbs(dt){
  stepCoins(dt);
- for(const b of orbs)if(fly(b,dt,PULL)){S.xp+=RL.greed?2:1;if(skill.recharge&&S.chg<1+skill.twin)S.cd-=.12*skill.recharge;if(skill.hole&&++S.orbs%25===0){for(const e of roster.all())if(!e.mode){const x=M.x-e.x,z=M.z-e.z,d=Math.hypot(x,z)||1;if(d<10){e.awake=true;e.kx=x/d*d*4;e.kz=z/d*d*4}}S.rush=Math.max(S.rush,1.6);pop('Collapse!')}sfx('orb',.2,ORBN[Math.min(9,S.xp/xpNeed()*10|0)])||thump(500+Math.min(S.xp/xpNeed(),1)*500,.1,.09);}
+ for(const b of orbs)if(fly(b,dt,PULL)){S.xp+=RL.greed?2:1;ability.hurry(.12*skill.recharge);if(skill.hole&&++S.orbs%25===0){for(const e of roster.all())if(!e.mode){const x=M.x-e.x,z=M.z-e.z,d=Math.hypot(x,z)||1;if(d<10){e.awake=true;e.kx=x/d*d*4;e.kz=z/d*d*4}}S.rush=Math.max(S.rush,1.6);pop('Collapse!')}sfx('orb',.2,ORBN[Math.min(9,S.xp/xpNeed()*10|0)])||thump(500+Math.min(S.xp/xpNeed(),1)*500,.1,.09);}
  for(let i=orbs.length;i--;)if(orbs[i].t>ORBLIFE)orbs.splice(i,1);
  $('xp').firstChild.style.transform=`scaleX(${Math.min(1,S.xp/xpNeed())})`;
  if(S.xp>=xpNeed()&&!M.fall){S.xp-=xpNeed();S.lvl++;if(S.lvl%2===0||S.floor<4)S.hp=Math.min(S.max,S.hp+1); // heal every level early on, then every other
@@ -794,7 +799,7 @@ const owned=k=>skills.isOwned(SAVE,k),canBuy=k=>skills.canBuy(SAVE,k),avail=()=>
 function applyUps(){
  R=R0*(1+.14*skill.heavy);ball.scale.setScalar(R/R0);
  minis.matchSkill(M);
- S.max=5+skill.tough-(RL.glass?2:0);S.chg=Math.min(S.chg,1+skill.twin);
+ S.max=5+skill.tough-(RL.glass?2:0);ability.matchSkill();
  $('ups').innerHTML=Object.keys(RL).map(k=>`<li>${rIcon(k)}<span>${RELIC[k].name}</span></li>`).join('')+Object.keys(UP).filter(k=>skill[k]).map(k=>`<li>${icon(k)}<span>${UP[k].name}${skill[k]>1?` <b>${skill[k]}</b>`:''}</span></li>`).join('');hud();
 }
 function openPick(){
@@ -809,53 +814,19 @@ function showPick(title,list){
  const t0=performance.now();for(const c of list)$(c.id).onclick=()=>{if(performance.now()-t0>350)c.go()};                              // ignore a tap that was already on its way
  $('pick').hidden=false;
 }
-function choose(k){skills.raise(k);if(k==='tough')S.hp++;if(k==='twin')S.chg++;S.pick=false;$('pick').hidden=true;S.safe=Math.max(S.safe,2);applyUps();sfx('pickup',.5)||thump(420,.25,.25);nextStage()}
+function choose(k){skills.raise(k);if(k==='tough')S.hp++;if(k==='twin')ability.addCharge();S.pick=false;$('pick').hidden=true;S.safe=Math.max(S.safe,2);applyUps();sfx('pickup',.5)||thump(420,.25,.25);nextStage()}
 /* throw (or just shove) everyone in a circle */
 function burst(x,y,z,rad,kill,col,dmg=3){ringT=0;ringR=rad;ring.material.color.set(col);ring.position.set(x,y,z);S.shake=Math.max(S.shake,.6);
  damage.blast({x,z},{radius:rad,kill,damage:dmg},game)}
 /* ---------- Classes: one tap ability each, on a cooldown ---------- */
-const CLS={
- archer:{name:'Archer',col:'#0c8a5b',cd:2.4,act:'Arrow',say:'Tap to fire a piercing arrow where you\'re rolling.',g:'<path d="M15 37L33 19" fill="none" stroke="#fff" stroke-width="4"/><path d="M43 9L38 26 26 14z"/><path d="M19 33v-8l-9 8v8zM19 33h8l-8 9h-8z"/>'},
- mage:{name:'Mage',col:'#c2185b',cd:4,act:'Fireball',say:'Tap to lob a fireball at the nearest enemy ahead.',g:UP.fire.g},
- bruiser:{name:'Bruiser',col:'#e8590c',cd:5,act:'Knockback',say:'Tap to slam everyone away and clear shots. Pits and edges do the rest.',g:'<circle cx="26" cy="26" r="7"/><path d="M26 6v8M26 38v8M6 26h8M38 26h8" stroke="#fff" stroke-width="5"/>'},
- guardian:{name:'Guardian',col:'#2447e0',cd:9,act:'Shield',say:'Tap for a short shield. Turret shots bounce back.',g:'<path d="M26 8l15 5v12c0 10-7 16-15 19-8-3-15-9-15-19V13z"/>'}};
-const shots=[],bolt=new THREE.InstancedMesh(new THREE.ConeGeometry(.22,1.9,6).rotateX(Math.PI/2),new THREE.MeshBasicMaterial({color:'#0c8a5b'}),12),orbF=new THREE.InstancedMesh(new THREE.SphereGeometry(.5,14,10),new THREE.MeshBasicMaterial({color:'#ff5a1a'}),6);
-for(const m of[bolt,orbF]){m.frustumCulled=false;m.count=0;scene.add(m)}
-const bubble=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),new THREE.MeshBasicMaterial({color:'#2447e0',transparent:true,opacity:.28,depthWrite:false}));bubble.visible=false;scene.add(bubble);
-const cdFor=()=>CLS[SAVE.cls].cd*(1-.12*skill.power);
-function aim(){ // where you're tilting, else where you're rolling; then lean toward an enemy that's roughly that way
- let x=inp.sx-inp.sy,z=-inp.sx-inp.sy;if(Math.hypot(x,z)<.12){x=M.vx;z=M.vz}let l=Math.hypot(x,z);if(l<.05){x=-1;z=-1;l=Math.SQRT2}x/=l;z/=l;
- let best=null,bs=1e9;for(const e of roster.all())if(!e.mode&&!e.gone){const dx=e.x-M.x,dz=e.z-M.z,d=Math.hypot(dx,dz)||.01,c=(dx*x+dz*z)/d;if(d<17&&c>.7){const w=d*(1.6-c);if(w<bs){bs=w;best=e}}}
- return {x,z,e:best};
-}
+const classArt=new ClassArt(scene);
 function useAbility(){
  if(sling.letFly())return false;
- if(!S.on||S.pick||M.fall||S.chg<1)return false;
- if(S.chg===1+skill.twin)S.cd=cdFor();S.chg--;if(RL.clock)S.slow=2;if(RL.echo)S.echo=.5;cast();return true;
+ if(!S.on||S.pick||M.fall||!ability.charges())return false;
+ if(RL.clock)S.slow=2;return classes.useAbility(SAVE.cls,!!RL.echo,game);
 }
-function cast(){
- const a=aim(),p=skill.power;let {x,z}=a;
- if(a.e){const l=Math.hypot(a.e.x-M.x,a.e.z-M.z)||1;x=(a.e.x-M.x)/l;z=(a.e.z-M.z)/l}
- if(SAVE.cls==='archer'){const n=1+p;for(let i=0;i<n;i++){const t=Math.atan2(z,x)+(i-(n-1)/2)*.2;shots.push({k:'arrow',x:M.x,z:M.z,y:M.y,vx:Math.cos(t)*36,vz:Math.sin(t)*36,t:0})}sfx('arrow',.6)||thump(900,.2,.12)}
- if(SAVE.cls==='mage'){const tx=a.e?a.e.x:M.x+x*8,tz=a.e?a.e.z:M.z+z*8,T0=.5;shots.push({k:'ball',x:M.x,y:M.y,z:M.z,x0:M.x,y0:M.y,z0:M.z,tx,tz,ty:groundY(tx,tz)+.4,e:a.e,T0,t:0});sfx('fire',.6)||thump(260,.3,.4)}
- if(SAVE.cls==='bruiser'){burst(M.x,M.y,M.z,6.5+.8*p,3.4+.6*p,'#e8590c',2.2+.8*p);attacks.clearNear(M.x,M.z,7+p);sfx('pound',.9)||thump(80,.6,.35)}
- if(SAVE.cls==='guardian'){S.shield=Math.max(0,S.shield)+2.6+.6*p;sfx('shield',.6)||thump(380,.3,.4)}
-}
-function stepClass(dt){
- S.slow=Math.max(0,S.slow-dt);S.dbl=Math.max(0,S.dbl-dt);if(S.echo>0&&(S.echo-=dt)<=0&&!M.fall)cast();
- S.shield=Math.max(0,S.shield-dt);const full=1+skill.twin;if(S.chg<full&&(S.cd-=dt)<=0){S.chg++;S.cd=S.chg<full?cdFor():0;thump(660,.12,.12)}
- for(const s of shots){s.t+=dt;
-  if(s.k==='arrow'){for(let n=0;n<2;n++){s.x+=s.vx*dt/2;s.z+=s.vz*dt/2;for(const e of roster.all())if(!e.mode&&!e.gone&&Math.hypot(e.x-s.x,e.z-s.z)<.5+.46*e.s&&e.shot!==s){e.shot=s;if(!hit(e,1.6+.5*skill.power,s.vx*.35,5,s.vz*.35,1)&&e.big&&skill.power<2){s.t=9;break}}}
-   if(isFloor(s.x,s.z))s.y+=(groundY(s.x,s.z)+.6-s.y)*Math.min(1,dt*20);if(s.t>.55)s.dead=true}
-  else{const e=s.e;if(e&&!e.mode){s.tx=e.x;s.tz=e.z;s.ty=e.y+.4}const u=Math.min(1,s.t/s.T0);s.x=s.x0+(s.tx-s.x0)*u;s.z=s.z0+(s.tz-s.z0)*u;s.y=s.y0+(s.ty-s.y0)*u+Math.sin(Math.PI*u)*3;
-   if(u>=1){s.dead=true;const w=3+.6*skill.power;burst(s.tx,s.ty,s.tz,w,w,'#ff5a1a',3.2+skill.power);sfx('boom',.8)||thump(70,.6,.4);for(let i=0;i<6;i++)fires.light(s.tx+Math.cos(i*1.05)*w*.6,s.tz+Math.sin(i*1.05)*w*.6,1.8)}}}
- for(let i=shots.length;i--;)if(shots[i].dead)shots.splice(i,1);
-}
-function drawClass(){
- let a=0,b=0;for(const s of shots){o.position.set(s.x,s.y,s.z);o.rotation.set(0,s.k==='arrow'?Math.atan2(s.vx,s.vz):0,0);o.scale.setScalar(1);o.updateMatrix();if(s.k==='arrow'){if(a<12)bolt.setMatrixAt(a++,o.matrix)}else if(b<6)orbF.setMatrixAt(b++,o.matrix)}
- bolt.count=a;orbF.count=b;bolt.instanceMatrix.needsUpdate=orbF.instanceMatrix.needsUpdate=true;
- bubble.visible=S.shield>0&&(S.shield>.7||Math.floor(S.shield*12)%2===0);bubble.position.set(M.x,M.y,M.z);bubble.scale.setScalar(R+.55);
- const full=1+skill.twin,el=$('act'),k=S.chg>=full?1:clamp(1-S.cd/cdFor(),0,1);el.style.setProperty('--k',k*360+'deg');el.classList.toggle('ready',S.chg>0);$('chg').textContent=full>1?S.chg:'';
+function drawAbility(){ // the button
+ const el=$('act');el.style.setProperty('--k',ability.readiness(SAVE.cls)*360+'deg');el.classList.toggle('ready',ability.charges()>0);$('chg').textContent=ability.mostCharges()>1?ability.charges():'';
 }
 function setClass(k){if(!CLS[k])k='archer';SAVE.cls=k;store();paint(CLS[k].col);$('act').style.setProperty('--c',CLS[k].col);$('actI').innerHTML=clsIcon(k);$('act').ariaLabel=CLS[k].act;for(const j in CLS)$('c-'+j).ariaPressed=j===k;$('clsSay').textContent=CLS[k].say;sayMode()}
 const clsIcon=k=>medal(CLS[k].col,CLS[k].g,'#fff3d8','#c9b88a');
@@ -900,7 +871,7 @@ $('treeA').onclick=()=>openTree(false);$('treeGo').onclick=()=>{$('tree').hidden
 /* Whatever enemies threw, laid or left on the floor */
 const clearFloor=()=>{attacks.resetAttacks();bombs.resetBombs();slime.resetSlime();graves.resetGraves()};
 /* What attacks may ask about you and do to you. The radius is read each time: the Heavy skill makes the marble bigger. */
-const target={marble:M,get radius(){return R},groundY,isLow:(x,z,h)=>M.y-R<groundY(x,z)+h,canHurt:()=>!immune()&&!M.fall,isShotproof:shotproof,isShielded:()=>S.shield>0,hurt:()=>{hurt();return S.on},
+const target={marble:M,get radius(){return R},groundY,isLow:(x,z,h)=>M.y-R<groundY(x,z)+h,canHurt:()=>!immune()&&!M.fall,isShotproof:shotproof,isShielded:()=>ability.isShielded(),hurt:()=>{hurt();return S.on},
  onSplash:()=>{sfx('spit',.35,.6)||thump(110,.2,.15)},onReflect:()=>{sfx('wall',.6,1.6)||thump(900,.2,.08)},
  hitEnemy:s=>{const e=roster.all().find(o=>!o.mode&&!o.gone&&Math.hypot(o.x-s.x,o.z-s.z)<.4+.46*o.s);if(e)hit(e,3,s.vx*.5,5,s.vz*.5,1);return !!e},
  onExplode:b=>{if(b.own){ringT=0;ringR=b.r;ring.material.color.set('#ff9d00');ring.position.set(b.x,b.y+.3,b.z)}else burst(b.x,b.y,b.z,b.r,b.r,'#ff9d00',3);sfx('boom',.7,1.1)||thump(60,.5,.35)}};
@@ -914,17 +885,18 @@ const EFFECTS={charge:()=>sfx('roar',.25,1.9)||thump(240,.25,.2),leap:()=>sfx('s
  crash:()=>{S.shake=.7;sfx('pound',.7)||thump(60,.6,.3)},bounce:()=>{S.shake=Math.max(S.shake,.35);sfx('wall',.8,.6)||thump(80,.4,.2)},
  spit:()=>sfx('spit',.4,rnd(.92,1.08))||thump(180,.12,.2),bolts:()=>sfx('shots',.35)||thump(420,.12,.1),dazed:()=>{S.shake=Math.min(.6,S.shake+.25);sfx('wall',.6,.7)||thump(70,.4,.2)},held:()=>{S.shake=Math.min(.6,S.shake+.12)},
  hit:()=>sfx('hit',.25,.75)||thump(220,.16,.07),armor:()=>sfx('wall',.4,1.7)||thump(1300,.16,.07),blocked:()=>sfx('wall',.6,1.5)||thump(1300,.2,.07),broken:()=>{EFFECTS.blocked();pop('Guard broken')},
- shield:()=>{S.shake=.4;sfx('wall',.8,.8)||thump(1000,.3,.12)},shieldDown:()=>{EFFECTS.shield();pop('Shield down!')},loop:()=>{pop('Ring of fire!');S.shake=.6}};
+ shield:()=>{S.shake=.4;sfx('wall',.8,.8)||thump(1000,.3,.12)},shieldDown:()=>{EFFECTS.shield();pop('Shield down!')},loop:()=>{pop('Ring of fire!');S.shake=.6},
+ arrow:()=>sfx('arrow',.6)||thump(900,.2,.12),fireball:()=>sfx('fire',.6)||thump(260,.3,.4),boom:()=>sfx('boom',.8)||thump(70,.6,.4),knockback:()=>sfx('pound',.9)||thump(80,.6,.35),shieldUp:()=>sfx('shield',.6)||thump(380,.3,.4),recharged:()=>thump(660,.12,.12)};
 const game={marble:M,time:()=>S.time,isSlowed:()=>S.slow>0,isFrozen:()=>S.freeze>0,depth:deep,enemies:()=>roster.all(),groundY,effect:k=>{EFFECTS[k]()},trample:(e,o)=>{hit(o,2.5,e.ax*13,6,e.az*13,2)},
  pound:(e,r)=>{sfx('hit',.5,.7)||thump(90,.35,.2);S.shake=Math.min(.6,S.shake+.12);if(Math.hypot(M.x-e.x,M.z-e.z)<r+R*.4&&M.y-R<e.y+1&&!immune()&&!M.fall)hurt()},
- meetBoss,slam,pull:(vx,vz)=>{if(!M.fall&&S.shield<=0){M.vx+=vx;M.vz+=vz}},addHelper:(x,z,rm)=>{newEnemy(x,z,false,rm,'grunt',true).awake=true;level.enemyJoined(rm)},
- you:{get radius(){return R},get smashSpeed(){return T.smash},get topSpeed(){return T.top},get heavy(){return skill.heavy},get power(){return skill.power}},isOn:()=>S.on,isShielded:()=>S.shield>0,isRushing:()=>S.rush>0,isSafe:()=>S.safe>0,isImmune:immune,isRacing:()=>!!S.run,
- speed,isFast:()=>speed()>=T.top*.72,power,enemySpeed:()=>T.espeed,stage:()=>level.hasRooms()?S.floor:S.wave,isWayOutOpen:()=>!!S.den&&S.den.open,hurt,useDoubles:()=>{const k=(S.dbl>0?2:1)*(RL.feather&&M.air?2:1);S.dbl=0;return k},
+ meetBoss,slam,pull:(vx,vz)=>{if(!M.fall&&!ability.isShielded()){M.vx+=vx;M.vz+=vz}},addHelper:(x,z,rm)=>{newEnemy(x,z,false,rm,'grunt',true).awake=true;level.enemyJoined(rm)},
+ you:{get radius(){return R},get smashSpeed(){return T.smash},get topSpeed(){return T.top},get heavy(){return skill.heavy},get power(){return skill.power}},isOn:()=>S.on,isShielded:()=>ability.isShielded(),isRushing:()=>S.rush>0,isSafe:()=>S.safe>0,isImmune:immune,isRacing:()=>!!S.run,
+ speed,isFast:()=>speed()>=T.top*.72,power,enemySpeed:()=>T.espeed,stage:()=>level.hasRooms()?S.floor:S.wave,isWayOutOpen:()=>!!S.den&&S.den.open,hurt,push:()=>({x:inp.sx-inp.sy,z:-inp.sx-inp.sy}),burst:({x,y,z},{radius,kill,damage:d,colour})=>burst(x,y,z,radius,kill,colour,d),useDoubles:()=>{const k=(S.dbl>0?2:1)*(RL.feather&&M.air?2:1);S.dbl=0;return k},
  clang:(e,p,big)=>clang(e,p.vx,p.vz,big),breakUp:(e,p,gen)=>{if(S.den&&!e.fell)commit();if(!e.fell)shatter(e,p.vx,p.vz,gen)},reward,score,roomEmpty:id=>{if(!S.run&&!S.den)roomCleared(level.rooms()[id])},
  bossDown,dropHeart:(x,z)=>{drops.push({kind:'heart',x,z,y:groundY(x,z),t:0,life:20})}};
 function stepDeep(dt){
  graves.ageGraves(dt);if(S.freeze>0)return;
- if(slime.stepSlime(dt,M.x,M.z)&&!M.air&&!M.fall&&!(S.rush>0)&&!(S.shield>0)){const k=Math.exp(-2.6*dt);M.vx*=k;M.vz*=k}
+ if(slime.stepSlime(dt,M.x,M.z)&&!M.air&&!M.fall&&!(S.rush>0)&&!(ability.isShielded())){const k=Math.exp(-2.6*dt);M.vx*=k;M.vz*=k}
  for(const r of graves.stepRises(dt)){if(roster.all().length>=MAX-4||!isFloor(r.x,r.z))continue;
   const c=newEnemy(r.x,r.z,false,r.rm,'grunt',true);c.sk=true;c.raised=r.by;c.awake=true;c.hp=c.mhp*=.6;level.enemyJoined(r.rm)}
 }
@@ -1048,7 +1020,7 @@ function update(dt){
  if(S.on){S.time+=dt;S.safe=Math.max(0,S.safe-dt);if(S.comboT>0&&(S.comboT-=dt)<=0)S.combo=0;
   if(!level.hasRooms()&&stepWave(dt))return;
   acc+=dt;while(acc>=1/120&&S.on&&!S.pick){acc-=1/120;stepBall(1/120)}if(S.pick)return;if(level.hasRooms()){stepDungeon(dt);if(S.run)stepRun(dt);if(S.den)stepDen(dt);else stepDoor();if(!level.hasRooms())return;stepOrbs(dt);if(S.pick)return;stepChests(dt);if(S.pick)return}}
- if(S.on){S.quakeT-=dt;stepSkills(dt,game);stepClass(dt);stepFoe(dt);stepDeep(dt);stepDrops(dt)}
+ if(S.on){S.quakeT-=dt;stepSkills(dt,game);S.slow=Math.max(0,S.slow-dt);S.dbl=Math.max(0,S.dbl-dt);classes.stepClass(dt,SAVE.cls,game);stepFoe(dt);stepDeep(dt);stepDrops(dt)}
  stepCrowd(dt,game);
  const hs=Math.hypot(M.vx,M.vz);if(hs>.01){ax.set(M.vz/hs,0,-M.vx/hs);q.setFromAxisAngle(ax,hs*dt/R);ball.quaternion.premultiply(q)}
  heat.lay();
@@ -1071,7 +1043,7 @@ function render(){
  ball.position.set(M.x,M.y,M.z);drawHat();blobN=0;drawTorches();drawTerrain();drawLesson();drawDoor();const blink=S.safe>0&&S.hp<S.max&&Math.floor(S.safe*10)%2;
  const sp=speed(),hot=sp>=T.smash;ballMat.emissiveIntensity=S.rush>0?.8+.3*Math.sin(S.time*25):blink?1.2:hot?.45:0;
  heat.draw();
- skillArt.draw(S.time);drawDrops();drawOrbs();bits?.draw(cam.quaternion);drawClass();attackArt.draw({enemies:roster.all(),time:S.time,painted:!!extraS});drawDeep();drawChests();drawBoss();if(S.on)drawMap();
+ skillArt.draw(S.time);drawDrops();drawOrbs();bits?.draw(cam.quaternion);classArt.draw(M,R);drawAbility();attackArt.draw({enemies:roster.all(),time:S.time,painted:!!extraS});drawDeep();drawChests();drawBoss();if(S.on)drawMap();
  const cnt=new Map([[crowd,0],[spitM,0],[turM,0]]);let caps=0,bars=0;for(const h of[hordeS,rangeS,deepS])if(h)h.begin();const rd=clamp(S.time-drawnAt,0,.1);drawnAt=S.time;
  if(S.run&&!crowS){const t=assets.texture('sprite.scarecrows');if(t){crowS=new SpriteSheet(t,4,1,MAX);scene.add(crowS.mesh)}}   // comes with floor 3's art
  dummyS?.begin();crowS?.begin();extraS?.begin();if(extraS)attackArt.drawSpit(extraS,S.time,cam.quaternion);for(const e of roster.all()){if(e.kind==='boss'||e.gone&&e.kind==='mole')continue;
@@ -1113,7 +1085,7 @@ for(let i=0;i<46;i++){const a=i*2.4,r=2.6+Math.sqrt(i)*1.15,x=Math.cos(a)*r,z=Ma
 M.y=2.6+R;let prev=0;
 function loop(t){const dt=Math.min(.033,(t-prev)/1000||0);if(t>prev)fps+=(1000/(t-prev)-fps)*.03;prev=t;if(!window.__manual){if(S.dead){S.time+=dt*.25;stepCrowd(dt*.25,game)}else if(S.on)update(dt);else S.time+=dt;render()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.proto={dayBook,dayNow,seeded,chip,get crowS(){return crowS},roomCleared,denHole,get extraS(){return extraS},capM,foeM:attackArt.shots,lid,hatG,upG,get les(){return les},boost,swipe,halo,closet,gear,wardrobe,worn,endRun,coins,gain,spill,heat,labWorld,dungeonWorld,mudAt,iceAt,useAbility,get held(){return sling.isNear()?{on:sling.isHeld()}:null},get WORLD(){return level.forTests.WORLD},rest,gate,shaft,far:()=>far,enterDen,leaveDen,denDone,doorOpen:level.isDoorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes,runTime,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return kerb},get PILLARS(){return level.forTests.PILLARS},get posts(){return posts},lamps,get torchM(){return torchM},get deepS(){return deepS},DEEP,deepPack,slime:slime.forTests,...graves.forTests,get bossS(){return bossArt.sheet},get partS(){return bossArt.parts},scene,cam,get chestS(){return chestS},get pickS(){return pickS},get bits(){return bits},glowM,hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT:TRAITS,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe:attacks.forTests,booms:bombs.forTests,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,shots,closeLoop:()=>fires.closeLoop(game),flame:fires.light,over,orbs,xpNeed,get D(){return level.forTests.D},get PITS(){return level.forTests.PITS},get N(){return level.forTests.N},get F(){return level.forTests.F},get H(){return level.forTests.H},isFloor,ground,roomAt,nearPit,setWorld,arenaWorld,denWorld,KEEP,descend,setMode,drops,take,addDrop,LV:skills.forTests,UP,minis:minis.forTests,fires:fires.forTests,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return roster.forTests.list}};
+window.proto={dayBook,dayNow,seeded,chip,get crowS(){return crowS},roomCleared,denHole,get extraS(){return extraS},capM,foeM:attackArt.shots,lid,hatG,upG,get les(){return les},boost,swipe,halo,closet,gear,wardrobe,worn,endRun,coins,gain,spill,heat,labWorld,dungeonWorld,mudAt,iceAt,useAbility,get held(){return sling.isNear()?{on:sling.isHeld()}:null},get WORLD(){return level.forTests.WORLD},rest,gate,shaft,far:()=>far,enterDen,leaveDen,denDone,doorOpen:level.isDoorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes,runTime,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return kerb},get PILLARS(){return level.forTests.PILLARS},get posts(){return posts},lamps,get torchM(){return torchM},get deepS(){return deepS},DEEP,deepPack,slime:slime.forTests,...graves.forTests,get bossS(){return bossArt.sheet},get partS(){return bossArt.parts},scene,cam,get chestS(){return chestS},get pickS(){return pickS},get bits(){return bits},glowM,hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT:TRAITS,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe:attacks.forTests,booms:bombs.forTests,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,shots:shots.forTests,ability:ability.forTests,closeLoop:()=>fires.closeLoop(game),flame:fires.light,over,orbs,xpNeed,get D(){return level.forTests.D},get PITS(){return level.forTests.PITS},get N(){return level.forTests.N},get F(){return level.forTests.F},get H(){return level.forTests.H},isFloor,ground,roomAt,nearPit,setWorld,arenaWorld,denWorld,KEEP,descend,setMode,drops,take,addDrop,LV:skills.forTests,UP,minis:minis.forTests,fires:fires.forTests,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return roster.forTests.list}};
 
 /* ---------- Starting, and asking for the tilt sensor ---------- */
 let perms=null,mState='';
