@@ -15,11 +15,20 @@ import { along, slopeWorld } from './world/slope.js';
 import { clock, medalOf } from './downhill/medals.js';
 import * as race from './downhill/race.js';
 import { resetPads, stepPads } from './downhill/pads.js';
-import { coinSpots, standScarecrows } from './downhill/track.js';
+import { standScarecrows } from './downhill/track.js';
 import * as daily from './downhill/daily.js';
 import * as den from './den/visit.js';
 import { bossSpot, landingSpot, planWave } from './den/waves.js';
 import { cardFor, goldOf, inWords, prizeAt } from './den/prizes.js';
+import { PickupArt } from './pickups/art.js';
+import { ChestArt } from './pickups/chest-art.js';
+import * as chests from './pickups/chests.js';
+import * as coins from './pickups/coins.js';
+import { clearPickups, keepPickups, resetPickups, restorePickups } from './pickups/floor.js';
+import * as gems from './pickups/gems.js';
+import * as powerups from './pickups/powerups.js';
+import * as relics from './pickups/relics.js';
+import { RELIC, addRelic, pickThree, relic, spendSecondWind, unowned } from './pickups/relics.js';
 import * as level from './world/level.js';
 import { isFloor, roomAt, inPit, nearPit, inCol, ground } from './world/level.js';
 import * as sling from './world/sling.js';
@@ -35,7 +44,7 @@ import * as slime from './enemies/slime.js';
 import { resetPaths, stepPaths } from './enemies/paths.js';
 import { TRAITS, bossHint, bossName, rollBoss } from './enemies/traits.js';
 import { BossArt } from './enemies/boss-art.js';
-import { BIG, GRUNTS, HIT, ICE, TINT } from './enemies/tints.js';
+import { BIG, GRUNTS, HIT, ICE } from './enemies/tints.js';
 import * as roster from './enemies/roster.js';
 import { addEnemy } from './enemies/newcomers.js';
 import * as damage from './enemies/damage.js';
@@ -45,7 +54,7 @@ import * as skills from './skills/levels.js';
 import { skill } from './skills/levels.js';
 import * as fires from './skills/fires.js';
 import * as minis from './skills/minis.js';
-import { resetSkills, stepSkills } from './skills/effects.js';
+import * as effects from './skills/effects.js';
 import { SkillArt } from './skills/art.js';
 import { CLS } from './classes/table.js';
 import * as ability from './classes/ability.js';
@@ -333,15 +342,15 @@ function placeProps(){ // braziers stand just outside the far corners of each ro
  const at=[],e=2,HALF=level.size()/2;if(level.isSlope())for(const m of level.rooms())at.push([m.cx-m.hx-e,m.y,m.cz-m.hz-e]);else if(level.hasRooms())for(const m of level.rooms()){at.push([m.cx-m.hx-e,m.y,m.cz-m.hz-e],[m.cx+m.hx+e,m.y,m.cz-m.hz-e],[m.cx-m.hx-e,m.y,m.cz+m.hz+e])}else at.push([-HALF-e,0,-HALF-e],[HALF+e,0,-HALF-e],[-HALF-e,0,HALF+e]);
  const M4=new THREE.Matrix4();let n=0;for(const [x,y,z] of at)if(!isFloor(x,z)&&n<40)props.setMatrixAt(n++,M4.makeTranslation(x,y-3.6,z));props.count=n;props.instanceMatrix.needsUpdate=true;
 }
-let hordeS=null,rangeS=null,chestS=null,deepS=null,pickS=null,bits=null;const zoom=(id,row)=>assets.manifest.assets[id]?.zoom?.[row]??1;
+let hordeS=null,rangeS=null,deepS=null,bits=null;const zoom=(id,row)=>assets.manifest.assets[id]?.zoom?.[row]??1;
 /* soft round shadows under cut-outs, laid flat on the slope */
 const blobs=new THREE.InstancedMesh(new THREE.CircleGeometry(1,18).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#1f1a45',transparent:true,opacity:.26,depthWrite:false}),360);blobs.frustumCulled=false;blobs.count=0;blobs.renderOrder=1;scene.add(blobs);
 const bUp=new THREE.Vector3(0,1,0),bN=new THREE.Vector3(),bO=new THREE.Object3D();let blobN=0;
 function blob(x,z,r){if(blobN>=360||!isFloor(x,z)||inPit(x,z))return;const g=ground(x,z);bN.set(-g.gx,1,-g.gz).normalize();bO.position.set(x,g.h,z).addScaledVector(bN,.06);bO.quaternion.setFromUnitVectors(bUp,bN);bO.scale.setScalar(r);bO.updateMatrix();blobs.setMatrixAt(blobN++,bO.matrix)}
 function useArt(){
- const ht=assets.texture('sprite.horde'),ct=assets.texture('sprite.chests');
+ const ht=assets.texture('sprite.horde');
  const rt=assets.texture('sprite.ranged'),dt=assets.texture('sprite.dummy'),xt=assets.texture('sprite.extras');if(xt&&!extraS){extraS=new SpriteSheet(xt,4,2,300);scene.add(extraS.mesh)}if(dt&&!dummyS){dummyS=new SpriteSheet(dt,1,1,12);scene.add(dummyS.mesh)}
- if(ht&&!hordeS){hordeS=new SpriteSheet(ht,12,4,320);scene.add(hordeS.mesh)}if(rt&&!rangeS){rangeS=new SpriteSheet(rt,12,2,120);scene.add(rangeS.mesh)}if(ct&&!chestS){chestS=new SpriteSheet(ct,4,1,8);scene.add(chestS.mesh)}pickArt();const bt=assets.texture('sprite.bits');if(bt&&!bits)bits=new Bits(bt,scene,(x,z)=>isFloor(x,z)&&!inPit(x,z)?groundY(x,z):null);
+ if(ht&&!hordeS){hordeS=new SpriteSheet(ht,12,4,320);scene.add(hordeS.mesh)}if(rt&&!rangeS){rangeS=new SpriteSheet(rt,12,2,120);scene.add(rangeS.mesh)}chestArt.dress();pickupArt.dress();const bt=assets.texture('sprite.bits');if(bt&&!bits)bits=new Bits(bt,scene,(x,z)=>isFloor(x,z)&&!inPit(x,z)?groundY(x,z):null);
  for(const [id,m] of[['enemy.grunt',crowd],['enemy.spit',spitM],['enemy.turret',turM]]){const f=assets.geometry(id);if(f){m.geometry=f.geometry;m.material=f.material}}
  floorArt();backArt();
  placeProps();dress();settle();terrainArt.dress();
@@ -489,10 +498,10 @@ function pickMusic(){ // called every frame; only a change does anything
 function soundButtons(){for(const [k,n] of[['music','Music'],['fx','Effects']]){snd[k]=SAVE[k]!==false;for(const b of document.querySelectorAll(`[data-snd=${k}]`)){b.ariaPressed=snd[k];const t=b.querySelector('span');if(t)t.textContent=n+(snd[k]?' on':' off')}}snd.set()}
 
 /* ---------- Game state ---------- */
-const S={boost:1,boosted:-9,gold:0,rest:false,dead:false,won:0,slow:0,dbl:0,boss:null,bosses:0,max:5,orbs:0,quakeT:0,mode:'dungeon',xp:0,lvl:1,floor:0,sx:0,sz:0,on:false,hp:5,ko:0,wave:0,combo:0,best:0,comboT:0,safe:0,time:0,stop:0,shake:0,queue:0,spawnT:0,gap:0};
+const S={boost:1,boosted:-9,gold:0,rest:false,dead:false,won:0,slow:0,dbl:0,boss:null,bosses:0,max:5,quakeT:0,mode:'dungeon',xp:0,lvl:1,floor:0,sx:0,sz:0,on:false,hp:5,ko:0,wave:0,combo:0,best:0,comboT:0,safe:0,time:0,stop:0,shake:0,queue:0,spawnT:0,gap:0};
 const M={x:0,y:4,z:0,vx:0,vy:0,vz:0,air:false,fall:0};
 const speed=()=>Math.hypot(M.vx,M.vy,M.vz);
-const immune=()=>S.safe>0||ability.isShielded()||S.rush>0||!$('tune').hidden;
+const immune=()=>S.safe>0||ability.isShielded()||powerups.isRushing()||!$('tune').hidden;
 let popT=0;function pop(t,d=.9,lost=false){$('pop').textContent=t;$('pop').classList.toggle('lost',lost);$('pop').style.opacity=1;popT=d}
 function hud(){const on=race.isRacing()&&race.smashedOf(S.ko);$('info').classList.toggle('run',race.isRacing());$('ko').textContent=on?`${on.smashed} of ${on.count}`:S.ko;$('wave').textContent=race.isRacing()?clock(race.timeNow()):den.isInside()?(den.waveNow()?'Wave '+den.waveNow():'Arena'):S.mode==='dungeon'?`Floor ${S.floor}, level ${S.lvl}`:'Wave '+S.wave;$('hp').innerHTML=Array.from({length:S.max},(_,i)=>`<i class="${i<S.hp?'':'off'}"></i>`).join('')}
 function place(){gear.moved();const inside=level.hasRooms(),x=inside?S.sx:0,z=inside?S.sz:0;Object.assign(M,{x,y:(inside?ground(x,z).h:0)+6,z,vx:0,vy:0,vz:0,fall:0,air:true});minis.moveTo(x,z);heat.clear();S.safe=2}
@@ -500,11 +509,11 @@ function wave(){S.wave++;S.queue=Math.min(MAX-60,Math.round(T.horde+(S.wave-1)*1
 /* ---------- The arena behind the door ---------- */
 /* Waves until you leave or drop. After each wave the way out opens, and it stays open until you smash something or get hurt.
    src/den/ keeps the visit; here is what it does to the rest of the game. The floor you came from is put back exactly as it was. */
-const keepAll=()=>({enemies:roster.keep(),orbs:[...orbs],coins:[...coins],drops:[...drops],chests:[...chests],graves:graves.keepGraves(),slime:slime.keepSlime()}),sweep=()=>{fires.resetFires();shots.resetShots();for(const a of[drops,orbs,coins,chests])a.length=0;clearFloor();S.slow=S.dbl=S.rush=S.freeze=S.combo=0;resetPaths()};
+const keepAll=()=>({enemies:roster.keep(),pickups:keepPickups(),graves:graves.keepGraves(),slime:slime.keepSlime()}),sweep=()=>{fires.resetFires();shots.resetShots();clearPickups();powerups.stopEffects();clearFloor();S.slow=S.dbl=S.combo=0;resetPaths()};
 function enterDen(){
  assets.preload(['sprite.deep','sprite.bosses','sprite.traits']);
  den.enter({hp:S.hp,world:level.bookmark(),...keepAll()});roster.clear();sweep();setWorld(denWorld(S.floor));
- S.sx=0;S.sz=12;S.hp=S.max;place();look.set(M.x,M.y-6,M.z);S.dropT=8;hud();pop('The arena! Survive the waves',2);sfx('roar',.6,1.2)||thump(70,.7,.6);haptic('HEAVY');
+ S.sx=0;S.sz=12;S.hp=S.max;place();look.set(M.x,M.y-6,M.z);powerups.waitForNext(8);hud();pop('The arena! Survive the waves',2);sfx('roar',.6,1.2)||thump(70,.7,.6);haptic('HEAVY');
 }
 function denWave(n){
  const plan=planWave({wave:n,floor:S.floor,depth:deep()});pop('Wave '+n,1.3);hud();
@@ -527,19 +536,19 @@ function leaveDen(alive){
  showPick(title,[{id:'denGo',icon:medal(alive?'#ffc531':'#8d8aa6',star),name:button,say,go:denDone}]);
 }
 function denDone(){
- const {back:b,keep}=den.leave();S.pick=false;$('pick').hidden=true;sweep();roster.restore(b.enemies);for(const [a,k] of[[orbs,'orbs'],[coins,'coins'],[drops,'drops'],[chests,'chests']])a.push(...b[k]);graves.restoreGraves(b.graves);slime.restoreSlime(b.slime);
+ const {back:b,keep}=den.leave();S.pick=false;$('pick').hidden=true;sweep();roster.restore(b.enemies);restorePickups(b.pickups);graves.restoreGraves(b.graves);slime.restoreSlime(b.slime);
  level.enterWorld(b.world);level.useDoor();const g=level.door();setWorld(b.world);S.sx=g.x+(g.left?3:0);S.sz=g.z+(g.left?0:3);place();M.y-=4.5;M[g.left?'vx':'vz']=9;look.set(M.x,M.y,M.z);S.shake=.6;sfx('boom',.5,.8)||thump(60,.5,.35);
- S.hp=Math.min(S.max,b.hp+keep.filter(k=>k==='heart').length);let up=0,relics=0;
- for(const k of keep){if(k==='xp')S.xp+=10+2*S.floor;if(k==='relic'&&Object.keys(RELIC).filter(r=>!RL[r]).length>relics)relics++;else if(k==='relic'||k==='level')S.xp+=xpNeed()+7*up++}    // levels open their cards as soon as you are back
- hud();const next=()=>{if(relics-->0)openRelics('Arena prize! Take one relic.',next)};next();
+ S.hp=Math.min(S.max,b.hp+keep.filter(k=>k==='heart').length);let up=0,due=0;
+ for(const k of keep){if(k==='xp')S.xp+=10+2*S.floor;if(k==='relic'&&unowned().length>due)due++;else if(k==='relic'||k==='level')S.xp+=xpNeed()+7*up++}    // levels open their cards as soon as you are back
+ hud();const next=()=>{if(due-->0)openRelics('Arena prize! Take one relic.',next)};next();
 }
 /* the run after a boss: scarecrows stand like bowling pins, and even a slow hit knocks one over */
 function bonus(seed=0){ // a seed gives everyone the same track and the same scarecrows
- setWorld(seed?seeded(seed,()=>slopeWorld(S.floor)):slopeWorld(S.floor));roster.clear();fires.resetFires();shots.resetShots();drops.length=orbs.length=coins.length=chests.length=0;clearFloor();resetPaths();S.slow=S.dbl=S.rush=S.freeze=S.combo=0;lid.visible=false;
+ setWorld(seed?seeded(seed,()=>slopeWorld(S.floor)):slopeWorld(S.floor));roster.clear();fires.resetFires();shots.resetShots();clearPickups();powerups.stopEffects();clearFloor();resetPaths();S.slow=S.dbl=S.combo=0;lid.visible=false;
  const track=level.stretches();S.sx=track[0].x;S.sz=track[0].z;place();look.set(M.x,M.y-6,M.z);
  const stand=()=>standScarecrows((x,z,big,id)=>newEnemy(x,z,big,id,'grunt',true));if(seed)seeded(seed+1,stand);else stand();
  race.startRace({length:track.reduce((a,g)=>a+g.L,0),count:roster.all().length,smashed:S.ko});resetPads();
- S.boost=1;layCoins();pop('Downhill! Combos cut your time',2.4);hud();
+ S.boost=1;coins.layCoins(groundY);pop('Downhill! Combos cut your time',2.4);hud();
 }
 /* ---------- The daily downhill: a mode of its own ---------- */
 const dayArt=()=>assets.preload(['sprite.scarecrows','music.boss']);                                                         // the stone and the view load themselves
@@ -556,12 +565,12 @@ function finish(){
 }
 function prizeFor(){
  const m=race.placeWon();S.pick=false;$('pick').hidden=true;
- if(m===0&&Object.keys(RELIC).some(k=>!RL[k]))return openRelics('Gold! Take one relic.',descend);
+ if(m===0&&unowned().length)return openRelics('Gold! Take one relic.',descend);
  if((m===0||m===1)&&avail().length){S.lvl++;return openPick()}
  if(m>=0)S.hp=Math.min(S.max,S.hp+1);descend();
 }
-function begin(){audio();goldT=0;$('gold').classList.remove('on');S.dead=S.rest=false;$('rest').hidden=true;race.resetRace();den.resetVisit();clearTimeout(deadT);$('pop').style.opacity=0;roster.clear();orbs.length=coins.length=0;shots.resetShots();clearFloor();resetSkills();ability.resetAbility();for(const k in RL)delete RL[k];chests.length=0;Object.assign(S,{boost:1,boosted:-9,gold:0,chime:0,coinT:-9,slow:0,dbl:0,boss:null,bosses:0,max:5,orbs:0,quakeT:0,floor:0,xp:0,lvl:1,on:true,hp:5,ko:0,wave:0,combo:0,best:0,comboT:0,time:0,stop:0,shake:0,queue:0,gap:0,pick:false,rush:0,freeze:0,dropT:6});drops.length=0;ringT=9;$('pick').hidden=true;$('map').hidden=$('xp').hidden=S.mode!=='dungeon'&&S.mode!=='daily';if(S.mode==='dungeon')descend();else if(S.mode==='daily')playDaily();else{setWorld(S.mode==='lab'?labWorld():arenaWorld());place();wave();if(level.isLab())assets.preload(['floor.mossy','back.ruins']).then(()=>{if(level.isLab()){floorArt();backArt()}})}applyUps();zero=null;$('start').hidden=$('tree').hidden=true;$('hud').hidden=false;try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}}
-function over(){if(den.isInside())return leaveDen(false);if(RL.wind===1){RL.wind=2;S.hp=Math.min(3,S.max);S.safe=3;hud();pop('Second wind!',1.6);burst(M.x,M.y,M.z,9,3,'#ffc531');return}
+function begin(){audio();goldT=0;$('gold').classList.remove('on');S.dead=S.rest=false;$('rest').hidden=true;race.resetRace();den.resetVisit();clearTimeout(deadT);$('pop').style.opacity=0;roster.clear();resetPickups();shots.resetShots();clearFloor();effects.resetSkills();ability.resetAbility();Object.assign(S,{boost:1,boosted:-9,gold:0,slow:0,dbl:0,boss:null,bosses:0,max:5,quakeT:0,floor:0,xp:0,lvl:1,on:true,hp:5,ko:0,wave:0,combo:0,best:0,comboT:0,time:0,stop:0,shake:0,queue:0,gap:0,pick:false});ringT=9;$('pick').hidden=true;$('map').hidden=$('xp').hidden=S.mode!=='dungeon'&&S.mode!=='daily';if(S.mode==='dungeon')descend();else if(S.mode==='daily')playDaily();else{setWorld(S.mode==='lab'?labWorld():arenaWorld());place();wave();if(level.isLab())assets.preload(['floor.mossy','back.ruins']).then(()=>{if(level.isLab()){floorArt();backArt()}})}applyUps();zero=null;$('start').hidden=$('tree').hidden=true;$('hud').hidden=false;try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}}
+function over(){if(den.isInside())return leaveDen(false);if(spendSecondWind()){S.hp=Math.min(3,S.max);S.safe=3;hud();pop('Second wind!',1.6);burst(M.x,M.y,M.z,9,3,'#ffc531');return}
  endRun(S.boss?'Flattened!':'Swarmed!');
 }
 const tally=()=>{if(S.mode==='lab')return;const t=SAVE.stats;t.floor=Math.max(t.floor||0,S.mode==='dungeon'?S.floor:0);t.combo=Math.max(t.combo||0,S.best||0);t.bosses=(t.bosses||0)+S.bosses;t.ko=(t.ko||0)+S.ko;t.runs=(t.runs||0)+1};   // for the character sheet
@@ -577,120 +586,66 @@ function spawn(){
   newEnemy(x,z,roster.all().length%9===8,-1);return}
 }
 /* Enemy stats. Health and armor grow with depth; your damage grows with speed, Heavy and level. */
-const deep=()=>level.hasRooms()?S.floor+den.floorsDeeper():1,power=()=>(level.hasRooms()?1+.04*(S.lvl-1):1)*(RL.glass?1.6:1);
+const deep=()=>level.hasRooms()?S.floor+den.floorsDeeper():1,power=()=>(level.hasRooms()?1+.04*(S.lvl-1):1)*(relic.glass?1.6:1);
 const newEnemy=(x,z,big,rm,kind='grunt',plain=false)=>addEnemy({x,z,big,rm,kind,plain},{depth:deep(),stage:game.stage()});
 const hit=(e,dmg,vx,vy,vz,gen)=>damage.hit(e,dmg,{vx,vy,vz},gen,game),smash=(e,vx,vy,vz,gen)=>damage.smash(e,{vx,vy,vz},gen,game);
 
 /* ---------- Dungeon play ---------- */
 function descend(){
  S.boost=1;S.floor++;race.resetRace();den.resetVisit();for(const k of[0,1])assets.preload(assets.group('floor.'+(S.floor+k)));                                                             // next floor's art loads while you play this one
- const w=dungeonWorld(S.floor);setWorld(w,S.floor>1&&S.floor%3>0&&Math.random()<.5);roster.clear();fires.resetFires();drops.length=orbs.length=coins.length=chests.length=0;clearFloor();S.slow=S.dbl=0;S.dropT=12;resetPaths();
+ const w=dungeonWorld(S.floor);setWorld(w,S.floor>1&&S.floor%3>0&&Math.random()<.5);roster.clear();fires.resetFires();clearPickups();clearFloor();S.slow=S.dbl=0;powerups.waitForNext(12);resetPaths();
  const rooms=level.rooms(),exit=level.exitRoom(),st=rooms[0];S.sx=st.cx;S.sz=st.cz;place();teach();look.set(M.x,M.y-6,M.z);
  for(const m of rooms)if(m!==st){const n=m===exit&&S.floor%3===0?0:(m===exit?16:11)+Math.min(14,S.floor*2);if(!n){spawnBoss(m);continue}
   const f=S.floor,put=(kind,k)=>{for(let i=0,t=0;i<k&&t<60;t++){const a=rnd(0,1)<.5?-1:1,b=rnd(0,1)<.5?-1:1,x=m.cx+a*(m.hx-rnd(4,6)),z=m.cz+b*(m.hz-rnd(4,6));if(nearPit(x,z,1.2)||roster.all().some(e=>Math.hypot(e.x-x,e.z-z)<2.5))continue;newEnemy(x,z,false,m.id,kind);level.enemyJoined(m.id);i++}};
   for(const k of deepPack(f))put(k,k==='spider'||k==='knight'&&f>6?2:1);
   if(f>=2)put('spit',1+(Math.random()*Math.min(3,(f-1)/2)|0));if(f>=3)put('turret',Math.random()*Math.min(3.5,1+f/3)|0);
   for(let i=0,t=0;i<n&&t<900&&roster.all().length<MAX-60;t++){const x=m.cx+rnd(2-m.hx,m.hx-2),z=m.cz+rnd(2-m.hz,m.hz-2);if(nearPit(x,z,.8))continue;newEnemy(x,z,i%Math.max(5,10-S.floor)===4,m.id);level.enemyJoined(m.id);i++}}
- const side=rooms.filter(m=>m!==st&&m!==exit).sort((a,b)=>b.depth-a.depth)[0];if(side)addChest(side,false);          // a small chest in the deepest side room
+ const side=rooms.filter(m=>m!==st&&m!==exit).sort((a,b)=>b.depth-a.depth)[0];if(side)chests.addChest(side,false,M);          // a small chest in the deepest side room
  pop('Floor '+S.floor,1.4);hud();
 }
 function nextStage(){if(!level.hasRooms())wave();else if(level.isSlope())descend()}                                                                               // dungeon picks come from levels, mid-floor
 /* ---------- Gold ---------- */
 /* Buys looks, never strength. It is yours the moment you touch it, whatever happens to the run after. */
-const coins=[],COINS=160;
-const coinMesh=new THREE.InstancedMesh(new THREE.CylinderGeometry(.34,.34,.1,18).rotateX(Math.PI/2),new THREE.MeshLambertMaterial({color:'#ffc531',emissive:'#b87400',emissiveIntensity:.5}),COINS);coinMesh.frustumCulled=false;coinMesh.count=0;scene.add(coinMesh);
-let saveT=0,goldT=0,coinArt=false;                                                                                        // no coin art if a browser still holds the sheet from before there were coins
-
+let saveT=0,goldT=0;
 function gain(n){if(S.mode==='lab'||!n)return;SAVE.gold+=n;S.gold+=n;clearTimeout(saveT);saveT=setTimeout(store,600);$('goldN').textContent=S.gold;goldT=2.5;purse()}
+const drawGold=dt=>{if(goldT>0){goldT-=dt;$('gold').classList.toggle('on',goldT>0)}};
 const purse=()=>{$('purse').hidden=!SAVE.gold&&!DEBUG;$('purseN').textContent=SAVE.gold.toLocaleString()};
-function spill(x,y,z,n,v=4){if(race.isRacing()||den.isInside())return;for(let i=0;i<n&&coins.length<COINS;i++){const a=rnd(0,7),q=rnd(1,v);coins.push({x,y,z,vx:Math.cos(a)*q,vy:rnd(5,10),vz:Math.sin(a)*q,t:0,go:0})}}
-function stepCoins(dt){
- for(const c of coins)if(fly(c,dt,c.lie?1.1:PULL)){if(S.mode!=='daily'||daily.countCoin(SAVE))gain(1);S.chime=S.time-S.coinT<.6?Math.min(9,(S.chime||0)+1):0;S.coinT=S.time;sfx('coin',.3,.85+S.chime*.05)||thump(900+S.chime*60,.08,.09)}
- for(let i=coins.length;i--;)if(coins[i].t>=99||(!coins[i].lie&&coins[i].t>ORBLIFE))coins.splice(i,1);
-}
-/* Down the hill, coins lie along the fast way through. */
-function layCoins(){
- for(const [x,z] of coinSpots())if(coins.length<COINS)coins.push({x,y:groundY(x,z)+.75,z,vx:0,vy:0,vz:0,t:0,go:0,lie:true});
-}
-function drawCoins(dt){
- if(goldT>0){goldT-=dt;$('gold').classList.toggle('on',goldT>0)}
- const dim=c=>!c.lie&&c.t>ORBLIFE-3&&!c.go?(Math.floor(c.t*8)%2?.5:.95):1;
- if(pickS&&coinArt){coinMesh.count=0;coins.forEach((c,i)=>{const k=1.05*dim(c);bN.set(c.x,c.y+(c.go?0:Math.sin(S.time*4+i*.6)*.1),c.z);pickS.pin(Math.floor(S.time*8+i*.5)&3,2,bN,k,k,cam.quaternion)});return}
- coinMesh.count=coins.length;coins.forEach((c,i)=>{o.position.set(c.x,c.y,c.z);o.rotation.set(0,S.time*4+i*.4,0);o.scale.setScalar(dim(c));o.updateMatrix();coinMesh.setMatrixAt(i,o.matrix)});coinMesh.instanceMatrix.needsUpdate=true;
-}
-/* XP orbs: burst out of smashed enemies, fade if you leave them, fly to you once you're close */
-const ORBN=[1,1.122,1.26,1.498,1.682,2,2.245,2.52,2.997,3.364].map(n=>n*.7);                          // the pling climbs a five-note scale as the bar fills
-const orbs=[],ORBS=260,ORBLIFE=11,PULL=4.6,orbMesh=new THREE.InstancedMesh(new THREE.OctahedronGeometry(.3),new THREE.MeshLambertMaterial({color:'#7a2cf0',emissive:'#7a2cf0',emissiveIntensity:.5}),ORBS);orbMesh.frustumCulled=false;orbMesh.count=0;scene.add(orbMesh);
+const pickupArt=new PickupArt({scene,camera:cam,assets,shadow:blob,markers:/** @type {HTMLElement[]} */([...document.querySelectorAll('.far')])}),chestArt=new ChestArt({scene,camera:cam,assets,shadow:blob});
+/* XP gems and levels. The pling climbs a five-note scale as the bar fills. */
+const PLING=[1,1.122,1.26,1.498,1.682,2,2.245,2.52,2.997,3.364].map(n=>n*.7);
 const xpNeed=()=>15+7*(S.lvl-1);
-function dropOrbs(e){for(let i=0;i<(e.big?4:1);i++){const a=rnd(0,7),v=rnd(1,e.big?5:3);orbs.push({x:e.x,y:e.y+.6,z:e.z,vx:Math.cos(a)*v,vy:rnd(4,7),vz:Math.sin(a)*v,t:0,go:0})}if(orbs.length>ORBS)orbs.splice(0,orbs.length-ORBS)}
-/* One thing lying about, a gem or a coin: it bounces, then flies to you once you are close. True when you have caught it. */
-function fly(b,dt,pull){
- b.t+=dt;const dx=M.x-b.x,dy=M.y-b.y,dz=M.z-b.z,d=Math.hypot(dx,dy,dz)||.01;
- if(!b.go&&b.t>.3&&d<pull+2.4*skill.magnet+R&&!M.fall)b.go=.01;
- if(b.go){b.go+=dt;const v=6+b.go*46;if(d<R+.35+v*dt){b.t=99;return true}                                             // speeds up until it outruns you
-  b.x+=dx/d*v*dt;b.y+=dy/d*v*dt;b.z+=dz/d*v*dt;return false}
- if(b.lie)return false;
- b.vy-=G*dt;const nx=b.x+b.vx*dt,nz=b.z+b.vz*dt;if(isFloor(nx,nz)&&!nearPit(nx,nz,.3)){b.x=nx;b.z=nz}else{b.vx*=-.5;b.vz*=-.5}
- b.y+=b.vy*dt;const g=groundY(b.x,b.z)+.4;if(b.y<g){b.y=g;b.vy=b.vy<-3?-b.vy*.4:0;b.vx*=.6;b.vz*=.6}return false;
+const coinCaught=chime=>{if(S.mode!=='daily'||daily.countCoin(SAVE))gain(1);sfx('coin',.3,.85+chime*.05)||thump(900+chime*60,.08,.09)};
+function gemCaught(){
+ S.xp+=relic.greed?2:1;ability.hurry(.12*skill.recharge);if(effects.countGem(M)){powerups.rushFor(1.6);pop('Collapse!')}
+ sfx('orb',.2,PLING[Math.min(9,S.xp/xpNeed()*10|0)])||thump(500+Math.min(S.xp/xpNeed(),1)*500,.1,.09);
 }
-function stepOrbs(dt){
- stepCoins(dt);
- for(const b of orbs)if(fly(b,dt,PULL)){S.xp+=RL.greed?2:1;ability.hurry(.12*skill.recharge);if(skill.hole&&++S.orbs%25===0){for(const e of roster.all())if(!e.mode){const x=M.x-e.x,z=M.z-e.z,d=Math.hypot(x,z)||1;if(d<10){e.awake=true;e.kx=x/d*d*4;e.kz=z/d*d*4}}S.rush=Math.max(S.rush,1.6);pop('Collapse!')}sfx('orb',.2,ORBN[Math.min(9,S.xp/xpNeed()*10|0)])||thump(500+Math.min(S.xp/xpNeed(),1)*500,.1,.09);}
- for(let i=orbs.length;i--;)if(orbs[i].t>ORBLIFE)orbs.splice(i,1);
+function stepXp(dt){
+ coins.stepCoins(dt,game,coinCaught);gems.stepGems(dt,game,gemCaught);
  $('xp').firstChild.style.transform=`scaleX(${Math.min(1,S.xp/xpNeed())})`;
  if(S.xp>=xpNeed()&&!M.fall){S.xp-=xpNeed();S.lvl++;if(S.lvl%2===0||S.floor<4)S.hp=Math.min(S.max,S.hp+1); // heal every level early on, then every other
   hud();sfx('level',.6)||thump(700,.3,.4);if(avail().length)openPick();else pop('Level '+S.lvl)}
 }
-function drawOrbs(){
- drawCoins(1/60);
- if(pickS){orbMesh.count=0;orbs.forEach((b,i)=>{const k=1.02*(b.t>ORBLIFE-3&&!b.go?(Math.floor(b.t*8)%2?.5:.95):1);bN.set(b.x,b.y+(b.go?0:Math.sin(b.t*5)*.08),b.z);pickS.pin(Math.floor(b.t*9+i*1.7)&3,1,bN,k,k,cam.quaternion,0,GEM,.6)});pickS.end();return}   // drawDrops began the sheet
- orbMesh.count=orbs.length;orbs.forEach((b,i)=>{const k=b.t>ORBLIFE-3&&!b.go?(Math.floor(b.t*8)%2?.45:.9):1;o.position.set(b.x,b.y+(b.go?0:Math.sin(b.t*5)*.08),b.z);o.rotation.set(0,b.t*3,0);o.scale.setScalar(k);o.updateMatrix();orbMesh.setMatrixAt(i,o.matrix)});orbMesh.instanceMatrix.needsUpdate=true}
 
 const openExit=()=>{level.openExit();lid.visible=false;pop('The way down is open',1.8);sfx('hatch',.9,1,.25)||thump(330,.35,.5)};                       // a beat after the smash that did it, so you hear it
 function roomCleared(m){
- const last=m.id===level.exitRoom().id;S.hp=Math.min(S.max,S.hp+(last?1:0));hud();for(const c of chests)if(c.m.id===m.id)c.shut=false;
- if(last){if(S.floor%3)openExit();else{addChest(m,true);pop('Take the chest',1.8);sfx('pickup',.5,.8)||thump(330,.35,.5)}}                    // on boss floors the relic opens the hole
- else{const door=level.door()?.id===m.id&&!level.isDoorUsed();pop(door?'A door opens':'Room cleared',1.4);if(door)sfx('gate',.9,1,.25)||thump(220,.5,.4);for(let t=0;t<40;t++){const x=m.cx+rnd(-8,8),z=m.cz+rnd(-8,8);if(nearPit(x,z,1.5))continue;const k=['rush','freeze','blast'];drops.push({kind:S.hp<S.max?'heart':k[Math.random()*3|0],x,z,y:ground(x,z).h,t:0,life:25});break}}
+ const last=m.id===level.exitRoom().id;S.hp=Math.min(S.max,S.hp+(last?1:0));hud();chests.unlock(m.id);
+ if(last){if(S.floor%3)openExit();else{chests.addChest(m,true,M);pop('Take the chest',1.8);sfx('pickup',.5,.8)||thump(330,.35,.5)}}                    // on boss floors the relic opens the hole
+ else{const door=level.door()?.id===m.id&&!level.isDoorUsed();pop(door?'A door opens':'Room cleared',1.4);if(door)sfx('gate',.9,1,.25)||thump(220,.5,.4);powerups.rewardRoom(m,S.hp<S.max)}
 }
 /* ---------- Chests and relics ---------- */
-const chests=[];
-function addChest(m,gold){
- for(let t=0;t<200;t++){const x=m.cx+(gold?rnd(-9,9):rnd(4-m.hx,m.hx-4)),z=m.cz+(gold?rnd(-9,9):rnd(4-m.hz,m.hz-4));if(nearPit(x,z,gold?4:1.8)||(gold&&Math.hypot(x-M.x,z-M.z)<4))continue;
-  chests.push({m,gold,x,z,y:ground(x,z).h,shut:!gold,open:0});return}
-}
-/* Relics last one run and bend a rule each. You own at most one of each. */
-const RELIC={
- rubber:{name:'Rubber core',say:'Bounce off an edge and your next hit does double.',g:'<circle cx="28" cy="24" r="10"/><path d="M10 12v28" stroke="#fff" stroke-width="5"/>'},
- glass:{name:'Glass heart',say:'Hit 60% harder, but lose two max health.',g:'<path d="M26 40C8 28 14 13 26 20c12-7 18 8 0 20z"/><path d="M26 18l-4 8 7 3-4 9" fill="none" stroke="#1f1a45" stroke-width="3"/>'},
- wind:{name:'Second wind',say:'The first time you would die, get back up with 3 health.',g:'<path d="M26 10v26M26 10l-10 10M26 10l10 10" stroke="#fff" stroke-width="6" fill="none"/>'},
- feather:{name:'Feather',say:'Jumps float further. Hits from the air do double.',g:'<path d="M12 40C14 20 26 10 40 11c0 14-9 25-24 25z"/>'},
- thirst:{name:'Thirst',say:'Every 30 smashed heals one health.',g:'<path d="M26 9c8 12 12 17 12 22a12 12 0 0 1-24 0c0-5 4-10 12-22z"/>'},
- clock:{name:'Slow clock',say:'Using your ability slows every enemy for 2 seconds.',g:'<circle cx="26" cy="26" r="14" fill="none" stroke="#fff" stroke-width="5"/><path d="M26 18v9l6 4" fill="none" stroke="#fff" stroke-width="4"/>'},
- echo:{name:'Echo',say:'Your ability fires again, free, half a second later.',g:'<circle cx="18" cy="26" r="7"/><path d="M29 14a17 17 0 0 1 0 24M36 9a25 25 0 0 1 0 34" fill="none" stroke="#fff" stroke-width="4"/>'},
- comet:{name:'Comet',say:'Near top speed, enemy shots break on you.',g:'<circle cx="33" cy="33" r="8"/><path d="M27 27L10 10M34 22L24 9M22 34L9 24" stroke="#fff" stroke-width="4"/>'},
- greed:{name:'Greed',say:'Every gem is worth double.',g:'<path d="M26 8l14 18-14 18-14-18z"/>'}};
-const RL={},rIcon=k=>medal('#a86f00',RELIC[k].g,'#fff3d8','#c9b88a');
+const relicIcon=k=>medal('#a86f00',RELIC[k].g,'#fff3d8','#c9b88a');
 let relicThen=openExit;
 function openRelics(title='Boss chest! Take one relic.',then=openExit){relicThen=then;
- const all=Object.keys(RELIC).filter(k=>!RL[k]),left=[];while(left.length<3&&all.length)left.push(all.splice(Math.random()*all.length|0,1)[0]);
+ const left=pickThree();
  if(!left.length)return then();
- showPick(title,left.map(k=>({id:'re-'+k,icon:rIcon(k),name:RELIC[k].name,say:RELIC[k].say,go:()=>takeRelic(k)})));
+ showPick(title,left.map(k=>({id:'re-'+k,icon:relicIcon(k),name:RELIC[k].name,say:RELIC[k].say,go:()=>takeRelic(k)})));
 }
-function takeRelic(k){RL[k]=1;S.pick=false;$('pick').hidden=true;S.safe=Math.max(S.safe,2);applyUps();S.hp=Math.min(S.hp,S.max);hud();sfx('level',.5)||thump(520,.3,.4);relicThen()}
-const shotproof=()=>RL.comet&&speed()>=T.top*.82;
-const wood=new THREE.MeshLambertMaterial({color:'#9a5b22'}),goldM=new THREE.MeshLambertMaterial({color:'#ffb800',emissive:'#a86f00',emissiveIntensity:.5}),band=new THREE.MeshLambertMaterial({color:'#1f1a45'});
-const chestG=[0,1].map(()=>{const g=new THREE.Group(),b=new THREE.Mesh(new THREE.BoxGeometry(2,1,1.4).translate(0,.5,0),wood),l=new THREE.Group(),lm=new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,2,12,1,false,0,Math.PI).rotateZ(Math.PI/2).rotateX(-Math.PI/2).translate(0,0,.7),wood);for(const x of[-.6,.6])b.add(new THREE.Mesh(new THREE.BoxGeometry(.2,1.04,1.46).translate(x,.5,0),band));b.add(new THREE.Mesh(new THREE.BoxGeometry(.34,.4,.12).translate(0,.85,.74),band));l.position.set(0,1,-.7);l.add(lm);g.add(b,l);g.userData={b,l,lm};b.castShadow=lm.castShadow=true;g.visible=false;scene.add(g);return g});
-function stepChests(dt){
- for(const c of chests){if(c.open){c.open+=dt;continue}
-  if(!c.shut&&!M.fall&&Math.hypot(c.x-M.x,c.z-M.z)<R+1.3&&M.y-R<c.y+1.8){c.open=.01;S.shake=.4;haptic('MEDIUM');sfx('chest',.6)||thump(560,.35,.3);
-   if(c.gold)return openRelics();
-   pop('Treasure!');spill(c.x,c.y+1.2,c.z,8,6);for(let i=0;i<10+S.floor*2;i++){const a=rnd(0,7),v=rnd(2,6);orbs.push({x:c.x,y:c.y+1.2,z:c.z,vx:Math.cos(a)*v,vy:rnd(6,11),vz:Math.sin(a)*v,t:0,go:0})}S.hp=Math.min(S.max,S.hp+1);hud()}}
+function takeRelic(k){addRelic(k);S.pick=false;$('pick').hidden=true;S.safe=Math.max(S.safe,2);applyUps();S.hp=Math.min(S.hp,S.max);hud();sfx('level',.5)||thump(520,.3,.4);relicThen()}
+const shotproof=()=>relic.comet&&speed()>=T.top*.82;
+function chestOpened(c){
+ S.shake=.4;haptic('MEDIUM');sfx('chest',.6)||thump(560,.35,.3);if(c.gold)return openRelics();
+ const at={x:c.x,y:c.y+1.2,z:c.z};pop('Treasure!');coins.spill(at,8,6);gems.burstOfGems(at,{count:10+S.floor*2,out:[2,6],up:[6,11]});S.hp=Math.min(S.max,S.hp+1);hud();
 }
-function drawChests(){
- if(chestS){chestS.begin();if(S.on||S.dead)for(const c of chests){const k=(c.gold?3.1:2.6)*(c.open?1+.28*Math.exp(-c.open*6)*Math.sin(c.open*22):c.shut?1:1+.05*Math.sin(S.time*6));
-   chestS.add((c.gold?2:0)+(c.open?1:0),0,c.x,c.y,c.z,k,k,cam.quaternion,0,TINT.turret,c.shut?.45:0);blob(c.x,c.z,k*.42)}chestS.end();return}
- chestG.forEach((g,i)=>{const c=chests[i];g.visible=!!c&&(S.on||S.dead);if(!c)return;const u=g.userData;u.b.material=u.lm.material=c.gold?goldM:wood;g.position.set(c.x,c.y,c.z);g.rotation.y=Math.PI/4;const k=c.gold?1.25:1;g.scale.setScalar(k*(c.shut||c.open?1:1+.05*Math.sin(S.time*6)));u.l.rotation.x=c.open?-Math.min(1.9,c.open*7):0})}
-
 /* ---------- Bosses: every third floor, one trait from each list. Each trait has its own part on the body and its own warning ---------- */
 function spawnBoss(m,b=rollBoss()){
  const e=makeBoss(newEnemy(m.cx-4,m.cz-4,true,m.id,'boss',true),b,m,den.isInside()?Math.max(2,S.floor/3):S.floor/3);level.enemyJoined(m.id);return e;
@@ -698,8 +653,8 @@ function spawnBoss(m,b=rollBoss()){
 function slam(x,z,rad){S.shake=.7;haptic('HEAVY');sfx('slam',.7)||thump(55,.7,.35);ringT=0;ringR=rad;ring.material.color.set('#f0364f');ring.position.set(x,groundY(x,z)+.3,z);if(Math.hypot(M.x-x,M.z-z)<rad+R*.3&&M.y-R<groundY(x,z)+1.2&&!immune()&&!M.fall)hurt()}
 function meetBoss(e){S.boss=e;S.hp=Math.min(S.max,S.hp+2);hud();pop(bossName(e.b),2.6);sfx('roar',.9)||thump(70,.7,.8)}
 function bossDown(e){
- spill(e.x,e.y+1.5,e.z,e.s<3?6:20,7);
- if(!den.isInside())for(let i=0;i<(e.s<3?8:18);i++){const a=rnd(0,7),v=rnd(2,7);orbs.push({x:e.x,y:e.y+1.5,z:e.z,vx:Math.cos(a)*v,vy:rnd(6,12),vz:Math.sin(a)*v,t:0,go:0})}
+ const at={x:e.x,y:e.y+1.5,z:e.z};coins.spill(at,e.s<3?6:20,7);
+ if(!den.isInside())gems.burstOfGems(at,{count:e.s<3?8:18,out:[2,7],up:[6,12]});
  S.shake=1;S.stop=.12;sfx('boom',1,.7)||thump(50,.8,.7);
  if(e.b.twist==='split'&&!e.half){pop('It split!');for(const a of[-1,1]){const c=spawnBoss(e.m,{...e.b});makeHalf(c,e,a);S.boss=c}return}
  const left=roster.all().filter(o=>o!==e&&o.kind==='boss'&&!o.mode);if(left.length){S.boss=left[0];return}
@@ -708,7 +663,7 @@ function bossDown(e){
 }
 const bossArt=new BossArt({scene,assets,shadow:blob});
 function drawBoss(){
- bossArt.draw(/** @type {any[]} */(S.on||S.dead?roster.all().filter(e=>e.kind==='boss'):[]),{time:S.time,frozen:S.freeze>0,facing:cam.quaternion});if(!S.on&&!S.dead)return;
+ bossArt.draw(/** @type {any[]} */(S.on||S.dead?roster.all().filter(e=>e.kind==='boss'):[]),{time:S.time,frozen:powerups.isFrozen(),facing:cam.quaternion});if(!S.on&&!S.dead)return;
  const e=S.boss,el=$('boss');el.hidden=!e||!e.seen;if(e){$('bossN').textContent=bossName(e.b);$('bossW').textContent=bossHint(e.b);$('bossH').style.transform=`scaleX(${clamp(e.hp/e.mhp,0,1)})`}
 }
 function stepDungeon(dt){
@@ -730,7 +685,7 @@ function drawMap(){ // turned 45 degrees to match the camera
  for(const h of level.halls())if(isSeen(h.a.id)||isSeen(h.b.id))rect(h,'#ffffff33');
  for(const m of rooms){const linked=slope||level.halls().some(h=>(h.a===m&&isSeen(h.b.id))||(h.b===m&&isSeen(h.a.id)));if(!isSeen(m.id)&&!linked)continue;rect({x0:m.cx-m.hx,x1:m.cx+m.hx,z0:m.cz-m.hz,z1:m.cz+m.hz},isSeen(m.id)?(!level.isClear(m.id)&&!slope?'#f0364f':slope?'#ffc531':'#8d8aa6'):slope?'#a9a4d0':'#ffffff33');
   if(m===level.exitRoom()&&isSeen(m.id)){c.fillStyle=lid.visible?'#1f1a45':'#ff7a1a';const hole=level.exitPit();c.beginPath();c.arc((hole.x0+hole.x1)/2,(hole.z0+hole.z1)/2,7*px,0,7);c.fill()}}
- for(const q of chests)if(isSeen(q.m.id)&&!q.open){c.fillStyle='#ffb800';c.strokeStyle='#1f1a45';c.lineWidth=1.5;c.fillRect(q.x-4,q.z-4,8,8);c.strokeRect(q.x-4,q.z-4,8,8)}
+ for(const q of chests.views())if(isSeen(q.m.id)&&!q.open){c.fillStyle='#ffb800';c.strokeStyle='#1f1a45';c.lineWidth=1.5;c.fillRect(q.x-4,q.z-4,8,8);c.strokeRect(q.x-4,q.z-4,8,8)}
  const g=level.door();if(g&&!level.isDoorUsed()&&isSeen(g.id)){c.fillStyle='#c46bff';c.beginPath();c.arc(g.x,g.z,5,0,7);c.fill()}
  c.fillStyle='#2447e0';c.strokeStyle='#fff';c.lineWidth=2.5*px;c.beginPath();c.arc(M.x,M.z,5*px,0,7);c.fill();c.stroke();
 }
@@ -747,12 +702,12 @@ function shatter(e,vx,vz,gen){ // it didn't
 function chip(x,z,nx,nz,v){if(!bits||v<4)return;bits.power=1;const k=Math.min(1.8,v/8);if(v>8)bits.flash(x,M.y,z,1.1*k);bits.chunks([CHIP],4*k,x,M.y,z,nx,nz,5*k,.5);bits.sparks(6*k,x,M.y,z,nx,nz,8*k);bits.dust(3*k,x,M.y-.2,z,2.5,1,DUSTY)}
 /* What a smash means for you; what it does to the enemies is in src/enemies/damage.js */
 function reward(e,gen){
- if(RL.thirst&&(S.ko+1)%30===0){S.hp=Math.min(S.max,S.hp+1)}
+ if(relic.thirst&&(S.ko+1)%30===0){S.hp=Math.min(S.max,S.hp+1)}
  if(gen<9){ // your own hits, and the bodies they knock over, but not fire or blasts
   fillBoost();
   if(skill.embers&&Math.random()<.3*skill.embers)fires.light(e.x,e.z,1.8);
   const v=Math.hypot(M.vx,M.vz);if(skill.plow&&v>1&&v<T.top*1.35){const k=1+.45*skill.plow/v;M.vx*=k;M.vz*=k}}
- if(level.hasRooms()&&!race.isRacing()&&!den.isInside()&&!e.raised&&!inPit(e.x,e.z)){dropOrbs(e);if(e.kind!=='boss'&&(e.big||e.el))spill(e.x,e.y+.6,e.z,2)}                                                                      // raised bones give nothing, so they can't be farmed
+ if(level.hasRooms()&&!race.isRacing()&&!den.isInside()&&!e.raised&&!inPit(e.x,e.z)){gems.dropGems(e);if(e.kind!=='boss'&&(e.big||e.el))coins.spill({x:e.x,y:e.y+.6,z:e.z},2)}                                                                      // raised bones give nothing, so they can't be farmed
 }
 function score(e){
  S.ko++;S.combo++;S.comboT=1.3;S.best=Math.max(S.best,S.combo);
@@ -779,8 +734,8 @@ const owned=k=>skills.isOwned(SAVE,k),canBuy=k=>skills.canBuy(SAVE,k),avail=()=>
 function applyUps(){
  R=R0*(1+.14*skill.heavy);ball.scale.setScalar(R/R0);
  minis.matchSkill(M);
- S.max=5+skill.tough-(RL.glass?2:0);ability.matchSkill();
- $('ups').innerHTML=Object.keys(RL).map(k=>`<li>${rIcon(k)}<span>${RELIC[k].name}</span></li>`).join('')+Object.keys(UP).filter(k=>skill[k]).map(k=>`<li>${icon(k)}<span>${UP[k].name}${skill[k]>1?` <b>${skill[k]}</b>`:''}</span></li>`).join('');hud();
+ S.max=5+skill.tough-(relic.glass?2:0);ability.matchSkill();
+ $('ups').innerHTML=Object.keys(relic).map(k=>`<li>${relicIcon(k)}<span>${RELIC[k].name}</span></li>`).join('')+Object.keys(UP).filter(k=>skill[k]).map(k=>`<li>${icon(k)}<span>${UP[k].name}${skill[k]>1?` <b>${skill[k]}</b>`:''}</span></li>`).join('');hud();
 }
 function openPick(){
  const all=avail();if(!all.length)return nextStage();
@@ -803,7 +758,7 @@ const classArt=new ClassArt(scene);
 function useAbility(){
  if(sling.letFly())return false;
  if(!S.on||S.pick||M.fall||!ability.charges())return false;
- if(RL.clock)S.slow=2;return classes.useAbility(SAVE.cls,!!RL.echo,game);
+ if(relic.clock)S.slow=2;return classes.useAbility(SAVE.cls,!!relic.echo,game);
 }
 function drawAbility(){ // the button
  const el=$('act');el.style.setProperty('--k',ability.readiness(SAVE.cls)*360+'deg');el.classList.toggle('ready',ability.charges()>0);$('chg').textContent=ability.mostCharges()>1?ability.charges():'';
@@ -855,7 +810,7 @@ const target={marble:M,get radius(){return R},groundY,isLow:(x,z,h)=>M.y-R<groun
  onSplash:()=>{sfx('spit',.35,.6)||thump(110,.2,.15)},onReflect:()=>{sfx('wall',.6,1.6)||thump(900,.2,.08)},
  hitEnemy:s=>{const e=roster.all().find(o=>!o.mode&&!o.gone&&Math.hypot(o.x-s.x,o.z-s.z)<.4+.46*o.s);if(e)hit(e,3,s.vx*.5,5,s.vz*.5,1);return !!e},
  onExplode:b=>{if(b.own){ringT=0;ringR=b.r;ring.material.color.set('#ff9d00');ring.position.set(b.x,b.y+.3,b.z)}else burst(b.x,b.y,b.z,b.r,b.r,'#ff9d00',3);sfx('boom',.7,1.1)||thump(60,.5,.35)}};
-function stepFoe(dt){if(S.freeze>0)return;if(S.slow>0)dt*=.5;if(attacks.stepAttacks(dt,target))bombs.stepBombs(dt,target)}
+function stepFoe(dt){if(powerups.isFrozen())return;if(S.slow>0)dt*=.5;if(attacks.stepAttacks(dt,target))bombs.stepBombs(dt,target)}
 const attackArt=new AttackArt({scene,groundY});
 const bU=new THREE.Vector3(),Zed=new THREE.Vector3(0,0,1),HELM={imp:[.79,.64,.06],bones:[.79,.64,-.04],big:[.8,.5,0],turret:[.8,.52,0],lord:[.79,.53,-.02]};                    // per body: how far up it sits, how wide, how far forward in a side view. All in body heights
 
@@ -868,16 +823,16 @@ const EFFECTS={charge:()=>sfx('roar',.25,1.9)||thump(240,.25,.2),leap:()=>sfx('s
  shield:()=>{S.shake=.4;sfx('wall',.8,.8)||thump(1000,.3,.12)},shieldDown:()=>{EFFECTS.shield();pop('Shield down!')},loop:()=>{pop('Ring of fire!');S.shake=.6},
  arrow:()=>sfx('arrow',.6)||thump(900,.2,.12),fireball:()=>sfx('fire',.6)||thump(260,.3,.4),boom:()=>sfx('boom',.8)||thump(70,.6,.4),knockback:()=>sfx('pound',.9)||thump(80,.6,.35),shieldUp:()=>sfx('shield',.6)||thump(380,.3,.4),recharged:()=>thump(660,.12,.12),
  pad:()=>{S.shake=Math.max(S.shake,.25);haptic('MEDIUM');sfx('arrow',.6,.7)||thump(420,.3,.25)}};
-const game={marble:M,time:()=>S.time,isSlowed:()=>S.slow>0,isFrozen:()=>S.freeze>0,depth:deep,enemies:()=>roster.all(),groundY,effect:k=>{EFFECTS[k]()},trample:(e,o)=>{hit(o,2.5,e.ax*13,6,e.az*13,2)},
+const game={marble:M,time:()=>S.time,isSlowed:()=>S.slow>0,isFrozen:powerups.isFrozen,depth:deep,enemies:()=>roster.all(),groundY,effect:k=>{EFFECTS[k]()},trample:(e,o)=>{hit(o,2.5,e.ax*13,6,e.az*13,2)},
  pound:(e,r)=>{sfx('hit',.5,.7)||thump(90,.35,.2);S.shake=Math.min(.6,S.shake+.12);if(Math.hypot(M.x-e.x,M.z-e.z)<r+R*.4&&M.y-R<e.y+1&&!immune()&&!M.fall)hurt()},
  meetBoss,slam,pull:(vx,vz)=>{if(!M.fall&&!ability.isShielded()){M.vx+=vx;M.vz+=vz}},addHelper:(x,z,rm)=>{newEnemy(x,z,false,rm,'grunt',true).awake=true;level.enemyJoined(rm)},
- you:{get radius(){return R},get smashSpeed(){return T.smash},get topSpeed(){return T.top},get heavy(){return skill.heavy},get power(){return skill.power}},isOn:()=>S.on,isShielded:()=>ability.isShielded(),isRushing:()=>S.rush>0,isSafe:()=>S.safe>0,isImmune:immune,isRacing:()=>race.isRacing(),
- speed,isFast:()=>speed()>=T.top*.72,power,enemySpeed:()=>T.espeed,stage:()=>level.hasRooms()?S.floor:S.wave,isWayOutOpen:()=>den.isWayOutOpen(),hurt,push:()=>({x:inp.sx-inp.sy,z:-inp.sx-inp.sy}),burst:({x,y,z},{radius,kill,damage:d,colour})=>burst(x,y,z,radius,kill,colour,d),useDoubles:()=>{const k=(S.dbl>0?2:1)*(RL.feather&&M.air?2:1);S.dbl=0;return k},
+ you:{get radius(){return R},get smashSpeed(){return T.smash},get topSpeed(){return T.top},get heavy(){return skill.heavy},get power(){return skill.power}},isOn:()=>S.on,isShielded:()=>ability.isShielded(),isRushing:powerups.isRushing,isSafe:()=>S.safe>0,isImmune:immune,isRacing:()=>race.isRacing(),
+ speed,isFast:()=>speed()>=T.top*.72,power,enemySpeed:()=>T.espeed,stage:()=>level.hasRooms()?S.floor:S.wave,isWayOutOpen:()=>den.isWayOutOpen(),hurt,push:()=>({x:inp.sx-inp.sy,z:-inp.sx-inp.sy}),burst:({x,y,z},{radius,kill,damage:d,colour})=>burst(x,y,z,radius,kill,colour,d),useDoubles:()=>{const k=(S.dbl>0?2:1)*(relic.feather&&M.air?2:1);S.dbl=0;return k},
  clang:(e,p,big)=>clang(e,p.vx,p.vz,big),breakUp:(e,p,gen)=>{if(!e.fell){commit();shatter(e,p.vx,p.vz,gen)}},reward,score,roomEmpty:id=>{if(!race.isRacing()&&!den.isInside())roomCleared(level.rooms()[id])},
- bossDown,dropHeart:(x,z)=>{drops.push({kind:'heart',x,z,y:groundY(x,z),t:0,life:20})}};
+ bossDown,dropHeart:(x,z)=>{powerups.putDown('heart',{x,y:groundY(x,z),z},20)}};
 function stepDeep(dt){
- graves.ageGraves(dt);if(S.freeze>0)return;
- if(slime.stepSlime(dt,M.x,M.z)&&!M.air&&!M.fall&&!(S.rush>0)&&!(ability.isShielded())){const k=Math.exp(-2.6*dt);M.vx*=k;M.vz*=k}
+ graves.ageGraves(dt);if(powerups.isFrozen())return;
+ if(slime.stepSlime(dt,M.x,M.z)&&!M.air&&!M.fall&&!(powerups.isRushing())&&!(ability.isShielded())){const k=Math.exp(-2.6*dt);M.vx*=k;M.vz*=k}
  for(const r of graves.stepRises(dt)){if(roster.all().length>=MAX-4||!isFloor(r.x,r.z))continue;
   const c=newEnemy(r.x,r.z,false,r.rm,'grunt',true);c.sk=true;c.raised=r.by;c.awake=true;c.hp=c.mhp*=.6;level.enemyJoined(r.rm)}
 }
@@ -887,54 +842,21 @@ function drawDeep(){
  deepArt.draw(roster.all(),S.time);
 }
 
-/* ---------- Drops: timed pickups that pull you across the arena ---------- */
-const DROP={rush:{say:'Rush!',bg:'#f0364f',glow:'#ffc531'},freeze:{say:'Freeze!',bg:'#2447e0',glow:'#3fa8ff'},blast:{say:'Blast!',bg:'#ff7a1a',glow:'#ff7a1a'},heart:{say:'+1 health',bg:'#ffffff',glow:'#ff4a6a'}};
-const DROPLIFE=12,RUSH=5,FREEZE=4.5,drops=[];
-for(const k in DROP){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),d=DROP[k];
- x.lineJoin=x.lineCap='round';x.beginPath();x.arc(64,64,56,0,7);x.fillStyle=d.bg;x.fill();x.lineWidth=8;x.strokeStyle='#1f1a45';x.stroke();x.fillStyle=x.strokeStyle='#fff';
- if(k==='rush'){x.fillStyle='#ffc531';x.beginPath();for(const p of[[74,18],[36,72],[60,72],[52,110],[92,54],[67,54]])x.lineTo(...p);x.fill()}
- if(k==='freeze'){x.lineWidth=9;for(let i=0;i<3;i++){const a=i*Math.PI/3,u=Math.cos(a)*36,v=Math.sin(a)*36;x.beginPath();x.moveTo(64-u,64-v);x.lineTo(64+u,64+v);x.stroke()}}
- if(k==='blast'){x.beginPath();for(let i=0;i<16;i++){const a=i*Math.PI/8,l=i%2?18:42;x.lineTo(64+Math.cos(a)*l,64+Math.sin(a)*l)}x.fill()}
- if(k==='heart'){x.fillStyle='#f0364f';x.beginPath();x.moveTo(64,98);x.bezierCurveTo(8,62,30,22,64,46);x.bezierCurveTo(98,22,120,62,64,98);x.fill()}
- const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;d.mat=new THREE.SpriteMaterial({map:t});d.url=`url(${c.toDataURL()})`}
-/* The painted versions: row 0 is the four pickups in DROP's order, row 1 the XP gem turning, row 2 the coin. */
-const glowM=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(.5,'#777');g.addColorStop(1,'#000');x.fillStyle=g;x.fillRect(0,0,64,64);const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;
- const m=new THREE.InstancedMesh(new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map,opacity:.75,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6}),6);m.frustumCulled=false;m.count=0;m.renderOrder=2;scene.add(m);return m})(),glowC=new THREE.Color(),COLD=new THREE.Color('#1f8dff'),GEM=new THREE.Color('#ff35e0');   // the last two push the ice and gems away from blue and purple stone
-function pickArt(){
- const t=assets.texture('sprite.pickups');if(!t||pickS)return;const rows=Math.round(4*t.image.height/t.image.width);coinArt=rows>2;pickS=new SpriteSheet(t,4,rows,ORBS+COINS+6);scene.add(pickS.mesh);const im=t.image,q=im.width/4;
- Object.keys(DROP).forEach((k,i)=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.beginPath();x.arc(64,64,58,0,7);x.fillStyle='#1f1a45';x.fill();x.lineWidth=7;x.strokeStyle=DROP[k].glow;x.stroke();x.drawImage(im,i*q,0,q,q,18,18,92,92);DROP[k].url=`url(${c.toDataURL()})`});   // for the edge of the screen
-}
-const dropSp=[0,1,2,3,4,5].map(()=>{const p=new THREE.Sprite(DROP.rush.mat);p.visible=false;p.renderOrder=4;scene.add(p);return p});
+/* ---------- Power-ups: they pull you across the arena. Where they lie and how long they last is in src/pickups/powerups.js ---------- */
 const ring=new THREE.Mesh(new THREE.RingGeometry(.86,1,48).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#ff7a1a',transparent:true,side:THREE.DoubleSide,depthTest:false}));ring.visible=false;scene.add(ring);let ringT=9,ringR=9;
-function addDrop(kind){
- const all=S.hp<4?['rush','freeze','blast','heart','heart']:['rush','freeze','blast'],free=all.filter(k=>!drops.some(d=>d.kind===k));
- for(let t=0;t<40;t++){const x=(level.hasRooms()?M.x:0)+rnd(-20,20),z=(level.hasRooms()?M.z:0)+rnd(-20,20),d=Math.hypot(x-M.x,z-M.z);if(d<8||d>24||nearPit(x,z,1.5)||![-1.5,1.5].every(a=>isFloor(x+a,z)&&isFloor(x,z+a)))continue;
-  drops.push({kind:kind||free[Math.random()*free.length|0],x,z,y:ground(x,z).h,t:0,life:DROPLIFE});thump(520,.12,.2);return}
-}
+const powerColour=new THREE.Color();
+const bringPowerup=kind=>{if(powerups.appear(M,{isLow:S.hp<4,kind}))thump(520,.12,.2)};
 function take(k){
- if(bits){bits.power=1;const c=glowC.set(DROP[k].glow).clone();bits.sparks(12,M.x,M.y,M.z,0,0,0,c);bits.flash(M.x,M.y+.4,M.z,2,c)}
- pop(DROP[k].say);sfx('pickup',.6)||thump(620,.3,.3);
- if(k==='rush')S.rush=RUSH;if(k==='freeze')S.freeze=FREEZE;if(k==='heart'){S.hp=Math.min(S.max,S.hp+1);hud()}
+ const {say,glow}=powerups.POWERUPS[k];
+ if(bits){bits.power=1;const c=powerColour.set(glow).clone();bits.sparks(12,M.x,M.y,M.z,0,0,0,c);bits.flash(M.x,M.y+.4,M.z,2,c)}
+ pop(say);sfx('pickup',.6)||thump(620,.3,.3);
+ powerups.start(k);if(k==='heart'){S.hp=Math.min(S.max,S.hp+1);hud()}
  if(k==='blast')burst(M.x,M.y,M.z,9,9,'#ff7a1a',4+.5*deep());attacks.clearNear(M.x,M.z,9);
 }
-function stepDrops(dt){
- S.rush=Math.max(0,S.rush-dt);S.freeze=Math.max(0,S.freeze-dt);
- if(!race.isRacing()&&(S.dropT-=dt)<=0&&drops.length<2){addDrop();S.dropT=rnd(7,11)}
- for(const d of drops){d.t+=dt;if(skill.magnet){const x=M.x-d.x,z=M.z-d.z,l=Math.hypot(x,z);if(l<4+2.5*skill.magnet&&l>.1&&isFloor(d.x+x/l*.3,d.z+z/l*.3)){d.x+=x/l*7*dt;d.z+=z/l*7*dt;d.y=groundY(d.x,d.z)}}if(!M.fall&&Math.hypot(d.x-M.x,d.z-M.z)<R+1&&Math.abs(M.y-d.y)<3){d.t=99;take(d.kind)}}
- for(let i=drops.length;i--;)if(drops[i].t>drops[i].life)drops.splice(i,1);
-}
-const pv=new THREE.Vector3(),fars=[...document.querySelectorAll('.far')];
-function drawDrops(){
- const w=innerWidth,h=innerHeight,kinds=Object.keys(DROP);let lit=0;pickS?.begin();
- dropSp.forEach((p,i)=>{const d=drops[i],f=fars[i];p.visible=!!d&&!(d.t>d.life-3&&Math.floor(d.t*7)%2);if(!d||!S.on){f.hidden=true;return}
-  p.material=DROP[d.kind].mat;p.scale.setScalar(2*Math.min(1,d.t*4+.05));p.position.set(d.x,d.y+1.4+Math.sin(d.t*4)*.18,d.z);
-  if(pickS&&p.visible){const k=2.1*Math.min(1,d.t*4+.05),sq=1+.05*Math.sin(d.t*4+1);pickS.pin(kinds.indexOf(d.kind),0,p.position,k/sq,k*sq,cam.quaternion,Math.sin(d.t*2.3)*.1,d.kind==='freeze'?COLD:null,d.kind==='freeze'?.55:0);
-   const g=ground(d.x,d.z);bN.set(-g.gx,1,-g.gz).normalize();bO.position.set(d.x,g.h,d.z).addScaledVector(bN,.12);bO.quaternion.setFromUnitVectors(bUp,bN);bO.scale.setScalar(2.1+.2*Math.sin(d.t*4));bO.updateMatrix();glowM.setMatrixAt(lit,bO.matrix);glowM.setColorAt(lit++,glowC.set(DROP[d.kind].glow));blob(d.x,d.z,.5)}
-  pv.copy(p.position).project(cam);const x=(pv.x+1)/2*w,y=(1-pv.y)/2*h,off=x<10||x>w-10||y<10||y>h-60;f.hidden=!off||!p.visible;                    // off screen: pin its icon to the edge
-  if(off){f.style.backgroundImage=DROP[d.kind].url;const X=clamp(x,42,w-42),Y=clamp(y,190,h-190);f.style.transform=`translate(${X}px,${Y}px)`;f.style.setProperty('--a',Math.atan2(y-Y,x-X)+'rad');f.style.setProperty('--c',DROP[d.kind].glow)}if(pickS)p.visible=false});
- glowM.count=lit;if(lit){glowM.instanceMatrix.needsUpdate=true;glowM.instanceColor.needsUpdate=true}
+const powerupDoes={bringOne:()=>bringPowerup(),take};
+function drawEffects(){ // the ring of a blast, and the bars of Rush and Freeze
  ringT+=1/60;ring.visible=ringT<.45;if(ring.visible){ring.scale.setScalar(.5+ringT/.45*ringR);ring.material.opacity=1-ringT/.45}
- for(const [k,m] of [['rush',RUSH],['freeze',FREEZE]]){const el=$('fx').querySelector('.'+k);el.hidden=!(S[k]>0);if(S[k]>0)el.firstChild.style.transform=`scaleX(${S[k]/m})`}
+ for(const k of /** @type {const} */(['rush','freeze'])){const el=$('fx').querySelector('.'+k),left=powerups.shareLeft(k);el.hidden=!(left>0);if(left>0)el.firstChild.style.transform=`scaleX(${left})`}
 }
 
 /* ---------- Marble physics: gravity, slope contact, tilt force ---------- */
@@ -948,22 +870,22 @@ function steer(ax,az,dt){
 function stepBall(dt){
  if(M.fall){M.fall+=dt;M.vy-=G*dt;M.y+=M.vy*dt;const p=M.pit;M.x+=(clamp(M.x,p.x0+R,p.x1-R)-M.x)*.1;M.z+=(clamp(M.z,p.z0+R,p.z1-R)-M.z)*.1;if(M.fall>.7){if(p.exit){if(race.isRacing())return finish();if(den.isInside())return leaveDen(true);S.hp=Math.min(S.max,S.hp+1);hud();return S.floor%3?descend():bonus()}if(race.isRacing()){race.hitPit();[S.sx,S.sz]=p.out;pop('Pit! +2 seconds');return place()}place();if(!$('tune').hidden)return;S.hp--;commit();S.shake=.6;pop('Mind the pit');hud();if(S.hp<=0)over()}return}
  if(stuck(dt))return;flicked(dt);
- let ax=(inp.sx-inp.sy)*Math.SQRT1_2*T.accel*(S.rush>0?1.4:1),az=(-inp.sx-inp.sy)*Math.SQRT1_2*T.accel*(S.rush>0?1.4:1);                                  // screen to world, camera sits at 45 degrees
+ let ax=(inp.sx-inp.sy)*Math.SQRT1_2*T.accel*(powerups.isRushing()?1.4:1),az=(-inp.sx-inp.sy)*Math.SQRT1_2*T.accel*(powerups.isRushing()?1.4:1);                                  // screen to world, camera sits at 45 degrees
  if(ax*M.vx+az*M.vz<0){ax*=1.6;az*=1.6}                                                                                 // extra bite when turning back
  if(loose>0)loose-=dt;const was=onIce;onIce=!M.air&&!!iceAt(M.x,M.z);if(onIce&&!was){thump(900,.12,.2);haptic('LIGHT')}
  const grip=onIce?.28:M.air||loose>0?.35:1,drag=onIce?0:T.accel/T.top*grip;
  steer(ax,az,dt);
- M.vx+=(ax*grip-M.vx*drag)*dt;M.vz+=(az*grip-M.vz*drag)*dt;M.vy-=G*(RL.feather?.62:1)*dt;
+ M.vx+=(ax*grip-M.vx*drag)*dt;M.vz+=(az*grip-M.vz*drag)*dt;M.vy-=G*(relic.feather?.62:1)*dt;
  M.x+=M.vx*dt;M.y+=M.vy*dt;M.z+=M.vz*dt;
  for(const a of['x','z']){const v=M['v'+a],s=Math.sign(v);if(!s||isFloor(M.x+(a==='x'?s*R:0),M.z+(a==='z'?s*R:0)))continue; // bounce off the edge of the floor
   const st=stripAt(a,M[a]+s*R,a==='x'?M.z:M.x,s),va=Math.abs(v);
   if(st?.web&&!sling.isNear()&&va>2){M[a]=st.at-s*(R+.001);stickBall(st,a==='x'?-s:0,a==='z'?-s:0);return}
   if(st?.vine&&tryThrow(st,va,S.time)){M[a]=st.at-s*(R+.001);M['v'+a]=-s*springSpeed(va);strike(st,S.time,a==='x'?M.z:M.x);boing(M.x+(a==='x'?s*R:0),M.z+(a==='z'?s*R:0),a==='x'?-s:0,a==='z'?-s:0,va);continue}
   if(va>4)knock=S.time;if(a==='x')chip(M.x+s*R,M.z,-s,0,Math.abs(v));else chip(M.x,M.z+s*R,0,-s,Math.abs(v));
-  const HALF=level.size()/2;M[a]=(s>0?Math.floor(M[a]+R+HALF):Math.ceil(M[a]-R+HALF))-HALF-s*(R+.001);if(Math.abs(v)>3)sfx('wall',Math.min(.6,Math.abs(v)*.035),rnd(.94,1.06))||thump(70,.2,.1);if(RL.rubber&&Math.abs(v)>3)S.dbl=2.5;M['v'+a]*=RL.rubber?-.95:st?-.85:-.6;if(st&&va>4)loose=.2}
+  const HALF=level.size()/2;M[a]=(s>0?Math.floor(M[a]+R+HALF):Math.ceil(M[a]-R+HALF))-HALF-s*(R+.001);if(Math.abs(v)>3)sfx('wall',Math.min(.6,Math.abs(v)*.035),rnd(.94,1.06))||thump(70,.2,.1);if(relic.rubber&&Math.abs(v)>3)S.dbl=2.5;M['v'+a]*=relic.rubber?-.95:st?-.85:-.6;if(st&&va>4)loose=.2}
  const c=inCol(M.x,M.z,R);if(c&&M.y<c.y+COLH){const dx=M.x-c.x,dz=M.z-c.z,d=Math.hypot(dx,dz)||.01,nx=dx/d,nz=dz/d,v=M.vx*nx+M.vz*nz;M.x=c.x+nx*(c.r+R+.001);M.z=c.z+nz*(c.r+R+.001);
   if(c.vine&&v<0&&tryThrow(c,-v,S.time)){const k=springSpeed(-v)-v;M.vx+=k*nx;M.vz+=k*nz;strike(c,S.time);boing(M.x-nx*R,M.z-nz*R,nx,nz,-v)}
-  else if(v<0){if(v<-4)knock=S.time;chip(M.x-nx*R,M.z-nz*R,nx,nz,-v);if(v<-3){sfx('wall',Math.min(.6,-v*.035),rnd(.8,.9))||thump(70,.2,.1);if(RL.rubber)S.dbl=2.5}const k=RL.rubber?1.95:1.6;M.vx-=k*v*nx;M.vz-=k*v*nz}}
+  else if(v<0){if(v<-4)knock=S.time;chip(M.x-nx*R,M.z-nz*R,nx,nz,-v);if(v<-3){sfx('wall',Math.min(.6,-v*.035),rnd(.8,.9))||thump(70,.2,.1);if(relic.rubber)S.dbl=2.5}const k=relic.rubber?1.95:1.6;M.vx-=k*v*nx;M.vz-=k*v*nz}}
  if(!isFloor(M.x,M.z))return place();
  mudDrag(dt);
  const p=inPit(M.x,M.z);
@@ -1000,8 +922,8 @@ function update(dt){
  if(level.isLab()&&S.hp<3){S.hp=S.max;hud()}                                                                            // the test room never ends a run
  if(S.on){S.time+=dt;S.safe=Math.max(0,S.safe-dt);if(S.comboT>0&&(S.comboT-=dt)<=0)S.combo=0;
   if(!level.hasRooms()&&stepWave(dt))return;
-  acc+=dt;while(acc>=1/120&&S.on&&!S.pick){acc-=1/120;stepBall(1/120)}if(S.pick)return;if(level.hasRooms()){stepDungeon(dt);if(race.isRacing()&&race.stepRace(dt,M))stepPads(dt,game);if(den.isInside())den.stepVisit(dt,M,denDoes);else stepDoor();if(!level.hasRooms())return;stepOrbs(dt);if(S.pick)return;stepChests(dt);if(S.pick)return}}
- if(S.on){S.quakeT-=dt;stepSkills(dt,game);S.slow=Math.max(0,S.slow-dt);S.dbl=Math.max(0,S.dbl-dt);classes.stepClass(dt,SAVE.cls,game);stepFoe(dt);stepDeep(dt);stepDrops(dt)}
+  acc+=dt;while(acc>=1/120&&S.on&&!S.pick){acc-=1/120;stepBall(1/120)}if(S.pick)return;if(level.hasRooms()){stepDungeon(dt);if(race.isRacing()&&race.stepRace(dt,M))stepPads(dt,game);if(den.isInside())den.stepVisit(dt,M,denDoes);else stepDoor();if(!level.hasRooms())return;stepXp(dt);if(S.pick)return;chests.stepChests(dt,game,chestOpened);if(S.pick)return}}
+ if(S.on){S.quakeT-=dt;effects.stepSkills(dt,game);S.slow=Math.max(0,S.slow-dt);S.dbl=Math.max(0,S.dbl-dt);classes.stepClass(dt,SAVE.cls,game);stepFoe(dt);stepDeep(dt);powerups.stepPowerups(dt,game,powerupDoes)}
  stepCrowd(dt,game);
  const hs=Math.hypot(M.vx,M.vz);if(hs>.01){ax.set(M.vz/hs,0,-M.vx/hs);q.setFromAxisAngle(ax,hs*dt/R);ball.quaternion.premultiply(q)}
  heat.lay();
@@ -1022,32 +944,32 @@ function render(){
  if(race.isRacing())$('wave').textContent=clock(race.timeNow());padM.visible=level.isSlope();if(padM.visible)padM.material.opacity=.6+.3*Math.sin(S.time*9);
  if(DEBUG&&S.on)drawLevel();drawBeam();
  ball.position.set(M.x,M.y,M.z);drawHat();blobN=0;drawTorches();drawTerrain();drawLesson();drawDoor();const blink=S.safe>0&&S.hp<S.max&&Math.floor(S.safe*10)%2;
- const sp=speed(),hot=sp>=T.smash;ballMat.emissiveIntensity=S.rush>0?.8+.3*Math.sin(S.time*25):blink?1.2:hot?.45:0;
+ const sp=speed(),hot=sp>=T.smash;ballMat.emissiveIntensity=powerups.isRushing()?.8+.3*Math.sin(S.time*25):blink?1.2:hot?.45:0;
  heat.draw();
- skillArt.draw(S.time);drawDrops();drawOrbs();bits?.draw(cam.quaternion);classArt.draw(M,R);drawAbility();attackArt.draw({enemies:roster.all(),time:S.time,painted:!!extraS});drawDeep();drawChests();drawBoss();if(S.on)drawMap();
+ skillArt.draw(S.time);pickupArt.draw(S.time,S.on);drawEffects();drawGold(1/60);bits?.draw(cam.quaternion);classArt.draw(M,R);drawAbility();attackArt.draw({enemies:roster.all(),time:S.time,painted:!!extraS});drawDeep();chestArt.draw(S.time,S.on||S.dead);drawBoss();if(S.on)drawMap();
  const cnt=new Map([[crowd,0],[spitM,0],[turM,0]]);let caps=0,bars=0;for(const h of[hordeS,rangeS,deepS])if(h)h.begin();const rd=clamp(S.time-drawnAt,0,.1);drawnAt=S.time;
  if(race.isRacing()&&!crowS){const t=assets.texture('sprite.scarecrows');if(t){crowS=new SpriteSheet(t,4,1,MAX);scene.add(crowS.mesh)}}   // comes with floor 3's art
  dummyS?.begin();crowS?.begin();extraS?.begin();if(extraS)attackArt.drawSpit(extraS,S.time,cam.quaternion);for(const e of roster.all()){if(e.kind==='boss'||e.gone&&e.kind==='mole')continue;
   const straw=e.look>=0?crowS:dummyS;if(e.dummy&&straw){const h=2.3*e.s*(e.mode?clamp((1.3-e.t)*3,.001,1):1);straw.add(e.look||0,0,e.x,e.y,e.z,h,h,cam.quaternion,e.mode?e.t*e.spin:Math.sin(S.time*1.5+e.ph)*.03,e.flash>0?HIT:null,e.flash>0?2:0);if(e.mode!==2)blob(e.x,e.z,.5*e.s);continue}
   const dk=DEEP[e.kind],shooter=e.kind==='spit'||e.kind==='turret',sheet=dk?deepS:shooter?rangeS:hordeS,painted=!!sheet,m=e.kind==='spit'?spitM:e.kind==='turret'?turM:crowd,n=cnt.get(m);if(n>=(m===crowd?MAX:60))continue;
-  let hop=0,fr=0,sway=0;const idle=e.mode||S.freeze>0||!e.awake||e.kind==='turret'||e.stun>0;
+  let hop=0,fr=0,sway=0;const idle=e.mode||powerups.isFrozen()||!e.awake||e.kind==='turret'||e.stun>0;
   if(!painted)hop=idle?0:Math.abs(Math.sin(S.time*9*e.sp+e.ph))*.16;
   else if(e.mode)fr=e.kind==='turret'?0:e.kind==='spit'?2:1+(e.ph>3?1:0);
   else if(e.kind==='turret')fr=e.wind>0?1:S.time-(e.shot??-9)<.45?2:0;
   else{const f=stride(e,rd,(e.kind==='spit'?2.1:1.5)*e.s);if(!idle&&e.still<.1){
     if(e.kind==='spit')[fr,hop]=hopPose(e.wk);
     else{fr=f;const a=Math.PI/2*(e.wk-.5);hop=Math.abs(Math.sin(a))*.1;sway=Math.cos(a)*(e.big?.09:.07)}}                             // up as the legs pass, rocking from foot to foot
-   if(e.kind==='spit'&&e.awake&&e.atk<.4&&!S.freeze&&Math.hypot(e.x-M.x,e.z-M.z)<15){fr=1;hop=0}}                              // cheeks fill before it spits
+   if(e.kind==='spit'&&e.awake&&e.atk<.4&&!powerups.isFrozen()&&Math.hypot(e.x-M.x,e.z-M.z)<15){fr=1;hop=0}}                              // cheeks fill before it spits
   if(painted&&dk)[fr,hop,sway]=poseOf(e,rd,S.time);const up=e.yo||0;
   const s=e.s*Math.min(1,e.t/.3+(e.mode?1:0))*(e.mode?clamp((1.3-e.t)*3,0.001,1):1);o.position.set(e.x,e.y+hop+up,e.z);o.rotation.set(e.mode?e.t*e.spin:0,e.face,e.mode?e.t*e.spin*.6:0);o.scale.set(s*(1+hop*.4),s*(1-hop*.4),s*(1+hop*.4));o.updateMatrix();
-  if(painted){const row=dk?dk.row:shooter?+(e.kind==='turret'):(e.big?2:0)+(e.sk?1:0),h=(dk?dk.h:e.big?1.62:e.kind==='spit'?1.55:1.75)*s*zoom(dk?'sprite.deep':shooter?'sprite.ranged':'sprite.horde',row),wh=e.flash>0||(e.el==='bomb'&&!e.mode&&Math.sin(S.time*14+e.ph)>.5),ice=S.freeze>0&&!e.mode,view=e.vw=viewOf(e.face,e.vw),turn=e.mode?e.t*e.spin*(e.ph>3?1:-1):view%2?0:sway;
+  if(painted){const row=dk?dk.row:shooter?+(e.kind==='turret'):(e.big?2:0)+(e.sk?1:0),h=(dk?dk.h:e.big?1.62:e.kind==='spit'?1.55:1.75)*s*zoom(dk?'sprite.deep':shooter?'sprite.ranged':'sprite.horde',row),wh=e.flash>0||(e.el==='bomb'&&!e.mode&&Math.sin(S.time*14+e.ph)>.5),ice=powerups.isFrozen()&&!e.mode,view=e.vw=viewOf(e.face,e.vw),turn=e.mode?e.t*e.spin*(e.ph>3?1:-1):view%2?0:sway;
    sheet.add(view+4*fr,row,e.x,e.y+hop+up,e.z,h*(1+hop*.4),h*(1-hop*.4),cam.quaternion,turn,wh?HIT:ice?ICE:e.c,wh?2:ice?.75:e.el?.8:0);
    if(e.mode!==2)blob(e.x,e.z,.46*s*(e.mode?.7:1));
    if(e.arm>0&&extraS){const [rise,girth,out]=e.kind==='turret'?HELM.turret:e.big?e.sk?HELM.lord:HELM.big:e.sk?HELM.bones:HELM.imp,k=view===1?1:view===3?-1:0;bN.set(0,1,0).applyQuaternion(cam.quaternion);
     o.position.set(e.x,e.y+hop,e.z).addScaledVector(bN,h/2);bU.set(k*out*h,(rise-.5)*h,.12).applyAxisAngle(Zed,turn).applyQuaternion(cam.quaternion);extraS.pin(view,0,o.position.add(bU),girth*h,girth*h,cam.quaternion,turn,wh?HIT:ice?ICE:null,wh?2:ice?.75:0)}
    else if(e.arm>0){const t=(e.big?.3:shooter?.24:.36)*h;o.position.set(e.x,e.y+hop,e.z).addScaledVector(bN.set(0,1,0).applyQuaternion(cam.quaternion),h/2).addScaledVector(bN.set(-Math.sin(turn),Math.cos(turn),0).applyQuaternion(cam.quaternion),t);
     o.quaternion.copy(cam.quaternion).multiply(bO.quaternion.setFromAxisAngle(bN.set(0,0,1),turn)).multiply(bO.quaternion.setFromAxisAngle(bN.set(1,0,0),.55));o.scale.setScalar(.8*s);o.translateY(-.42*s)}}       // the helmet sits on the brow, clear of the eyes
-  else{m.setMatrixAt(n,o.matrix);m.setColorAt(n,e.flash>0||(e.el==='bomb'&&!e.mode&&Math.sin(S.time*14+e.ph)>.5)?HIT:S.freeze>0&&!e.mode?ICE:e.c);cnt.set(m,n+1)}
+  else{m.setMatrixAt(n,o.matrix);m.setColorAt(n,e.flash>0||(e.el==='bomb'&&!e.mode&&Math.sin(S.time*14+e.ph)>.5)?HIT:powerups.isFrozen()&&!e.mode?ICE:e.c);cnt.set(m,n+1)}
   if(e.arm>0&&!(painted&&extraS)&&caps<200){if(painted)o.updateMatrix();capM.setMatrixAt(caps,o.matrix);capM.setColorAt(caps++,e.flash>0?HIT:STEEL)}
   if(!e.mode&&!e.gone&&e.hp<e.mhp-.01&&bars<200){o.rotation.set(0,Math.PI/4,0);const w=.9*Math.sqrt(e.s),y=e.y+(painted?2.35:1.35)*e.s+.25;for(const b of barM){const k=b.userData.w,l=b===barM[1]?w*Math.max(.05,e.hp/e.mhp):w*k,a=-w/2-(b===barM[0]?w*(k-1)/2:0);o.position.set(e.x+a*Math.SQRT1_2,y,e.z-a*Math.SQRT1_2);o.scale.set(l,1,1);o.updateMatrix();b.setMatrixAt(bars,o.matrix)}bars++}}
  for(const h of[hordeS,rangeS,deepS,dummyS,crowS,extraS])if(h)h.end();blobs.count=blobN;blobs.instanceMatrix.needsUpdate=true;
@@ -1066,7 +988,7 @@ for(let i=0;i<46;i++){const a=i*2.4,r=2.6+Math.sqrt(i)*1.15,x=Math.cos(a)*r,z=Ma
 M.y=2.6+R;let prev=0;
 function loop(t){const dt=Math.min(.033,(t-prev)/1000||0);if(t>prev)fps+=(1000/(t-prev)-fps)*.03;prev=t;if(!window.__manual){if(S.dead){S.time+=dt*.25;stepCrowd(dt*.25,game)}else if(S.on)update(dt);else S.time+=dt;render()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.proto={dayBook:n=>daily.bookOf(SAVE,n),dayNow:daily.dayNow,seeded,get race(){return race.forTests.race},get den(){return den.forTests.visit},chip,get crowS(){return crowS},roomCleared,denHole,get extraS(){return extraS},capM,foeM:attackArt.shots,lid,hatG,upG,get les(){return les},boost,swipe,halo,closet,gear,wardrobe,worn,endRun,coins,gain,spill,heat,labWorld,dungeonWorld,mudAt,iceAt,useAbility,get held(){return sling.isNear()?{on:sling.isHeld()}:null},get WORLD(){return level.forTests.WORLD},rest,gate,shaft,far:()=>far,enterDen,leaveDen,denDone,doorOpen:level.isDoorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes:race.medalTimes,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return kerb},get PILLARS(){return level.forTests.PILLARS},get posts(){return posts},lamps,get torchM(){return torchM},get deepS(){return deepS},DEEP,deepPack,slime:slime.forTests,...graves.forTests,get bossS(){return bossArt.sheet},get partS(){return bossArt.parts},scene,cam,get chestS(){return chestS},get pickS(){return pickS},get bits(){return bits},glowM,hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT:TRAITS,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe:attacks.forTests,booms:bombs.forTests,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,shots:shots.forTests,ability:ability.forTests,closeLoop:()=>fires.closeLoop(game),flame:fires.light,over,orbs,xpNeed,get D(){return level.forTests.D},get PITS(){return level.forTests.PITS},get N(){return level.forTests.N},get F(){return level.forTests.F},get H(){return level.forTests.H},isFloor,ground,roomAt,nearPit,setWorld,arenaWorld,denWorld,KEEP,descend,setMode,drops,take,addDrop,LV:skills.forTests,UP,minis:minis.forTests,fires:fires.forTests,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return roster.forTests.list}};
+window.proto={dayBook:n=>daily.bookOf(SAVE,n),dayNow:daily.dayNow,seeded,get race(){return race.forTests.race},get den(){return den.forTests.visit},chip,get crowS(){return crowS},roomCleared,denHole,get extraS(){return extraS},capM,foeM:attackArt.shots,lid,hatG,upG,get les(){return les},boost,swipe,halo,closet,gear,wardrobe,worn,endRun,coins:coins.forTests,gain,spill:(x,y,z,n,v)=>coins.spill({x,y,z},n,v),heat,labWorld,dungeonWorld,mudAt,iceAt,useAbility,get held(){return sling.isNear()?{on:sling.isHeld()}:null},get WORLD(){return level.forTests.WORLD},rest,gate,shaft,far:()=>far,enterDen,leaveDen,denDone,doorOpen:level.isDoorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes:race.medalTimes,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return kerb},get PILLARS(){return level.forTests.PILLARS},get posts(){return posts},lamps,get torchM(){return torchM},get deepS(){return deepS},DEEP,deepPack,slime:slime.forTests,...graves.forTests,get bossS(){return bossArt.sheet},get partS(){return bossArt.parts},scene,cam,get chestS(){return chestArt.sheet},get pickS(){return pickupArt.sheet},get bits(){return bits},glowM:pickupArt.glow,hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL:relics.forTests,RELIC,BT:TRAITS,chests:chests.forTests,rollBoss,spawnBoss,bossName,takeRelic,addChest:(m,gold)=>chests.addChest(m,gold,M),hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe:attacks.forTests,booms:bombs.forTests,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,shots:shots.forTests,ability:ability.forTests,closeLoop:()=>fires.closeLoop(game),flame:fires.light,over,orbs:gems.forTests,collapse:effects.forTests,xpNeed,get D(){return level.forTests.D},get PITS(){return level.forTests.PITS},get N(){return level.forTests.N},get F(){return level.forTests.F},get H(){return level.forTests.H},isFloor,ground,roomAt,nearPit,setWorld,arenaWorld,denWorld,KEEP,descend,setMode,drops:powerups.forTests.lying,powerTimers:powerups.forTests.timers,take,addDrop:bringPowerup,LV:skills.forTests,UP,minis:minis.forTests,fires:fires.forTests,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return roster.forTests.list}};
 
 /* ---------- Starting, and asking for the tilt sensor ---------- */
 let perms=null,mState='';

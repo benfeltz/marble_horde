@@ -14,7 +14,7 @@ with sync_playwright() as p:
     pg.goto(url+'?debug');ready(pg)
     T('the debug tools do',pg.evaluate("()=>document.getElementById('mLab').hidden"),lambda v:not v)
     pg.evaluate('''()=>{const P=proto,{S,M}=P;P.setMode('lab');P.begin();S.queue=0;P.E.length=0;
-     window.idle=()=>{P.E.length=0;S.queue=0;S.gap=0;S.pick=false;P.drops.length=0;S.dropT=99};   // no power-ups: a Rush lying in the way changes every speed
+     window.idle=()=>{P.E.length=0;S.queue=0;S.gap=0;S.pick=false;P.drops.length=0;proto.powerTimers.next=99};   // no power-ups: a Rush lying in the way changes every speed
      window.roll=(x,z,vx,vz,n,each)=>{idle();Object.assign(M,{x:-5,z:20,y:.6,vx:0,vy:0,vz:0,fall:0});for(let i=0;i<30;i++){idle();P.update(1/60)}Object.assign(M,{x,z,y:P.ground(x,z).h+.6,vx,vy:0,vz,fall:0,air:false});for(let i=0;i<n;i++){idle();P.update(1/60);if(each&&each(i))break}return [M.vx,M.vz,M.x,M.z]};
      window.hitWall=(z,v)=>{let o=0,was=v;roll(-20,z,-v,0,60,()=>M.vx>0?(o=M.vx/was,true):(was=-M.vx,false));return +o.toFixed(2)}}''')
     T('speed kept: vine wall gives more than you came with, flat stone most of it',pg.evaluate("()=>[hitWall(0,12),hitWall(-16,12)]"),lambda v:v[0]>1.02 and .7<v[1]<.9)
