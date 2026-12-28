@@ -1,9 +1,10 @@
 // One picture carved in the floor: a dark groove with light in it.
 import * as THREE from 'three';
+import { clamp } from '../util.js';
 
 /** Where each picture is on the sheet: three across, two down. */
-export const CELLS = { phone: 0, arrows: 1, hand: 2, rings: 3, swipe: 4 };
-const ON_SCREEN = Math.PI / 4; // turned like this, a picture stands upright on screen
+export const CELLS = { phone: 0, arrows: 1, hand: 2, rings: 3, flick: 4 };
+export const ON_SCREEN = Math.PI / 4; // turned like this, a picture stands upright on screen
 
 export class Carving extends THREE.Group {
   /** Where it was carved; it may sway round it. @type {import('./layout.js').Spot} */
@@ -51,7 +52,7 @@ export class Carving extends THREE.Group {
   /** 1 next to it, 0 from `far` metres further off. @param {{x: number, z: number}} marble */
   nearness(marble, far) {
     const away = Math.hypot(this.at[0] - marble.x, this.at[1] - marble.z);
-    return 1 - Math.min(1, Math.max(0, (away - 3) / far));
+    return 1 - clamp((away - 3) / far, 0, 1);
   }
 
   dispose() {
