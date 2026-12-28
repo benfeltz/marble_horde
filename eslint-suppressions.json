@@ -19,7 +19,7 @@
   },
   "src/main.js": {
     "complexity": {
-      "count": 8
+      "count": 6
     },
     "max-params": {
       "count": 3

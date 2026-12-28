@@ -17,7 +17,7 @@ with sync_playwright() as p:
     for q in(a,c,d):q.click('#mDaily');q.evaluate("()=>{Math.random();Math.random()}");q.click('#play')
     A,C,D=[q.evaluate('()=>look()') for q in(a,c,d)]
     T('two players get the same track and scarecrows, whoever they are',len(A),lambda v:A==C and v>500);T('tomorrow is different',A==D,lambda v:not v)
-    T('everyone starts with a boost',[q.evaluate('()=>proto.S.boost') for q in(a,c,d)],lambda v:v==[1,1,1])
+    T('everyone starts with a boost',[q.evaluate('()=>proto.tank.full') for q in(a,c,d)],lambda v:v==[1,1,1])
     T('and it is the same when you go again',a.evaluate("()=>{proto.begin();return look()}")==A,lambda v:v)
     T('dungeon tracks stay random',a.evaluate("()=>{const f=()=>{proto.S.floor=6;return JSON.stringify(proto.slopeWorld(6).D.segs.map(g=>[g.kind,g.ax,g.s]))};return new Set(Array.from({length:12},f)).size}"),lambda v:v>4)
     T('a month of tracks: all different enough, and random numbers are put back',a.evaluate("()=>{const R=Math.random,s=new Set();for(let n=0;n<30;n++)s.add(JSON.stringify(proto.seeded((20000+n)*7+1,()=>proto.slopeWorld(3+3*(n%3))).D.segs.map(g=>[g.kind,g.ax,g.s])));return [s.size,Math.random===R]}"),lambda v:v[0]>=27 and v[1])

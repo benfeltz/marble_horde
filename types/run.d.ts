@@ -18,8 +18,6 @@ export interface Run {
   combo: number; best: number; comboT: number;
   /** gold this run, points it earned, and the class hat it won */
   gold: number; won: number; hat?: string;
-  /** how full the boost is, 0 to 1, and when it was last used */
-  boost: number; boosted: number;
   /** time left: can't be hurt, slow motion, double damage */
   safe: number; slow: number; dbl: number;
   /** until the next quake */

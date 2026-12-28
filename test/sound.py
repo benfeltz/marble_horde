@@ -1,9 +1,9 @@
 """Every sound loads, music follows the game and loops without a click, and the switches work."""
 from playwright.sync_api import sync_playwright
 from page import serve, ready
-import json, os, pathlib, re
+import glob, json, os, pathlib, re
 os.chdir(pathlib.Path(__file__).parent.parent); os.makedirs('shots',exist_ok=True)
-man=json.load(open('assets/manifest.json'));html=open('src/main.js').read()
+man=json.load(open('assets/manifest.json'));html=''.join(open(f).read() for f in ['src/main.js',*sorted(glob.glob('src/marble/*.js'))])
 used={'sfx.'+k for a in re.findall(r"sfx\((e\.big\?[^,]+|'\w+')",html) for k in re.findall(r"'(\w+)'",a)}|set(re.findall(r"'(music\.\w+)'",html))
 have={k for k in man['assets'] if k.startswith(('sfx.','music.'))};print('used',len(used),'have',len(have));assert used==have,used^have
 assert all(k in man['groups']['core'] for k in have if k.startswith('sfx.'))
