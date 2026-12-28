@@ -12,7 +12,7 @@ LIB = r'''()=>{const P=proto,{S,M,inp}=P;
   window.hunt=()=>{const e=near();if(e)push(e.x-M.x,e.z-M.z);else push(8-M.x,-M.z)};
   window.start=(cls,floor,picks)=>{P.setMode('dungeon');P.setClass(cls);P.begin();S.floor=floor-1;P.descend();S.lvl=floor*2;for(const k of picks)P.LV[k]=1;P.applyUps();S.pick=false};
   window.play=(n,f,keep=4)=>{for(let i=0;i<n;i++){if(S.pick)return;S.hp=Math.max(S.hp,keep);if(f)f(i);P.update(1/60);P.render()}};
-  window.action=k=>{S.rush=6;let n=0;do play(1,hunt);while(n++<1500&&(S.rush=Math.max(S.rush,1),P.E.filter(e=>e.mode===1&&e.t<.6&&Math.hypot(e.x-M.x,e.z-M.z)<9).length<k||Math.hypot(M.vx,M.vz)<11))};   // full speed with bodies in the air
+  window.action=k=>{proto.powerTimers.rush=6;let n=0;do play(1,hunt);while(n++<1500&&(proto.powerTimers.rush=Math.max(proto.powerTimers.rush,1),P.E.filter(e=>e.mode===1&&e.t<.6&&Math.hypot(e.x-M.x,e.z-M.z)<9).length<k||Math.hypot(M.vx,M.vz)<11))};   // full speed with bodies in the air
   window.quiet=()=>{document.getElementById('pop').style.transition='none';document.getElementById('pop').style.opacity=0}}'''
 SEED = 's=>{Math.random=()=>{s=(s*16807)%2147483647;return s/2147483647}}'   # after loading, which uses up a different number of them each time
 # name, seed, what to do. Each ends on the frame to photograph.

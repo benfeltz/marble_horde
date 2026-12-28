@@ -11,7 +11,14 @@ import { denWorld } from '../../src/world/arena.js';
 import * as level from '../../src/world/level.js';
 
 const DT = 1 / 60;
-const home = { hp: 3, world: {}, enemies: [], orbs: [], coins: [], drops: [], chests: [], graves: [], slime: [] };
+const home = {
+  hp: 3,
+  world: {},
+  enemies: [],
+  pickups: { gems: [], coins: [], powerups: [], chests: [] },
+  graves: [],
+  slime: [],
+};
 const away = { x: 9, z: 0 };
 let said;
 let doing;

@@ -1,4 +1,4 @@
-// What your skills do on every step, in the order they act. Those that act on a smash, a jump or a gem are where that happens.
+// What your skills do on every step, in the order they act. Collapse, which counts gems, is here too; those that act on a smash or a jump are where that happens.
 import { all } from '../enemies/roster.js';
 import { isFloor } from '../world/level.js';
 import { isBurning, resetFires, resetLoop, stepFires } from './fires.js';
@@ -15,8 +15,28 @@ export function stepSkills(dt, game) {
   stepFires(dt, game);
 }
 
+const GEMS_TO_COLLAPSE = 25;
+const collapse = { gems: 0 };
+
+/** Collapse: every 25th gem pulls everyone nearby onto you. True when it does. @param {Game['marble']} M */
+export function countGem(M) {
+  if (!skill.hole || ++collapse.gems % GEMS_TO_COLLAPSE) return false;
+  for (const e of all()) {
+    if (e.mode) continue;
+    const x = M.x - e.x;
+    const z = M.z - e.z;
+    const d = Math.hypot(x, z) || 1;
+    if (d >= 10) continue;
+    e.awake = true;
+    e.kx = (x / d) * d * 4;
+    e.kz = (z / d) * d * 4;
+  }
+  return true;
+}
+
 /** For a new run. */
 export function resetSkills() {
+  collapse.gems = 0;
   resetLevels();
   resetFires();
   resetLoop();
@@ -54,3 +74,5 @@ function undertow(dt, game) {
     e.z += a * step;
   }
 }
+
+export const forTests = collapse;

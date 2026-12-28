@@ -46,7 +46,8 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
   something to roll on (`feature`, `KINDS`), corridors are half-pipes, and each step from the start is lower. Keep rooms
   wide: tight spaces kill momentum. Packs sleep until you enter, then chase by `src/enemies/paths.js` (steps to the marble from every cell).
   Clearing the exit room opens the hole; falling in calls `descend`.
-- **XP (dungeon):** `orbs` drop from smashed enemies, fade after `ORBLIFE`, and home in within `PULL`. A level opens the pick.
+- **Pickups:** in `src/pickups/`, each with its own list: `gems.js`, `coins.js`, `powerups.js`, `chests.js`, `relics.js`. `loose.js` is how gems and coins fly to you, `floor.js` clears, keeps or puts back everything on a floor at once, `art.js` and `chest-art.js` draw. What catching one means is in `main.js` (`gemCaught`, `coinCaught`, `take`, `chestOpened`).
+- **XP (dungeon):** gems drop from smashed enemies, fade after `LIFE`, and home in within `REACH`. A level opens the pick (`stepXp`).
 - **Marble:** `stepBall` runs at a fixed 120 Hz. It is custom heightfield physics (gravity, slope
   contact, tilt force, drag), not a physics engine. Jumps come out of it naturally.
 - **Horde:** `src/enemies/roster.js` keeps the list (`all()`; ask again each step, it is a new list every time), `crowd.js` steps it (`stepCrowd`), `flying.js` moves thrown bodies, `contact.js` is the marble touching one, `shooters.js` toads and turrets. Walk toward marble, push apart (O(n^2), fine to about 150), take damage above
@@ -76,8 +77,8 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
 - **Debug flag:** `DEBUG` shows Tune, Recenter and the tilt level: `?debug` on the web, `npm run ios:debug` for the phone. Without it, saved tuning is ignored.
 - **Steering:** `steer` swings velocity toward the push without losing speed (`T.turn`, 0 = pure momentum).
 - **Skills:** in `src/skills/`. `table.js` has them all (`UP`: branch, max level, cost, text, icon). `levels.js` keeps this run's levels (read `skill.heavy`, change with `raise`) and `offers` is the pool a
-  level-up draws three cards from: a branch core first, then side skills, then the capstone (core at 2). `fires.js` is flames and Ring of fire, `minis.js` the small marbles, `effects.js` the step (Afterburner, Undertow), `art.js` draws.
-  The rest sit where they act, in `main.js`: `reward` (Plow, Embers), `stepBall` (Quake), `stepOrbs` (Magnet, Recharge, Collapse).
+  level-up draws three cards from: a branch core first, then side skills, then the capstone (core at 2). `fires.js` is flames and Ring of fire, `minis.js` the small marbles, `effects.js` the step (Afterburner, Undertow) and Collapse (`countGem`), `art.js` draws.
+  The rest sit where they act, in `main.js`: `reward` (Plow, Embers), `stepBall` (Quake), `gemCaught` (Recharge). Magnet is in `src/pickups/`.
   Each should change how you want to roll, not just add damage.
 - **Menus:** dark stone panels, gold for what you should press, cream text. Colours are variables on `:root`; icons go through `medal()`.
   Class portraits are drawn at startup from the real marble and hats. The opening page splits into two columns from 700px wide.
@@ -113,9 +114,9 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
 - **Downhill:** falling out of a boss room calls `bonus`, a race down `slopeWorld` (zigzag of `ramp`, `stairs`, `slalom`, `jump`; add a stretch in `DROP_AT` and `LONG`, what stands on it in `STAND`).
   In `src/downhill/`: `race.js` keeps the run in progress (`race.isRacing()`), `track.js` puts out scarecrows and coins, `pads.js` is the speed pads, `medals.js` the medals and what they pay. Everything on the track is a scarecrow (`e.dummy` with `e.look`, drawn from `crowS`): nothing hurts or chases, no orbs or drops. Pits add time, every `STREAK` smashed in a row takes a second off, misses cost nothing. Silver is meant for a solid fast run, gold for fast plus long combos; `finish` gives a medal and
   `prizeFor` pays it (relic, level, heart), then `descend`. `test/downhill.py`.
-- **Chests and relics:** a side-room chest gives XP and a heart. The boss chest gives one relic of three (`RELIC`, owned in
-  `RL`) and then opens the hole. Relics last one run and bend a rule; effects are inline, search for `RL.<name>`.
-- **Gold:** `SAVE.gold`, for looks only, never strength. `gain` adds it and saves, so it is kept however the run ends. It comes from coins (`coins`, `spill`, and `layCoins` along the fast way downhill), medals (`MEDALS`) and arena waves (`goldOf`).
+- **Chests and relics:** a side-room chest gives XP and a heart. The boss chest gives one relic of three (`RELIC` in
+  `relics.js`) and then opens the hole. Relics last one run and bend a rule; effects are inline, search for `relic.<name>`.
+- **Gold:** `SAVE.gold`, for looks only, never strength. `gain` adds it and saves, so it is kept however the run ends. It comes from coins (`spill`, and `layCoins` along the fast way downhill), medals (`MEDALS`) and arena waves (`goldOf`).
   Gems and coins share `fly`. None in the test room. `test/gold.py`.
 - **Packs:** everything the marble can wear is data in `assets/packs/`: read `PACKS.md` before adding any. `src/packs.js` knows the format (`ITEMS`, `faults`) and loads meshes when they are needed (`Closet`); `npm run packs` checks them.
   New meshes are Blender scripts in `models/blender/` (`npm run models`, see `PACKS.md`); commit the script and its `.glb` together.
@@ -129,8 +130,8 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
   A class always wears its own hat; ending a dungeon run on floor 2 or deeper earns that hat for any class (`run_mage` and so on, in `endRun`). "Class hat" means no choice, and follows the class. A hat you pick stays on whatever you play.
   An item with `earn` instead of `cost` is won, never sold: `wardrobe.award(feat)`, listed in `FEATS`. The crown comes from the arena's wave 10 boss, and is kept even if you drop later.
   Every slot always offers its default. Never rename an item's id. `worn(SAVE,slot)` says what to draw. `test/wardrobe.py`.
-- **Drops:** timed pickups on the ground (`DROP`, `stepDrops`, `take`). Rush and Freeze are timers in `S`; Blast and
-  Heart are instant. Pictures come from `sprite.pickups` (`pickArt`; the canvas icons are the fallback), and XP gems share that sheet's draw call: `drawDrops` begins it, `drawOrbs` ends it; `.far` elements pin off-screen drops to the screen edge.
+- **Power-ups:** timed pickups on the ground (`POWERUPS`). Rush and Freeze are timers in `powerups.js` (`isRushing`, `isFrozen`); Blast and
+  Heart are instant. Pictures come from `sprite.pickups` (the drawn ones in `icons.js` are the fallback), one draw call for power-ups, coins and gems; `.far` elements pin those off screen to its edge.
 - **Assets:** look things up by id, never by path. Ids, file rules and the iPhone build are in `ASSETS.md`. Every id must keep a
   built-in fallback. Horde models go through `assets.geometry(id)` (one draw call for all), never a clone per enemy.
 - **Sound:** `src/sound.js` mixes; `sfx(name, volume, rate)||thump(...)` plays, with a beep as fallback. Smashes rise in pitch with the combo, orbs climb a scale.

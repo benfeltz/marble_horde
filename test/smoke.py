@@ -69,13 +69,13 @@ with sync_playwright() as p:
     st=ev('()=>({pick:proto.S.pick,wave:proto.S.wave,minis:proto.minis.length})');print('pick',st);assert st=={'pick':False,'wave':2,'minis':2}
     ev('()=>{'+BOT+'const {LV,S}=proto;LV.fire=2;LV.heavy=1;proto.applyUps();for(let i=0;i<260;i++){S.hp=5;bot();proto.update(1/60);if(i>200)proto.render()}}');pg.screenshot(path='shots/ups.png')
     # balance: same dumb bot, cannot die, horde topped up; smashes in 20 s at each upgrade level
-    SIM='(o)=>{'+BOT+'''const {S,LV}=proto;let ko=0,hits=0;for(let g=0;g<6;g++){proto.begin();LV.heavy=o.heavy||0;LV.split=o.split||0;LV.fire=o.fire||0;proto.applyUps();S.dropT=1e9;
+    SIM='(o)=>{'+BOT+'''const {S,LV}=proto;let ko=0,hits=0;for(let g=0;g<6;g++){proto.begin();LV.heavy=o.heavy||0;LV.split=o.split||0;LV.fire=o.fire||0;proto.applyUps();proto.powerTimers.next=1e9;
       for(let i=0;i<1200;i++){if(proto.E.length<100&&!S.queue)S.queue=20;S.gap=-99;const h=S.hp;bot();proto.update(1/60);if(S.hp<h)hits++;S.hp=5;if(o.drop&&i%600===60)proto.take(o.drop)}ko+=S.ko}return [Math.round(ko/6),+(hits/6).toFixed(1)]}'''
     base=ev(SIM,{});print('smashes, hits taken: none',base)
     for k in ['heavy','split','fire']:print(k,[ev(SIM,{k:n}) for n in (1,3)])
     for k in ['rush','freeze','blast']:print('drop x2',k,ev(SIM,{'drop':k}))
     # drops
-    dr=ev('''()=>{const {S,M,drops}=proto;proto.begin();S.dropT=1e9;S.queue=0;proto.E.length=0;S.gap=-999;const out={};
+    dr=ev('''()=>{const {S,M,drops}=proto;proto.begin();proto.powerTimers.next=1e9;S.queue=0;proto.E.length=0;S.gap=-999;const out={};
       proto.addDrop('heart');S.hp=2;Object.assign(M,{x:drops[0].x,z:drops[0].z,y:drops[0].y+.6});proto.update(1/60);out.hp=S.hp;out.left=drops.length;
       proto.addDrop('freeze');Object.assign(drops[0],{x:20,z:-20});Object.assign(M,{x:-15,y:1,z:15});for(let i=0;i<60;i++)proto.render();const f=document.querySelector('.far'),b=f.getBoundingClientRect();out.edge=!f.hidden&&b.left>=0&&b.right<=innerWidth&&b.top>=0&&b.bottom<=innerHeight;drops.length=0;
       proto.addDrop('rush');proto.addDrop('blast');for(let i=0;i<60*13;i++){M.x=M.z=0;M.y=4;M.vx=M.vz=0;proto.inp.tx=proto.inp.ty=0;S.stop=0;proto.update(1/60)}out.expired=drops.length;return out}''')

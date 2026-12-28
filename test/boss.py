@@ -11,7 +11,7 @@ with sync_playwright() as p:
     pg.add_init_script('window.__manual=true');pg.goto(serve());ready(pg);assert not errs,errs
     ev=pg.evaluate;bad=[]
     B='''const {S,M,LV,RL,inp,update,render}=proto;const run=s=>{for(let i=0;i<s*60;i++)update(1/60)};
-      const lair=(t={},fl=3)=>{proto.setMode('dungeon');proto.setClass('archer');proto.begin();S.floor=fl-1;proto.descend();const m=proto.D.exit;for(const e of proto.E)if(e.kind==='boss')m.alive--;proto.E.length=0;const e=proto.spawnBoss(m,{move:'charge',attack:'lobs',weak:'thick',twist:'rage',...t});S.lvl=8;Object.assign(M,{x:m.cx+9,z:m.cz+9,y:m.y+.6,vx:0,vy:0,vz:0,fall:0});e.t=1;S.safe=0;inp.tilt=true;inp.tx=inp.ty=0;S.dropT=999;return e};'''
+      const lair=(t={},fl=3)=>{proto.setMode('dungeon');proto.setClass('archer');proto.begin();S.floor=fl-1;proto.descend();const m=proto.D.exit;for(const e of proto.E)if(e.kind==='boss')m.alive--;proto.E.length=0;const e=proto.spawnBoss(m,{move:'charge',attack:'lobs',weak:'thick',twist:'rage',...t});S.lvl=8;Object.assign(M,{x:m.cx+9,z:m.cz+9,y:m.y+.6,vx:0,vy:0,vz:0,fall:0});e.t=1;S.safe=0;inp.tilt=true;inp.tx=inp.ty=0;proto.powerTimers.next=999;return e};'''
     def T(name,js,ok):
         v=ev('()=>{'+B+js+'}');print(('ok  ' if ok(v) else 'FAIL'),name,v);bad.append(name) if not ok(v) else None
     T('boss on every third floor only',"proto.setMode('dungeon');proto.begin();const r=[];for(let i=0;i<7;i++){r.push(proto.E.filter(e=>e.kind==='boss').length);proto.descend()}return r",lambda v:v==[0,0,1,0,0,1,0])

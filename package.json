@@ -13,7 +13,7 @@
     "dev": "npx --yes serve .",
     "phone": "python3 scripts/phone.py",
     "lint": "eslint . && ruff check . && node scripts/check-repo.mjs && npm run tidy && npm run types && npm run unit",
-    "tidy": "prettier --check src/world src/enemies src/skills src/classes src/downhill src/den src/util.js src/terrain-art.js test/unit",
+    "tidy": "prettier --check src/world src/enemies src/skills src/classes src/downhill src/den src/pickups src/util.js src/terrain-art.js test/unit",
     "types": "node scripts/check-types.mjs",
     "unit": "node --test test/unit/*.test.js",
     "test": "scripts/test.sh"

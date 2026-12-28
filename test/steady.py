@@ -30,7 +30,7 @@ with sync_playwright() as p:
         ev("()=>document.getElementById('shopGo').click()");still('shop tabs',SHEET,each('#tabs button'));ev("()=>document.querySelector('#tabs button').click()");still('trying things on',SHEET,each('#items button'));ev("()=>document.getElementById('sheetX').click()")
         ev("()=>document.getElementById('treeA').click()");still('skill tree','#tree header,#treeSay,#branches,#sel,#treeX',each('#branches button'))
         T(n+': the unlock button keeps its place',ev("()=>{const s=new Set;for(let i=0;i<document.querySelectorAll('#branches button').length;i++){document.querySelectorAll('#branches button')[i].click();const e=[...document.querySelectorAll('#buy,#selO')].find(e=>e.offsetWidth),r=e.getBoundingClientRect();s.add([r.left,r.top,r.width,r.height].map(Math.round).join())}return s.size}"),lambda v:v==1);ev("()=>document.getElementById('treeX').click()")
-        ev("()=>{proto.begin();proto.E.length=0;proto.update(1/60);proto.S.rush=proto.S.freeze=5}")
+        ev("()=>{proto.begin();proto.E.length=0;proto.update(1/60);proto.powerTimers.rush=proto.powerTimers.freeze=5}")
         v=ev("""()=>{const P=proto,g=s=>document.querySelector(s).getBoundingClientRect(),o=[];for(const k of [0,4,9,14]){for(const j in P.LV)P.LV[j]=0;Object.keys(P.LV).slice(0,k).forEach(j=>P.LV[j]=1);P.applyUps();document.getElementById('gold').classList.add('on');P.render();o.push([Math.round(g('#fx').top-g('#info').bottom),Math.round(g('#hp').height)])}return o}""")
         T(n+': timers stay clear of the skills, hearts on one line',v,lambda v:all(a>=4 and h<=21 for a,h in v));pg.close()
     T('no page errors',er,lambda v:v==[]);b.close()

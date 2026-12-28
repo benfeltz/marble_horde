@@ -16,7 +16,7 @@ const ROOM = 4.5; // metres from the middle, where the hole is
  * @typedef {{wave: number, done: number, boss: boolean, queue: number, kinds: string[], spawnT: number, rest: number, open: boolean, willOpen: boolean, bank: string[], keep: string[], trophy: string, back: Back}} Visit
  */
 
-/** The floor you came from: your health there, the level, and everything that was on it. @typedef {{hp: number, world: object, enemies: any[], orbs: any[], coins: any[], drops: any[], chests: any[], graves: any[], slime: any[]}} Back */
+/** The floor you came from: your health there, the level, and everything that was on it. @typedef {{hp: number, world: object, enemies: any[], pickups: import('../../types/pickups').Kept, graves: any[], slime: any[]}} Back */
 
 /** @type {Visit | null} */
 let visit = null;
