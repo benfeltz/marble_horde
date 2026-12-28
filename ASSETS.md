@@ -15,7 +15,7 @@
 | `back.crystal`, `back.forge`, `back.ruins` | the void below floors 1-3, 4-6, 7-9 (`src/scenery/backdrop.js`) | must tile; keep it darker and calmer than the floor. `scripts/seamless.py` fixes the edges |
 | `sprite.chests` | chests | 4 cells: wood shut, wood open, gold shut, gold open |
 | `sprite.lesson` | the first room's floor carvings | 3x2 grid of 256px cells, gold on transparent. Top: phone, pair of arrows, hand. Bottom: tap rings, swipe arrow, empty. The game draws the dark groove and the glow. Without it there is no lesson |
-| `sprite.extras` | armor helmets and toad spit | 4x2 grid of 256px cells. Top: the helmet from the front, facing right, back, facing left, spike in the middle of the cell. Bottom: spit round, squashed, stretched, drips on the right. `HELM` says how each body wears the helmet |
+| `sprite.extras` | armor helmets and toad spit | 4x2 grid of 256px cells. Top: the helmet from the front, facing right, back, facing left, spike in the middle of the cell. Bottom: spit round, squashed, stretched, drips on the right. `FIT` in `src/enemies/art/helmets.js` says how each body wears the helmet |
 | `prop.hatch` | the shut exit | 384px square, seen from straight above |
 | `sprite.dummy` | the straw training dummy | one 256px cell, standing on the bottom edge |
 | `sprite.scarecrows` | what you smash downhill | four 256px cells in a row, standing on the bottom edge: three ordinary ones, then the big one |
