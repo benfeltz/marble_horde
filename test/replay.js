@@ -122,7 +122,7 @@ window.replay = run => {
     if (i % 200 === 0) P.boost(inp.tx, inp.ty);
     P.update(1 / 60);
     if (i % 4 === 0) P.render();
-    if (S.pick) P.autoPick();
+    if (P.choice.open) P.autoPick();
     if (i % 120 === 0) log.push(look());
   }
   log.push(look());

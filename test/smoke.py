@@ -59,14 +59,14 @@ with sync_playwright() as p:
     ev('''()=>{const {S,M,inp,update,render}=proto;for(let i=0;i<330;i++){let bx=0,bz=0,bd=1e9;for(const e of proto.E)if(!e.mode){const d=Math.hypot(e.x-M.x,e.z-M.z);if(d<bd){bd=d;bx=e.x-M.x;bz=e.z-M.z}}const m=Math.hypot(bx,bz)||1;inp.tx=(bx-bz)/m*.7;inp.ty=(-bx-bz)/m*.7;update(1/60);if(i>250)render()}}'''); pg.screenshot(path='shots/s2.png')
     # ramp jump clears the pit?
     ev(PITS)
-    jp=ev('''()=>{const {S,M,inp,update}=proto;proto.E.length=0;proto.S.pick=false;document.getElementById('pick').hidden=true;if(!S.on)proto.begin();proto.E.length=0;S.queue=0;S.gap=-99;S.safe=99;S.hp=5;S.stop=0;Object.assign(M,{x:15,y:1,z:-5,vx:0,vy:0,vz:11,fall:0});inp.tx=-.7071;inp.ty=-.7071;let mx=0;for(let i=0;i<120;i++){update(1/60);mx=Math.max(mx,M.y);if(M.z>13)break}return {z:M.z,maxY:mx,fall:M.fall,hp:S.hp}}''');print('jump',jp);assert jp['z']>12 and not jp['fall']
+    jp=ev('''()=>{const {S,M,inp,update}=proto;proto.E.length=0;proto.choice.open=false;document.getElementById('pick').hidden=true;if(!S.on)proto.begin();proto.E.length=0;S.queue=0;S.gap=-99;S.safe=99;S.hp=5;S.stop=0;Object.assign(M,{x:15,y:1,z:-5,vx:0,vy:0,vz:11,fall:0});inp.tx=-.7071;inp.ty=-.7071;let mx=0;for(let i=0;i<120;i++){update(1/60);mx=Math.max(mx,M.y);if(M.z>13)break}return {z:M.z,maxY:mx,fall:M.fall,hp:S.hp}}''');print('jump',jp);assert jp['z']>12 and not jp['fall']
     nr=ev('''()=>{const {S,M,inp,update}=proto;S.hp=5;S.gap=-99;Object.assign(M,{x:20,y:1,z:10,vx:-9,vy:0,vz:0,fall:0});inp.tx=0;inp.ty=0;for(let i=0;i<90;i++)update(1/60);return {x:M.x,z:M.z,hp:S.hp}}''');print('noramp',nr);assert nr['hp']==4
     # upgrades: the pick panel opens on a cleared wave, pauses play, and each card works
     BOT='''const bot=()=>{const {M,inp}=proto;let bx=0,bz=0,bd=1e9;for(const e of proto.E)if(!e.mode){const d=Math.hypot(e.x-M.x,e.z-M.z);if(d<bd){bd=d;bx=e.x-M.x;bz=e.z-M.z}}const m=Math.hypot(bx,bz)||1;bx/=m;bz/=m;inp.tx=(bx-bz)*.7071;inp.ty=(-bx-bz)*.7071;inp.tilt=true};'''
     ev('()=>{const {S}=proto;proto.begin();proto.E.length=0;S.queue=0;for(let i=0;i<90;i++)proto.update(1/60);proto.render()}')
-    assert ev('()=>proto.S.pick') and pg.locator('#cards button').count()==3
+    assert ev('()=>proto.choice.open') and pg.locator('#cards button').count()==3
     pg.wait_for_timeout(500);pg.screenshot(path='shots/pick.png');pg.locator('#cards button').first.click();ev('()=>{for(const k in proto.LV)proto.LV[k]=0;proto.LV.split=1;proto.applyUps()}')
-    st=ev('()=>({pick:proto.S.pick,wave:proto.S.wave,minis:proto.minis.length})');print('pick',st);assert st=={'pick':False,'wave':2,'minis':2}
+    st=ev('()=>({pick:proto.choice.open,wave:proto.S.wave,minis:proto.minis.length})');print('pick',st);assert st=={'pick':False,'wave':2,'minis':2}
     ev('()=>{'+BOT+'const {LV,S}=proto;LV.fire=2;LV.heavy=1;proto.applyUps();for(let i=0;i<260;i++){S.hp=5;bot();proto.update(1/60);if(i>200)proto.render()}}');pg.screenshot(path='shots/ups.png')
     # balance: same dumb bot, cannot die, horde topped up; smashes in 20 s at each upgrade level
     SIM='(o)=>{'+BOT+'''const {S,LV}=proto;let ko=0,hits=0;for(let g=0;g<6;g++){proto.begin();LV.heavy=o.heavy||0;LV.split=o.split||0;LV.fire=o.fire||0;proto.applyUps();proto.powerTimers.next=1e9;

@@ -405,3 +405,25 @@ test('a new run forgets levels, flames and small marbles', () => {
   resetSkills();
   assert.deepEqual([levels.skill.split, fires.views().length, minis.views().length], [0, 0, 0]);
 });
+
+test('a level-up picks up to three different ones from what is on offer', () => {
+  const save = { own: Object.keys(UP) };
+  for (let i = 0; i < 50; i++) {
+    const three = levels.pickThree(save);
+    assert.equal(new Set(three).size, 3);
+    assert.ok(three.every(k => levels.offers(save).includes(k)));
+  }
+  learn(Object.fromEntries(Object.entries(UP).map(([k, u]) => [k, u.max])));
+  assert.deepEqual(levels.pickThree(save), []);
+});
+
+test('unlocking takes the points, and only when you have them', () => {
+  const save = { own: [], pts: UP.embers.cost };
+  assert.equal(levels.canAfford({ ...save, pts: save.pts - 1 }, 'embers'), false);
+  assert.equal(levels.buy(save, 'loop'), false, 'needs another first');
+  assert.equal(levels.canSpend(save), true);
+  assert.equal(levels.canSpend({ own: [], pts: 0 }), false);
+  assert.equal(levels.buy(save, 'embers'), true);
+  assert.deepEqual(save, { own: ['embers'], pts: 0 });
+  assert.equal(levels.buy(save, 'embers'), false);
+});

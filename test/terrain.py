@@ -14,7 +14,7 @@ with sync_playwright() as p:
     pg.goto(url+'?debug');ready(pg)
     T('the debug tools do',pg.evaluate("()=>document.getElementById('mLab').hidden"),lambda v:not v)
     pg.evaluate('''()=>{const P=proto,{S,M}=P;P.setMode('lab');P.begin();S.queue=0;P.E.length=0;
-     window.idle=()=>{P.E.length=0;S.queue=0;S.gap=0;S.pick=false;P.drops.length=0;proto.powerTimers.next=99};   // no power-ups: a Rush lying in the way changes every speed
+     window.idle=()=>{P.E.length=0;S.queue=0;S.gap=0;proto.choice.open=false;P.drops.length=0;proto.powerTimers.next=99};   // no power-ups: a Rush lying in the way changes every speed
      window.roll=(x,z,vx,vz,n,each)=>{idle();Object.assign(M,{x:-5,z:20,y:.6,vx:0,vy:0,vz:0,fall:0});for(let i=0;i<30;i++){idle();P.update(1/60)}Object.assign(M,{x,z,y:P.ground(x,z).h+.6,vx,vy:0,vz,fall:0,air:false});for(let i=0;i<n;i++){idle();P.update(1/60);if(each&&each(i))break}return [M.vx,M.vz,M.x,M.z]};
      window.hitWall=(z,v)=>{let o=0,was=v;roll(-20,z,-v,0,60,()=>M.vx>0?(o=M.vx/was,true):(was=-M.vx,false));return +o.toFixed(2)}}''')
     T('speed kept: vine wall gives more than you came with, flat stone most of it',pg.evaluate("()=>[hitWall(0,12),hitWall(-16,12)]"),lambda v:v[0]>1.02 and .7<v[1]<.9)
@@ -42,7 +42,7 @@ with sync_playwright() as p:
     pg.evaluate("()=>{proto.setMode('lab');proto.begin()}")
     T('the test room loads its own floor and backdrop',pg.wait_for_function("proto.assets.texture('floor.mossy')&&proto.assets.texture('back.ruins')&&['vinecolumn','vinewall','webwall','mud','ice'].every(k=>proto.assets.texture('sprite.'+k))",timeout=8000) is not None,lambda v:v)
     # hot stone: laid only where you roll at smashing speed, and it cools. No columns: a vine one beside the marble bounces it up to speed
-    HOT="()=>{const P=proto,{S,M}=P,A=P.heat.geometry.attributes.hot.array,warm=()=>{let n=0;for(let i=0;i<A.length;i+=3)if(S.time-A[i]<1.1&&S.time>=A[i])n++;return n};P.setMode('arena');P.begin();P.S.queue=0;P.setWorld({...P.WORLD,PILLARS:[]});const go=(v,y,n)=>{P.E.length=0;S.pick=false;S.gap=0;Object.assign(M,{x:-6,z:12,y:P.ground(-6,12).h+y,vx:v,vz:0,vy:0,fall:0});for(let i=0;i<n;i++){P.E.length=0;S.gap=0;S.stop=0;P.update(1/60)}return warm()};"
+    HOT="()=>{const P=proto,{S,M}=P,A=P.heat.geometry.attributes.hot.array,warm=()=>{let n=0;for(let i=0;i<A.length;i+=3)if(S.time-A[i]<1.1&&S.time>=A[i])n++;return n};P.setMode('arena');P.begin();P.S.queue=0;P.setWorld({...P.WORLD,PILLARS:[]});const go=(v,y,n)=>{P.E.length=0;proto.choice.open=false;S.gap=0;Object.assign(M,{x:-6,z:12,y:P.ground(-6,12).h+y,vx:v,vz:0,vy:0,fall:0});for(let i=0;i<n;i++){P.E.length=0;S.gap=0;S.stop=0;P.update(1/60)}return warm()};"
     T('rolling slowly leaves the stone cold',pg.evaluate(HOT+"return go(4,.6,20)}"),lambda v:v==0)
     T('smashing speed heats it, and it cools again',pg.evaluate(HOT+"const a=go(16,.6,20);M.vx=M.vz=0;for(let i=0;i<80;i++){P.E.length=0;S.gap=0;M.vx=M.vz=0;P.update(1/60)}return [a>30,warm()]}"),lambda v:v==[True,0])
     T('nothing is heated in the air',pg.evaluate(HOT+"return go(16,9,8)}"),lambda v:v==0)
