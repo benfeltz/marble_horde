@@ -59,7 +59,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
   Armor helmets (`FIT`) and toad spit (`drawSpit`) share one more sheet, `extras`; the shut exit wears a picture too (`hatch.js`).
   `e.sk` = skeleton (floor 4+, looks only). `drawHat` keeps it upright on the rolling marble.
 - **Animation:** a sheet cell is view + 4 * frame. `stride` picks the walk frame from ground covered, not time, so feet don't slide.
-  Toads hop (`leap`); turrets follow `e.wind` and `e.shot`. All of it is looks only and lives in `kinds/poses.js` and `boss/art.js`.
+  Toads hop (`hop` in `src/sprites.js`); turrets follow `e.wind` and `e.shot`. All of it is looks only and lives in `kinds/poses.js` and `boss/art.js`.
 - **Backdrop:** `src/scenery/backdrop.js` picks a picture per floor stone and moves it slower than the floor so the void looks deep.
 - **Input:** in `src/input/`. Tilt, touch and keys all become `stick.sx/sy` (screen right/up, -1..1) in `steering.js`, then rotate 45 degrees
   to world axes. `tilt.js` uses a gravity vector, not raw beta/gamma, and measures from the pose you started in.
@@ -86,7 +86,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
   In `src/menus/`: `cards.js` is every choice of cards (`showCards`; the game stands still while `isChoosing()`), `skill-tree.js`, `pause.js`, `settings.js`, `opening.js`, `portraits.js` and `icons.js`. Those with buttons have a `connect…` that `main.js` calls once with what the menu may do to the game.
   Class portraits are drawn at startup from the real marble and hats. The opening page splits into two columns from 700px wide.
 - **Nothing jumps:** controls keep their place whatever the text next to them says, so give text that changes a fixed height. `test/steady.py` tries every choice and measures.
-- **First lesson:** a new player's first floor starts in a room that teaches with pictures carved in the floor, no words: lean, tap at a straw dummy, flick through six more. In `src/lesson/`: `layout.js` says who gets it and where things go, `carving.js` is one picture, `lesson.js` the lesson as it goes on.
+- **First lesson:** a new player's first floor starts in a room that teaches with pictures carved in the floor, no words: lean, tap at a straw dummy, flick through six more. In `src/lesson/`: `layout.js` says who gets it and where things go, `carving.js` is one picture, `lesson.js` the lesson as it goes on; `teach` and `drawLesson` in `main.js` put up the dummies and save that you've had it.
   Nothing blocks the way. Dummies are enemies with `e.dummy`: they can't hurt you and give no XP or gold. Leaving the room sets `SAVE.taught`, and anyone with a run in their save never sees it. `?lesson` shows it every run. `test/lesson.py`.
 - **Skill tree:** points from runs (`over`) unlock skills into that pool. By design it adds variety, not starting power.
   Saved with the chosen class in localStorage `marble-save` (`SAVE`). Keep skill ids stable or old saves break.

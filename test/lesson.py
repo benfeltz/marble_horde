@@ -20,7 +20,7 @@ with sync_playwright() as p:
     T('the button beckons until you fire, and a tap hits the dummy',v,lambda v:v==[True,False,True])
     v=ev("()=>{const P=proto,{M,S}=P;P.begin();for(let i=0;i<100;i++)P.update(1/60);const w=P.les.flick,y=w.rotation.y,x=-Math.sin(y),z=-Math.cos(y);M.x=w.at[0]-x*2;M.z=w.at[1]-z*2;const k=S.ko;P.boost((x-z)*Math.SQRT1_2,(-x-z)*Math.SQRT1_2);for(let i=0;i<60;i++){proto.choice.open=false;P.update(1/60)}return S.ko-k}");T('a flick along the arrow smashes through the dummies',v,lambda v:v>=4)
     ev("()=>{const P=proto;P.begin();P.update(1/60)}");T('quitting in the first room: it comes back',ev("()=>[!!proto.les,!!proto.SAVE.taught]"),lambda v:v==[True,False])
-    T('leaving the room ends it for good',ev("()=>{const P=proto,m=P.D.rooms[1];P.M.x=m.cx;P.M.z=m.cz;P.update(1/60);P.render();const a=P.SAVE.taught;P.begin();return [a,!!P.les,P.E.some(e=>e.dummy)]}"),lambda v:v==[True,False,False])
+    T('leaving the room ends it for good',ev("()=>{const P=proto,m=P.D.rooms[1];P.M.x=m.cx;P.M.z=m.cz;P.update(1/60);P.render();const a=P.SAVE.taught&&JSON.parse(localStorage.getItem('marble-save')).taught===true;P.begin();return [a,!!P.les,P.E.some(e=>e.dummy)]}"),lambda v:v==[True,False,False])
     T('not on floor 2',page().evaluate("()=>{const P=proto;P.begin();P.descend();return !!P.les}"),lambda v:v is False)
     T('not for someone who has played before',page(save='{"stats":{"runs":3}}').evaluate(GO),lambda v:v==[False,0])
     T('not in the arena',page().evaluate("()=>{proto.setMode('arena');proto.begin();proto.render();return !!proto.les}"),lambda v:v is False)

@@ -1,7 +1,7 @@
 // The first lesson, as it goes on: pictures in the floor that show how to lean, tap and flick, without words. Nothing blocks the way.
 import * as THREE from 'three';
 import * as level from '../world/level.js';
-import { CELLS, Carving } from './carving.js';
+import { CELLS, Carving, ON_SCREEN } from './carving.js';
 import { layOut } from './layout.js';
 
 /** `hasFired`: the ability was used. `calm`: less motion. @typedef {{time: number, marble: {x: number, z: number}, isTilting: boolean, hasFired: boolean, calm: boolean}} Moment */
@@ -13,15 +13,19 @@ export class Lesson {
   #group = null;
   #hasFired = false;
   /** @type {Record<'lean' | 'sides' | 'tap' | 'rings' | 'flick', Carving> | null} */
-  pictures = null;
+  #pictures = null;
 
   /** `beckon(on)`: the ability button asks to be pressed. @param {{scene: THREE.Scene, assets: any, groundY: (x: number, z: number) => number, beckon: (on: boolean) => void}} shown */
   constructor(shown) {
     this.#shown = shown;
   }
 
+  get pictures() {
+    return this.#pictures;
+  }
+
   get isOn() {
-    return !!this.pictures;
+    return !!this.#pictures;
   }
 
   /** Carve the pictures. Says where the marble starts and where the dummies stand, or nothing if the pictures haven't loaded. @param {boolean} isTilting */
@@ -38,12 +42,12 @@ export class Lesson {
       this.#group.add(carving);
       return carving;
     };
-    this.pictures = {
+    this.#pictures = {
       sides: carve(CELLS.arrows, lean, [13, 9]),
       lean: carve(isTilting ? CELLS.phone : CELLS.hand, lean, [5, 6.4]),
       rings: carve(CELLS.rings, tap, [5, 6.4]),
       tap: carve(CELLS.hand, tap, [4.2, 5.4]),
-      flick: carve(CELLS.swipe, flick, [6, 8], Math.atan2(-way.x, -way.z)),
+      flick: carve(CELLS.flick, flick, [6, 8], Math.atan2(-way.x, -way.z)),
     };
     return { start, dummies: dummies.filter(([x, z]) => level.isFloor(x, z)) };
   }
@@ -55,7 +59,7 @@ export class Lesson {
 
   /** @param {Moment} moment */
   draw(moment) {
-    if (!this.pictures) return;
+    if (!this.#pictures) return;
     if (moment.hasFired) this.#hasFired = true;
     this.#drawLean(moment);
     this.#drawTap(moment);
@@ -64,10 +68,10 @@ export class Lesson {
 
   /** The phone rocks, or the hand slides, from side to side. */
   #drawLean({ time, marble, isTilting, calm }) {
-    const { lean, sides } = this.pictures;
+    const { lean, sides } = this.#pictures;
     const sway = calm ? 0 : Math.sin(time * 2.4);
     const light = 0.35 + 0.65 * lean.nearness(marble, 7);
-    if (isTilting) lean.rotation.y = Math.PI / 4 + sway * 0.3;
+    if (isTilting) lean.rotation.y = ON_SCREEN + sway * 0.3;
     else lean.shift(sway * 0.8, -sway * 0.8);
     lean.shine(light);
     sides.shine(light * (0.5 + 0.5 * Math.abs(sway)));
@@ -75,7 +79,7 @@ export class Lesson {
 
   /** The finger presses, the ripple spreads. */
   #drawTap({ time, marble, calm }) {
-    const { tap, rings } = this.pictures;
+    const { tap, rings } = this.#pictures;
     const beat = calm ? 0.6 : (time * 1.1) % 1;
     const near = tap.nearness(marble, 6);
     const light = (0.35 + 0.65 * near) * (this.#hasFired ? DIM : 1);
@@ -88,7 +92,7 @@ export class Lesson {
 
   /** The hand slides towards the dummies, and fades at both ends. */
   #drawFlick({ time, marble, calm }) {
-    const { flick } = this.pictures;
+    const { flick } = this.#pictures;
     const go = calm ? 0.5 : (time * 0.9) % 1;
     const along = (go - 0.5) * 2.4;
     const seen = Math.sin(Math.PI * go);
@@ -97,10 +101,10 @@ export class Lesson {
   }
 
   end() {
-    if (!this.pictures) return;
+    if (!this.#pictures) return;
     this.#shown.scene.remove(this.#group);
-    for (const carving of Object.values(this.pictures)) carving.dispose();
-    this.pictures = null;
+    for (const carving of Object.values(this.#pictures)) carving.dispose();
+    this.#pictures = null;
     this.#shown.beckon(false);
   }
 }

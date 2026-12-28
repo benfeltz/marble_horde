@@ -76,7 +76,7 @@ const POSE = {
 /** For a picture. @param {Enemy} e @param {Now} now @returns {Pose} */
 export function poseOf(e, now) {
   if (isSpecial(e) && !e.mode) stride(e, now.dt, 1.5 * e.s); // so its own step length below never counts; kept, because changing it changes how they walk
-  return (POSE[e.kind] ?? POSE.grunt)(e, now);
+  return POSE[e.kind](e, now);
 }
 
 /** For a built-in shape, which can only hop: metres off the floor. @param {Enemy} e @param {{time: number, frozen: boolean}} now */

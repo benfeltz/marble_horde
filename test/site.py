@@ -18,6 +18,8 @@ with sync_playwright() as p:
     ok(f'every picture loads {broken}',not broken)
     ok('no sideways scrolling',pg.evaluate('document.documentElement.scrollWidth<=innerWidth'))
     ok('every menu link has its section',pg.evaluate("[...document.querySelectorAll('a[href^=\"#\"]')].every(a=>document.querySelector(a.getAttribute('href')))"))
+    social=pg.evaluate("[...document.querySelectorAll('.follow a,footer a')].map(a=>a.href).filter(h=>/youtube|instagram/.test(h)).sort()")
+    ok(f'YouTube and Instagram are linked under the pictures and in the footer {social}',social==['https://www.instagram.com/marblehordegame/']*2+['https://www.youtube.com/@MarbleHordeGame']*2)
     share=pg.get_attribute('meta[property="og:image"]','content');ok('the share picture exists',(ROOT/'_site'/share.split('marblehorde.app/')[-1]).is_file())
     HERO="()=>{const v=document.querySelector('.hero video');return [v.classList.contains('on'),v.currentSrc.split('/').pop()]}"
     pg.wait_for_selector('.hero video.on',timeout=15000);ok('the top picture moves, with a tall one for phones',pg.evaluate(HERO)==[True,'hero-tall.mp4'])
