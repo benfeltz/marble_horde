@@ -99,7 +99,7 @@ export class DeepArt {
     this.#mounds = newMounds(scene);
   }
 
-  /** @param {Enemy[]} enemies */
+  /** @param {readonly Enemy[]} enemies */
   draw(enemies, time) {
     const meshes = [this.#slime, this.#rises, this.#mounds];
     for (const m of meshes) m.count = 0;

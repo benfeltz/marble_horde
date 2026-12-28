@@ -163,7 +163,9 @@ export function enemyJoined(id) {
 /** True when that was the last one. */
 export function enemyLeft(id) {
   if (!D || id < 0) return false;
-  return --D.rooms[id].alive === 0;
+  const left = --D.rooms[id].alive;
+  if (left < 0) console.error(`Room ${id} lost more enemies than it had.`); // it may have opened too early
+  return left === 0;
 }
 
 /* ---------- The way down ---------- */
