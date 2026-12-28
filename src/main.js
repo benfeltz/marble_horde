@@ -14,6 +14,9 @@ import { dungeonWorld } from './world/dungeon.js';
 import { along, slopeWorld } from './world/slope.js';
 import * as level from './world/level.js';
 import { isFloor, roomAt, inPit, nearPit, inCol, ground } from './world/level.js';
+import * as sling from './world/sling.js';
+import { stripAt, mudAt, iceAt, vineAt, strike, swing, springs, springSpeed, forgetThrows, wade, splashes } from './world/surfaces.js';
+import { TerrainArt } from './terrain-art.js';
 {
 const $=id=>document.getElementById(id);
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -83,14 +86,9 @@ function drawPads(){
  padM.geometry.dispose();padM.geometry=new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(P,3));
 }
 /* ---------- Terrain: vines bounce, webs catch and fling, mud slows, flat walls give most of your speed back ---------- */
-/* `strips` are stretches of unbanked edge ({a: axis they face, at, in: which way is into the room, from, to, vine or web}); `muds` lie on the floor. Edges in no strip behave as they always have. */
-const strip=(a,at,t,dir)=>level.strips().find(s=>s.a===a&&(!dir||s.in===-dir)&&Math.abs(s.at-at)<.6&&t>=s.from&&t<=s.to),SPRING=1.15,KICK=8,LEAF=new THREE.Color('#7fe03a'),SILK=new THREE.Color('#e8f4ff'),GOLD=new THREE.Color('#ffc531');
-let growth=[],loose=0;
-/* Slowly nudging vines that have only just thrown you does nothing special, so you can always slide past one that is in your way.
-   A column also gives up after three throws in a row, unless other vines had a turn in between: rallies go on, dead ends don't. */
-let thrower=null,streak=0;
-const springy=(o,v)=>{const ago=S.time-(o.threw??-9),fresh=ago>2.5||ago<0;if(thrower!==o||fresh)streak=0;if(v<1.5||!fresh&&(v<7||o.r&&streak>2))return false;thrower=o;streak++;o.threw=S.time;return true};
-const sprung=v=>Math.max(KICK,v*SPRING);                                                                        // how fast vines throw you back
+/* The rules are in src/world/surfaces.js and sling.js, the drawing in src/terrain-art.js. This is what they do to the marble. */
+const LEAF=new THREE.Color('#7fe03a'),SILK=new THREE.Color('#e8f4ff'),GOLD=new THREE.Color('#ffc531');
+let loose=0;
 /* Flick away from the vines within a quarter second of hitting them and they throw you harder: a shot worth learning. Leaning away early also counts, but costs you speed on the way in. */
 const FLICK=.25;let whip=null;
 function flicked(dt){const f=whip;if(!f)return;if((f.t-=dt)<0){whip=null;return}if(((inp.sx-inp.sy)*f.nx+(-inp.sx-inp.sy)*f.nz)*Math.SQRT1_2<.4)return;whip=null;
@@ -103,7 +101,7 @@ function boing(x,z,nx,nz,v){loose=.4;knock=S.time;if(v>3)whip={nx,nz,t:FLICK};co
 const BANK=.4,BANKED=1.2;let knock=-9;
 function fillBoost(){if(S.boost>=1)return;S.boost=Math.min(1,S.boost+(S.run?T.straw:1)/T.fill);if(S.boost>.999){S.boost=1;thump(880,.14,.14);haptic('LIGHT');if(!fillBoost.told){fillBoost.told=true;pop('Flick to boost!',1.4)}}}
 function boost(sx,sy){
- if(held?.on){letFly();return false}                                                                            // caught in a web: a flick launches you, like a tap, and costs nothing
+ if(sling.letFly())return false;                                                                            // caught in a web: a flick launches you, like a tap, and costs nothing
  if(!S.on||S.pick||S.rest||M.fall||S.boost<1)return false;
  const x=(sx-sy)*Math.SQRT1_2,z=(-sx-sy)*Math.SQRT1_2,since=S.time-knock,bank=since>=0&&since<BANK,v=Math.max(speed(),T.top*T.boost*(bank?BANKED:1));
  S.boost=0;S.boosted=S.time;knock=-9;whip=null;loose=.4;M.vx=x*v;M.vz=z*v;
@@ -151,50 +149,27 @@ function drawLesson(){
 }
 function dressTerrain(){
  endLesson(); knock=-9;
- for(const g of growth){scene.remove(g);g.geometry.dispose();g.material.dispose()}growth=[];loose=inMud=0;held=whip=thrower=null;
- const vt=assets.texture('sprite.vinewall'),wt=assets.texture('sprite.webwall'),mt=assets.texture('sprite.mud'),it=assets.texture('sprite.ice');
- for(const s of level.strips()){const cx=(s.from+s.to)/2,y=groundY(...(s.a==='x'?[s.at+s.in*.2,cx]:[cx,s.at+s.in*.2])),put=(t,d,h)=>s.a==='x'?[s.at+d*s.in,y+h,t]:[t,y+h,s.at+d*s.in];
-  if(!s.vine&&!s.web){const g=new THREE.BufferGeometry(),q=[[s.from,.02],[s.to,.02],[s.to,.42],[s.from,.02],[s.to,.42],[s.from,.42]].flatMap(([t,d])=>put(t,d,.05));g.setAttribute('position',new THREE.Float32BufferAttribute(q,3));const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:'#b98a3e',side:THREE.DoubleSide}));scene.add(m);growth.push(m);continue} // a brass edging says: flat wall, no bank
-  /* a picture bent over the wall: hung on the tall ones, draped across the low ones so it never hides the marble */
-  const rows=(s.in>0?[[.8,-.2],[.35,.9],[-.05,1.9],[-.4,2.8]]:[[.55,.1],[.1,.85],[-.7,1.05],[-1.7,.7]]),cols=24,a=s.from-1.2,b=s.to+1.2,P=[],U=[],I=[],t=s.vine?vt:wt;
-  rows.forEach(([d,h],r)=>{for(let c=0;c<=cols;c++){P.push(...put(a+(b-a)*c/cols,d,h));U.push(c/cols,r/3);if(r&&c){const k=r*(cols+1)+c;I.push(k-cols-2,k-cols-1,k,k-cols-2,k,k-1)}}});
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);
-  s.mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:t,color:t?'#d4d5e0':s.vine?'#5fae2e':'#dfe6f5',transparent:true,alphaTest:.05,side:THREE.DoubleSide}));s.mesh.renderOrder=2;s.rest=P;s.hit=-9;s.bent=false;scene.add(s.mesh);growth.push(s.mesh)}
- const HALF=level.size()/2;for(const w of [...level.muds(),...level.ices()]){const ice=level.ices().includes(w),pic=ice?it:mt,g=new THREE.PlaneGeometry(w.r*2.1,w.r*2.1,24,24).rotateX(-Math.PI/2).rotateY(w.x),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,groundY(clamp(w.x+p.getX(i),.1-HALF,HALF-.1),clamp(w.z+p.getZ(i),.1-HALF,HALF-.1))+.13);
-  w.mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:pic,color:pic?(ice?'#dfe4f2':'#c4bfd0'):ice?'#bfeaf7':'#6b4223',transparent:true,depthWrite:false}));w.mesh.position.set(w.x,0,w.z);w.mesh.renderOrder=1;scene.add(w.mesh);growth.push(w.mesh)}
+ loose=inMud=0;whip=null;sling.release();forgetThrows();terrainArt.dress();
 }
-const mudAt=(x,z)=>level.muds().find(w=>Math.abs(x-w.x)<w.r&&Math.hypot(x-w.x,z-w.z)<w.r*.92);
 let inMud=0;const MUD=new THREE.Color('#7a4a26');
 function mudDrag(dt){                                                                                          // too slow to smash while you're in it, but speed carries you through and a jump clears it
  const w=mudAt(M.x,M.z);inMud=clamp(inMud+(w?6:-6)*dt,0,1);if(!w||M.y>groundY(M.x,M.z)+R+.4)return;const v=speed(),k=Math.exp(-2.5*dt);M.vx*=k;M.vz*=k;
- if(v>3&&S.time>(w.next||0)){w.next=S.time+.09;if(bits){bits.power=1;bits.chunks([4],1+v*.15,M.x,M.y-.3,M.z,-M.vx/v,-M.vz/v,3,.4,MUD)}}if(!w.on){thump(80,.35,.2);haptic('LIGHT')}w.on=S.time}
-/* A web on a wall is a slingshot: it catches the marble and stretches while you aim, and a tap fires you off. A full stretch throws hardest; wait too long and it lets go by itself, softly.
-   It won't grab again until you've rolled clear. Being knocked off it ends the hold. */
-const FULL=.6,WAIT=1.5,FLING=1.35,LEAST=13;let held=null;
-function stickBall(s,nx,nz){held={s,nx,nz,on:true,go:false,age:0,x:M.x,z:M.z,vx:M.vx,vz:M.vz,v:speed()};s.hit=-9;s.spot=s.a==='x'?M.z:M.x;M.vx=M.vy=M.vz=0;if(bits){bits.power=1;bits.dust(6,M.x,M.y,M.z,3,.9,SILK,.9)}sfx('wall',.3,.5);thump(110,.35,.3);haptic('MEDIUM');if(!stickBall.told){stickBall.told=true;pop('Tap to launch!',1.2)}}
-const letFly=()=>!!held?.on&&(held.go=true);                                                                    // a tap while held launches, and doesn't spend your ability
-/* Where it will fire: the way you push, turned back into the room if you push at the wall, or a plain rebound if you don't push. Never flat along the wall. */
-function slingWay(){const h=held;let x=inp.sx-inp.sy,z=-inp.sx-inp.sy;if(Math.hypot(inp.sx,inp.sy)<.15){x=h.vx;z=h.vz}
- const l=Math.hypot(x,z)||1,n=Math.max(.35,Math.abs(x*h.nx+z*h.nz)/l),side=(x*-h.nz+z*h.nx)/l,k=Math.sqrt(Math.max(0,1-n*n))*Math.sign(side);return [h.nx*n-h.nz*k,h.nz*n+h.nx*k]}
-function stuck(dt){if(!held)return false;const h=held;if(h.on){if(speed()>6){h.on=false;h.s.hit=S.time;return false}
-  h.age+=dt;M.vx=M.vy=M.vz=0;if(!h.go&&h.age<WAIT)return true;
-  const [x,z]=slingWay(),pow=h.go?.8+.35*Math.min(1,h.age/FULL):.75,v=Math.min(T.top*1.35,Math.max(LEAST,h.v*FLING)*pow);h.on=false;M.vx=x*v;M.vz=z*v;M.vy=2;loose=.5;h.s.hit=S.time;if(bits){bits.power=1;bits.dust(7,M.x,M.y,M.z,4,1,SILK,.9);bits.sparks(8,M.x,M.y,M.z,x,z,9,SILK)}sfx('twang',.65,.75+pow*.3)||thump(180+pow*90,.4,.25);haptic('HEAVY');S.shake=Math.min(.5,S.shake+.2);return false}
- if(Math.hypot(M.x-h.x,M.z-h.z)>1.2)held=null;return false}
+ if(v>3&&splashes(w,S.time)){if(bits){bits.power=1;bits.chunks([4],1+v*.15,M.x,M.y-.3,M.z,-M.vx/v,-M.vz/v,3,.4,MUD)}}if(wade(w,S.time)){thump(80,.35,.2);haptic('LIGHT')}}
+let told=false;
+function stickBall(web,nx,nz){sling.grab(web,{nx,nz},M,speed());M.vx=M.vy=M.vz=0;if(bits){bits.power=1;bits.dust(6,M.x,M.y,M.z,3,.9,SILK,.9)}sfx('wall',.3,.5);thump(110,.35,.3);haptic('MEDIUM');if(!told){told=true;pop('Tap to launch!',1.2)}}
+/* One step on a web. True while it holds you still. */
+function stuck(dt){
+ if(!sling.isBusy())return false;const {held,shot}=sling.step(dt,{x:M.x,z:M.z,speed:speed(),time:S.time,push:inp,top:T.top});
+ if(held)M.vx=M.vy=M.vz=0;if(!shot)return held;
+ M.vx=shot.x*shot.speed;M.vz=shot.z*shot.speed;M.vy=2;loose=.5;if(bits){bits.power=1;bits.dust(7,M.x,M.y,M.z,4,1,SILK,.9);bits.sparks(8,M.x,M.y,M.z,shot.x,shot.z,9,SILK)}sfx('twang',.65,.75+shot.pow*.3)||thump(180+shot.pow*90,.4,.25);haptic('HEAVY');S.shake=Math.min(.5,S.shake+.2);return false}
 /* Ice: no drag and hardly any grip, so you keep your speed but can't change your mind. Shoved enemies slide a long way on it. */
-const iceAt=(x,z)=>level.ices().find(w=>Math.abs(x-w.x)<w.r&&Math.hypot(x-w.x,z-w.z)<w.r*.92);let onIce=false;
-const aimM=new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute([-.4,0,0,.4,0,0,0,0,1],3)),new THREE.MeshBasicMaterial({color:'#ffc531',transparent:true,opacity:.95,depthWrite:false,side:THREE.DoubleSide}));aimM.visible=false;aimM.renderOrder=3;scene.add(aimM);
+let onIce=false;
 function drawTerrain(){
- const wob=t=>t<.6?Math.sin(t*34)*Math.exp(-t*7):0;
- for(const s of level.strips())if(s.mesh){const pull=held&&held.on&&held.s===s?-.75*Math.sin(Math.min(1,held.age/FULL)*1.57):0,k=pull||wob(S.time-s.hit)*.9;if(!k&&!s.bent)continue;
-  const p=s.mesh.geometry.attributes.position,ax=s.a==='x'?0:2,al=2-ax;s.bent=!!k;for(let i=0;i<p.count;i++){const t=(s.rest[i*3+al]-(s.spot??0))/1.5;p.array[i*3+ax]=s.rest[i*3+ax]+s.in*k*Math.exp(-t*t)}p.needsUpdate=true}   // it gives where you hit it
- for(const p of posts)if(p.c.vine){const k=wob(S.time-(p.c.hit??-9));p.mesh.scale.set(1+k*.35,1-k*.18,1)}
- for(const w of level.muds()){const k=1+Math.sin(S.time*1.6+w.x)*.012;w.mesh.scale.set(k,1,k);if(w.on&&S.time-w.on>.3)w.on=0}
- aimM.visible=!!held&&held.on;if(aimM.visible){const [x,z]=slingWay(),u=Math.min(1,held.age/FULL);aimM.material.color.set(u<1?'#ffc531':'#ff7a1a');aimM.position.set(M.x+x*.9,M.y-R+.12,M.z+z*.9);aimM.rotation.y=Math.atan2(x,z);aimM.scale.set(1,1,1.5+4*u);ball.position.x-=held.nx*.25*u;ball.position.z-=held.nz*.25*u}
+ terrainArt.draw(S.time,M,R,inp);
+ for(const p of posts)if(p.c.vine){const k=swing(p.c,S.time);p.mesh.scale.set(1+k*.35,1-k*.18,1)}
+ if(sling.isHeld()){const {nx,nz}=sling.wall(),u=.25*sling.stretch();ball.position.x-=nx*u;ball.position.z-=nz*u}
  if(inMud)ball.position.y-=.22*inMud;
 }
-/* Bodies and shoved enemies bounce off vines and stick to webs too. Returns which way is out and what they met, or null for bare stone. */
-function vineAt(x,z,r){const c=inCol(x,z,r);if(c?.vine){const d=Math.hypot(x-c.x,z-c.z)||.01;return {nx:(x-c.x)/d,nz:(z-c.z)/d,o:c}}
- for(const s of level.strips())if(s.vine||s.web){const d=((s.a==='x'?x:z)-s.at)*s.in,t=s.a==='x'?z:x;if(d<r&&d>-2&&t>=s.from&&t<=s.to)return {nx:s.a==='x'?s.in:0,nz:s.a==='z'?s.in:0,o:s}}return null}
 function setWorld(w,door=false){ // `door`: look for a place to hang the way into the arena
  if(bits)bits.all.length=0;level.enterWorld(w);const N=level.size(),HALF=N/2,[bg,t1,t2,side,r1,r2]=level.colours();bgC.set(bg);
  const P=[],C=[],UV=[],cc={},col=k=>cc[k]||(cc[k]=new THREE.Color(k));
@@ -224,7 +199,7 @@ function buildKerb(side,tile){
  for(let j=-1;j<=N;j++)for(let i=-1;i<=N;i++){if(fl(i,j))continue;let by=false,behind=false;
   for(let b=-1;b<2;b++)for(let a=-1;a<2;a++)if((a||b)&&fl(i+a,j+b)){by=true;if(a<1&&b<1)behind=true}
   if(by)top.set(i+','+j,behind||fl(i-2,j)||fl(i,j-2)||fl(i-2,j-2)?LOW:TALL)}
- far=[];for(const [k,h] of top)if(h===TALL){const [i,j]=k.split(',').map(Number);if(fl(i+1,j)!==fl(i,j+1)){const l=fl(i+1,j);const on=strip(l?'x':'z',l?i+1-HALF:j+1-HALF,l?j-HALF+.5:i-HALF+.5);if(!on?.vine&&!on?.web)far.push([i,j,l])}}                    // stretches of tall wall, for the torches
+ far=[];for(const [k,h] of top)if(h===TALL){const [i,j]=k.split(',').map(Number);if(fl(i+1,j)!==fl(i,j+1)){const l=fl(i+1,j);const on=stripAt(l?'x':'z',l?i+1-HALF:j+1-HALF,l?j-HALF+.5:i-HALF+.5);if(!on?.vine&&!on?.web)far.push([i,j,l])}}                    // stretches of tall wall, for the torches
  const quad=(a,b,c,d,q,flat)=>{for(const v of[a,b,c,a,c,d]){P.push(...v);C.push(q.r,q.g,q.b);UV.push(...(flat?[v[0]/4,v[2]/4]:[(v[0]+v[2])/4,v[1]/4]))}};
  for(const [k,h] of top){const [i,j]=k.split(',').map(Number),y=(a,b,up)=>[a-HALF,base(a,b)+up,b-HALF];
   quad(y(i,j,h),y(i,j+1,h),y(i+1,j+1,h),y(i+1,j,h),cap,true);
@@ -274,7 +249,7 @@ const inFront=(m,by)=>{m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.re
 function dress(){
  for(const c of posts)scene.remove(c.mesh);posts=[];lamps.length=0;for(const m of[torchM,haloM])if(m)m.count=0;
  const pic=assets.texture('sprite.decor'),style=level.hasRooms()?Math.max(0,STONE.indexOf(floorId)):0,q=new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI/4,Math.PI/4,0,'YXZ')),M4=new THREE.Matrix4(),one=new THREE.Vector3(1,1,1);
- for(const c of level.columns()){c.y=ground(c.x,c.z).h;let mesh;
+ for(const c of level.columns()){let mesh;
   if(pic){const vine=c.vine&&assets.texture('sprite.vinecolumn'),h=5.6,g=new THREE.PlaneGeometry(h,h*Math.SQRT2).translate(0,h*Math.SQRT2*(.5-9/512),0),uv=g.attributes.uv;if(!vine)for(let i=0;i<4;i++)uv.setX(i,(uv.getX(i)+style)/4);
    mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:vine||pic,color:vine?'#dcdce8':'#c9c2e2',transparent:true,alphaTest:.03}));mesh.rotation.y=Math.PI/4;mesh.position.set(c.x+c.r*.72,c.y,c.z+c.r*.72)}                // an upright card at the column's front edge
   else{mesh=new THREE.Mesh(new THREE.CylinderGeometry(c.r*.85,c.r,COLH,14).translate(0,COLH/2,0),new THREE.MeshLambertMaterial({color:c.vine?'#6fc23a':'#9a94b4',transparent:true}));mesh.position.set(c.x,c.y,c.z)}
@@ -298,7 +273,7 @@ function drawTorches(){ // flicker, and see through a column you are behind
 }
 const c1=2.3;
 /* ---------- Art: everything below works without it, and upgrades itself if the files load (see src/assets.js) ---------- */
-const assets=new AssetManager(ren),closet=new Closet(assets);let props=null,floorId='floor.tile';
+const assets=new AssetManager(ren),closet=new Closet(assets),terrainArt=new TerrainArt({scene,assets,groundY});let props=null,floorId='floor.tile';
 function floorArt(){ // the plain tile stands in until this floor's own stone has loaded, or for good if it can't
  const t=assets.texture(floorId)||assets.texture('floor.tile');if(t&&landMat.map!==t){landMat.map=t;landMat.needsUpdate=true}
  if(assets.ready&&!assets.has(floorId)){const id=floorId;assets.load(id).then(r=>{if(r&&id===floorId)floorArt()})}
@@ -1046,7 +1021,7 @@ function aim(){ // where you're tilting, else where you're rolling; then lean to
  return {x,z,e:best};
 }
 function useAbility(){
- if(letFly())return false;
+ if(sling.letFly())return false;
  if(!S.on||S.pick||M.fall||S.chg<1)return false;
  if(S.chg===1+LV.twin)S.cd=cdFor();S.chg--;if(RL.clock)S.slow=2;if(RL.echo)S.echo=.5;cast();return true;
 }
@@ -1305,13 +1280,13 @@ function stepBall(dt){
  M.vx+=(ax*grip-M.vx*drag)*dt;M.vz+=(az*grip-M.vz*drag)*dt;M.vy-=G*(RL.feather?.62:1)*dt;
  M.x+=M.vx*dt;M.y+=M.vy*dt;M.z+=M.vz*dt;
  for(const a of['x','z']){const v=M['v'+a],s=Math.sign(v);if(!s||isFloor(M.x+(a==='x'?s*R:0),M.z+(a==='z'?s*R:0)))continue; // bounce off the edge of the floor
-  const st=strip(a,M[a]+s*R,a==='x'?M.z:M.x,s),va=Math.abs(v);
-  if(st?.web&&!held&&va>2){M[a]=st.at-s*(R+.001);stickBall(st,a==='x'?-s:0,a==='z'?-s:0);return}
-  if(st?.vine&&springy(st,va)){M[a]=st.at-s*(R+.001);M['v'+a]=-s*sprung(va);st.hit=S.time;st.spot=a==='x'?M.z:M.x;boing(M.x+(a==='x'?s*R:0),M.z+(a==='z'?s*R:0),a==='x'?-s:0,a==='z'?-s:0,va);continue}
+  const st=stripAt(a,M[a]+s*R,a==='x'?M.z:M.x,s),va=Math.abs(v);
+  if(st?.web&&!sling.isBusy()&&va>2){M[a]=st.at-s*(R+.001);stickBall(st,a==='x'?-s:0,a==='z'?-s:0);return}
+  if(st?.vine&&springs(st,va,S.time)){M[a]=st.at-s*(R+.001);M['v'+a]=-s*springSpeed(va);strike(st,S.time,a==='x'?M.z:M.x);boing(M.x+(a==='x'?s*R:0),M.z+(a==='z'?s*R:0),a==='x'?-s:0,a==='z'?-s:0,va);continue}
   if(va>4)knock=S.time;if(a==='x')chip(M.x+s*R,M.z,-s,0,Math.abs(v));else chip(M.x,M.z+s*R,0,-s,Math.abs(v));
   const HALF=level.size()/2;M[a]=(s>0?Math.floor(M[a]+R+HALF):Math.ceil(M[a]-R+HALF))-HALF-s*(R+.001);if(Math.abs(v)>3)sfx('wall',Math.min(.6,Math.abs(v)*.035),rnd(.94,1.06))||thump(70,.2,.1);if(RL.rubber&&Math.abs(v)>3)S.dbl=2.5;M['v'+a]*=RL.rubber?-.95:st?-.85:-.6;if(st&&va>4)loose=.2}
  const c=inCol(M.x,M.z,R);if(c&&M.y<c.y+COLH){const dx=M.x-c.x,dz=M.z-c.z,d=Math.hypot(dx,dz)||.01,nx=dx/d,nz=dz/d,v=M.vx*nx+M.vz*nz;M.x=c.x+nx*(c.r+R+.001);M.z=c.z+nz*(c.r+R+.001);
-  if(c.vine&&v<0&&springy(c,-v)){const k=sprung(-v)-v;M.vx+=k*nx;M.vz+=k*nz;c.hit=S.time;boing(M.x-nx*R,M.z-nz*R,nx,nz,-v)}
+  if(c.vine&&v<0&&springs(c,-v,S.time)){const k=springSpeed(-v)-v;M.vx+=k*nx;M.vz+=k*nz;strike(c,S.time);boing(M.x-nx*R,M.z-nz*R,nx,nz,-v)}
   else if(v<0){if(v<-4)knock=S.time;chip(M.x-nx*R,M.z-nz*R,nx,nz,-v);if(v<-3){sfx('wall',Math.min(.6,-v*.035),rnd(.8,.9))||thump(70,.2,.1);if(RL.rubber)S.dbl=2.5}const k=RL.rubber?1.95:1.6;M.vx-=k*v*nx;M.vz-=k*v*nz}}
  if(!isFloor(M.x,M.z))return place();
  mudDrag(dt);
@@ -1334,7 +1309,7 @@ function stepCrowd(dt){
    e.vy-=G*dt;e.x+=e.vx*dt;e.y+=e.vy*dt;e.z+=e.vz*dt;
    if(e.mode===1){const g=ground(e.x,e.z);if(isFloor(e.x,e.z)&&!inPit(e.x,e.z)&&e.y<g.h){e.y=g.h;e.vy=Math.abs(e.vy)*.4;e.vx*=.6;e.vz*=.6}
     if(e.gen<2+LV.heavy&&e.t<.5&&Math.hypot(e.vx,e.vz)>5)for(const o of E)if(!o.mode&&!o.big&&o.by!==e&&Math.hypot(o.x-e.x,o.y-e.y,o.z-e.z)<(.95+.12*LV.heavy)*e.s){o.by=e;hit(o,1.1+.3*LV.heavy,e.vx*.75,rnd(4,7),e.vz*.75,e.gen+1)}} // bowled bodies knock others down
-   const b=e.mode===1&&!e.hung&&vineAt(e.x,e.z,.4*e.s);if(b&&b.o.web){e.hung=true;e.t=0;b.o.hit=S.time;b.o.spot=b.nx?e.z:e.x}else if(b&&e.y<groundY(e.x,e.z)+COLH){const v=e.vx*b.nx+e.vz*b.nz;if(v<0){e.vx-=2.1*v*b.nx;e.vz-=2.1*v*b.nz;e.x+=b.nx*.2;e.z+=b.nz*.2;e.vy=Math.max(e.vy,4);e.t=Math.min(e.t,.15);b.o.hit=S.time;b.o.spot=b.nx?e.z:e.x}}   // thrown back, and bowling again
+   const b=e.mode===1&&!e.hung&&vineAt(e.x,e.z,.4*e.s);if(b&&b.o.web){e.hung=true;e.t=0;strike(b.o,S.time,b.nx?e.z:e.x)}else if(b&&e.y<groundY(e.x,e.z)+COLH){const v=e.vx*b.nx+e.vz*b.nz;if(v<0){e.vx-=2.1*v*b.nx;e.vz-=2.1*v*b.nz;e.x+=b.nx*.2;e.z+=b.nz*.2;e.vy=Math.max(e.vy,4);e.t=Math.min(e.t,.15);strike(b.o,S.time,b.nx?e.z:e.x)}}   // thrown back, and bowling again
    if(e.t>1.3)e.dead=true;continue}
   if(e.t<.35)continue;
   let dx=M.x-e.x,dz=M.z-e.z,d=Math.hypot(dx,dz)||1;e.stun-=dt;e.flash-=dt;
@@ -1344,7 +1319,7 @@ function stepCrowd(dt){
   if(e.awake&&!e.gone&&e.st!=='run')for(let j=0;j<E.length;j++){const o=E[j];if(o===e||o.mode||o.gone)continue;const qx=e.x-o.x,qz=e.z-o.z,r=.5*(e.s+o.s),q=qx*qx+qz*qz;if(q<r*r&&q>1e-6){const l=Math.sqrt(q),f=(r-l)/l*9;mx+=qx*f;mz+=qz*f}}
   const nx=e.x+(mx+e.kx)*dt,nz=e.z+(mz+e.kz)*dt;let wall=false;if(isFloor(nx+Math.sign(nx-e.x)*.5,e.z))e.x=nx;else wall=true;if(isFloor(e.x,nz+Math.sign(nz-e.z)*.5))e.z=nz;else wall=true;
   const post=!e.gone&&(inCol(e.x,e.z,.4*e.s)||S.den&&S.den.open&&Math.hypot(e.x,e.z)<3+.4*e.s&&HOLE);if(post){const a=e.x-post.x,b=e.z-post.z,l=Math.hypot(a,b)||.01,q=post.r+.4*e.s;e.x=post.x+a/l*q;e.z=post.z+b/l*q;if(post===HOLE){const w=(a*dz-b*dx<0?1:-1)*v*.7*dt/l;e.x+=b*w;e.z-=a*w}if((mx+e.kx)*a+(mz+e.kz)*b<-.5*l*Math.hypot(mx+e.kx,mz+e.kz))wall=true}                 // slides round, unless it hit square on
-  const vb=wall&&Math.hypot(e.kx,e.kz)>4&&vineAt(e.x,e.z,.6+.4*e.s);if(vb){const into=e.kx*vb.nx+e.kz*vb.nz;if(vb.o.web){e.kx=e.kz=0;e.stun=Math.max(e.stun,e.big?1.5:3)}else if(into<0){e.kx-=2.1*into*vb.nx;e.kz-=2.1*into*vb.nz}vb.o.hit=S.time;vb.o.spot=vb.nx?e.z:e.x;wall=false}
+  const vb=wall&&Math.hypot(e.kx,e.kz)>4&&vineAt(e.x,e.z,.6+.4*e.s);if(vb){const into=e.kx*vb.nx+e.kz*vb.nz;if(vb.o.web){e.kx=e.kz=0;e.stun=Math.max(e.stun,e.big?1.5:3)}else if(into<0){e.kx-=2.1*into*vb.nx;e.kz-=2.1*into*vb.nz}strike(vb.o,S.time,vb.nx?e.z:e.x);wall=false}
   if(wall&&Math.hypot(e.kx,e.kz)>11){const a=-e.kx*.3,b=-e.kz*.3;e.kx=e.kz=0;if(hit(e,2,a,6,b,9))continue}                      // slammed into the edge
   if(wall&&e.st==='run'){quit(e);e.stun=1.7;S.shake=Math.min(.6,S.shake+.25);sfx('wall',.6,.7)||thump(70,.4,.2)}                 // a ram that finds the edge knocks itself silly
   const k=Math.exp(-(iceAt(e.x,e.z)?1:5)*dt);e.kx*=k;e.kz*=k;if(e.awake&&!DEEP[e.kind])e.face=Math.atan2(dx,dz);
@@ -1458,7 +1433,7 @@ for(let i=0;i<46;i++){const a=i*2.4,r=2.6+Math.sqrt(i)*1.15,x=Math.cos(a)*r,z=Ma
 M.y=2.6+R;let prev=0;
 function loop(t){const dt=Math.min(.033,(t-prev)/1000||0);if(t>prev)fps+=(1000/(t-prev)-fps)*.03;prev=t;if(!window.__manual){if(S.dead){S.time+=dt*.25;stepCrowd(dt*.25)}else if(S.on)update(dt);else S.time+=dt;render()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.proto={dayBook,dayNow,seeded,chip,get crowS(){return crowS},roomCleared,denHole,get extraS(){return extraS},capM,foeM,lid,hatG,upG,get les(){return les},boost,swipe,halo,closet,gear,wardrobe,worn,endRun,coins,gain,spill,heat,labWorld,dungeonWorld,mudAt,iceAt,useAbility,get held(){return held},get WORLD(){return level.forTests.WORLD},rest,gate,shaft,far:()=>far,enterDen,leaveDen,denDone,doorOpen:level.isDoorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes,runTime,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return kerb},get PILLARS(){return level.forTests.PILLARS},get posts(){return posts},lamps,get torchM(){return torchM},get deepS(){return deepS},DEEP,deepPack,slime,graves,rises,get bossS(){return bossS},get partS(){return partS},scene,cam,get chestS(){return chestS},get pickS(){return pickS},get bits(){return bits},glowM,hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return level.forTests.D},get PITS(){return level.forTests.PITS},get N(){return level.forTests.N},get F(){return level.forTests.F},get H(){return level.forTests.H},isFloor,ground,roomAt,nearPit,setWorld,arenaWorld,denWorld,KEEP,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
+window.proto={dayBook,dayNow,seeded,chip,get crowS(){return crowS},roomCleared,denHole,get extraS(){return extraS},capM,foeM,lid,hatG,upG,get les(){return les},boost,swipe,halo,closet,gear,wardrobe,worn,endRun,coins,gain,spill,heat,labWorld,dungeonWorld,mudAt,iceAt,useAbility,get held(){return sling.isBusy()?{on:sling.isHeld()}:null},get WORLD(){return level.forTests.WORLD},rest,gate,shaft,far:()=>far,enterDen,leaveDen,denDone,doorOpen:level.isDoorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes,runTime,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return kerb},get PILLARS(){return level.forTests.PILLARS},get posts(){return posts},lamps,get torchM(){return torchM},get deepS(){return deepS},DEEP,deepPack,slime,graves,rises,get bossS(){return bossS},get partS(){return partS},scene,cam,get chestS(){return chestS},get pickS(){return pickS},get bits(){return bits},glowM,hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return level.forTests.D},get PITS(){return level.forTests.PITS},get N(){return level.forTests.N},get F(){return level.forTests.F},get H(){return level.forTests.H},isFloor,ground,roomAt,nearPit,setWorld,arenaWorld,denWorld,KEEP,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
 
 /* ---------- Starting, and asking for the tilt sensor ---------- */
 let perms=null,mState='';

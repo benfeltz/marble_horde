@@ -2,14 +2,21 @@
 // Layouts handed out are frozen: writing to one is an error. What changes while you play is asked for by room id.
 import { clamp } from '../util.js';
 
-let WORLD = null; // as built by dungeon.js, arena.js or slope.js
-let N, HALF; // cells per side, half of that
-let F, H, RID; // floor mask, corner heights, room id per cell
-let PITS = [];
-let PILLARS = [];
-let D = null; // rooms, halls, exit and door; null in the arena
-let shown = null; // the frozen layouts
+/** @typedef {import('../../types/world').World} World */
 
+/** @type {World} */
+let WORLD = null; // as built by dungeon.js, arena.js or slope.js
+/** @type {number} */ let N;
+/** @type {number} */ let HALF; // half of N, the cells per side
+/** @type {World['F']} */ let F;
+/** @type {World['H']} */ let H;
+/** @type {World['RID']} */ let RID; // floor mask, corner heights, room id per cell
+/** @type {World['PITS']} */ let PITS = [];
+/** @type {World['PILLARS']} */ let PILLARS = [];
+/** @type {World['D']} */ let D = null; // rooms, halls, exit and door; null in the arena
+/** @type {ReturnType<typeof layoutOf>} */ let shown = null; // the frozen layouts
+
+/** @type {WeakMap<World, ReturnType<typeof layoutOf>>} */
 const layouts = new WeakMap();
 const kept = new WeakMap();
 
@@ -32,16 +39,25 @@ export function bookmark() {
   return mark;
 }
 
-function layoutOf({ D: plan, PITS: holes }) {
-  const list = (a, each) => Object.freeze((a || []).map(each));
+/** @template T, U @param {T[]} a @param {(x: T) => U} each @returns {readonly U[]} */
+const list = (a, each) => Object.freeze((a || []).map(each));
+/** @template T @param {T} o @returns {Readonly<T>} */
+const copy = o => Object.freeze({ ...o });
+
+/** @param {World} w */
+function layoutOf({ D: plan, PITS: holes, ...w }) {
   const pits = list(holes, ({ x0, x1, z0, z1, y, exit, out }) => Object.freeze({ x0, x1, z0, z1, y, exit, out }));
   const rooms = list(plan?.rooms, ({ alive: _a, awake: _w, seen: _s, ...room }) => Object.freeze(room));
   return {
     pits,
     rooms,
     exit: rooms[plan?.exit.id],
+    columns: list(w.PILLARS, c => Object.freeze({ ...c, y: ground(c.x, c.z).h })),
+    strips: list(w.strips, copy),
+    muds: list(w.muds, copy),
+    ices: list(w.ices, copy),
     halls: list(plan?.halls, h => Object.freeze({ ...h, a: rooms[h.a.id], b: rooms[h.b.id] })),
-    stretches: list(plan?.segs, g => Object.freeze({ ...g })),
+    stretches: list(plan?.segs, copy),
     pads: list(plan?.pads, ({ x, z, ax }) => Object.freeze({ x, z, ax })),
   };
 }
@@ -108,14 +124,19 @@ export function inPit(x, z) {
 export const nearPit = (x, z, r) =>
   PITS.some(p => x > p.x0 - r && x < p.x1 + r && z > p.z0 - r && z < p.z1 + r) ||
   PILLARS.some(c => Math.hypot(x - c.x, z - c.z) < r + c.r);
-export const inCol = (x, z, r) =>
-  PILLARS.find(c => Math.abs(x - c.x) < r + c.r && Math.hypot(x - c.x, z - c.z) < r + c.r);
+/** The column a body of radius `r` touches, if any. */
+export function inCol(x, z, r) {
+  for (let i = 0; i < PILLARS.length; i++) {
+    const c = PILLARS[i];
+    if (Math.abs(x - c.x) < r + c.r && Math.hypot(x - c.x, z - c.z) < r + c.r) return shown.columns[i];
+  }
+  return undefined;
+}
 
-// Not frozen yet: the game still keeps its wobble and splash times on these. They get their own file next.
-export const columns = () => PILLARS;
-export const strips = () => WORLD?.strips || [];
-export const muds = () => WORLD.muds || [];
-export const ices = () => WORLD.ices || [];
+export const columns = () => shown.columns;
+export const strips = () => shown.strips; // stretches of edge without a bank: vines, a web, or bare flat stone
+export const muds = () => shown.muds;
+export const ices = () => shown.ices;
 
 /* ---------- Rooms ---------- */
 
@@ -164,6 +185,7 @@ export function shutExit() {
 
 /* ---------- The door to the arena ---------- */
 
+/** @type {WeakMap<object, Readonly<import('../../types/world').Door & { y: number }>>} */
 const doors = new WeakMap();
 /** Where the door hangs, or null. `left` is which of the two tall walls, `look` which picture. */
 export function door() {
