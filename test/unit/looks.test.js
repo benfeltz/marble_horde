@@ -53,6 +53,17 @@ test('a boss that has blinked away leaves no picture and no shadow', () => {
   assert.deepEqual([art.sheet.n, art.parts.n, shadows.length], [0, 0, 0]);
 });
 
+test('in 3D it vanishes too when it blinks away, and shows again when it lands', () => {
+  const { art, scene } = newArt(false);
+  const e = { ...boss({ move: 'blink' }), st: 'gone' };
+  art.draw([e], now);
+  const body = scene.children.find(o => o.type === 'Group');
+  assert.equal(body.visible, false);
+  e.st = 'dizzy';
+  art.draw([e], now);
+  assert.equal(body.visible, true);
+});
+
 test('3D bodies are cleared away with their boss, and when the pictures arrive', () => {
   const { art, scene } = newArt(false);
   const groups = () => scene.children.filter(o => o.type === 'Group').length;
