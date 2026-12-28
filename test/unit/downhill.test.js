@@ -1,0 +1,242 @@
+// Downhill: the clock, speed pads, medals, scarecrows and the daily. `just unit`.
+import assert from 'node:assert/strict';
+import { afterEach, beforeEach, mock, test } from 'node:test';
+import * as daily from '../../src/downhill/daily.js';
+import { MEDALS, clock, medalOf, placeFor, timesFrom } from '../../src/downhill/medals.js';
+import { resetPads, stepPads } from '../../src/downhill/pads.js';
+import * as race from '../../src/downhill/race.js';
+import { coinSpots, standScarecrows } from '../../src/downhill/track.js';
+import { addEnemy } from '../../src/enemies/newcomers.js';
+import * as roster from '../../src/enemies/roster.js';
+import { seeded } from '../../src/util.js';
+import * as level from '../../src/world/level.js';
+import { slopeWorld } from '../../src/world/slope.js';
+
+const fast = { vx: 9, vz: 0, air: false };
+const add = (x, z, big, rm) => addEnemy({ x, z, big, rm, plain: true }, { depth: 9, stage: 9 });
+
+beforeEach(() => {
+  roster.clear();
+  race.resetRace();
+});
+afterEach(() => mock.timers.reset());
+
+/* ---------- The clock ---------- */
+
+test('the clock waits until you roll on the ground, then never stops', () => {
+  race.startRace({ length: 100, count: 10, smashed: 0 });
+  assert.equal(race.stepRace(1, { vx: 1, vz: 1, air: false }), false);
+  assert.equal(race.stepRace(1, { vx: 9, vz: 0, air: true }), false);
+  assert.equal(race.timeNow(), 0);
+  assert.equal(race.stepRace(0.5, { vx: 0, vz: 1.6, air: false }), true);
+  assert.equal(race.stepRace(0.5, { vx: 0, vz: 0, air: true }), true);
+  assert.equal(race.timeNow(), 1);
+});
+
+test('a pit adds two seconds, every fifth in a row takes one off, and it never goes below zero', () => {
+  race.startRace({ length: 100, count: 10, smashed: 0 });
+  race.stepRace(3, fast);
+  race.hitPit();
+  assert.equal(race.timeNow(), 5);
+  const paid = Array.from({ length: 11 }, (_, i) => i + 1).filter(n => race.countCombo(n));
+  assert.deepEqual(paid, [5, 10]);
+  assert.equal(race.timeNow(), 3);
+  assert.deepEqual(race.countdown(), { pits: 2, combos: 2 });
+  for (let i = 0; i < 5; i++) race.countCombo(5);
+  assert.equal(race.timeNow(), 0);
+});
+
+test('smashed counts from the start of the race, and never past what stands there', () => {
+  race.startRace({ length: 100, count: 10, smashed: 40 });
+  assert.deepEqual(race.smashedOf(43), { smashed: 3, count: 10 });
+  assert.deepEqual(race.smashedOf(60), { smashed: 10, count: 10 });
+});
+
+test('the end gives your time and medal, and a new race starts clean', () => {
+  const run = seconds => {
+    race.startRace({ length: 200, count: 1, smashed: 0 });
+    race.stepRace(seconds, fast);
+    const end = race.endRace();
+    assert.equal(race.placeWon(), end.place);
+    return end;
+  };
+  assert.deepEqual([9, 14, 20, 40].map(run), [
+    { time: 9, place: 0 },
+    { time: 14, place: 1 },
+    { time: 20, place: 2 },
+    { time: 40, place: -1 },
+  ]);
+  assert.equal(race.isRacing(), true);
+  race.resetRace();
+  assert.deepEqual([race.isRacing(), race.countCombo(5)], [false, false]);
+});
+
+/* ---------- Medals ---------- */
+
+test('medal times are rounded to half a second, and reaching one exactly is enough', () => {
+  assert.deepEqual(timesFrom(10.1), [10, 16, 23]);
+  assert.deepEqual(timesFrom(10.3), [10.5, 16.5, 23.5]);
+  assert.deepEqual([10, 10.01, 23, 23.01].map(t => placeFor(t, [10, 16, 23])), [0, 1, 2, -1]); // prettier-ignore
+});
+
+test('what each medal gives', () => {
+  assert.deepEqual([0, 1, 2, -1].map(m => medalOf(m).gold), [60, 40, 25, 10]); // prettier-ignore
+  assert.deepEqual(MEDALS.map(m => m.prize), ['a relic', 'a level', 'a heart']); // prettier-ignore
+  assert.throws(() => Object.assign(MEDALS[0], { gold: 1 }));
+  assert.deepEqual([clock(0), clock(9.96), clock(65.3)], ['0:00.0', '0:10.0', '1:05.3']);
+});
+
+/* ---------- Speed pads ---------- */
+
+test('a pad shoots you down the hill, once a second, only on the ground and on top of it', () => {
+  level.enterWorld(slopeWorld(3)); // always begins with a ramp, which has one
+  resetPads();
+  const [p] = level.pads();
+  const said = [];
+  const roll = (along, side, more = {}, dt = 1 / 60) => {
+    const [x, z] = p.ax ? [p.x + along, p.z + side] : [p.x + side, p.z + along];
+    const M = { x, z, vx: 0, vz: 0, fall: 0, air: false, ...more };
+    stepPads(dt, { marble: M, you: { topSpeed: 10 }, effect: what => said.push(what) });
+    return p.ax ? [M.vx, M.vz] : [M.vz, M.vx];
+  };
+  for (const missed of [roll(1.7, 0), roll(0, 2.1), roll(0, 0, { air: true }), roll(0, 0, { fall: 1 })])
+    assert.deepEqual(missed, [0, 0]);
+  assert.deepEqual(roll(1.5, 1.9), [13.5, 0]);
+  assert.deepEqual(roll(0, 0, {}, 0.9), [0, 0], 'it rests');
+  assert.deepEqual(roll(0, 0, { vx: 20, vz: 20 }, 0.2), [20, 20], 'never slower');
+  assert.deepEqual(said, ['pad', 'pad']);
+  resetPads();
+  assert.deepEqual(roll(0, 0), [13.5, 0]);
+});
+
+/* ---------- The track ---------- */
+
+test('everything on the track is a harmless scarecrow, on the floor, and counted in its room', () => {
+  for (let seed = 1; seed < 25; seed++) {
+    seeded(seed, () => {
+      roster.clear();
+      level.enterWorld(slopeWorld(3 + 3 * (seed % 4)));
+      standScarecrows(add);
+    });
+    const all = roster.all();
+    assert.ok(all.length > 60);
+    for (const e of all) {
+      assert.ok(e.dummy && !e.sk && level.isFloor(e.x, e.z) && !level.nearPit(e.x, e.z, 0.7));
+      assert.deepEqual([e.hp, e.mhp, e.look === 3], e.big ? [2, 2, true] : [1, 1, false]);
+      assert.equal(e.face, level.stretches()[e.rm].ax ? -Math.PI / 2 : Math.PI);
+    }
+    for (const r of level.forTests.D.rooms) assert.equal(r.alive, all.filter(e => e.rm === r.id).length);
+  }
+});
+
+test('how many stand on each kind of stretch, and none in the last corner', () => {
+  const want = { ramp: 16, stairs: 20, slalom: 12, jump: 5 };
+  const seen = new Set();
+  for (let seed = 1; seed < 40; seed++) {
+    seeded(seed, () => {
+      roster.clear();
+      level.enterWorld(slopeWorld(12));
+      standScarecrows(add);
+    });
+    const last = level.exitRoom().id;
+    for (const g of level.stretches()) {
+      const here = roster.all().filter(e => e.rm === g.i);
+      assert.equal(here.length, want[g.kind] + (g.i === last ? 0 : 3), g.kind);
+      assert.equal(here.filter(e => e.big).length, g.kind === 'ramp' ? 1 : 0);
+      seen.add(g.kind);
+    }
+  }
+  assert.equal(seen.size, 4);
+});
+
+test('coins lie on the floor, clear of columns and pits, and swing round a slalom', () => {
+  let widest = 0;
+  for (let seed = 1; seed < 30; seed++) {
+    seeded(seed, () => level.enterWorld(slopeWorld(9)));
+    const spots = coinSpots();
+    assert.ok(spots.length > 50);
+    for (const [x, z] of spots) assert.ok(level.isFloor(x, z) && !level.nearPit(x, z, 0.8));
+    for (const g of level.stretches().filter(s => s.kind === 'slalom'))
+      for (const [x, z] of spots.filter(([a, b]) => level.roomAt(a, b) === g.i))
+        widest = Math.max(widest, Math.abs(g.ax ? z - g.z : x - g.x));
+  }
+  assert.ok(widest > 1.5 && widest <= 1.7);
+});
+
+/* ---------- The daily ---------- */
+
+const noon = day => mock.timers.enable({ apis: ['Date'], now: (day + 0.5) * 864e5 });
+
+test('the date picks the track, and three days running have different floors', () => {
+  const days = [20800, 20801, 20802].map(day => {
+    noon(day);
+    const open = daily.openDay();
+    mock.timers.reset();
+    return open;
+  });
+  assert.deepEqual(days, [
+    { floor: 6, seed: 145601 },
+    { floor: 9, seed: 145608 },
+    { floor: 3, seed: 145615 },
+  ]);
+});
+
+test('a better medal pays only what it adds, and each class keeps its best time', () => {
+  noon(20800);
+  daily.openDay();
+  /** @type {any} */
+  const save = {};
+  const run = (time, place, cls = 'mage') => daily.writeDown(save, { cls, time, place });
+  assert.deepEqual(run(40, -1), { pay: 10, best: 'Your first time today.', gold: 'Gold today: 10 of 120.', hoursLeft: 12 }); // prettier-ignore
+  const better = run(30.004, 1);
+  assert.deepEqual([better.pay, better.best], [30, 'New best! 10.0s faster.']);
+  const worse = run(35, 2);
+  assert.deepEqual([worse.pay, worse.best], [0, 'Your best is 0:30.0.']);
+  assert.equal(run(20, 0, 'archer').pay, 20);
+  assert.deepEqual(save.daily, { day: 20800, best: { mage: 30, archer: 20 }, paid: 60, coins: 0 });
+});
+
+test('coins stop paying at sixty a day, and count towards the day', () => {
+  noon(20800);
+  daily.openDay();
+  const save = {};
+  const paid = Array.from({ length: 75 }, () => daily.countCoin(save)).filter(Boolean).length;
+  assert.equal(paid, 60);
+  const run = place => daily.writeDown(save, { cls: 'mage', time: 20, place }).gold;
+  assert.equal(run(1), 'Gold today: 100 of 120.');
+  assert.equal(run(0), "You have all of today's gold.");
+});
+
+test('another day or a damaged save starts a new book, and today is kept', () => {
+  noon(20800);
+  const fresh = { day: 20800, best: {}, paid: 0, coins: 0 };
+  for (const d of [undefined, 'x', { day: 20800 }, { day: 20800, best: null }, { day: 20799, best: { mage: 1 } }])
+    assert.deepEqual(daily.bookOf({ daily: d }), fresh);
+  const kept = { day: 20800, best: { mage: 9 }, paid: 25, coins: 3 };
+  assert.equal(daily.bookOf({ daily: kept }), kept);
+});
+
+test('a race over midnight still counts for the day it began', () => {
+  noon(20800);
+  daily.openDay();
+  mock.timers.reset();
+  noon(20801);
+  const save = { daily: { day: 20800, best: { mage: 50 }, paid: 10, coins: 0 } };
+  assert.equal(daily.writeDown(save, { cls: 'mage', time: 40, place: -1 }).pay, 0);
+  assert.deepEqual([save.daily.day, save.daily.best.mage], [20800, 40]);
+});
+
+/* ---------- Seeds ---------- */
+
+test('a seed always gives the same numbers, and random is put back, even after an error', () => {
+  const real = Math.random;
+  const draw = seed => seeded(seed, () => [Math.random(), Math.random()]);
+  assert.deepEqual(draw(5), draw(5));
+  assert.notDeepEqual(draw(5), draw(6));
+  assert.throws(() =>
+    seeded(1, () => {
+      throw Error('no');
+    }),
+  );
+  assert.equal(Math.random, real);
+});

@@ -40,7 +40,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
 - **Columns:** `PILLARS`, 0-2 per room (2-3 in the arena), none in the start, exit or boss room. The marble banks off, enemies slide round or get hurt when thrown into
   one, rams stun themselves, bolts stop. `nearPit` counts them, so nothing spawns inside. They fade when the marble is behind.
 - **Modes:** `S.mode` is `dungeon` (default), `arena` (`arenaWorld`, the original waves mode; keep it working) or `daily`.
-- **Daily downhill:** `daily` calls `bonus` with a seed from the UTC date, so everyone gets the same track and scarecrows (`seeded` lends `Math.random` a seed and gives it back). Anything new on the track must be placed inside `slopeWorld` or `stand`.
+- **Daily downhill:** `src/downhill/daily.js`. `playDaily` calls `bonus` with a seed from the UTC date, so everyone gets the same track and scarecrows (`seeded` in `util.js` lends `Math.random` a seed and gives it back). Anything new on the track must be placed inside `slopeWorld` or `standScarecrows`.
   `SAVE.daily` is today's book: best time per class, gold paid, coins. A better medal pays only what it adds and coins stop at `DAYCOINS`, so it can't be farmed. No points, and it is not a run for `stats.runs`. `test/daily.py`.
 - **Dungeon:** `dungeonWorld(floor)` puts 5-8 rooms on a 3x3 layout as a tree plus one shortcut. Rooms are built round
   something to roll on (`feature`, `KINDS`), corridors are half-pipes, and each step from the start is lower. Keep rooms
@@ -110,12 +110,12 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
 - **Arena door:** `descend` asks for one (`setWorld`'s second argument) on about a third of floors; `hangDoor` puts a gate (`dressGate`: three painted ones take turns) on a side room's tall wall, open once the room is clear. `enterDen` swaps in `denWorld`
   (the old arena as a one-room floor); `S.den` is the visit, else null, and `denDone` puts the old floor back. After each wave the hole opens (`denHole`) and stays open until
   `commit`: you smash something or get hurt. Each wave counts as one floor deeper (`deep`), and every tenth is a boss. `PRIZE` is the ladder; leaving keeps it all, dropping keeps half and never ends the run. `test/arena.py`.
-- **Downhill:** falling out of a boss room calls `bonus`, a race down `slopeWorld` (zigzag of `ramp`, `stairs`, `slalom`, `jump`; add a stretch in `DROP_AT` and `LONG`, enemies in `bonus`).
-  `S.run` is the run in progress, else null. Everything on the track is a scarecrow (`e.dummy` with `e.look`, drawn from `crowS`): nothing hurts or chases, no orbs or drops. Pits add time, every `STREAK` smashed in a row takes a second off, misses cost nothing. Silver is meant for a solid fast run, gold for fast plus long combos; `finish` gives a medal and
-  `prizeFor` pays it (relic, level, heart), then `descend`. `level.pads()` are speed pads; when each works again is in `S.run.padT`. `test/downhill.py`.
+- **Downhill:** falling out of a boss room calls `bonus`, a race down `slopeWorld` (zigzag of `ramp`, `stairs`, `slalom`, `jump`; add a stretch in `DROP_AT` and `LONG`, what stands on it in `STAND`).
+  In `src/downhill/`: `race.js` keeps the run in progress (`race.isRacing()`), `track.js` puts out scarecrows and coins, `pads.js` is the speed pads, `medals.js` the medals and what they pay. Everything on the track is a scarecrow (`e.dummy` with `e.look`, drawn from `crowS`): nothing hurts or chases, no orbs or drops. Pits add time, every `STREAK` smashed in a row takes a second off, misses cost nothing. Silver is meant for a solid fast run, gold for fast plus long combos; `finish` gives a medal and
+  `prizeFor` pays it (relic, level, heart), then `descend`. `test/downhill.py`.
 - **Chests and relics:** a side-room chest gives XP and a heart. The boss chest gives one relic of three (`RELIC`, owned in
   `RL`) and then opens the hole. Relics last one run and bend a rule; effects are inline, search for `RL.<name>`.
-- **Gold:** `SAVE.gold`, for looks only, never strength. `gain` adds it and saves, so it is kept however the run ends. It comes from coins (`coins`, `spill`, and `layCoins` along the fast way downhill), medals (`PURSE`) and arena waves (`WAVEGOLD`).
+- **Gold:** `SAVE.gold`, for looks only, never strength. `gain` adds it and saves, so it is kept however the run ends. It comes from coins (`coins`, `spill`, and `layCoins` along the fast way downhill), medals (`MEDALS`) and arena waves (`WAVEGOLD`).
   Gems and coins share `fly`. None in the test room. `test/gold.py`.
 - **Packs:** everything the marble can wear is data in `assets/packs/`: read `PACKS.md` before adding any. `src/packs.js` knows the format (`ITEMS`, `faults`) and loads meshes when they are needed (`Closet`); `npm run packs` checks them.
   New meshes are Blender scripts in `models/blender/` (`npm run models`, see `PACKS.md`); commit the script and its `.glb` together.
