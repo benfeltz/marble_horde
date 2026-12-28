@@ -1,0 +1,196 @@
+// How bosses fight: every move and attack warns first, and every weakness is real. `just unit`.
+import assert from 'node:assert/strict';
+import { beforeEach, test } from 'node:test';
+import * as attacks from '../../src/enemies/attacks.js';
+import * as bombs from '../../src/enemies/bombs.js';
+import { makeBoss, makeHalf, stepBoss, takeHit } from '../../src/enemies/boss.js';
+import { TRAITS } from '../../src/enemies/traits.js';
+import { arenaWorld } from '../../src/world/arena.js';
+import * as level from '../../src/world/level.js';
+
+const DT = 1 / 60;
+const room = { id: -1, cx: 0, cz: 0, hx: 15, hz: 15, y: 0, kind: '', depth: 0, rot: 0 };
+let game;
+let enemies;
+
+function enter(PILLARS) {
+  level.enterWorld({ ...arenaWorld(false), PITS: [], PILLARS });
+}
+
+beforeEach(() => {
+  enter([]);
+  attacks.resetAttacks();
+  bombs.resetBombs();
+  enemies = [];
+  game = {
+    marble: { x: 8, z: 3, vx: 0, vz: 0, fall: 0 },
+    met: 0, slams: [], pulled: 0, effects: [], frozen: false, depthNow: 9,
+    time: () => 0,
+    isSlowed: () => false,
+    isFrozen: () => game.frozen,
+    depth: () => game.depthNow,
+    enemies: () => enemies,
+    groundY: () => 0,
+    effect: name => game.effects.push(name),
+    pound() {},
+    trample() {},
+    meetBoss: () => game.met++,
+    slam: (x, z, r) => game.slams.push([x, z, r]),
+    pull: vx => (game.pulled += vx),
+    addHelper: (x, z, rm) => enemies.push({ x, z, rm, mode: 0 }),
+  }; // prettier-ignore
+});
+
+/** @param {Partial<import('../../src/enemies/traits.js').Traits>} [traits] */
+function boss(traits = {}, more = {}) {
+  const b = { move: 'charge', attack: 'rings', weak: 'dizzy', twist: 'split', ...traits };
+  const e = makeBoss({ x: -4, y: 0, z: -4, rm: -1, mode: 0, awake: true, stun: 0 }, b, room, 2); // prettier-ignore
+  return Object.assign(e, more);
+}
+
+/** Fight for `seconds`, or until `done`. Returns the states it went through. */
+function fight(e, seconds, done = () => false) {
+  const states = [e.st];
+  for (let i = 0; i < seconds * 60 && !done(); i++) {
+    stepBoss(e, DT, game);
+    if (states.at(-1) !== e.st) states.push(e.st);
+  }
+  return states;
+}
+const untilIn = (e, state) => fight(e, 20, () => e.st === state);
+
+test('it sleeps until woken, and is announced once', () => {
+  const e = boss({}, { awake: false });
+  fight(e, 3);
+  assert.deepEqual([e.st, e.tm, game.met], ['rest', 1.6, 0]);
+  e.awake = true;
+  fight(e, 1);
+  assert.equal(game.met, 1);
+});
+
+test('every move is followed by a dizzy moment, then an attack, then a rest', () => {
+  const middle = { charge: ['aim', 'run'], roll: ['aim', 'run'], hop: ['leap'], blink: ['gone'] };
+  assert.deepEqual(Object.keys(middle).sort(), Object.keys(TRAITS.move).sort());
+  for (const [move, states] of Object.entries(middle)) {
+    const e = boss({ move });
+    const seen = fight(e, 30, () => e.cyc === 1 && e.st === 'rest');
+    assert.deepEqual(seen, ['rest', ...states, 'dizzy', 'wind', 'cast', 'rest'], move);
+  }
+});
+
+test('it lands where it marked, however far you have rolled', () => {
+  for (const move of ['hop', 'blink']) {
+    game.slams = [];
+    attacks.resetAttacks();
+    const e = boss({ move });
+    untilIn(e, move === 'hop' ? 'leap' : 'gone');
+    const [mark] = attacks.views();
+    game.marble.x = -14;
+    untilIn(e, 'dizzy');
+    const [[x, z, reach]] = game.slams;
+    assert.ok(Math.hypot(x - mark.x, z - mark.z) < 1e-9 && reach === mark.r, move);
+    game.marble.x = 8;
+  }
+});
+
+test('only a blinking boss is out of reach, and only while it is gone', () => {
+  const e = boss({ move: 'blink' });
+  untilIn(e, 'gone');
+  assert.equal(e.gone, true);
+  untilIn(e, 'dizzy');
+  assert.equal(e.gone, false);
+});
+
+test('each attack starts what its name says', () => {
+  const kinds = { rings: ['ring', 2], lobs: ['lob', 6], fire: ['zone', 5], pull: ['mark', 1] };
+  assert.deepEqual(Object.keys(kinds).sort(), Object.keys(TRAITS.attack).sort());
+  for (const [attack, [kind, n]] of Object.entries(kinds)) {
+    attacks.resetAttacks();
+    untilIn(boss({ attack }), 'cast');
+    assert.deepEqual(attacks.views().map(a => a.k), Array(n).fill(kind), attack); // prettier-ignore
+  }
+});
+
+test('the void drags you in, then slams', () => {
+  const e = boss({ attack: 'pull' }, { st: 'cast', tm: 1 });
+  fight(e, 0.5);
+  assert.ok(game.pulled < -5 && !game.slams.length);
+  untilIn(e, 'rest');
+  assert.equal(game.slams.length, 1);
+});
+
+test('a charge stops at the edge, and a column stops it too', () => {
+  const e = boss({}, { st: 'aim', tm: 0, ux: 1, uz: 0, z: 0 });
+  untilIn(e, 'dizzy');
+  assert.ok(e.x > 12 && e.x < 13 && game.effects.includes('crash'));
+  enter([{ x: 6, z: 0, r: 0.9 }]);
+  const other = boss({}, { st: 'aim', tm: 0, ux: 1, uz: 0, z: 0 });
+  untilIn(other, 'dizzy');
+  assert.ok(other.x > 3 && other.x < 4);
+});
+
+test('a roll bounces and stays in the room', () => {
+  const e = boss({ move: 'roll' }, { st: 'run', tm: 3.4, ux: 0.6, uz: 0.8 });
+  fight(e, 3.3, () => {
+    assert.ok(Math.abs(e.x) < 13 && Math.abs(e.z) < 13);
+    return false;
+  });
+  assert.ok(game.effects.includes('bounce'));
+});
+
+test('it waits while you are away', () => {
+  game.marble.fall = 1;
+  const e = boss();
+  assert.deepEqual(fight(e, 6), ['rest']);
+  assert.deepEqual([e.x, e.z], [-4, -4]);
+});
+
+test('twists: helpers every other time and never a crowd, mines only while it moves', () => {
+  const e = boss({ twist: 'summon' });
+  fight(e, 120);
+  assert.ok(enemies.length >= 9 && enemies.length < 12);
+  bombs.resetBombs();
+  const mines = boss({ twist: 'mines' });
+  untilIn(mines, 'run');
+  assert.equal(bombs.views().length, 0);
+  untilIn(mines, 'dizzy');
+  assert.ok(bombs.views().length >= 1);
+});
+
+test('a raging one speeds up when it is hurt, and the first boss gives you more time', () => {
+  const warning = (hp, depth) => {
+    game.depthNow = depth;
+    const e = boss({ twist: 'rage' });
+    e.hp *= hp;
+    untilIn(e, 'aim');
+    return +e.tm.toFixed(3);
+  };
+  assert.deepEqual([warning(1, 9), warning(0.5, 9), warning(1, 3)], [0.95, 0.589, 1.188]);
+});
+
+test('its shield takes three hits, then it is open for a while', () => {
+  const e = boss({ weak: 'shield' }, { tm: 99 });
+  const hit = () => takeHit(e, game.marble, true);
+  assert.deepEqual([hit(), hit(), hit(), hit()], [0, 0, 0, 1.15]);
+  fight(e, 6.9);
+  assert.equal(hit(), 1.15);
+  fight(e, 0.2);
+  assert.equal(hit(), 0);
+});
+
+test('a boss that splits leaves two small ones that take turns', () => {
+  const parent = boss({}, { x: 12 });
+  const [a, b] = [boss(), boss()];
+  makeHalf(a, parent, -1);
+  makeHalf(b, parent, 1);
+  assert.ok(a.half && b.half && a.s < parent.s && a.mhp < parent.mhp / 2);
+  assert.deepEqual([a.x, b.x], [9, 12.5], 'inside the room');
+  assert.notEqual(a.tm, b.tm);
+});
+
+test('frozen, it only creeps', () => {
+  game.frozen = true;
+  const e = boss();
+  fight(e, 1);
+  assert.ok(Math.abs(e.tm - (1.6 - 0.35)) < 0.01);
+});

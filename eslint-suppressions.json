@@ -19,10 +19,10 @@
   },
   "src/main.js": {
     "complexity": {
-      "count": 26
+      "count": 24
     },
     "max-depth": {
-      "count": 22
+      "count": 20
     },
     "max-params": {
       "count": 5
