@@ -1,5 +1,5 @@
 // What each class's ability does, and where it aims.
-import { clearNear } from '../enemies/attacks.js';
+import { clearNear } from '../enemies/attacks/attacks.js';
 import { all } from '../enemies/roster.js';
 import { skill } from '../skills/levels.js';
 import * as ability from './ability.js';

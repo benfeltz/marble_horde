@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
-import { BossArt } from '../../src/enemies/boss-art.js';
-import { TRAITS } from '../../src/enemies/traits.js';
+import { BossArt } from '../../src/enemies/boss/art.js';
+import { TRAITS } from '../../src/enemies/boss/traits.js';
 import { hop } from '../../src/sprites.js';
 
 const now = { time: 3, frozen: false, facing: new THREE.Quaternion() };

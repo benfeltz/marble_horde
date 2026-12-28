@@ -1,13 +1,13 @@
 // Draws bosses. The body shows the move, and every other trait is something it wears or carries. Looks only: how it fights is in boss.js.
 import * as THREE from 'three';
-import { SpriteSheet, hop, stride, viewOf } from '../sprites.js';
-import { clamp } from '../util.js';
-import { BossBodies } from './boss-body.js';
+import { SpriteSheet, hop, stride, viewOf } from '../../sprites.js';
+import { clamp } from '../../util.js';
+import { BossBodies } from './body.js';
 import { isMad } from './boss.js';
-import { HIT, ICE } from './tints.js';
+import { HIT, ICE } from '../tints.js';
 import { TRAITS } from './traits.js';
 
-/** @typedef {import('../../types/enemies').Boss} Boss */
+/** @typedef {import('../../../types/enemies').Boss} Boss */
 /** This frame: seconds of game time, seconds since the last picture, and whether everything is frozen. @typedef {{time: number, dt: number, frozen: boolean, facing: THREE.Quaternion}} Now */
 /** `frame` of the sheet, metres `up`, radians it leans or rolls by, `flip`: -1 mirrors it, `side`: 1 or -1 when seen from the side. @typedef {{frame: number, up: number, turn: number, flip: number, view: number, side: number}} Pose */
 

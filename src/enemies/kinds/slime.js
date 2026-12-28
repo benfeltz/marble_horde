@@ -1,7 +1,7 @@
 // The slime a snake leaves behind: it saps your speed and never hurts.
-import { readOnly, rnd } from '../util.js';
+import { readOnly, rnd } from '../../util.js';
 
-/** @typedef {import('../../types/enemies').Puddle} Puddle */
+/** @typedef {import('../../../types/enemies').Puddle} Puddle */
 
 const MOST = 150;
 export const SLIME_LIFE = 5; // seconds

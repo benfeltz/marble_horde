@@ -1,9 +1,9 @@
 // Where enemies fell, and the ones a caller is raising from there.
-import { readOnly } from '../util.js';
+import { readOnly } from '../../util.js';
 
-/** @typedef {import('../../types/enemies').Enemy} Enemy */
-/** @typedef {import('../../types/enemies').Grave} Grave */
-/** @typedef {import('../../types/enemies').Rise} Rise */
+/** @typedef {import('../../../types/enemies').Enemy} Enemy */
+/** @typedef {import('../../../types/enemies').Grave} Grave */
+/** @typedef {import('../../../types/enemies').Rise} Rise */
 
 const MOST = 40;
 const FRESH = 12; // seconds a grave can be used
