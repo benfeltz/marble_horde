@@ -131,7 +131,7 @@ function flatten(scene) {
   scene.traverse(o => {
     if (!o.isMesh) return; if (Array.isArray(o.material)) throw new Error('multi-material mesh');
     const m = o.material; if (m.map) { if (map && map.source !== m.map.source) throw new Error('more than one texture; use a single atlas for horde models'); map = m.map; }
-    let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
     const n = g.attributes.position.count, out = new THREE.BufferGeometry(), src = g.attributes.color, c = new Float32Array(n * 3);
     // read through the accessors: Meshopt files store small integers that must be unpacked
     const read = (at, size) => { const f = new Float32Array(n * size); for (let i = 0; i < n; i++) for (let j = 0; j < size; j++) f[i * size + j] = at[GET[j]](i); return new THREE.BufferAttribute(f, size); };

@@ -2,25 +2,6 @@
   "scripts/make-classic-pack.mjs": {
     "complexity": {
       "count": 1
-    },
-    "no-shadow": {
-      "count": 1
-    },
-    "no-unused-vars": {
-      "count": 1
-    },
-    "prefer-const": {
-      "count": 1
-    }
-  },
-  "scripts/web.mjs": {
-    "no-shadow": {
-      "count": 2
-    }
-  },
-  "src/assets.js": {
-    "prefer-const": {
-      "count": 1
     }
   },
   "src/bits.js": {
@@ -34,9 +15,6 @@
     },
     "max-params": {
       "count": 2
-    },
-    "no-unused-vars": {
-      "count": 1
     }
   },
   "src/main.js": {
@@ -49,31 +27,13 @@
     "max-params": {
       "count": 7
     },
-    "no-dupe-keys": {
-      "count": 2
-    },
-    "no-empty": {
-      "count": 1
-    },
     "no-shadow": {
-      "count": 51
-    },
-    "no-unused-vars": {
-      "count": 6
-    },
-    "prefer-const": {
-      "count": 2
+      "count": 19
     }
   },
   "src/packs.js": {
     "complexity": {
       "count": 1
-    },
-    "no-shadow": {
-      "count": 1
-    },
-    "no-unused-vars": {
-      "count": 2
     }
   },
   "src/sound.js": {
@@ -89,9 +49,6 @@
   "src/wardrobe.js": {
     "complexity": {
       "count": 1
-    },
-    "no-shadow": {
-      "count": 2
     }
   }
 }

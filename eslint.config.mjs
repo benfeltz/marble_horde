@@ -11,7 +11,7 @@ export default defineConfig(
     extends: [js.configs.recommended],
     rules: {
       'no-shadow': 'error', // a new name hiding an old one has stopped the game before
-      'no-unused-vars': ['error', { args: 'after-used', caughtErrors: 'none' }],
+      'no-unused-vars': ['error', { args: 'after-used', caughtErrors: 'none', ignoreRestSiblings: true }],
       'no-empty': ['error', { allowEmptyCatch: true }],
       'no-var': 'error',
       'prefer-const': ['error', { destructuring: 'all' }],

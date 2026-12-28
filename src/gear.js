@@ -93,7 +93,7 @@ function strip(rope, wide, colours, every, map, times = 1) {
   return m;
 }
 /* Many small copies of one shape in one draw call. `where` lists [place along the tail 0-1 or a fixed point, turn, size, colour]. */
-const O = new THREE.Object3D(), Y = new THREE.Vector3(0, 1, 0), TMP = new THREE.Vector3();
+const O = new THREE.Object3D(), Y = new THREE.Vector3(0, 1, 0);
 function scatter(geo, mat, where, rope) {
   const m = new THREE.InstancedMesh(geo, mat, where.length); m.frustumCulled = false; m.castShadow = true;
   const put = k => { where.forEach(([at, turn, size], i) => { if (rope) rope.at(at, O.position); else O.position.copy(at); O.quaternion.copy(turn); O.scale.setScalar(size * k); O.updateMatrix(); m.setMatrixAt(i, O.matrix); }); m.instanceMatrix.needsUpdate = true; }; m.userData.shared = m.userData.dyed = true;
