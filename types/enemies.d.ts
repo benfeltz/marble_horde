@@ -127,7 +127,9 @@ export type Effect =
   /* it took the hit: armor, a knight's shield, or a boss's */
   | 'hit' | 'armor' | 'blocked' | 'broken' | 'shield' | 'shieldDown' | 'held'
   /* a ring of fire closed */
-  | 'loop';
+  | 'loop'
+  /* your ability */
+  | 'arrow' | 'fireball' | 'boom' | 'knockback' | 'shieldUp' | 'recharged';
 
 /** What enemies may ask about the game and do in it. */
 export interface Game {
@@ -165,6 +167,10 @@ export interface Game {
   /** A sound, and a shake of the screen when it's a big one. */
   effect(name: Effect): void;
   hurt(): void;
+  /** Which way you tilt, drag or press, in the level's own directions. 0 to 1 long, about. */
+  push(): { x: number; z: number };
+  /** Throws everyone in a circle and hits those within `kill` metres, with a ring to show it. */
+  burst(at: { x: number; y: number; z: number }, how: { radius: number; kill: number; damage: number; colour: string }): void;
   /** What your next hit is multiplied by. Asking uses it up. */
   useDoubles(): number;
 

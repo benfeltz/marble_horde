@@ -16,7 +16,6 @@
  "src/main.js: TS2339: Property 'geometry' does not exist on type 'string | InstancedMesh<any, MeshLambertMaterial>'.": 1,
  "src/main.js: TS2339: Property 'material' does not exist on type 'string | InstancedMesh<any, MeshLambertMaterial>'.": 1,
  "src/main.js: TS2345: Argument of type '(p: any) => void' is not assignable to parameter of type '() => void'.": 1,
- "src/main.js: TS2448: Block-scoped variable 'CLS' used before its declaration.": 1,
  "src/main.js: TS2448: Block-scoped variable 'wearing' used before its declaration.": 1,
  "src/main.js: TS2339: Property 'attributes' does not exist on type 'number | BufferGeometry<NormalBufferAttributes>'.": 3,
  "src/main.js: TS2345: Argument of type 'string | number' is not assignable to parameter of type 'number'.": 1,

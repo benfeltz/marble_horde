@@ -21,7 +21,7 @@ with sync_playwright() as p:
     heard();ev('()=>{window.lean=25}');heard();T('leaning right steers right',ev(STEP,40),lambda v:v[0]>.5)
     c=pg.context.new_cdp_session(pg)
     def touch(kind,*pts,at=None):c.send('Input.dispatchTouchEvent',{'type':kind,**({'timestamp':at} if at else {}),'touchPoints':[{'x':x,'y':y,'id':i} for i,(x,y) in enumerate(pts)]})
-    chg='()=>proto.S.chg';full='()=>{proto.S.chg=1;proto.S.cd=0}'
+    chg='()=>proto.ability.charges';full='()=>{proto.ability.charges=1;proto.ability.cooldown=0}'
     ev(full);t=time.time();touch('touchStart',(215,500),at=t);a=ev(chg);pg.wait_for_timeout(500);touch('touchEnd',at=t+.1);T('a quick tap fires when the finger lifts, even if the game is slow to hear of it',[a,ev(chg)],lambda v:v==[1,0])
     ev(full);t=time.time();touch('touchStart',(215,500),at=t);touch('touchEnd',at=t+.4);T('a long press does not',ev(chg),lambda v:v==1)
     ev(full);touch('touchStart',(215,500));touch('touchMove',(209,503));s=ev(STEP,40);pg.wait_for_timeout(350);touch('touchEnd');T('a resting thumb neither steers nor fires',[s[0]>.5,ev(chg),pg.is_visible('#knob')],lambda v:v==[True,1,False])

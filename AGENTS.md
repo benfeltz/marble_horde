@@ -87,7 +87,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
 - **Skill tree:** points from runs (`over`) unlock skills into that pool. By design it adds variety, not starting power.
   Saved with the chosen class in localStorage `marble-save` (`SAVE`). Keep skill ids stable or old saves break.
   It is also the game over screen: `over()` plays a short slow-motion beat on the board, then `openTree(true)`.
-- **Classes:** `CLS`, `useAbility`, `stepClass`. A quick tap (when the finger lifts), a second finger, Space, or the ability button (at once) all fire.
+- **Classes:** in `src/classes/`. `table.js` has the four (`CLS`), `ability.js` keeps charges, cooldown, the shield and the echo (ask it, they are no longer in `S`), `cast.js` aims and does what each ability does, `shots.js` moves arrows and fireballs, `art.js` draws. A quick tap (when the finger lifts), a second finger, Space, or the ability button (at once) all fire.
   Space also fires. `aim()` uses the tilt direction, then leans toward an enemy roughly that way.
 - **`burst`** is the shared throw-everyone-in-a-circle effect. What it does to enemies is `blast` in `damage.js`. Its smashes pass `gen` 9 (`ALONE`), meaning no chain reactions.
 - **Impact bits:** `src/bits.js` is one capped pool of bones, dust, sparks and flashes in one draw call. `shatter` (it died), `clang` (it survived), `chip` (wall or column), landings in `stepBall` and `take` feed it.
