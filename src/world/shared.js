@@ -8,7 +8,7 @@ export const PAL = [
   ['#ff9e80', '#fff1dc', '#ffd9a8', '#c2553f', '#5b7bff', '#7d97ff'],
   ['#8fb8ff', '#eaf0ff', '#bccfff', '#3f5fc0', '#ffab2e', '#ffc661'],
   ['#c9a6ff', '#f5ecff', '#dcc6ff', '#6b46b8', '#ffab2e', '#ffc661'],
-]; // background, tile, tile, side, ramp, ramp
+].map(p => Object.freeze(p)); // background, tile, tile, side, ramp, ramp
 /* How much of the bank is left near unbanked stretches of edge: none in front of them, easing back to full over the next five metres. */
 export function bankLeft(strips, x, z) {
   let k = 1;

@@ -11,5 +11,5 @@
     "skipLibCheck": true,
     "types": ["node", "three"]
   },
-  "include": ["src/world", "src/util.js", "src/terrain-art.js", "types"]
+  "include": ["src", "types"]
 }

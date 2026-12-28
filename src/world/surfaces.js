@@ -51,7 +51,7 @@ export function strike(o, time, spot = markOf(o).spot) {
   Object.assign(markOf(o), { hit: time, spot });
 }
 /** Stop it wobbling. */
-export const hush = (o, spot) => strike(o, NEVER, spot);
+export const hush = (o, spot = undefined) => strike(o, NEVER, spot);
 export const spotOf = o => markOf(o).spot;
 /** How far it swings now, about -1 to 1. */
 export function swing(o, time) {
@@ -69,11 +69,11 @@ let streak = 0;
 export const springSpeed = v => Math.max(KICK, v * SPRING);
 
 /**
- * Do these vines throw you, hitting them at speed `v`? Counts as a throw when they do.
+ * You hit these vines at speed `v`. True if they throw you, and then it counts as a throw.
  * Slowly nudging vines that have only just thrown you does nothing special, so you can always slide past one that is in your way.
  * A column also gives up after three throws in a row, unless other vines had a turn in between: rallies go on, dead ends don't.
  */
-export function springs(o, v, time) {
+export function tryThrow(o, v, time) {
   const mark = markOf(o);
   const ago = time - mark.threw;
   const fresh = ago > 2.5 || ago < 0;
@@ -85,8 +85,10 @@ export function springs(o, v, time) {
   mark.threw = time;
   return true;
 }
-export function forgetThrows() {
+/** For a new level, or one drawn again: nothing wobbles, and no vines have thrown you yet. */
+export function resetSurfaces() {
   thrower = null;
+  for (const s of strips()) hush(s);
 }
 
 /* ---------- Mud ---------- */

@@ -14,7 +14,7 @@
     "phone": "python3 scripts/phone.py",
     "lint": "eslint . && ruff check . && node scripts/check-repo.mjs && npm run tidy && npm run types && npm run unit",
     "tidy": "prettier --check src/world src/util.js src/terrain-art.js test/unit",
-    "types": "tsc -p .",
+    "types": "node scripts/check-types.mjs",
     "unit": "node --test test/unit/*.test.js",
     "test": "scripts/test.sh"
   },

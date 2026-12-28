@@ -15,7 +15,7 @@ import { along, slopeWorld } from './world/slope.js';
 import * as level from './world/level.js';
 import { isFloor, roomAt, inPit, nearPit, inCol, ground } from './world/level.js';
 import * as sling from './world/sling.js';
-import { stripAt, mudAt, iceAt, vineAt, strike, swing, springs, springSpeed, forgetThrows, wade, splashes } from './world/surfaces.js';
+import { stripAt, mudAt, iceAt, vineAt, strike, swing, tryThrow, springSpeed, resetSurfaces, wade, splashes } from './world/surfaces.js';
 import { TerrainArt } from './terrain-art.js';
 {
 const $=id=>document.getElementById(id);
@@ -147,10 +147,8 @@ function drawLesson(){
  $('act').classList.toggle('hint',!les.fired&&near(les.tap,6)>.2);
  if(!SAVE.taught&&level.rooms().some(m=>m.id&&level.isAwake(m.id))){SAVE.taught=true;store()}
 }
-function dressTerrain(){
- endLesson(); knock=-9;
- loose=inMud=0;whip=null;sling.release();forgetThrows();terrainArt.dress();
-}
+/* What the marble was in the middle of ends when the level changes, and when the pictures arrive. */
+function settle(){endLesson();knock=-9;loose=inMud=0;whip=null;sling.resetSling();resetSurfaces()}
 let inMud=0;const MUD=new THREE.Color('#7a4a26');
 function mudDrag(dt){                                                                                          // too slow to smash while you're in it, but speed carries you through and a jump clears it
  const w=mudAt(M.x,M.z);inMud=clamp(inMud+(w?6:-6)*dt,0,1);if(!w||M.y>groundY(M.x,M.z)+R+.4)return;const v=speed(),k=Math.exp(-2.5*dt);M.vx*=k;M.vz*=k;
@@ -159,7 +157,7 @@ let told=false;
 function stickBall(web,nx,nz){sling.grab(web,{nx,nz},M,speed());M.vx=M.vy=M.vz=0;if(bits){bits.power=1;bits.dust(6,M.x,M.y,M.z,3,.9,SILK,.9)}sfx('wall',.3,.5);thump(110,.35,.3);haptic('MEDIUM');if(!told){told=true;pop('Tap to launch!',1.2)}}
 /* One step on a web. True while it holds you still. */
 function stuck(dt){
- if(!sling.isBusy())return false;const {held,shot}=sling.step(dt,{x:M.x,z:M.z,speed:speed(),time:S.time,push:inp,top:T.top});
+ if(!sling.isNear())return false;const {held,shot}=sling.step(dt,{x:M.x,z:M.z,speed:speed(),time:S.time,push:inp,top:T.top});
  if(held)M.vx=M.vy=M.vz=0;if(!shot)return held;
  M.vx=shot.x*shot.speed;M.vz=shot.z*shot.speed;M.vy=2;loose=.5;if(bits){bits.power=1;bits.dust(7,M.x,M.y,M.z,4,1,SILK,.9);bits.sparks(8,M.x,M.y,M.z,shot.x,shot.z,9,SILK)}sfx('twang',.65,.75+shot.pow*.3)||thump(180+shot.pow*90,.4,.25);haptic('HEAVY');S.shake=Math.min(.5,S.shake+.2);return false}
 /* Ice: no drag and hardly any grip, so you keep your speed but can't change your mind. Shoved enemies slide a long way on it. */
@@ -187,7 +185,7 @@ function setWorld(w,door=false){ // `door`: look for a place to hang the way int
  g.setAttribute('uv',new THREE.Float32BufferAttribute(UV,2));
  if(land){scene.remove(land);land.geometry.dispose()}land=new THREE.Mesh(g,landMat);land.renderOrder=-2;land.receiveShadow=true;scene.add(land);buildKerb(side,t1);hangDoor(door);
  const x=level.exitPit();dressLid();lid.visible=!!x&&!level.isExitOpen();lid.material.color.set(level.isDen()?'#a9a0c8':'#1f1a45');if(x)lid.position.set((x.x0+x.x1)/2,x.y,(x.z0+x.z1)/2);
- drawPads();floorId=level.stone();floorArt();backArt();placeProps();dress();dressTerrain();
+ drawPads();floorId=level.stone();floorArt();backArt();placeProps();dress();settle();terrainArt.dress();
 }
 /* Low stone walls round every edge, so you can see what you bounce off. They stand outside the floor and change no physics.
    Taller on the two far sides; low wherever they would stand between the camera and the floor. */
@@ -310,7 +308,7 @@ function useArt(){
  if(ht&&!hordeS){hordeS=new SpriteSheet(ht,12,4,320);scene.add(hordeS.mesh)}if(rt&&!rangeS){rangeS=new SpriteSheet(rt,12,2,120);scene.add(rangeS.mesh)}if(ct&&!chestS){chestS=new SpriteSheet(ct,4,1,8);scene.add(chestS.mesh)}pickArt();const bt=assets.texture('sprite.bits');if(bt&&!bits)bits=new Bits(bt,scene,(x,z)=>isFloor(x,z)&&!inPit(x,z)?groundY(x,z):null);
  for(const [id,m] of[['enemy.grunt',crowd],['enemy.spit',spitM],['enemy.turret',turM]]){const f=assets.geometry(id);if(f){m.geometry=f.geometry;m.material=f.material}}
  floorArt();backArt();
- placeProps();dress();dressTerrain();
+ placeProps();dress();settle();terrainArt.dress();
 }
 const artReady=(async()=>{await null;if(new URLSearchParams(location.search).get('art')!=='off'){await assets.init();await assets.preload(assets.group('core'),p=>{const b=$('load');if(b)b.style.transform=`scaleX(${p})`});await closet.open();await closet.load([...Object.keys(CLS),...wearing()])}closet.opened=true;useArt();portraits();assets.ready=true;$('loading').hidden=true})();
 const artOrTimeout=()=>assets.ready?null:Promise.race([artReady,new Promise(r=>setTimeout(r,6000))]);                      // never hold the game hostage to a slow download
@@ -1281,12 +1279,12 @@ function stepBall(dt){
  M.x+=M.vx*dt;M.y+=M.vy*dt;M.z+=M.vz*dt;
  for(const a of['x','z']){const v=M['v'+a],s=Math.sign(v);if(!s||isFloor(M.x+(a==='x'?s*R:0),M.z+(a==='z'?s*R:0)))continue; // bounce off the edge of the floor
   const st=stripAt(a,M[a]+s*R,a==='x'?M.z:M.x,s),va=Math.abs(v);
-  if(st?.web&&!sling.isBusy()&&va>2){M[a]=st.at-s*(R+.001);stickBall(st,a==='x'?-s:0,a==='z'?-s:0);return}
-  if(st?.vine&&springs(st,va,S.time)){M[a]=st.at-s*(R+.001);M['v'+a]=-s*springSpeed(va);strike(st,S.time,a==='x'?M.z:M.x);boing(M.x+(a==='x'?s*R:0),M.z+(a==='z'?s*R:0),a==='x'?-s:0,a==='z'?-s:0,va);continue}
+  if(st?.web&&!sling.isNear()&&va>2){M[a]=st.at-s*(R+.001);stickBall(st,a==='x'?-s:0,a==='z'?-s:0);return}
+  if(st?.vine&&tryThrow(st,va,S.time)){M[a]=st.at-s*(R+.001);M['v'+a]=-s*springSpeed(va);strike(st,S.time,a==='x'?M.z:M.x);boing(M.x+(a==='x'?s*R:0),M.z+(a==='z'?s*R:0),a==='x'?-s:0,a==='z'?-s:0,va);continue}
   if(va>4)knock=S.time;if(a==='x')chip(M.x+s*R,M.z,-s,0,Math.abs(v));else chip(M.x,M.z+s*R,0,-s,Math.abs(v));
   const HALF=level.size()/2;M[a]=(s>0?Math.floor(M[a]+R+HALF):Math.ceil(M[a]-R+HALF))-HALF-s*(R+.001);if(Math.abs(v)>3)sfx('wall',Math.min(.6,Math.abs(v)*.035),rnd(.94,1.06))||thump(70,.2,.1);if(RL.rubber&&Math.abs(v)>3)S.dbl=2.5;M['v'+a]*=RL.rubber?-.95:st?-.85:-.6;if(st&&va>4)loose=.2}
  const c=inCol(M.x,M.z,R);if(c&&M.y<c.y+COLH){const dx=M.x-c.x,dz=M.z-c.z,d=Math.hypot(dx,dz)||.01,nx=dx/d,nz=dz/d,v=M.vx*nx+M.vz*nz;M.x=c.x+nx*(c.r+R+.001);M.z=c.z+nz*(c.r+R+.001);
-  if(c.vine&&v<0&&springs(c,-v,S.time)){const k=springSpeed(-v)-v;M.vx+=k*nx;M.vz+=k*nz;strike(c,S.time);boing(M.x-nx*R,M.z-nz*R,nx,nz,-v)}
+  if(c.vine&&v<0&&tryThrow(c,-v,S.time)){const k=springSpeed(-v)-v;M.vx+=k*nx;M.vz+=k*nz;strike(c,S.time);boing(M.x-nx*R,M.z-nz*R,nx,nz,-v)}
   else if(v<0){if(v<-4)knock=S.time;chip(M.x-nx*R,M.z-nz*R,nx,nz,-v);if(v<-3){sfx('wall',Math.min(.6,-v*.035),rnd(.8,.9))||thump(70,.2,.1);if(RL.rubber)S.dbl=2.5}const k=RL.rubber?1.95:1.6;M.vx-=k*v*nx;M.vz-=k*v*nz}}
  if(!isFloor(M.x,M.z))return place();
  mudDrag(dt);
@@ -1433,7 +1431,7 @@ for(let i=0;i<46;i++){const a=i*2.4,r=2.6+Math.sqrt(i)*1.15,x=Math.cos(a)*r,z=Ma
 M.y=2.6+R;let prev=0;
 function loop(t){const dt=Math.min(.033,(t-prev)/1000||0);if(t>prev)fps+=(1000/(t-prev)-fps)*.03;prev=t;if(!window.__manual){if(S.dead){S.time+=dt*.25;stepCrowd(dt*.25)}else if(S.on)update(dt);else S.time+=dt;render()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.proto={dayBook,dayNow,seeded,chip,get crowS(){return crowS},roomCleared,denHole,get extraS(){return extraS},capM,foeM,lid,hatG,upG,get les(){return les},boost,swipe,halo,closet,gear,wardrobe,worn,endRun,coins,gain,spill,heat,labWorld,dungeonWorld,mudAt,iceAt,useAbility,get held(){return sling.isBusy()?{on:sling.isHeld()}:null},get WORLD(){return level.forTests.WORLD},rest,gate,shaft,far:()=>far,enterDen,leaveDen,denDone,doorOpen:level.isDoorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes,runTime,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return kerb},get PILLARS(){return level.forTests.PILLARS},get posts(){return posts},lamps,get torchM(){return torchM},get deepS(){return deepS},DEEP,deepPack,slime,graves,rises,get bossS(){return bossS},get partS(){return partS},scene,cam,get chestS(){return chestS},get pickS(){return pickS},get bits(){return bits},glowM,hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return level.forTests.D},get PITS(){return level.forTests.PITS},get N(){return level.forTests.N},get F(){return level.forTests.F},get H(){return level.forTests.H},isFloor,ground,roomAt,nearPit,setWorld,arenaWorld,denWorld,KEEP,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
+window.proto={dayBook,dayNow,seeded,chip,get crowS(){return crowS},roomCleared,denHole,get extraS(){return extraS},capM,foeM,lid,hatG,upG,get les(){return les},boost,swipe,halo,closet,gear,wardrobe,worn,endRun,coins,gain,spill,heat,labWorld,dungeonWorld,mudAt,iceAt,useAbility,get held(){return sling.isNear()?{on:sling.isHeld()}:null},get WORLD(){return level.forTests.WORLD},rest,gate,shaft,far:()=>far,enterDen,leaveDen,denDone,doorOpen:level.isDoorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes,runTime,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return kerb},get PILLARS(){return level.forTests.PILLARS},get posts(){return posts},lamps,get torchM(){return torchM},get deepS(){return deepS},DEEP,deepPack,slime,graves,rises,get bossS(){return bossS},get partS(){return partS},scene,cam,get chestS(){return chestS},get pickS(){return pickS},get bits(){return bits},glowM,hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return level.forTests.D},get PITS(){return level.forTests.PITS},get N(){return level.forTests.N},get F(){return level.forTests.F},get H(){return level.forTests.H},isFloor,ground,roomAt,nearPit,setWorld,arenaWorld,denWorld,KEEP,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
 
 /* ---------- Starting, and asking for the tilt sensor ---------- */
 let perms=null,mState='';

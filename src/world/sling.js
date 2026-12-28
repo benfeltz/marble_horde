@@ -12,9 +12,9 @@ const LEAST = 13; // metres a second
 let held = null;
 
 export const isHeld = () => !!held?.on;
-/** Still too close to the last web to be caught again? */
-export const isBusy = () => held !== null;
-/** 0 to 1. */
+/** Held, or not yet clear of the last web, so no other can catch you. */
+export const isNear = () => held !== null;
+/** How far it is stretched, 0 to 1. Only while held, like `wall` and `aim`. */
 export const stretch = () => Math.min(1, held.age / FULL);
 /** Which way is off the wall, and the web that holds you. */
 export const wall = () => ({ nx: held.nx, nz: held.nz, web: held.web });
@@ -24,7 +24,8 @@ export function grab(web, { nx, nz }, M, speed) {
   held = { web, nx, nz, on: true, go: false, age: 0, x: M.x, z: M.z, vx: M.vx, vz: M.vz, v: speed };
   hush(web, web.a === 'x' ? M.z : M.x);
 }
-export function release() {
+/** For a new level: nothing holds you. */
+export function resetSling() {
   held = null;
 }
 /** A tap while held launches. False when nothing holds you, so the tap can do something else. */

@@ -11,7 +11,10 @@ for (const f of readdirSync('test')) {
 }
 
 // The raw level is for tests. Only the test hook, window.proto, may pass it on.
-for (const line of read('src/main.js').split('\n')) if (line.includes('forTests') && !line.startsWith('window.proto=')) bad.push('src/main.js uses level.forTests: add a function to src/world/level.js instead');
+for (const f of readdirSync('src', { recursive: true }).filter(name => name.endsWith('.js') && name !== 'world/level.js')) {
+  const uses = read('src/' + f).split('\n').some(line => line.includes('forTests') && !line.startsWith('window.proto='));
+  if (uses) bad.push(`src/${f} uses forTests: add a function to the file that owns the data instead`);
+}
 
 const version = JSON.parse(read('package.json')).version.replace(/\.0$/, '');
 for (const [, v] of read('ios/App/App.xcodeproj/project.pbxproj').matchAll(/MARKETING_VERSION = (.*);/g)) if (v !== version) bad.push(`The app says version ${v}, package.json says ${version}`);

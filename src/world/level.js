@@ -32,7 +32,7 @@ export function enterWorld(w) {
   shown = layouts.get(WORLD);
 }
 
-/** Something to give `enterWorld` later, to come back to this level exactly as it is. */
+/** Something to give `enterWorld` later, to come back to this level. Not a copy: it stays as you left it because nobody is there. */
 export function bookmark() {
   const mark = Object.freeze({});
   kept.set(mark, WORLD);
@@ -46,7 +46,9 @@ const copy = o => Object.freeze({ ...o });
 
 /** @param {World} w */
 function layoutOf({ D: plan, PITS: holes, ...w }) {
-  const pits = list(holes, ({ x0, x1, z0, z1, y, exit, out }) => Object.freeze({ x0, x1, z0, z1, y, exit, out }));
+  const pits = list(holes, ({ x0, x1, z0, z1, y, exit, out }) =>
+    Object.freeze({ x0, x1, z0, z1, y, exit, out: out && Object.freeze([...out]) }),
+  );
   const rooms = list(plan?.rooms, ({ alive: _a, awake: _w, seen: _s, ...room }) => Object.freeze(room));
   return {
     pits,
@@ -68,7 +70,7 @@ export const hasRooms = () => D !== null; // the arena and the test room have no
 export const isDen = () => !!D?.den;
 export const isSlope = () => !!D?.slope;
 export const isLab = () => !!WORLD.lab;
-export const colours = () => WORLD.pal;
+export const colours = () => WORLD.pal; // frozen in shared.js
 export const stone = () => WORLD.tex;
 export const isRamp = (x, z) => WORLD.ramp(x, z);
 
@@ -114,24 +116,19 @@ export function ground(x, z) {
 export const pits = () => shown.pits;
 /** The open pit at a point, if any. A shut exit is floor. */
 export function inPit(x, z) {
-  for (let i = 0; i < PITS.length; i++) {
-    const p = PITS[i];
-    if (!p.shut && x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1) return shown.pits[i];
+  for (let i = 0; i < shown.pits.length; i++) {
+    const p = shown.pits[i];
+    if (x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1 && !PITS[i].shut) return p;
   }
   return undefined;
 }
 /** Within `r` of a pit or a column: nothing should be put down there. */
 export const nearPit = (x, z, r) =>
-  PITS.some(p => x > p.x0 - r && x < p.x1 + r && z > p.z0 - r && z < p.z1 + r) ||
-  PILLARS.some(c => Math.hypot(x - c.x, z - c.z) < r + c.r);
+  shown.pits.some(p => x > p.x0 - r && x < p.x1 + r && z > p.z0 - r && z < p.z1 + r) ||
+  shown.columns.some(c => Math.hypot(x - c.x, z - c.z) < r + c.r);
 /** The column a body of radius `r` touches, if any. */
-export function inCol(x, z, r) {
-  for (let i = 0; i < PILLARS.length; i++) {
-    const c = PILLARS[i];
-    if (Math.abs(x - c.x) < r + c.r && Math.hypot(x - c.x, z - c.z) < r + c.r) return shown.columns[i];
-  }
-  return undefined;
-}
+export const inCol = (x, z, r) =>
+  shown.columns.find(c => Math.abs(x - c.x) < r + c.r && Math.hypot(x - c.x, z - c.z) < r + c.r);
 
 export const columns = () => shown.columns;
 export const strips = () => shown.strips; // stretches of edge without a bank: vines, a web, or bare flat stone

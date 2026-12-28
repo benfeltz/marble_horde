@@ -13,8 +13,8 @@ const web = () => level.strips().find(s => s.web);
 
 beforeEach(() => {
   level.enterWorld(labWorld());
-  sling.release();
-  surfaces.forgetThrows();
+  sling.resetSling();
+  surfaces.resetSurfaces();
 });
 
 test('it finds what is on a wall and on the floor', () => {
@@ -28,20 +28,20 @@ test('it finds what is on a wall and on the floor', () => {
 });
 
 test('vines throw you unless you only nudge them again', () => {
-  assert.equal(surfaces.springs(vines(), 1, 10), false, 'too slow');
-  assert.equal(surfaces.springs(vines(), 4, 10), true);
-  assert.equal(surfaces.springs(vines(), 4, 11), false, 'slow, and only just thrown');
-  assert.equal(surfaces.springs(vines(), 8, 11), true, 'fast always counts');
-  assert.equal(surfaces.springs(vines(), 4, 14), true, 'fresh again');
+  assert.equal(surfaces.tryThrow(vines(), 1, 10), false, 'too slow');
+  assert.equal(surfaces.tryThrow(vines(), 4, 10), true);
+  assert.equal(surfaces.tryThrow(vines(), 4, 11), false, 'slow, and only just thrown');
+  assert.equal(surfaces.tryThrow(vines(), 8, 11), true, 'fast always counts');
+  assert.equal(surfaces.tryThrow(vines(), 4, 14), true, 'fresh again');
   assert.deepEqual([surfaces.springSpeed(2), surfaces.springSpeed(10)], [8, 11.5]);
 });
 
 test('a column gives up after three throws in a row, unless other vines had a turn', () => {
   const column = level.columns().find(c => c.vine);
-  const hits = n => Array.from({ length: n }, (_, i) => surfaces.springs(column, 9, 20 + i * 0.5));
+  const hits = n => Array.from({ length: n }, (_, i) => surfaces.tryThrow(column, 9, 20 + i * 0.5));
   assert.deepEqual(hits(4), [true, true, true, false]);
-  surfaces.springs(vines(), 9, 22);
-  assert.equal(surfaces.springs(column, 9, 22.5), true);
+  surfaces.tryThrow(vines(), 9, 22);
+  assert.equal(surfaces.tryThrow(column, 9, 22.5), true);
 });
 
 test('what you hit wobbles for a moment', () => {
@@ -65,7 +65,7 @@ const grab = () => sling.grab(web(), { nx: 0, nz: 1 }, { x: 2, z: -23.4, vx: 0, 
 
 test('a web holds you until you tap, and a longer stretch throws harder', () => {
   const shoot = seconds => {
-    sling.release();
+    sling.resetSling();
     grab();
     assert.deepEqual(sling.step(seconds, at), { held: true });
     assert.equal(sling.letFly(), true);
@@ -96,7 +96,17 @@ test('knocked off, or rolled clear, ends the hold', () => {
   assert.equal(sling.letFly(), false, 'nothing to let go of');
   grab();
   assert.deepEqual(sling.step(0.1, { ...at, speed: 7 }), { held: false });
-  assert.deepEqual([sling.isHeld(), sling.isBusy()], [false, true]);
+  assert.deepEqual([sling.isHeld(), sling.isNear()], [false, true]);
   sling.step(0.1, { ...at, z: -21 });
-  assert.equal(sling.isBusy(), false);
+  assert.equal(sling.isNear(), false);
+});
+
+test('a new level starts still, with nothing holding you', () => {
+  surfaces.strike(vines(), 5);
+  grab();
+  assert.deepEqual([sling.stretch(), sling.wall().web], [0, web()]);
+  surfaces.resetSurfaces();
+  sling.resetSling();
+  assert.equal(surfaces.swing(vines(), 5.05), 0);
+  assert.equal(sling.isNear(), false);
 });
