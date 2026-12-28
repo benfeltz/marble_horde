@@ -9,7 +9,7 @@ import * as sling from '../world/sling.js';
 import { mudAt, resetSurfaces, splashes, wade } from '../world/surfaces.js';
 import { bounceOffColumn, bounceOffEdges, stepWeb } from './bumps.js';
 import * as grip from './grip.js';
-import * as rebound from './rebound.js';
+import * as afterBounce from './after-bounce.js';
 
 /** @typedef {import('../../types/run').Marble} Marble */
 /**
@@ -32,7 +32,7 @@ export const howSunk = () => sunk;
 
 /** What it was in the middle of ends: for a new level. */
 export function resetRoll() {
-  rebound.forget();
+  afterBounce.forget();
   grip.resetGrip();
   sunk = 0;
   sling.resetSling();
@@ -83,7 +83,7 @@ function fall(M, dt, { radius, doing }) {
 
 /** Flicking away from vines in time throws you harder: a shot worth learning. @param {Marble} M @param {number} dt @param {Rolling} now */
 function throwHarder(M, dt, { push, settings, feel, doing }) {
-  const off = rebound.flickAway(dt, overFloor(push.sx, push.sy));
+  const off = afterBounce.flickAway(dt, overFloor(push.sx, push.sy));
   if (!off) return;
   const k = Math.min(1.3, (settings.top * 1.35) / Math.hypot(M.vx, M.vy, M.vz));
   if (k > 1) {
@@ -153,9 +153,9 @@ function land(M, { radius, feel, doing }) {
     M.vy -= b * into * ny;
     M.vz -= b * into * nz;
     if (isHard) {
-      feel.landing({ x: M.x, y: h - radius + 0.25, z: M.z });
+      feel.landingDust({ x: M.x, y: h - radius + 0.25, z: M.z });
       doing.landedHard();
-      feel.landed();
+      feel.landingThud();
     }
   }
   M.y = h;

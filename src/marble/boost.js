@@ -1,7 +1,7 @@
 // The boost: flick the screen and the marble shoots that way, just above top speed, however it was rolling.
 // Smashing fills it, one at a time, and every floor starts with a full one. Right after a bounce it goes further.
 import { loosen } from './grip.js';
-import * as rebound from './rebound.js';
+import * as afterBounce from './after-bounce.js';
 import { overFloor } from './roll.js';
 
 const BANKED = 1.2; // times as fast, right after a bounce
@@ -28,10 +28,10 @@ export function fill(part) {
 export function fire(M, sx, sy, { settings, time, feel }) {
   if (!isReady()) return false;
   const way = overFloor(sx, sy);
-  const isBank = rebound.isBank(time());
+  const isBank = afterBounce.isBank(time());
   const v = Math.max(Math.hypot(M.vx, M.vy, M.vz), settings.top * settings.boost * (isBank ? BANKED : 1));
   tank.full = 0;
-  rebound.forget();
+  afterBounce.forget();
   loosen(0.4);
   M.vx = way.x * v;
   M.vz = way.z * v;

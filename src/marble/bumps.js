@@ -5,13 +5,13 @@ import { COLUMN_HEIGHT } from '../world/shared.js';
 import * as sling from '../world/sling.js';
 import { springSpeed, strike, stripAt, tryThrow } from '../world/surfaces.js';
 import { loosen } from './grip.js';
-import * as rebound from './rebound.js';
+import * as afterBounce from './after-bounce.js';
 
 /** @typedef {import('../../types/run').Marble} Marble */
 /** @typedef {import('./roll.js').Rolling} Rolling */
 
 const CLEAR = 0.001; // metres left between the marble and what it hit
-const MOST = 1.35; // of top speed: two vines can't pump you up for ever
+const MOST = 1.35; // of top speed: two vines can't pump you up for ever. How hard vines throw is in world/surfaces.js
 const SOFT = 0.6; // of its speed back, off a banked edge
 const FLAT = 0.85; // off a flat wall
 const RUBBER = 0.95;
@@ -55,7 +55,8 @@ function bounceOffEdge(M, axis, now) {
     throwBack(M, touching(M, axis, way * radius), off, v, now);
     return false;
   }
-  hitStone(at, off, v, [0.94, 1.06], now);
+  now.feel.wall(at, off, v);
+  afterStone(v, now);
   M[a] = edgeBefore(at[a], way) - way * (radius + CLEAR);
   M[va] *= -(relic.rubber ? RUBBER : strip ? FLAT : SOFT);
   if (strip && v > 4) loosen(0.2);
@@ -68,10 +69,9 @@ function edgeBefore(at, way) {
   return (way > 0 ? Math.floor(at + half) : Math.ceil(at + half)) - half;
 }
 
-/** Bare stone, `v` being how fast into it. @param {{x: number, y: number, z: number}} at @param {{nx: number, nz: number}} off @param {number} v @param {[number, number]} pitch @param {Rolling} now */
-function hitStone(at, off, v, pitch, now) {
-  if (v > 4) rebound.bounced(now.time());
-  now.feel.wall(at, off, v, pitch);
+/** What hitting bare stone at speed `v` lets you do next. @param {number} v @param {Rolling} now */
+function afterStone(v, now) {
+  if (v > 4) afterBounce.bounced(now.time());
   if (relic.rubber && v > 3) now.doing.readyDouble();
 }
 
@@ -97,7 +97,8 @@ export function bounceOffColumn(M, now) {
     throwBack(M, at, off, -v, now);
     return;
   }
-  hitStone(at, off, -v, [0.8, 0.9], now);
+  now.feel.column(at, off, -v);
+  afterStone(-v, now);
   const k = relic.rubber ? 1.95 : 1.6;
   M.vx -= k * v * off.nx;
   M.vz -= k * v * off.nz;
@@ -106,8 +107,8 @@ export function bounceOffColumn(M, now) {
 /** Vines threw it. @param {Marble} M @param {{x: number, y: number, z: number}} at @param {{nx: number, nz: number}} off @param {number} v how fast it hit them @param {Rolling} now */
 function throwBack(M, at, off, v, now) {
   loosen(0.4);
-  rebound.bounced(now.time());
-  if (v > 3) rebound.thrown(off);
+  afterBounce.bounced(now.time());
+  if (v > 3) afterBounce.thrown(off);
   const fast = speedOf(M);
   const most = now.settings.top * MOST;
   if (fast > most) {

@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 
 const STEPS = 12; // along its length
+const SHORTEST = 1.4; // metres
+const LONGER = 3.8; // metres more at full push
 const PALE = new THREE.Color('#fffbe8');
 const EMBER = new THREE.Color('#ff6a1f');
 
@@ -54,7 +56,7 @@ export class Beam {
     const { position } = this.#mesh.geometry.attributes;
     for (let j = 0; j <= STEPS; j++) {
       const along = j / STEPS;
-      const out = radius * 0.7 + along * (1.4 + power * 3.8);
+      const out = radius * 0.7 + along * (SHORTEST + power * LONGER);
       const wide = (0.8 - 0.35 * along) * size;
       for (const side of [-1, 0, 1]) {
         const x = marble.x + ux * out - uz * side * wide;

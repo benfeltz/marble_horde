@@ -131,3 +131,50 @@ test('the hat grows with the marble, turns the way it goes and never rolls', () 
   near(head.position.y, 1.8);
   assert.ok(head.position.x > 3, 'leaning into its speed');
 });
+
+test('a trail does not reach across a jump to another place, and cools with time', () => {
+  const { hot, laid, roll } = stone();
+  const tied = strip => hot.mesh.geometry.index.array.slice(strip * 24, strip * 24 + 24).some(Boolean);
+  roll(-6);
+  roll(6);
+  assert.deepEqual([laid(), tied(1)], [2, false]);
+  const picture = new THREE.Texture();
+  hot.draw(4, picture);
+  const { now, map } = hot.mesh.material.uniforms;
+  assert.deepEqual([now.value, map.value === picture], [4, true]);
+  hot.draw(5, null);
+  assert.ok(map.value && map.value !== picture, 'plain grey without a picture');
+});
+
+test('the oldest strip is cut loose, so the ring never joins its own tail', () => {
+  const { hot, roll } = stone();
+  for (let i = 0; i < 140; i++) roll(i % 2 ? 0.4 : 0);
+  const { array } = hot.mesh.geometry.index;
+  const next = 140 % 128;
+  assert.ok(!array.slice(next * 24, next * 24 + 24).some(Boolean));
+  assert.ok(array.slice((next + 1) * 24, (next + 1) * 24 + 24).some(Boolean));
+});
+
+test('the beam turns to ember once you are fast enough to smash', () => {
+  const beam = new Beam({ scene: new THREE.Scene(), groundY: () => 0 });
+  const green = isFast => {
+    const now = { push: { x: 0, y: 1 }, radius: RADIUS, size: 1, isFast, isShown: true };
+    for (let i = 0; i < 60; i++) beam.draw({ x: 0, z: 0 }, now);
+    return beam.mesh.material.color.g;
+  };
+  assert.ok(green(true) < green(false) / 2);
+});
+
+test('the hat lifts only in a fall', () => {
+  const scene = new THREE.Scene();
+  const closet = /** @type {any} */ ({ opened: false, on() {}, get: () => null, has: () => false, load() {} });
+  const outfit = new Outfit(scene, new Ball(scene, RADIUS), closet);
+  const look = { hat: null, gear: [], cls: 'archer', colour: '#fff' };
+  const lift = air => {
+    for (let i = 0; i < 60; i++)
+      outfit.draw({ x: 0, y: 0, z: 0, vx: 0, vy: -12, vz: 0, air }, look, { time: i / 60, size: 1, glow: 0 });
+    return outfit.groups.head.position.y;
+  };
+  near(lift(false), 0.4);
+  assert.ok(lift(true) > 0.7);
+});

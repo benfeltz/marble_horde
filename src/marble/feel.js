@@ -1,4 +1,5 @@
-// What you see, hear and feel when something happens to the marble. Nothing here changes how it rolls.
+// What you see, hear and feel when something happens to the marble.
+// Careful: the pitch of a wall is drawn from `Math.random`, like the rest of the run, so one draw more or less here changes how a run plays.
 import * as THREE from 'three';
 import { HORN, PUFF, STONE } from '../bits.js';
 import { rnd } from '../util.js';
@@ -8,6 +9,11 @@ const SILK = new THREE.Color('#e8f4ff');
 const GOLD = new THREE.Color('#ffc531');
 const MUD = new THREE.Color('#7a4a26');
 const DUST = new THREE.Color('#e8d3b0');
+
+/** @type {[number, number]} */
+const WALL_PITCH = [0.94, 1.06];
+/** @type {[number, number]} */
+const COLUMN_PITCH = [0.8, 0.9];
 
 /** @typedef {{x: number, y: number, z: number}} Point */
 /** Which way is off what it hit, length 1. @typedef {{nx: number, nz: number}} Off */
@@ -52,8 +58,16 @@ export class Feel {
     bits.dust(3 * k, x, y - 0.2, z, 2.5, 1, DUST);
   }
 
-  /** It hit bare stone. `pitch`: from and to. @param {Point} at @param {Off} off @param {number} v @param {[number, number]} pitch */
-  wall(at, off, v, pitch) {
+  /** @param {Point} at @param {Off} off @param {number} v how hard */
+  wall(at, off, v) {
+    this.#stone(at, off, v, WALL_PITCH);
+  }
+  /** @param {Point} at @param {Off} off @param {number} v how hard */
+  column(at, off, v) {
+    this.#stone(at, off, v, COLUMN_PITCH);
+  }
+  /** @param {Point} at @param {Off} off @param {number} v @param {[number, number]} pitch from and to */
+  #stone(at, off, v, pitch) {
     const { sfx, thump } = this.#senses;
     this.chip(at, off, v);
     if (v > 3) sfx('wall', Math.min(0.6, v * 0.035), rnd(...pitch)) || thump(70, 0.2, 0.1);
@@ -115,11 +129,11 @@ export class Feel {
     this.#senses.thump(200, 0.3, 0.6);
   }
 
-  /** The ring of dust round a hard landing. @param {Point} at */
-  landing({ x, y, z }) {
+  /** A hard landing: first the ring of dust, then the thud. Apart, because the Quake blast comes between them. @param {Point} at */
+  landingDust({ x, y, z }) {
     this.#bits?.dust(9, x, y, z, 0, 1.3, DUST, 0.8, 6.5);
   }
-  landed() {
+  landingThud() {
     const { sfx, thump, shake } = this.#senses;
     sfx('wall', 0.45, 0.55) || thump(60, 0.35, 0.14);
     shake(0.2, 0.6);

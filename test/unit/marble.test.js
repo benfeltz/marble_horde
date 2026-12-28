@@ -3,12 +3,14 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import * as boost from '../../src/marble/boost.js';
 import { Feel } from '../../src/marble/feel.js';
-import * as rebound from '../../src/marble/rebound.js';
+import { gripNow, loosen } from '../../src/marble/grip.js';
+import * as afterBounce from '../../src/marble/after-bounce.js';
 import { howSunk, overFloor, resetRoll, stepRoll } from '../../src/marble/roll.js';
 import * as relics from '../../src/pickups/relics.js';
 import { arenaWorld } from '../../src/world/arena.js';
 import * as level from '../../src/world/level.js';
 import * as sling from '../../src/world/sling.js';
+import { swing } from '../../src/world/surfaces.js';
 
 const DT = 1 / 120;
 const RADIUS = 0.6;
@@ -202,7 +204,7 @@ test('only a hard landing is felt', () => {
   roll(marble({ y: 1 }), 0.5);
   assert.deepEqual(did, []);
   const M = roll(marble({ y: 5 }), 1);
-  assert.deepEqual(did, ['landing', 'hard', 'landed']);
+  assert.deepEqual(did, ['landingDust', 'hard', 'landingThud']);
   assert.equal(M.air, false);
 });
 
@@ -212,10 +214,10 @@ test('a boost goes just above top speed, and further right after a bounce', () =
   near(M.vx, settings.top * 1.35);
   assert.equal(boost.fire(M, 1, 0, now), false, 'empty');
   boost.refill();
-  rebound.bounced(time - 0.3);
+  afterBounce.bounced(time - 0.3);
   boost.fire(M, Math.SQRT1_2, -Math.SQRT1_2, now);
   near(M.vx, settings.top * 1.35 * 1.2);
-  assert.equal(rebound.isBank(time), false, 'one bounce, one bank shot');
+  assert.equal(afterBounce.isBank(time), false, 'one bounce, one bank shot');
   boost.refill();
   Object.assign(M, { vx: 40, vz: 0 });
   boost.fire(M, 0, 1, now);
@@ -244,4 +246,93 @@ test('feeling works without the pictures, falls back to a beep, and gives each h
   feeling.boostReady();
   feeling.boostReady();
   assert.equal(heard.filter(h => h === 'Flick to boost!').length, 1);
+});
+
+test('a new level ends whatever the marble was in the middle of', () => {
+  floor({ muds: [{ x: 0, z: 0, r: 5 }] });
+  roll(marble(), 0.3);
+  afterBounce.bounced(time);
+  afterBounce.thrown({ nx: 1, nz: 0 });
+  loosen(9);
+  const web = { a: 'x', at: EDGE, from: -9, to: 9, in: -1, web: true };
+  sling.grab(web, { nx: -1, nz: 0 }, marble({ x: 9 }), 10);
+  resetRoll();
+  assert.equal(howSunk(), 0);
+  assert.equal(afterBounce.isBank(time), false);
+  assert.equal(afterBounce.flickAway(DT, { x: 1, z: 0 }), null);
+  assert.equal(gripNow(false, settings).grip, 1);
+  assert.equal(sling.isNear(), false);
+});
+
+test('vines wobble when they throw you, and a new level stills them', () => {
+  vines();
+  assert.ok(roll(marble({ x: EDGE - RADIUS - 0.03, vx: 5 }), DT).vx < -7);
+  assert.ok(swing(level.strips()[0], time + 0.05) !== 0, 'they wobble');
+  resetRoll();
+  assert.equal(swing(level.strips()[0], time + 0.05), 0);
+});
+
+test('only a real knock counts as a bounce, and rubber doubles only after one', () => {
+  relics.addRelic('rubber');
+  const hit = vx => {
+    did = [];
+    resetRoll();
+    roll(marble({ x: EDGE - RADIUS - 0.005, vx }), DT);
+    return [afterBounce.isBank(time), did.includes('double')];
+  };
+  assert.deepEqual([hit(2), hit(3.6), hit(8)], [[false, false], [false, true], [true, true]]); // prettier-ignore
+});
+
+test('rubber gives back nearly all your speed off a column too', () => {
+  floor({ PILLARS: [{ x: 3, z: 0, y: 0, r: 0.5 }] });
+  const back = () => -roll(marble({ x: 1.95, vx: 10 }), DT).vx;
+  near(back(), 6, 0.2);
+  relics.addRelic('rubber');
+  near(back(), 9.5, 0.3);
+  assert.deepEqual(did, ['column', 'column', 'double']);
+});
+
+test('a web only catches you at speed, and its throw lifts you and loosens your grip', () => {
+  floor({ strips: [{ a: 'x', at: EDGE, from: -9, to: 9, in: -1, web: true }] });
+  roll(marble({ x: EDGE - RADIUS - 0.005, vx: 1.9 }), DT * 2);
+  assert.ok(!did.includes('webCatch'));
+  const M = roll(marble({ x: EDGE - RADIUS - 0.05, vx: 12 }), 0.1);
+  sling.letFly();
+  roll(M, DT);
+  assert.ok(M.vy > 1 && gripNow(false, settings).grip < 1);
+});
+
+test('ice does nothing to you in the air', () => {
+  floor({ ices: [{ x: 0, z: 0, r: 20 }] });
+  roll(marble({ vx: 5, y: 5, air: true }), 0.1);
+  assert.deepEqual(did, []);
+});
+
+/** Everything `feel` passes on, by name. */
+function noted() {
+  /** @type {any[][]} */
+  const said = [];
+  const say = name => (...a) => void said.push([name, ...a]); // prettier-ignore
+  const bits = { power: 0, flash: say('flash'), sparks: say('sparks'), dust: say('dust'), chunks: say('chunks') };
+  const senses = { bits: () => bits, sfx: () => true, thump() {}, haptic() {}, shake: say('shake'), say: say('say') };
+  return { said, feeling: new Feel(senses), of: name => said.filter(s => s[0] === name).map(s => s.slice(1)) };
+}
+
+test('chips fly only from a hard knock', () => {
+  const { said, feeling } = noted();
+  feeling.wall({ x: 0, y: 0, z: 0 }, { nx: 1, nz: 0 }, 3.9);
+  assert.deepEqual(said, []);
+  feeling.wall({ x: 0, y: 0, z: 0 }, { nx: 1, nz: 0 }, 4);
+  assert.ok(said.some(s => s[0] === 'chunks'));
+});
+
+test('a boost leaves its sparks behind you, and a bank shot says so', () => {
+  const { feeling, of } = noted();
+  feeling.boost({ x: 0, y: 0, z: 0 }, { x: 1, z: 0 }, false);
+  assert.equal(of('sparks')[0][4], -1);
+  assert.deepEqual([of('say'), of('shake')], [[], [[0.2, 0.5]]]);
+  feeling.boost({ x: 0, y: 0, z: 0 }, { x: 1, z: 0 }, true);
+  assert.deepEqual(of('say'), [['Bank shot!', 0.9]]);
+  for (let i = 0; i < 2; i++) feeling.webCatch({ x: 0, y: 0, z: 0 });
+  assert.deepEqual(of('say').length, 2, 'the hint about webs comes once');
 });
