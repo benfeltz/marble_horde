@@ -10,6 +10,9 @@ for (const f of readdirSync('test')) {
   if (f.endsWith('.py') && suite !== 'page' && !listed.includes(suite)) bad.push(`test/${f} never runs: add it to the list in ci.yml`);
 }
 
+// The raw level is for tests. Only the test hook, window.proto, may pass it on.
+for (const line of read('src/main.js').split('\n')) if (line.includes('forTests') && !line.startsWith('window.proto=')) bad.push('src/main.js uses level.forTests: add a function to src/world/level.js instead');
+
 const version = JSON.parse(read('package.json')).version.replace(/\.0$/, '');
 for (const [, v] of read('ios/App/App.xcodeproj/project.pbxproj').matchAll(/MARKETING_VERSION = (.*);/g)) if (v !== version) bad.push(`The app says version ${v}, package.json says ${version}`);
 

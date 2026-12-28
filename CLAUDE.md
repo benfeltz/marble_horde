@@ -19,7 +19,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
 `src/main.js` is being split up, one part per pull request, without changing the game. New code goes in its own file, not in `main.js`.
 
 - **One job per file**, about 400 lines at most, with a first line that says what it is for. Functions stay under 60 lines, complexity 15, depth 4 and 5 parameters; lint checks these. Too big means it has more than one job: split it, don't squeeze it.
-- **Shared state has one owner.** The owner file exports it with `export let`; everyone may read it, and only the owner replaces it, through a function (`enterWorld` in `src/world/now.js`). JavaScript enforces this.
+- **State stays private to the file that owns it.** Everyone else goes through its functions, named for what happens (`level.openExit()`, `level.enemyLeft(id)`), as in `src/world/level.js`. Never export a variable that changes. What a function hands out is frozen, so writing to it is an error. Every such function gets a unit test.
 - **Keep rules apart from drawing**, so they run without a browser and get a test in `test/unit/` (`just unit`, under a second).
 - **No circular imports.** What two files need goes in a third.
 - Say what a value is when its name can't: units, ranges, and types in `/** */` comments. Comments give reasons, not a retelling.
@@ -28,7 +28,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
 
 ## How it works
 
-- **World:** `src/world/` builds levels (`dungeon.js`, `terrain.js`, `arena.js`, `slope.js`, on the grid in `plan.js`); `now.js` owns the one you are on. `setWorld(w)` swaps the level. A world is a floor mask `F` (cells), corner heights `H`, room ids `RID`, `PITS`,
+- **World:** `src/world/` builds levels (`dungeon.js`, `terrain.js`, `arena.js`, `slope.js`, on the grid in `plan.js`); `level.js` keeps the one you are on, and is the only way to ask about it or change it. `setWorld(w)` swaps the level and draws it. Tests reach the raw data through `level.forTests`; the game may not. A world is a floor mask `F` (cells), corner heights `H`, room ids `RID`, `PITS`,
   a palette and, for dungeons, `D` (rooms, halls, exit). Mesh and physics share the same data. Off the mask is void: the
   marble bounces at the edge, and `ground()` is only meaningful where `isFloor()`; use `groundY()` for drawing.
 - **Walls:** `buildKerb` puts stone round every edge, outside the floor: `TALL` on the far sides, `LOW` wherever it could hide the marble.

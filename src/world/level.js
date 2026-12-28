@@ -1,0 +1,199 @@
+// The level you are on. This file keeps its data; everyone else asks or tells it through these functions.
+// Layouts handed out are frozen: writing to one is an error. What changes while you play is asked for by room id.
+import { clamp } from '../util.js';
+
+let WORLD = null; // as built by dungeon.js, arena.js or slope.js
+let N, HALF; // cells per side, half of that
+let F, H, RID; // floor mask, corner heights, room id per cell
+let PITS = [];
+let PILLARS = [];
+let D = null; // rooms, halls, exit and door; null in the arena
+let shown = null; // the frozen layouts
+
+const layouts = new WeakMap();
+const kept = new WeakMap();
+
+/* ---------- Coming and going ---------- */
+
+/** Make `w` the level you are on: a freshly built one, or what `bookmark` gave you. */
+export function enterWorld(w) {
+  WORLD = kept.get(w) || w;
+  ({ N, H, F, RID, PITS, D } = WORLD);
+  PILLARS = WORLD.PILLARS || [];
+  HALF = N / 2;
+  if (!layouts.has(WORLD)) layouts.set(WORLD, layoutOf(WORLD));
+  shown = layouts.get(WORLD);
+}
+
+/** Something to give `enterWorld` later, to come back to this level exactly as it is. */
+export function bookmark() {
+  const mark = Object.freeze({});
+  kept.set(mark, WORLD);
+  return mark;
+}
+
+function layoutOf({ D: plan, PITS: holes }) {
+  const list = (a, each) => Object.freeze((a || []).map(each));
+  const pits = list(holes, ({ x0, x1, z0, z1, y, exit, out }) => Object.freeze({ x0, x1, z0, z1, y, exit, out }));
+  const rooms = list(plan?.rooms, ({ alive: _a, awake: _w, seen: _s, ...room }) => Object.freeze(room));
+  return {
+    pits,
+    rooms,
+    exit: rooms[plan?.exit.id],
+    halls: list(plan?.halls, h => Object.freeze({ ...h, a: rooms[h.a.id], b: rooms[h.b.id] })),
+    stretches: list(plan?.segs, g => Object.freeze({ ...g })),
+    pads: list(plan?.pads, ({ x, z, ax }) => Object.freeze({ x, z, ax })),
+  };
+}
+
+/* ---------- What kind of level ---------- */
+
+export const hasRooms = () => D !== null; // the arena and the test room have none
+export const isDen = () => !!D?.den;
+export const isSlope = () => !!D?.slope;
+export const isLab = () => !!WORLD.lab;
+export const colours = () => WORLD.pal;
+export const stone = () => WORLD.tex;
+export const isRamp = (x, z) => WORLD.ramp(x, z);
+
+/* ---------- The ground ---------- */
+
+export const size = () => N; // cells per side; the middle of the level is 0, 0
+export const cellIndex = (x, z) => Math.floor(z + HALF) * N + Math.floor(x + HALF);
+export const isFloorCell = k => F[k] === 1;
+/** Height of a corner of the grid, 0 to `size()` each way. */
+export const corner = (i, j) => H[j * (N + 1) + i];
+
+export function isFloor(x, z) {
+  const i = Math.floor(x + HALF);
+  const j = Math.floor(z + HALF);
+  return i >= 0 && j >= 0 && i < N && j < N && F[j * N + i] === 1;
+}
+
+/** Which room a point is in, or -1. */
+export const roomAt = (x, z) => (isFloor(x, z) ? RID[cellIndex(x, z)] : -1);
+
+const gs = { h: 0, gx: 0, gz: 0 };
+/** Height `h` and slope `gx`, `gz` at a point. Always the same object, so use it before asking again. */
+export function ground(x, z) {
+  const u = clamp(x + HALF, 0, N - 0.001);
+  const v = clamp(z + HALF, 0, N - 0.001);
+  const i = u | 0;
+  const j = v | 0;
+  const a = u - i;
+  const b = v - j;
+  const k = j * (N + 1) + i;
+  const p = H[k];
+  const q = H[k + 1];
+  const r = H[k + N + 1];
+  const s = H[k + N + 2];
+  gs.h = (p * (1 - a) + q * a) * (1 - b) + (r * (1 - a) + s * a) * b;
+  gs.gx = (q - p) * (1 - b) + (s - r) * b;
+  gs.gz = (r - p) * (1 - a) + (s - q) * a;
+  return gs;
+}
+
+/* ---------- Pits, columns and terrain ---------- */
+
+export const pits = () => shown.pits;
+/** The open pit at a point, if any. A shut exit is floor. */
+export function inPit(x, z) {
+  for (let i = 0; i < PITS.length; i++) {
+    const p = PITS[i];
+    if (!p.shut && x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1) return shown.pits[i];
+  }
+  return undefined;
+}
+/** Within `r` of a pit or a column: nothing should be put down there. */
+export const nearPit = (x, z, r) =>
+  PITS.some(p => x > p.x0 - r && x < p.x1 + r && z > p.z0 - r && z < p.z1 + r) ||
+  PILLARS.some(c => Math.hypot(x - c.x, z - c.z) < r + c.r);
+export const inCol = (x, z, r) =>
+  PILLARS.find(c => Math.abs(x - c.x) < r + c.r && Math.hypot(x - c.x, z - c.z) < r + c.r);
+
+// Not frozen yet: the game still keeps its wobble and splash times on these. They get their own file next.
+export const columns = () => PILLARS;
+export const strips = () => WORLD?.strips || [];
+export const muds = () => WORLD.muds || [];
+export const ices = () => WORLD.ices || [];
+
+/* ---------- Rooms ---------- */
+
+export const rooms = () => shown.rooms;
+export const halls = () => shown.halls;
+export const exitRoom = () => shown.exit;
+export const stretches = () => shown.stretches; // of the downhill track
+export const pads = () => shown.pads;
+
+export const isAwake = id => D.rooms[id].awake;
+export const isSeen = id => D.rooms[id].seen;
+export const isClear = id => D.rooms[id].alive <= 0;
+
+/** You rolled into a room. True the first time. */
+export function wakeRoom(id) {
+  const m = D.rooms[id];
+  if (m.awake) return false;
+  m.awake = m.seen = true;
+  return true;
+}
+
+/** An enemy that must be beaten before its room is clear. Room -1 is nobody's, and the arena doesn't count. */
+export function enemyJoined(id) {
+  if (D && id >= 0) D.rooms[id].alive++;
+}
+
+/** True when that was the last one. */
+export function enemyLeft(id) {
+  if (!D || id < 0) return false;
+  return --D.rooms[id].alive === 0;
+}
+
+/* ---------- The way down ---------- */
+
+const hole = () => PITS.findIndex(p => p.exit);
+/** The hole to the next floor, or undefined where there is none. */
+export const exitPit = () => shown.pits[hole()];
+export const isExitOpen = () => PITS[hole()]?.shut === false;
+export function openExit() {
+  PITS[hole()].shut = false;
+  D.exit.seen = true; // so the map shows it
+}
+export function shutExit() {
+  PITS[hole()].shut = true;
+}
+
+/* ---------- The door to the arena ---------- */
+
+const doors = new WeakMap();
+/** Where the door hangs, or null. `left` is which of the two tall walls, `look` which picture. */
+export function door() {
+  const d = D?.door;
+  if (!d) return null;
+  if (!doors.has(d)) {
+    const { x, z, left, id, look = 0 } = d;
+    doors.set(d, Object.freeze({ x, z, left, id, look, y: ground(x + (left ? 0.1 : 0), z + (left ? 0 : 0.1)).h }));
+  }
+  return doors.get(d);
+}
+export function hangDoor({ x, z, left, id }, look) {
+  D.door = { x, z, left, id, look, used: false };
+}
+export function useDoor() {
+  D.door.used = true;
+}
+export const isDoorUsed = () => !!D?.door?.used;
+/** Unused, and its room is clear. */
+export const isDoorOpen = () => !!D?.door && !D.door.used && isSeen(D.door.id) && isClear(D.door.id);
+
+/* ---------- Tests ---------- */
+
+/** The raw data, for `window.proto` and unit tests only; lint fails if the game uses it. */
+export const forTests = {
+  get WORLD() { return WORLD; },
+  get PILLARS() { return PILLARS; },
+  get PITS() { return PITS; },
+  get D() { return D; },
+  get N() { return N; },
+  get F() { return F; },
+  get H() { return H; },
+}; // prettier-ignore
