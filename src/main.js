@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { AssetManager } from './assets.js';
-import { SpriteSheet, hop as hopPose, viewOf, stride } from './sprites.js';
 import {Bits,BONE,SKULL,HORN,SHARD,STONE as CHIP,SPARK as STALK} from './bits.js';
 import { Closet, SLOTS } from './packs.js';
 import { Wardrobe, worn, tidy, gearOf } from './wardrobe.js';
@@ -41,13 +40,14 @@ import * as attacks from './enemies/attacks/attacks.js';
 import * as bombs from './enemies/attacks/bombs.js';
 import { AttackArt } from './enemies/attacks/art.js';
 import { SHOOTERS, SPECIALS, pickSpecials } from './enemies/kinds/index.js';
-import { SpecialArt, poseOf } from './enemies/kinds/art.js';
+import { TraceArt } from './enemies/kinds/traces.js';
+import { HordeArt } from './enemies/art/horde.js';
 import * as graves from './enemies/kinds/graves.js';
 import * as slime from './enemies/kinds/slime.js';
 import { resetPaths, stepPaths } from './enemies/paths.js';
 import { TRAITS, bossHint, bossName, rollBoss } from './enemies/boss/traits.js';
 import { BossArt } from './enemies/boss/art.js';
-import { BIG, GRUNTS, HIT, ICE } from './enemies/tints.js';
+import { BIG, GRUNTS } from './enemies/tints.js';
 import * as roster from './enemies/roster.js';
 import { addEnemy } from './enemies/newcomers.js';
 import * as damage from './enemies/damage.js';
@@ -149,7 +149,6 @@ function drawBoost(){
  halo.visible=full&&S.on&&!M.fall;if(halo.visible){halo.position.set(M.x,M.y,M.z);halo.scale.setScalar(R*4.2*(calm?1:1+.05*Math.sin(S.time*5)))}return full;
 }
 /* ---------- First lesson (src/lesson/) ---------- */
-let dummyS=null,crowS=null,extraS=null;
 function teach(){
  const room=isWanted(S,SAVE,LESSON)&&lesson.begin(!!inp.tilt);if(!room)return;
  for(const [x,z] of room.dummies)Object.assign(newEnemy(x,z,false,-1,'grunt',true),{dummy:true,raised:true,sk:false,sp:0,hp:.5,mhp:.5,s:1.1});
@@ -182,13 +181,9 @@ function setWorld(w,wantsGate=false){if(bits)bits.all.length=0;level.enterWorld(
 /* ---------- Art: everything below works without it, and upgrades itself if the files load (see src/assets.js) ---------- */
 const assets=new AssetManager(ren),closet=new Closet(assets),scenery=new Scenery({scene,assets,groundY}),blob=(x,z,r)=>scenery.shadows.add(x,z,r);
 const LESSON=new URLSearchParams(location.search).has('lesson'),lesson=new Lesson({scene,assets,groundY,beckon:on=>$('act').classList.toggle('hint',on)}); // `?lesson` shows it every run, for trying it out
-let hordeS=null,rangeS=null,specialS=null,bits=null;const zoom=(id,row)=>assets.manifest.assets[id]?.zoom?.[row]??1;
-const bN=new THREE.Vector3(),bO=new THREE.Object3D();
+let bits=null;
 function useArt(){
- const ht=assets.texture('sprite.horde');
- const rt=assets.texture('sprite.ranged'),dt=assets.texture('sprite.dummy'),xt=assets.texture('sprite.extras');if(xt&&!extraS){extraS=new SpriteSheet(xt,4,2,300);scene.add(extraS.mesh)}if(dt&&!dummyS){dummyS=new SpriteSheet(dt,1,1,12);scene.add(dummyS.mesh)}
- if(ht&&!hordeS){hordeS=new SpriteSheet(ht,12,4,320);scene.add(hordeS.mesh)}if(rt&&!rangeS){rangeS=new SpriteSheet(rt,12,2,120);scene.add(rangeS.mesh)}chestArt.dress();pickupArt.dress();const bt=assets.texture('sprite.bits');if(bt&&!bits)bits=new Bits(bt,scene,(x,z)=>isFloor(x,z)&&!inPit(x,z)?groundY(x,z):null);
- for(const [id,m] of[['enemy.grunt',crowd],['enemy.spit',spitM],['enemy.turret',turM]]){const f=assets.geometry(id);if(f){m.geometry=f.geometry;m.material=f.material}}
+ hordeArt.dress();chestArt.dress();pickupArt.dress();const bt=assets.texture('sprite.bits');if(bt&&!bits)bits=new Bits(bt,scene,(x,z)=>isFloor(x,z)&&!inPit(x,z)?groundY(x,z):null);
  scenery.dress();settle();
 }
 const artReady=(async()=>{await null;if(new URLSearchParams(location.search).get('art')!=='off'){await assets.init();await assets.preload(assets.group('core'),p=>{const b=$('load');if(b)b.style.transform=`scaleX(${p})`});await closet.open();await closet.load([...Object.keys(CLS),...wearing()])}closet.opened=true;useArt();portraits();assets.ready=true;$('loading').hidden=true})();
@@ -249,22 +244,7 @@ function drawBeam(){
  for(let j=0;j<=BEAM;j++){const u=j/BEAM,f=R*.7+u*L,w=(.8-.35*u)*(R/R0);for(let i=0;i<3;i++){const l=(i-1)*w,X=M.x+ux*f-uz*l,Z=M.z+uz*f+ux*l;q.setXYZ(j*3+i,X,groundY(X,Z)+.08,Z)}}
  q.needsUpdate=true;beam.material.color.lerp(speed()>=T.smash?EMBER:PALE,.15);beam.material.opacity=.7+.3*p;
 }
-/* enemies: one gumdrop with eyes, one draw call */
-const MAX=roster.MOST,crowd=(()=>{
- const body=new THREE.LatheGeometry([[0,0],[.46,0],[.5,.14],[.46,.42],[.32,.72],[.14,.86],[0,.9]].map(p=>new THREE.Vector2(...p)),14).toNonIndexed();
- const parts=[[body,1]];for(const s of[-1,1]){const e=new THREE.SphereGeometry(.095,8,6).toNonIndexed();e.translate(s*.16,.55,.38);parts.push([e,.03])}
- const P=[],Q=[],C=[];for(const [g,k] of parts){P.push(...g.attributes.position.array);Q.push(...g.attributes.normal.array);for(let i=0;i<g.attributes.position.count;i++)C.push(k,k,k)}
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(Q,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));
- const m=new THREE.InstancedMesh(g,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),MAX);m.castShadow=true;m.frustumCulled=false;m.setColorAt(0,new THREE.Color());scene.add(m);return m})();
-/* ranged bodies, armor caps and health bars */
-const merged=parts=>{const P=[],Q=[],C=[];for(let [g,k] of parts){g=g.toNonIndexed();P.push(...g.attributes.position.array);Q.push(...g.attributes.normal.array);for(let i=0;i<g.attributes.position.count;i++)C.push(k,k,k)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(Q,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));return g};
-const bodies=(g,n)=>{const m=new THREE.InstancedMesh(g,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),n);m.castShadow=true;m.frustumCulled=false;m.count=0;m.setColorAt(0,new THREE.Color());scene.add(m);return m};
-const eyes=(y,z)=>[-1,1].map(s=>[new THREE.SphereGeometry(.09,8,6).translate(s*.17,y,z),.03]);
-const spitM=bodies(merged([[new THREE.LatheGeometry([[0,0],[.42,0],[.5,.25],[.34,.55],[.24,.75],[.4,1.02],[.3,1.02],[.12,.8]].map(p=>new THREE.Vector2(...p)),14),1],...eyes(.38,.42)]),60);
-const turM=bodies(merged([[new THREE.CylinderGeometry(.42,.56,.5,8).translate(0,.25,0),1],[new THREE.SphereGeometry(.36,12,8).translate(0,.58,0),1.3],[new THREE.CylinderGeometry(.13,.17,.6,8).rotateX(Math.PI/2).translate(0,.62,.5),.25],...eyes(.74,.27)]),60);
-const capM=bodies(merged([[new THREE.SphereGeometry(.5,14,6,0,Math.PI*2,0,Math.PI*.42).scale(1,1.05,1).translate(0,.46,0),1],[new THREE.ConeGeometry(.1,.3,6).translate(0,1.08,0),1]]),200);
-const barM=[['#1f1a45',1.16,.22],['#f0364f',1,.12]].map(([c,w,h],i)=>{const m=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,h).translate(.5,0,i*.02),new THREE.MeshBasicMaterial({color:c,depthTest:false}),200);m.userData.w=w;m.renderOrder=5+i;m.frustumCulled=false;m.count=0;scene.add(m);return m});
-capM.material.emissive.set('#565a6e');const STEEL=new THREE.Color('#aab4c8');
+const MAX=roster.MOST,hordeArt=new HordeArt({scene,assets,shadow:blob,drawSpit:(sheet,time,facing)=>attackArt.drawSpit(sheet,time,facing)});
 
 
 /* ---------- Input: everything becomes sx (right) and sy (up), -1..1 ---------- */
@@ -612,7 +592,6 @@ const target={marble:M,get radius(){return R},groundY,isLow:(x,z,h)=>M.y-R<groun
  onExplode:b=>{if(b.own){ringT=0;ringR=b.r;ring.material.color.set('#ff9d00');ring.position.set(b.x,b.y+.3,b.z)}else burst(b.x,b.y,b.z,b.r,b.r,'#ff9d00',3);sfx('boom',.7,1.1)||thump(60,.5,.35)}};
 function stepFoe(dt){if(powerups.isFrozen())return;if(S.slow>0)dt*=.5;if(attacks.stepAttacks(dt,target))bombs.stepBombs(dt,target)}
 const attackArt=new AttackArt({scene,groundY});
-const bU=new THREE.Vector3(),Zed=new THREE.Vector3(0,0,1),HELM={imp:[.79,.64,.06],bones:[.79,.64,-.04],big:[.8,.5,0],turret:[.8,.52,0],lord:[.79,.53,-.02]};                    // per body: how far up it sits, how wide, how far forward in a side view. All in body heights
 
 /* ---------- What enemies may ask about the game and do in it. Their thinking is in src/enemies/kinds/ and boss/ ---------- */
 const EFFECTS={charge:()=>sfx('roar',.25,1.9)||thump(240,.25,.2),leap:()=>sfx('spit',.3,1.5)||thump(500,.12,.12),dig:()=>sfx('pound',.25,1.7)||thump(70,.4,.12),raise:()=>sfx('bones',.5,.6)||thump(300,.6,.25),
@@ -640,11 +619,7 @@ function stepGraves(dt){
  for(const r of graves.stepRises(dt)){if(roster.all().length>=MAX-4||!isFloor(r.x,r.z))continue;
   const c=newEnemy(r.x,r.z,false,r.rm,'grunt',true);c.sk=true;c.raised=r.by;c.awake=true;c.hp=c.mhp*=.6;level.enemyJoined(r.rm)}
 }
-const specialArt=new SpecialArt({scene,groundY});
-function drawSpecials(){
- if(!specialS){const t=assets.texture('sprite.deep');if(t){specialS=new SpriteSheet(t,12,Object.keys(SPECIALS).length,90);scene.add(specialS.mesh)}}
- specialArt.draw(roster.all(),S.time);
-}
+const traceArt=new TraceArt({scene,groundY});
 
 /* ---------- Power-ups: they pull you across the arena. Where they lie and how long they last is in src/pickups/powerups.js ---------- */
 const ring=new THREE.Mesh(new THREE.RingGeometry(.86,1,48).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#ff7a1a',transparent:true,side:THREE.DoubleSide,depthTest:false}));ring.visible=false;scene.add(ring);let ringT=9,ringR=9;
@@ -703,7 +678,7 @@ function stepBall(dt){
 
 /* ---------- Horde ---------- */
 /* ---------- Frame ---------- */
-const o=new THREE.Object3D(),q=new THREE.Quaternion(),ax=new THREE.Vector3(),look=new THREE.Vector3(0,2,0),want=new THREE.Vector3();let dist=45,acc=0;
+const q=new THREE.Quaternion(),ax=new THREE.Vector3(),look=new THREE.Vector3(0,2,0),want=new THREE.Vector3();let dist=45,acc=0;
 // The arena's waves: spawn what is still to come, and a second after the last one falls, offer a skill. True: stop here, the player is picking.
 function stepWave(dt){
  if(S.queue>0){
@@ -741,7 +716,7 @@ function drawLevel(){
  $('dot').className=m>=.99?'full':m<=(direct?.02:T.dead/T.full)?'idle':'';
  $('flat').hidden=!inp.tilt;const w=24+2*DOT*T.dead/T.full+4;$('flat').style.width=$('flat').style.height=w+'px';
 }
-let drawnAt=0,fps=60;
+let fps=60;
 
 function render(){
  if(!$('tune').hidden)$('sensor').textContent=`${Math.round(fps)} frames a second. ${sensor||''}`;
@@ -750,34 +725,8 @@ function render(){
  ball.position.set(M.x,M.y,M.z);drawHat();scenery.shadows.begin();own.position.set(M.x+.8,M.y+3,M.z+.8);scenery.draw({time:S.time,marble:{x:M.x,y:M.y,z:M.z,radius:R},push:inp,camera:cam,isExitLit:den.isWayOutOpen(),calm});drawTerrain();drawLesson();const blink=S.safe>0&&S.hp<S.max&&Math.floor(S.safe*10)%2;
  const sp=speed(),hot=sp>=T.smash;ballMat.emissiveIntensity=powerups.isRushing()?.8+.3*Math.sin(S.time*25):blink?1.2:hot?.45:0;
  heat.draw();
- skillArt.draw(S.time);pickupArt.draw(S.time,S.on);drawEffects();drawGold(1/60);bits?.draw(cam.quaternion);classArt.draw(M,R);drawAbility();attackArt.draw({enemies:roster.all(),time:S.time,painted:!!extraS});drawSpecials();chestArt.draw(S.time,S.on||S.dead);drawBoss();if(S.on)drawMap();
- const cnt=new Map([[crowd,0],[spitM,0],[turM,0]]);let caps=0,bars=0;for(const h of[hordeS,rangeS,specialS])if(h)h.begin();const rd=clamp(S.time-drawnAt,0,.1);drawnAt=S.time;
- if(race.isRacing()&&!crowS){const t=assets.texture('sprite.scarecrows');if(t){crowS=new SpriteSheet(t,4,1,MAX);scene.add(crowS.mesh)}}   // comes with floor 3's art
- dummyS?.begin();crowS?.begin();extraS?.begin();if(extraS)attackArt.drawSpit(extraS,S.time,cam.quaternion);for(const e of roster.all()){if(e.kind==='boss'||e.gone&&e.kind==='mole')continue;
-  const straw=e.look>=0?crowS:dummyS;if(e.dummy&&straw){const h=2.3*e.s*(e.mode?clamp((1.3-e.t)*3,.001,1):1);straw.add(e.look||0,0,e.x,e.y,e.z,h,h,cam.quaternion,e.mode?e.t*e.spin:Math.sin(S.time*1.5+e.ph)*.03,e.flash>0?HIT:null,e.flash>0?2:0);if(e.mode!==2)blob(e.x,e.z,.5*e.s);continue}
-  const dk=SPECIALS[e.kind],shooter=e.kind==='spit'||e.kind==='turret',sheet=dk?specialS:shooter?rangeS:hordeS,painted=!!sheet,m=e.kind==='spit'?spitM:e.kind==='turret'?turM:crowd,n=cnt.get(m);if(n>=(m===crowd?MAX:60))continue;
-  let hop=0,fr=0,sway=0;const idle=e.mode||powerups.isFrozen()||!e.awake||e.kind==='turret'||e.stun>0;
-  if(!painted)hop=idle?0:Math.abs(Math.sin(S.time*9*e.sp+e.ph))*.16;
-  else if(e.mode)fr=e.kind==='turret'?0:e.kind==='spit'?2:1+(e.ph>3?1:0);
-  else if(e.kind==='turret')fr=e.wind>0?1:S.time-(e.shot??-9)<.45?2:0;
-  else{const f=stride(e,rd,(e.kind==='spit'?2.1:1.5)*e.s);if(!idle&&e.still<.1){
-    if(e.kind==='spit')[fr,hop]=hopPose(e.wk);
-    else{fr=f;const a=Math.PI/2*(e.wk-.5);hop=Math.abs(Math.sin(a))*.1;sway=Math.cos(a)*(e.big?.09:.07)}}                             // up as the legs pass, rocking from foot to foot
-   if(e.kind==='spit'&&e.awake&&e.atk<.4&&!powerups.isFrozen()&&Math.hypot(e.x-M.x,e.z-M.z)<15){fr=1;hop=0}}                              // cheeks fill before it spits
-  if(painted&&dk)[fr,hop,sway]=poseOf(e,rd,S.time);const up=e.yo||0;
-  const s=e.s*Math.min(1,e.t/.3+(e.mode?1:0))*(e.mode?clamp((1.3-e.t)*3,0.001,1):1);o.position.set(e.x,e.y+hop+up,e.z);o.rotation.set(e.mode?e.t*e.spin:0,e.face,e.mode?e.t*e.spin*.6:0);o.scale.set(s*(1+hop*.4),s*(1-hop*.4),s*(1+hop*.4));o.updateMatrix();
-  if(painted){const row=dk?dk.row:shooter?+(e.kind==='turret'):(e.big?2:0)+(e.sk?1:0),h=(dk?dk.h:e.big?1.62:e.kind==='spit'?1.55:1.75)*s*zoom(dk?'sprite.deep':shooter?'sprite.ranged':'sprite.horde',row),wh=e.flash>0||(e.el==='bomb'&&!e.mode&&Math.sin(S.time*14+e.ph)>.5),ice=powerups.isFrozen()&&!e.mode,view=e.vw=viewOf(e.face,e.vw),turn=e.mode?e.t*e.spin*(e.ph>3?1:-1):view%2?0:sway;
-   sheet.add(view+4*fr,row,e.x,e.y+hop+up,e.z,h*(1+hop*.4),h*(1-hop*.4),cam.quaternion,turn,wh?HIT:ice?ICE:e.c,wh?2:ice?.75:e.el?.8:0);
-   if(e.mode!==2)blob(e.x,e.z,.46*s*(e.mode?.7:1));
-   if(e.arm>0&&extraS){const [rise,girth,out]=e.kind==='turret'?HELM.turret:e.big?e.sk?HELM.lord:HELM.big:e.sk?HELM.bones:HELM.imp,k=view===1?1:view===3?-1:0;bN.set(0,1,0).applyQuaternion(cam.quaternion);
-    o.position.set(e.x,e.y+hop,e.z).addScaledVector(bN,h/2);bU.set(k*out*h,(rise-.5)*h,.12).applyAxisAngle(Zed,turn).applyQuaternion(cam.quaternion);extraS.pin(view,0,o.position.add(bU),girth*h,girth*h,cam.quaternion,turn,wh?HIT:ice?ICE:null,wh?2:ice?.75:0)}
-   else if(e.arm>0){const t=(e.big?.3:shooter?.24:.36)*h;o.position.set(e.x,e.y+hop,e.z).addScaledVector(bN.set(0,1,0).applyQuaternion(cam.quaternion),h/2).addScaledVector(bN.set(-Math.sin(turn),Math.cos(turn),0).applyQuaternion(cam.quaternion),t);
-    o.quaternion.copy(cam.quaternion).multiply(bO.quaternion.setFromAxisAngle(bN.set(0,0,1),turn)).multiply(bO.quaternion.setFromAxisAngle(bN.set(1,0,0),.55));o.scale.setScalar(.8*s);o.translateY(-.42*s)}}       // the helmet sits on the brow, clear of the eyes
-  else{m.setMatrixAt(n,o.matrix);m.setColorAt(n,e.flash>0||(e.el==='bomb'&&!e.mode&&Math.sin(S.time*14+e.ph)>.5)?HIT:powerups.isFrozen()&&!e.mode?ICE:e.c);cnt.set(m,n+1)}
-  if(e.arm>0&&!(painted&&extraS)&&caps<200){if(painted)o.updateMatrix();capM.setMatrixAt(caps,o.matrix);capM.setColorAt(caps++,e.flash>0?HIT:STEEL)}
-  if(!e.mode&&!e.gone&&e.hp<e.mhp-.01&&bars<200){o.rotation.set(0,Math.PI/4,0);const w=.9*Math.sqrt(e.s),y=e.y+(painted?2.35:1.35)*e.s+.25;for(const b of barM){const k=b.userData.w,l=b===barM[1]?w*Math.max(.05,e.hp/e.mhp):w*k,a=-w/2-(b===barM[0]?w*(k-1)/2:0);o.position.set(e.x+a*Math.SQRT1_2,y,e.z-a*Math.SQRT1_2);o.scale.set(l,1,1);o.updateMatrix();b.setMatrixAt(bars,o.matrix)}bars++}}
- for(const h of[hordeS,rangeS,specialS,dummyS,crowS,extraS])if(h)h.end();scenery.shadows.end();
- for(const [m,n] of cnt){m.count=n;m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true}capM.count=caps;capM.instanceMatrix.needsUpdate=capM.instanceColor.needsUpdate=true;for(const b of barM){b.count=bars;b.instanceMatrix.needsUpdate=true}
+ skillArt.draw(S.time);pickupArt.draw(S.time,S.on);drawEffects();drawGold(1/60);bits?.draw(cam.quaternion);classArt.draw(M,R);drawAbility();attackArt.draw({enemies:roster.all(),time:S.time,painted:!!hordeArt.sheets.extras});traceArt.draw(roster.all(),S.time);chestArt.draw(S.time,S.on||S.dead);drawBoss();if(S.on)drawMap();
+ hordeArt.draw(roster.all(),{time:S.time,frozen:powerups.isFrozen(),marble:M,facing:cam.quaternion});scenery.shadows.end();
  const gy=M.fall?M.pit.y:groundY(M.x,M.z);const sl=race.isRacing()?1:0,ah=.22+.16*sl;want.set(M.x+M.vx*ah+2.6*sl,gy+clamp(M.y-gy,0,5)*.5-1.2*sl,M.z+M.vz*ah+2.6*sl);look.lerp(want,.09);
  const a=cam.aspect,back=clamp((sl?17.5:15)/(.63*a),30,sl?56:50)*(1+Math.min(sp,20)*.006);dist+=(back-dist)*.05;const j=calm?0:S.shake*.5;
  cam.position.set(look.x+dist*.5+rnd(-j,j),look.y+dist*.7071+rnd(-j,j),look.z+dist*.5);cam.lookAt(look);
@@ -788,11 +737,11 @@ function render(){
 function size(){const w=innerWidth,h=innerHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 addEventListener('resize',size);size();
 /* a crowd to look at behind the title */
-for(let i=0;i<46;i++){const a=i*2.4,r=2.6+Math.sqrt(i)*1.15,x=Math.cos(a)*r,z=Math.sin(a)*r;roster.add(/** @type {any} a figure for the title page, with only what drawing needs */({x,z,rm:-1,awake:true,y:ground(x,z).h,vx:0,vy:0,vz:0,kx:0,kz:0,s:i%9===8?1.7:1,big:i%9===8,mode:0,t:1,gen:0,sp:0,ph:i,face:Math.atan2(-x,-z),spin:0,c:i%9===8?BIG:GRUNTS[i%3]}))}
+for(let i=0;i<46;i++){const a=i*2.4,r=2.6+Math.sqrt(i)*1.15,x=Math.cos(a)*r,z=Math.sin(a)*r;roster.add(/** @type {any} a figure for the title page, with only what drawing needs */({kind:'grunt',x,z,rm:-1,awake:true,y:ground(x,z).h,vx:0,vy:0,vz:0,kx:0,kz:0,s:i%9===8?1.7:1,big:i%9===8,mode:0,t:1,gen:0,sp:0,ph:i,face:Math.atan2(-x,-z),spin:0,c:i%9===8?BIG:GRUNTS[i%3]}))}
 M.y=2.6+R;let prev=0;
 function loop(t){const dt=Math.min(.033,(t-prev)/1000||0);if(t>prev)fps+=(1000/(t-prev)-fps)*.03;prev=t;if(!window.__manual){if(S.dead){S.time+=dt*.25;stepCrowd(dt*.25,game)}else if(S.on)update(dt);else S.time+=dt;render()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.proto={dayBook:n=>daily.bookOf(SAVE,n),dayNow:daily.dayNow,seeded,get race(){return race.forTests.race},get den(){return den.forTests.visit},chip,get crowS(){return crowS},roomCleared,denHole,get extraS(){return extraS},capM,foeM:attackArt.shots,lid:scenery.hatch.meshes.lid,hatG,upG,get les(){return lesson.pictures},boost,swipe,halo,closet,gear,wardrobe,worn,endRun,coins:coins.forTests,gain,spill:(x,y,z,n,v)=>coins.spill({x,y,z},n,v),heat,labWorld,dungeonWorld,mudAt,iceAt,useAbility,get held(){return sling.isNear()?{on:sling.isHeld()}:null},get WORLD(){return level.forTests.WORLD},rest:pause.rest,paused:pause.forTests,choice:cards.forTests,gate:scenery.gate,shaft:scenery.hatch.meshes.light,enterDen,leaveDen,denDone,doorOpen:level.isDoorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes:race.medalTimes,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return scenery.meshes.walls},get PILLARS(){return level.forTests.PILLARS},get posts(){return scenery.columns.posts},torchM:scenery.torches.cards,get specialS(){return specialS},SPECIALS,pickSpecials,slime:slime.forTests,...graves.forTests,get bossS(){return bossArt.sheet},get partS(){return bossArt.parts},scene,cam,get chestS(){return chestArt.sheet},get pickS(){return pickupArt.sheet},get bits(){return bits},glowM:pickupArt.glow,hats,get floorId(){return scenery.stoneId},ren,assets,artReady,useArt,crowd,landMat:scenery.meshes.floor.material,get props(){return scenery.braziers.mesh},RL:relics.forTests,RELIC,BT:TRAITS,chests:chests.forTests,rollBoss,spawnBoss,bossName,takeRelic,addChest:(m,gold)=>chests.addChest(m,gold,M),hurt,get cards(){return cards.forTests.cards},autoPick(){const c=cards.forTests.cards;c[Math.random()*c.length|0].go()},foe:attacks.forTests,booms:bombs.forTests,hit,newEnemy,SAVE,CLS,BR,avail,owned:k=>skills.isOwned(SAVE,k),canBuy:k=>skills.canBuy(SAVE,k),setClass,shots:shots.forTests,ability:ability.forTests,closeLoop:()=>fires.closeLoop(game),flame:fires.light,over,orbs:gems.forTests,collapse:effects.forTests,xpNeed,get D(){return level.forTests.D},get PITS(){return level.forTests.PITS},get N(){return level.forTests.N},get F(){return level.forTests.F},get H(){return level.forTests.H},isFloor,ground,roomAt,nearPit,setWorld,arenaWorld,denWorld,KEEP,descend,setMode,drops:powerups.forTests.lying,powerTimers:powerups.forTests.timers,take,addDrop:bringPowerup,LV:skills.forTests,UP,minis:minis.forTests,fires:fires.forTests,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return roster.forTests.list}};
+window.proto={dayBook:n=>daily.bookOf(SAVE,n),dayNow:daily.dayNow,seeded,get race(){return race.forTests.race},get den(){return den.forTests.visit},chip,get crowS(){return hordeArt.sheets.crows},roomCleared,denHole,get extraS(){return hordeArt.sheets.extras},capM:hordeArt.plain.helmets,foeM:attackArt.shots,lid:scenery.hatch.meshes.lid,hatG,upG,get les(){return lesson.pictures},boost,swipe,halo,closet,gear,wardrobe,worn,endRun,coins:coins.forTests,gain,spill:(x,y,z,n,v)=>coins.spill({x,y,z},n,v),heat,labWorld,dungeonWorld,mudAt,iceAt,useAbility,get held(){return sling.isNear()?{on:sling.isHeld()}:null},get WORLD(){return level.forTests.WORLD},rest:pause.rest,paused:pause.forTests,choice:cards.forTests,gate:scenery.gate,shaft:scenery.hatch.meshes.light,enterDen,leaveDen,denDone,doorOpen:level.isDoorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes:race.medalTimes,along,snd,get hordeS(){return hordeArt.sheets.horde??null},get rangeS(){return hordeArt.sheets.shooters},get kerb(){return scenery.meshes.walls},get PILLARS(){return level.forTests.PILLARS},get posts(){return scenery.columns.posts},torchM:scenery.torches.cards,get specialS(){return hordeArt.sheets.specials},SPECIALS,pickSpecials,slime:slime.forTests,...graves.forTests,get bossS(){return bossArt.sheet},get partS(){return bossArt.parts},scene,cam,get chestS(){return chestArt.sheet},get pickS(){return pickupArt.sheet},get bits(){return bits},glowM:pickupArt.glow,hats,get floorId(){return scenery.stoneId},ren,assets,artReady,useArt,crowd:hordeArt.plain.grunt,landMat:scenery.meshes.floor.material,get props(){return scenery.braziers.mesh},RL:relics.forTests,RELIC,BT:TRAITS,chests:chests.forTests,rollBoss,spawnBoss,bossName,takeRelic,addChest:(m,gold)=>chests.addChest(m,gold,M),hurt,get cards(){return cards.forTests.cards},autoPick(){const c=cards.forTests.cards;c[Math.random()*c.length|0].go()},foe:attacks.forTests,booms:bombs.forTests,hit,newEnemy,SAVE,CLS,BR,avail,owned:k=>skills.isOwned(SAVE,k),canBuy:k=>skills.canBuy(SAVE,k),setClass,shots:shots.forTests,ability:ability.forTests,closeLoop:()=>fires.closeLoop(game),flame:fires.light,over,orbs:gems.forTests,collapse:effects.forTests,xpNeed,get D(){return level.forTests.D},get PITS(){return level.forTests.PITS},get N(){return level.forTests.N},get F(){return level.forTests.F},get H(){return level.forTests.H},isFloor,ground,roomAt,nearPit,setWorld,arenaWorld,denWorld,KEEP,descend,setMode,drops:powerups.forTests.lying,powerTimers:powerups.forTests.timers,take,addDrop:bringPowerup,LV:skills.forTests,UP,minis:minis.forTests,fires:fires.forTests,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return roster.forTests.list}};
 
 /* ---------- Starting, and asking for the tilt sensor ---------- */
 let perms=null,mState='';

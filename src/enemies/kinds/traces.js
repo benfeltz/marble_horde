@@ -1,63 +1,10 @@
-// Draws the special enemies: which picture each shows, and what they leave on the floor (slime, opening graves, a mole's heap). Looks only. Toads and turrets are drawn in `render` in main.js.
+// Draws what special enemies leave on the floor: slime, opening graves, a mole's heap. Looks only.
 import * as THREE from 'three';
-import { stride } from '../../sprites.js';
 import { flatMesh } from '../flat-mesh.js';
 import * as graves from './graves.js';
 import * as slime from './slime.js';
 
 /** @typedef {import('../../../types/enemies').Enemy} Enemy */
-/** What to show: which walking frame (0 to 2), how far off the floor, and how far it leans in radians. @typedef {[number, number, number]} Pose */
-
-/* ---------- Poses. `dt` is the time since the last picture ---------- */
-
-/** Up as the legs pass, rocking from foot to foot. `length`: of a step, against its size. @returns {Pose} */
-function walk(e, dt, length, fast = false) {
-  const frame = stride(e, dt, length * e.s);
-  const a = (Math.PI / 2) * ((e.wk ?? 0) - 0.5);
-  if (e.still >= 0.1) return [0, 0, 0];
-  const lift = Math.abs(Math.sin(a)) * (fast ? 0.22 : 0.1);
-  return [fast ? 1 + (Math.floor(e.wk) & 1) : frame, lift, Math.cos(a) * 0.06];
-}
-
-const reel = (e, time) => Math.sin(time * 9 + e.ph) * 0.13;
-const isReeling = e => e.stun > 0 && e.awake;
-
-/** @type {Record<string, (e: Enemy, dt: number, time: number) => Pose>} */
-const POSE = {
-  knight(e, dt, time) {
-    if (e.mode) return [1, 0, 0];
-    return isReeling(e) ? [0, 0, reel(e, time)] : walk(e, dt, 1.5);
-  },
-  ram(e, dt, time) {
-    const walking = walk(e, dt, e.st === 'run' ? 2.4 : 1.6, true);
-    if (e.mode) return [1, 0, 0];
-    if (isReeling(e)) return [0, 0, reel(e, time)];
-    return e.wind > 0 ? [2, 0, Math.sin(time * 40) * 0.05] : walking; // shakes before it charges
-  },
-  spider(e, dt) {
-    const [, lift] = walk(e, dt, 0.8);
-    if (e.mode || e.st === 'leap') return [2, 0, 0];
-    return e.st === 'crouch' || isReeling(e) ? [1, 0, 0] : [0, lift * 0.8, 0];
-  },
-  mole(e, dt, time) {
-    const isFresh = e.st === 'up' && e.tm > 1.9;
-    return e.mode || isFresh ? [1, 0, 0] : [2, 0, reel(e, time) * 0.5];
-  },
-  snake(e, dt) {
-    stride(e, dt, 1.8 * e.s);
-    if (e.mode) return [2, 0, 0];
-    return [e.still < 0.1 ? 1 + (Math.floor(e.wk / 2) & 1) : 0, 0, 0];
-  },
-  caller(e, dt, time) {
-    stride(e, dt, 2);
-    const casting = e.st === 'cast' || e.mode;
-    return [casting ? 2 : e.still < 0.1 ? 1 : 0, 0.12 + Math.sin(time * 3 + e.ph) * 0.08, 0]; // floats
-  },
-};
-export const poseOf = (e, dt, time) => POSE[e.kind](e, dt, time);
-
-/* ---------- On the floor ---------- */
-
 const lie = g => g.rotateX(-Math.PI / 2);
 const at = new THREE.Object3D(); // scratch
 
@@ -84,7 +31,7 @@ function put(mesh) {
   mesh.setMatrixAt(mesh.count++, at.matrix);
 }
 
-export class SpecialArt {
+export class TraceArt {
   #groundY;
   #slime;
   #rises;

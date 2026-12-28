@@ -54,12 +54,12 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
 - **Enemy files:** in `src/enemies/`. `kinds/` has one file per kind with its numbers and how it behaves; `boss/` and `attacks/` are what they say; what all enemies share lies next to them. What a new kind needs is listed at the top of `kinds/index.js`; a unit test catches one without a pose, colour or picture.
 - **Horde:** `src/enemies/roster.js` keeps the list (`all()`; ask again each step, it is a new list every time), `crowd.js` steps it (`stepCrowd`), `flying.js` moves thrown bodies, `contact.js` is the marble touching one. Walk toward marble, push apart (O(n^2), fine to about 150), take damage above
   `T.smash`. Flying bodies knock down others for two generations. Enemies fall into pits.
-- **Rendering:** the horde is one `InstancedMesh`, one draw call. All enemies, chests and braziers are flat pictures that face the
+- **Rendering:** `src/enemies/art/` draws all enemies but bosses: `horde.js` (which picture, how big, what colour), `helmets.js`, `health-bars.js`, and `plain-bodies.js`, the old 3D shapes. The horde is one `InstancedMesh`, one draw call. All enemies, chests and braziers are flat pictures that face the
   camera (`src/sprites.js`), which works because the camera never turns. Old 3D shapes remain as fallbacks.
-  Armor helmets (`HELM`) and toad spit (`drawSpit`) share one more sheet, `extraS`; the shut exit wears a picture too (`hatch.js`).
+  Armor helmets (`FIT`) and toad spit (`drawSpit`) share one more sheet, `extras`; the shut exit wears a picture too (`hatch.js`).
   `e.sk` = skeleton (floor 4+, looks only). `drawHat` keeps it upright on the rolling marble.
 - **Animation:** a sheet cell is view + 4 * frame. `stride` picks the walk frame from ground covered, not time, so feet don't slide.
-  Toads hop (`leap`); turrets follow `e.wind` and `e.shot`. All of it is looks only and lives in `render`, `boss/art.js` and `kinds/art.js`.
+  Toads hop (`hop` in `src/sprites.js`); turrets follow `e.wind` and `e.shot`. All of it is looks only and lives in `kinds/poses.js` and `boss/art.js`.
 - **Backdrop:** `src/scenery/backdrop.js` picks a picture per floor stone and moves it slower than the floor so the void looks deep.
 - **Input:** tilt, touch and keys all become `inp.sx/sy` (screen right/up, -1..1), then rotate 45 degrees
   to world axes. `onTilt` uses a gravity vector, not raw beta/gamma, and measures from a saved zero pose.
@@ -105,7 +105,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
 - **Enemy kinds:** `grunt`, `spit` (`toad.js`, floor 2+, lobs at a marked circle), `turret` (floor 3+, marked line then three bolts), and the specials below.
   Elites (`el`, floor 4+): quick, bomb, split. Every attack must be marked on the ground first. What they throw is in `src/enemies/attacks/attacks.js` (`lob`, `bolts`, `fire`, `ring`, `mark`) and `bombs.js`, drawn by `art.js` there; `target` in `main.js` says what an attack may ask about you and do to you.
   Shield reflects bolts, Knockback and Blast clear shots, and shoving into the floor's edge hurts.
-- **Specials:** the six kinds from floor 4 on that think for themselves (`SPECIALS`). Each file has `stats` (floor it starts on, size, health, picture row) and `think`; `shared.js` is what they share (`quit` drops whatever one was doing), `slime.js` and `graves.js` what the snake and the caller leave, `art.js` their poses and what lies on the floor. `game` in `main.js` says what enemies may ask and do.
+- **Specials:** the six kinds from floor 4 on that think for themselves (`SPECIALS`). Each file has `stats` (floor it starts on, size, health, picture row) and `think`; `shared.js` is what they share (`quit` drops whatever one was doing), `slime.js` and `graves.js` what the snake and the caller leave, `poses.js` how every kind moves, `traces.js` what lies on the floor. `game` in `main.js` says what enemies may ask and do.
   Knight (4) blocks the front, ram (5) charges a marked line, spider (6) leaps to a mark, mole (7) comes up at a mark, snake (7) leaves
   slime that saps speed, caller (8) raises `graves` until smashed. `e.gone` = untouchable. `pickSpecials` picks each room's kinds; `test/deep.py`.
 - **Bosses:** every third floor, in the exit room. `rollBoss` picks one trait each from `TRAITS` in `src/enemies/boss/traits.js` (move, attack, weak, twist) and
@@ -115,7 +115,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
   (the old arena as a one-room floor). In `src/den/`: `visit.js` keeps the visit (`den.isInside()`), `waves.js` says what comes, `prizes.js` what you win and the words for it. `denDone` puts the old floor back. After each wave the hole opens (`denHole`) and stays open until
   `commit`: you smash something or get hurt. Each wave counts as one floor deeper (`deep`), and every tenth is a boss. `LADDER` is the prizes; leaving keeps it all, dropping keeps half and never ends the run. `test/arena.py`.
 - **Downhill:** falling out of a boss room calls `bonus`, a race down `slopeWorld` (zigzag of `ramp`, `stairs`, `slalom`, `jump`; add a stretch in `DROP_AT` and `LONG`, what stands on it in `STAND`).
-  In `src/downhill/`: `race.js` keeps the run in progress (`race.isRacing()`), `track.js` puts out scarecrows and coins, `pads.js` is the speed pads (`pad-art.js` draws them, with the scenery), `medals.js` the medals and what they pay. Everything on the track is a scarecrow (`e.dummy` with `e.look`, drawn from `crowS`): nothing hurts or chases, no orbs or drops. Pits add time, every `STREAK` smashed in a row takes a second off, misses cost nothing. Silver is meant for a solid fast run, gold for fast plus long combos; `finish` gives a medal and
+  In `src/downhill/`: `race.js` keeps the run in progress (`race.isRacing()`), `track.js` puts out scarecrows and coins, `pads.js` is the speed pads (`pad-art.js` draws them, with the scenery), `medals.js` the medals and what they pay. Everything on the track is a scarecrow (`e.dummy` with `e.look`, drawn from the `crows` sheet): nothing hurts or chases, no orbs or drops. Pits add time, every `STREAK` smashed in a row takes a second off, misses cost nothing. Silver is meant for a solid fast run, gold for fast plus long combos; `finish` gives a medal and
   `prizeFor` pays it (relic, level, heart), then `descend`. `test/downhill.py`.
 - **Chests and relics:** a side-room chest gives XP and a heart. The boss chest gives one relic of three (`RELIC` in
   `relics.js`) and then opens the hole. Relics last one run and bend a rule; effects are inline, search for `relic.<name>`.
