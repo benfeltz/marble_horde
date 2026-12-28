@@ -1,0 +1,42 @@
+// The boost: flick the screen and the marble shoots that way, just above top speed, however it was rolling.
+// Smashing fills it, one at a time, and every floor starts with a full one. Right after a bounce it goes further.
+import { loosen } from './grip.js';
+import * as rebound from './rebound.js';
+import { overFloor } from './roll.js';
+
+const BANKED = 1.2; // times as fast, right after a bounce
+
+const tank = { full: 1 };
+
+/** 0 to 1. */
+export const howFull = () => tank.full;
+export const isReady = () => tank.full >= 1;
+export function refill() {
+  tank.full = 1;
+}
+
+/** Smashed something worth `part` of a boost. True if that filled it. @param {number} part */
+export function fill(part) {
+  if (isReady()) return false;
+  tank.full = Math.min(1, tank.full + part);
+  if (tank.full <= 0.999) return false;
+  tank.full = 1;
+  return true;
+}
+
+/** Off you go, if it is full: right and up on the screen, length 1. @param {import('../../types/run').Marble} M @param {number} sx @param {number} sy @param {import('./roll.js').Rolling} now */
+export function fire(M, sx, sy, { settings, time, feel }) {
+  if (!isReady()) return false;
+  const way = overFloor(sx, sy);
+  const isBank = rebound.isBank(time());
+  const v = Math.max(Math.hypot(M.vx, M.vy, M.vz), settings.top * settings.boost * (isBank ? BANKED : 1));
+  tank.full = 0;
+  rebound.forget();
+  loosen(0.4);
+  M.vx = way.x * v;
+  M.vz = way.z * v;
+  feel.boost(M, way, isBank);
+  return true;
+}
+
+export const forTests = { tank };

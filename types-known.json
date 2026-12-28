@@ -6,7 +6,6 @@
  "src/gear.js: TS2339: Property 'tick' does not exist on type 'Group<Object3DEventMap>'.": 1,
  "src/gear.js: TS2339: Property 'tick' does not exist on type 'InstancedMesh<any, any>'.": 1,
  "src/main.js: TS2339: Property 'value' does not exist on type 'EventTarget'.": 1,
- "src/main.js: TS2339: Property 'told' does not exist on type '() => void'.": 2,
  "src/main.js: TS2339: Property 'style' does not exist on type 'ChildNode'.": 3,
  "src/main.js: TS2345: Argument of type '(p: any) => void' is not assignable to parameter of type '() => void'.": 1,
  "src/main.js: TS2448: Block-scoped variable 'wearing' used before its declaration.": 1,
