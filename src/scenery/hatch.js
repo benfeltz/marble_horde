@@ -18,54 +18,58 @@ function newLight() {
 
 export class Hatch {
   #assets;
-  doors = new THREE.Mesh(
+  #lid = new THREE.Mesh(
     new THREE.CylinderGeometry(2.75, 2.75, 0.12, 4, 1).rotateY(Math.PI / 4),
     new THREE.MeshLambertMaterial({ color: '#1f1a45' }),
   );
-  light = newLight();
+  #light = newLight();
 
   /** @param {{scene: THREE.Scene, assets: any}} shown */
   constructor({ scene, assets }) {
     this.#assets = assets;
-    this.doors.visible = false;
-    scene.add(this.doors, this.light);
+    this.#lid.visible = false;
+    scene.add(this.#lid, this.#light);
   }
 
   /** The painted doors, lit a little by themselves so they show in the dark. */
   #dress() {
     const map = this.#assets.texture('prop.hatch');
-    if (!map || this.doors.children.length) return;
+    if (!map || this.#lid.children.length) return;
     const look = { map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.25 };
     const picture = new THREE.Mesh(
       new THREE.PlaneGeometry(4, 4).rotateX(-Math.PI / 2),
       new THREE.MeshLambertMaterial(look),
     );
     picture.position.y = 0.08;
-    this.doors.add(picture);
+    this.#lid.add(picture);
   }
 
   /** Lay the doors over this level's hole, if it has one. */
   place() {
     this.#dress();
     const hole = exitPit();
-    this.doors.visible = !!hole && !isExitOpen();
-    this.doors.material.color.set(isDen() ? '#a9a0c8' : '#1f1a45');
-    if (hole) this.doors.position.set((hole.x0 + hole.x1) / 2, hole.y, (hole.z0 + hole.z1) / 2);
+    this.#lid.visible = !!hole && !isExitOpen();
+    this.#lid.material.color.set(isDen() ? '#a9a0c8' : '#1f1a45');
+    if (hole) this.#lid.position.set((hole.x0 + hole.x1) / 2, hole.y, (hole.z0 + hole.z1) / 2);
+  }
+
+  get meshes() {
+    return { lid: this.#lid, light: this.#light };
   }
 
   open() {
-    this.doors.visible = false;
+    this.#lid.visible = false;
   }
   shut() {
-    this.doors.visible = true;
+    this.#lid.visible = true;
   }
   get isShut() {
-    return this.doors.visible;
+    return this.#lid.visible;
   }
 
   /** @param {number} time @param {boolean} isLit */
   draw(time, isLit) {
-    this.light.visible = isLit;
-    this.light.material.opacity = 0.8 + 0.2 * Math.sin(time * 5);
+    this.#light.visible = isLit;
+    this.#light.material.opacity = 0.8 + 0.2 * Math.sin(time * 5);
   }
 }
