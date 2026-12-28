@@ -25,17 +25,18 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
 - **Each owner has one reset**, called where the level changes (`settle` in `main.js`), never from drawing code.
 - **No circular imports.** What two files need goes in a third.
 - Say what a value is when its name can't: units, ranges, and types in `/** */` comments. Comments give reasons, not a retelling.
-- **Moving code must not change the game:** the recorded runs stay identical, so keep random draws in the same order. Fix bugs in a separate pull request.
+- **Moving code must not change the game:** the recorded runs stay identical, so keep random draws in the same order. three.js draws some for every new mesh, material, geometry, texture and `Object3D`, so never make those while drawing a frame. Fix bugs in a separate pull request.
 - Prettier formats files as they leave `main.js` (`tidy` in `package.json` lists them; `just fix` applies it). Add new files there.
 
 ## How it works
 
-- **World:** `src/world/` builds levels (`dungeon.js`, `terrain.js`, `arena.js`, `slope.js`, on the grid in `plan.js`); `level.js` keeps the one you are on, and is the only way to ask about it or change it. `setWorld(w)` swaps the level and draws it. Tests reach the raw data through `level.forTests`; the game may not. A world is a floor mask `F` (cells), corner heights `H`, room ids `RID`, `PITS`,
+- **World:** `src/world/` builds levels (`dungeon.js`, `terrain.js`, `arena.js`, `slope.js`, on the grid in `plan.js`); `level.js` keeps the one you are on, and is the only way to ask about it or change it. `setWorld(w)` swaps the level and builds its scenery. Tests reach the raw data through `level.forTests`; the game may not. A world is a floor mask `F` (cells), corner heights `H`, room ids `RID`, `PITS`,
   a palette and, for dungeons, `D` (rooms, halls, exit). Mesh and physics share the same data. Off the mask is void: the
   marble bounces at the edge, and `ground()` is only meaningful where `isFloor()`; use `groundY()` for drawing.
-- **Walls:** `buildKerb` puts stone round every edge, outside the floor: `TALL` on the far sides, `LOW` wherever it could hide the marble.
+- **Scenery:** what a level looks like is in `src/scenery/`, one file per thing you see: `floor.js`, `walls.js`, `torches.js`, `columns.js`, `braziers.js`, `gate.js`, `hatch.js` (the way down), `terrain-art.js` (vines, webs, mud, ice), `shadows.js`, `backdrop.js`, and `stone.js`, what floor and walls are made of. Helpers: `gate-parts.js`, `triangles.js`, `gradients.js`. `scenery.js` puts them together: `build` for a new level, `dress` when pictures arrive, `draw` every frame.
+- **Walls:** stone round every edge, outside the floor: `TALL` on the far sides, `LOW` wherever it could hide the marble. `tallPieces` are where torches and the gate can hang.
   Looks only; the bounce is in `stepBall`.
-- **Light:** the scene is dim and cool. `dress` hangs torches on the tall walls (by the plate, mirrored for the other wall; drawn right after the walls, so they stay behind whatever is in the room) and `bake` stores their
+- **Light:** the scene is dim and cool. Torches hang on the tall walls (by the plate, mirrored for the other wall; drawn right after the walls, so they stay behind whatever is in the room) and `stone.js` stores their
   light in the floor and wall vertices once per floor (`glow`), so it is free while playing. A small real lamp follows the marble.
 - **Columns:** `PILLARS`, 0-2 per room (2-3 in the arena), none in the start, exit or boss room. The marble banks off, enemies slide round or get hurt when thrown into
   one, rams stun themselves, bolts stop. `nearPit` counts them, so nothing spawns inside. They fade when the marble is behind.
@@ -55,11 +56,11 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
   `T.smash`. Flying bodies knock down others for two generations. Enemies fall into pits.
 - **Rendering:** the horde is one `InstancedMesh`, one draw call. All enemies, chests and braziers are flat pictures that face the
   camera (`src/sprites.js`), which works because the camera never turns. Old 3D shapes remain as fallbacks.
-  Armor helmets (`HELM`) and toad spit (`drawSpit`) share one more sheet, `extraS`; the shut exit wears a picture too (`dressLid`).
+  Armor helmets (`HELM`) and toad spit (`drawSpit`) share one more sheet, `extraS`; the shut exit wears a picture too (`hatch.js`).
   `e.sk` = skeleton (floor 4+, looks only). `drawHat` keeps it upright on the rolling marble.
 - **Animation:** a sheet cell is view + 4 * frame. `stride` picks the walk frame from ground covered, not time, so feet don't slide.
   Toads hop (`leap`); turrets follow `e.wind` and `e.shot`. All of it is looks only and lives in `render`, `boss/art.js` and `kinds/art.js`.
-- **Backdrop:** `BACK` picks a picture per floor stone; `slideBack` moves it slower than the floor so the void looks deep.
+- **Backdrop:** `src/scenery/backdrop.js` picks a picture per floor stone and moves it slower than the floor so the void looks deep.
 - **Input:** tilt, touch and keys all become `inp.sx/sy` (screen right/up, -1..1), then rotate 45 degrees
   to world axes. `onTilt` uses a gravity vector, not raw beta/gamma, and measures from a saved zero pose.
   `setZero` works out the screen's quarter turn from the resting pose, because `screen.orientation` can't be trusted
@@ -95,7 +96,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
 - **`burst`** is the shared throw-everyone-in-a-circle effect. What it does to enemies is `blast` in `damage.js`. Its smashes pass `gen` 9 (`ALONE`), meaning no chain reactions.
 - **Impact bits:** `src/bits.js` is one capped pool of bones, dust, sparks and flashes in one draw call. `shatter` (it died), `clang` (it survived), `chip` (wall or column), landings in `stepBall` and `take` feed it.
   It has its own random numbers: never use `Math.random` there, or looks would change how a run plays.
-- **Terrain:** `growTerrain` places it when a floor is built (`FROM` says which floor each thing starts on; the rules are in `DESIGN.md`), and `bankLeft` flattens the bank in front of it. How vines, webs, mud and ice behave is in `src/world/surfaces.js` and `sling.js`, drawing them in `src/terrain-art.js`, and `main.js` does what they mean for the marble. Vines always bounce, flicking away within `FLICK` seconds of the hit (`flicked`) throws you harder. Webs (on walls) catch you: tilt to aim, tap to launch (`sling.aim`, `sling.letFly`); they hold enemies. Mud slows, ice keeps your speed but takes your grip, flat walls (brass edging) keep most of your speed. A world can carry `strips` (unbanked edges: `vine`, `web` or bare), `muds`, `ices`, and `PILLARS` with `vine`.
+- **Terrain:** `growTerrain` places it when a floor is built (`FROM` says which floor each thing starts on; the rules are in `DESIGN.md`), and `bankLeft` flattens the bank in front of it. How vines, webs, mud and ice behave is in `src/world/surfaces.js` and `sling.js`, drawing them in `src/scenery/terrain-art.js`, and `main.js` does what they mean for the marble. Vines always bounce, flicking away within `FLICK` seconds of the hit (`flicked`) throws you harder. Webs (on walls) catch you: tilt to aim, tap to launch (`sling.aim`, `sling.letFly`); they hold enemies. Mud slows, ice keeps your speed but takes your grip, flat walls (brass edging) keep most of your speed. A world can carry `strips` (unbanked edges: `vine`, `web` or bare), `muds`, `ices`, and `PILLARS` with `vine`.
   `growArena` does the same for the arena (both the mode and the one behind the gates), new each visit; columns are solid to bosses (`clearOf`).
   `labWorld` is the test room, for trying new things first: the third mode button, shown only with `DEBUG`. Bounces are in `stepBall`, webs in `stuck`, mud in `mudDrag`, enemies in `crowd.js`. `test/terrain.py`.
 - **Damage:** everything goes through `hit` in `src/enemies/damage.js`, which calls `smash` when health runs out. What a smash gives you (`reward`, `score`) is in `main.js`. Contact damage is
@@ -110,11 +111,11 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
 - **Bosses:** every third floor, in the exit room. `rollBoss` picks one trait each from `TRAITS` in `src/enemies/boss/traits.js` (move, attack, weak, twist) and
   re-rolls unfair pairs. Each trait shows on the body (`boss/art.js`; `boss/body-3d.js` is the 3D fallback) and has its own warning and a line in the health bar.
   `src/enemies/boss/boss.js` is how it fights, one function per state (`STATE`), move (`MOVE`) and attack (`ATTACK`); `hitShare` decides how much of a hit gets through. `test/boss.py` fights all 212.
-- **Arena door:** `descend` asks for one (`setWorld`'s second argument) on about a third of floors; `hangDoor` puts a gate (`dressGate`: three painted ones take turns) on a side room's tall wall, open once the room is clear. `enterDen` swaps in `denWorld`
+- **Arena door:** `descend` asks for one (`setWorld`'s second argument) on about a third of floors; `src/scenery/gate.js` hangs a gate (three painted ones take turns) on a side room's tall wall, open once the room is clear. `enterDen` swaps in `denWorld`
   (the old arena as a one-room floor). In `src/den/`: `visit.js` keeps the visit (`den.isInside()`), `waves.js` says what comes, `prizes.js` what you win and the words for it. `denDone` puts the old floor back. After each wave the hole opens (`denHole`) and stays open until
   `commit`: you smash something or get hurt. Each wave counts as one floor deeper (`deep`), and every tenth is a boss. `LADDER` is the prizes; leaving keeps it all, dropping keeps half and never ends the run. `test/arena.py`.
 - **Downhill:** falling out of a boss room calls `bonus`, a race down `slopeWorld` (zigzag of `ramp`, `stairs`, `slalom`, `jump`; add a stretch in `DROP_AT` and `LONG`, what stands on it in `STAND`).
-  In `src/downhill/`: `race.js` keeps the run in progress (`race.isRacing()`), `track.js` puts out scarecrows and coins, `pads.js` is the speed pads, `medals.js` the medals and what they pay. Everything on the track is a scarecrow (`e.dummy` with `e.look`, drawn from `crowS`): nothing hurts or chases, no orbs or drops. Pits add time, every `STREAK` smashed in a row takes a second off, misses cost nothing. Silver is meant for a solid fast run, gold for fast plus long combos; `finish` gives a medal and
+  In `src/downhill/`: `race.js` keeps the run in progress (`race.isRacing()`), `track.js` puts out scarecrows and coins, `pads.js` is the speed pads (`pad-art.js` draws them, with the scenery), `medals.js` the medals and what they pay. Everything on the track is a scarecrow (`e.dummy` with `e.look`, drawn from `crowS`): nothing hurts or chases, no orbs or drops. Pits add time, every `STREAK` smashed in a row takes a second off, misses cost nothing. Silver is meant for a solid fast run, gold for fast plus long combos; `finish` gives a medal and
   `prizeFor` pays it (relic, level, heart), then `descend`. `test/downhill.py`.
 - **Chests and relics:** a side-room chest gives XP and a heart. The boss chest gives one relic of three (`RELIC` in
   `relics.js`) and then opens the hole. Relics last one run and bend a rule; effects are inline, search for `relic.<name>`.
@@ -138,7 +139,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
   built-in fallback. Horde models go through `assets.geometry(id)` (one draw call for all), never a clone per enemy.
 - **Sound:** `src/sound.js` mixes; `sfx(name, volume, rate)||thump(...)` plays, with a beep as fallback. Smashes rise in pitch with the combo, orbs climb a scale.
   `pickMusic` runs every frame and says what should be playing. The Music and Effects switches live in `SAVE`. Silent mode on the phone mutes it all.
-- **Floor stone:** `STONE` changes the floor texture after each boss (`w.tex`, `floorArt`). Later ones load during the floor before.
+- **Floor stone:** `STONE` changes the floor texture after each boss (`w.tex`, `dressFloor`). Later ones load during the floor before.
 - **Native:** `npm run build` collects `www/` for Capacitor and fails if anything points at another site.
 - **Tuning:** the `TUNE` table drives the sliders and is saved in localStorage.
 - **Testing hook:** `window.proto`; set `window.__manual = true` before load to step frames yourself.
