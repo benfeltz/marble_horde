@@ -5,7 +5,7 @@ import { defineConfig } from 'eslint/config';
 import globals from 'globals';
 
 export default defineConfig(
-  { ignores: ['.venv/', 'vendor/', 'www/', '_site/', 'ios/', 'shots/', '.phone/'] },
+  { ignores: ['.venv/', 'vendor/', 'www/', '_site/', 'ios/', 'shots/', '.phone/', '.claude/'] },
   {
     files: ['**/*.{js,mjs}'],
     extends: [js.configs.recommended],

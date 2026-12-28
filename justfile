@@ -24,6 +24,10 @@ fix:
     npm run tidy -- --write
     ruff check . --fix
 
+# Check types in src/, building nothing. Part of lint
+types *args:
+    npm run types -- {{args}}
+
 # Play-test: all suites, or only the ones you name (just test boss arena)
 test *suites:
     scripts/test.sh {{suites}}

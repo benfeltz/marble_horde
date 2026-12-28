@@ -12,8 +12,9 @@
     "ios:debug": "npm run build -- --debug && npx cap sync ios && npx cap open ios",
     "dev": "npx --yes serve .",
     "phone": "python3 scripts/phone.py",
-    "lint": "eslint . && ruff check . && node scripts/check-repo.mjs && npm run tidy && npm run unit",
-    "tidy": "prettier --check src/world src/util.js test/unit",
+    "lint": "eslint . && ruff check . && node scripts/check-repo.mjs && npm run tidy && npm run types && npm run unit",
+    "tidy": "prettier --check src/world src/util.js src/terrain-art.js test/unit",
+    "types": "node scripts/check-types.mjs",
     "unit": "node --test test/unit/*.test.js",
     "test": "scripts/test.sh"
   },
@@ -27,10 +28,12 @@
     "@fontsource/lilita-one": "^5.3.1",
     "@fontsource/rubik": "^5.3.1",
     "@gltf-transform/cli": "^4.5.1",
+    "@types/three": "^0.160.0",
     "eslint": "^10.17.0",
     "globals": "^17.15.1",
     "prettier": "^3.10.3",
-    "three": "0.160.0"
+    "three": "0.160.0",
+    "typescript": "^7.1.2"
   },
   "type": "module"
 }

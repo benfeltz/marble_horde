@@ -1,0 +1,45 @@
+// What a level is made of. For the type checker only (`just types`); nothing here is shipped.
+export interface Box { x0: number; x1: number; z0: number; z1: number }
+
+export interface Pit extends Box {
+  y: number;
+  /** the hole to the next floor */
+  exit?: boolean;
+  /** where you are put back after falling in, downhill */
+  out?: readonly number[];
+}
+
+export interface LivePit extends Pit { shut?: boolean }
+
+/** A room's layout never changes while you play. */
+export interface Room {
+  id: number; cx: number; cz: number; hx: number; hz: number; y: number;
+  kind: string; depth: number; rot: number; gx?: number; gz?: number;
+}
+export interface LiveRoom extends Room { alive: number; awake: boolean; seen: boolean }
+
+export interface Hall<R = Room> extends Box { flat: boolean; a: R; b: R }
+
+/** A stretch of the downhill track. `ax`: does it run along x? */
+export interface Stretch { kind: string; L: number; ax: boolean; x: number; y: number; z: number; i: number; end?: number; s?: number }
+export interface Pad { x: number; z: number; ax: boolean; t?: number }
+
+export interface Column { x: number; z: number; r: number; y?: number; rm?: number; vine?: boolean; web?: undefined }
+/** A stretch of edge without a bank. `a`: the axis it faces, `in`: which way is into the room. */
+export interface Strip { a: string; at: number; in: number; from: number; to: number; rm?: number; vine?: boolean; web?: boolean; r?: undefined }
+export interface Patch { x: number; z: number; r: number; rm?: number }
+
+export interface Door { x: number; z: number; left: boolean; id: number; look?: number }
+export interface LiveDoor extends Door { used?: boolean }
+
+export interface Dungeon {
+  rooms: LiveRoom[]; halls: Hall<LiveRoom>[]; exit: LiveRoom;
+  segs?: Stretch[]; pads?: Pad[]; den?: boolean; slope?: boolean; door?: LiveDoor | null;
+}
+
+export interface World {
+  N: number; F: Uint8Array; H: Float32Array; RID: Int8Array;
+  PITS: LivePit[]; PILLARS?: Column[]; strips?: Strip[]; muds?: Patch[]; ices?: Patch[];
+  pal: readonly string[]; tex: string; D: Dungeon | null; lab?: boolean;
+  ramp(x: number, z: number): boolean;
+}
