@@ -10,6 +10,9 @@ for (const f of readdirSync('test')) {
   if (f.endsWith('.py') && suite !== 'page' && !listed.includes(suite)) bad.push(`test/${f} never runs: add it to the list in ci.yml`);
 }
 
+const version = JSON.parse(read('package.json')).version.replace(/\.0$/, '');
+for (const [, v] of read('ios/App/App.xcodeproj/project.pbxproj').matchAll(/MARKETING_VERSION = (.*);/g)) if (v !== version) bad.push(`The app says version ${v}, package.json says ${version}`);
+
 // What the player downloads. Raise a limit on purpose, not by accident.
 const MB = 1024 * 1024, LIMIT = { assets: 12, vendor: 4, src: 1 };
 const size = p => (statSync(p).isDirectory() ? readdirSync(p).reduce((n, f) => n + size(`${p}/${f}`), 0) : statSync(p).size);

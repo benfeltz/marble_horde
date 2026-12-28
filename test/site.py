@@ -1,5 +1,5 @@
 """Builds the public website, checks nothing is missing, then follows Play into the game."""
-import subprocess,sys
+import re, subprocess,sys
 from urllib.parse import urljoin
 from playwright.sync_api import sync_playwright
 from page import ROOT,serve,ready
@@ -28,6 +28,7 @@ with sync_playwright() as p:
         c.close()
     pg.click('a.go');ready(pg)
     ok('Play opens the game at /play',pg.url==urljoin(url,'play/'))
+    label=pg.text_content('#ver');ok(f'the opening page says which version this is: {label}',re.fullmatch(r'v\d+(\.\d+)+ web \(\d{6,}\)',label))
     ok(f'nothing is missing {missing}',not missing);ok(f'no page errors {errs}',not errs)
     b.close()
 sys.exit(bool(bad))

@@ -83,6 +83,7 @@ h1{font-size:clamp(54px,17.5vw,84px);line-height:.86;margin:0 0 auto;text-align:
  <button class="go" id="play">Play</button>
  <div class="two"><button id="sheetGo">Your marble</button><button id="shopGo">Shop</button><button id="treeA">Skill tree</button><button class="setGo">Settings</button></div>
  <div class="two" id="dbg" hidden><button id="moreGold">+1,000 gold</button><button id="wipe">Wipe data</button></div>
+ <small id="ver">dev</small>
  </div></div>
 <style>
 #pause{position:absolute;right:calc(10px + var(--r));top:136px;width:44px;height:44px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--plate);border:2px solid #ffffff2b;box-shadow:none}#pause svg{width:22px;height:22px;stroke:var(--cream);stroke-width:4;stroke-linecap:round}#map[hidden]~#pause{top:8px}body.debug #pause{top:194px}body.debug #map[hidden]~#pause{top:66px}
@@ -113,7 +114,7 @@ h1{font-size:clamp(54px,17.5vw,84px);line-height:.86;margin:0 0 auto;text-align:
 <div id="pick" role="dialog" aria-labelledby="pickT" hidden><div><h2 id="pickT"></h2><div id="cards"></div></div></div>
 <style>
 #start{background:linear-gradient(#1f1a4500 30%,#1f1a45e0 56%,#1f1a45 70%),url(assets/textures/title.webp) center top/max(100%,54vh) auto no-repeat var(--ink)}.over{overflow:auto}#start>div{flex:1 0 auto;display:flex;flex-direction:column}#modeSay,#clsSay{font-size:15px;line-height:1.35;color:var(--dim)}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}#start .two>:last-child:nth-child(odd){grid-column:1/-1}
+#ver{font-size:12px;line-height:1;text-align:center;color:var(--dim);margin:-2px 0 -6px}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}#start .two>:last-child:nth-child(odd){grid-column:1/-1}
 #classes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#classes button{padding:4px 2px 8px;font-size:13px;display:grid;justify-items:center;gap:0;background:var(--panel);color:var(--dim)}#classes svg,#classes img{display:block;width:62px;height:62px;object-fit:contain}#classes svg{padding:9px}#classes button[aria-pressed=true]{background:var(--raise);color:#fff;box-shadow:inset 0 0 0 3px var(--sun),0 4px 0 #1a1340}
 #clsSay,#note{min-height:2.7em;font-size:15px;line-height:1.35}#clsSay:has(+#note:not([hidden])){display:none}/* the note borrows the class text's place, so nothing moves */
 @media(max-height:700px) and (max-width:699px){#start{padding:12px 16px 16px;background-position:center top,center -34px}#start>div{gap:9px}#start h1{font-size:46px}#start h1 br{display:none}#start .go{min-height:52px}#classes svg,#classes img{width:52px;height:52px}}
