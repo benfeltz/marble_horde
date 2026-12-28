@@ -75,9 +75,9 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
 - **Version:** the opening page shows it (`#ver`): `dev` from the working copy, `v1.1 web (build)` on the website, `v1.1 (build)` in the app. `scripts/stamp.mjs` writes it. For a new version change `package.json` and `MARKETING_VERSION` in the Xcode project together; `just lint` checks they match. The website may run ahead of the App Store.
 - **Debug flag:** `DEBUG` shows Tune, Recenter and the tilt level: `?debug` on the web, `npm run ios:debug` for the phone. Without it, saved tuning is ignored.
 - **Steering:** `steer` swings velocity toward the push without losing speed (`T.turn`, 0 = pure momentum).
-- **Skills:** the `UP` table (branch, max level, cost, text, icon). Levels for this run live in `LV`. `avail()` is the pool a
-  level-up draws three cards from: a branch core first, then side skills, then the capstone (core at 2). Effects sit where
-  they act: `stepUps`, `closeLoop`, `smash` (Plow, Embers), `stepBall` (Quake), `stepOrbs` (Magnet, Recharge, Collapse).
+- **Skills:** in `src/skills/`. `table.js` has them all (`UP`: branch, max level, cost, text, icon). `levels.js` keeps this run's levels (read `skill.heavy`, change with `raise`) and `offers` is the pool a
+  level-up draws three cards from: a branch core first, then side skills, then the capstone (core at 2). `fires.js` is flames and Ring of fire, `minis.js` the small marbles, `effects.js` the step (Afterburner, Undertow), `art.js` draws.
+  The rest sit where they act, in `main.js`: `reward` (Plow, Embers), `stepBall` (Quake), `stepOrbs` (Magnet, Recharge, Collapse).
   Each should change how you want to roll, not just add damage.
 - **Menus:** dark stone panels, gold for what you should press, cream text. Colours are variables on `:root`; icons go through `medal()`.
   Class portraits are drawn at startup from the real marble and hats. The opening page splits into two columns from 700px wide.
@@ -89,7 +89,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
   It is also the game over screen: `over()` plays a short slow-motion beat on the board, then `openTree(true)`.
 - **Classes:** `CLS`, `useAbility`, `stepClass`. A quick tap (when the finger lifts), a second finger, Space, or the ability button (at once) all fire.
   Space also fires. `aim()` uses the tilt direction, then leans toward an enemy roughly that way.
-- **`burst`** is the shared throw-everyone-in-a-circle effect. Its smashes pass `gen` 9, meaning no chain reactions.
+- **`burst`** is the shared throw-everyone-in-a-circle effect. What it does to enemies is `blast` in `damage.js`. Its smashes pass `gen` 9 (`ALONE`), meaning no chain reactions.
 - **Impact bits:** `src/bits.js` is one capped pool of bones, dust, sparks and flashes in one draw call. `shatter` (it died), `clang` (it survived), `chip` (wall or column), landings in `stepBall` and `take` feed it.
   It has its own random numbers: never use `Math.random` there, or looks would change how a run plays.
 - **Terrain:** `growTerrain` places it when a floor is built (`FROM` says which floor each thing starts on; the rules are in `DESIGN.md`), and `bankLeft` flattens the bank in front of it. How vines, webs, mud and ice behave is in `src/world/surfaces.js` and `sling.js`, drawing them in `src/terrain-art.js`, and `main.js` does what they mean for the marble. Vines always bounce, flicking away within `FLICK` seconds of the hit (`flicked`) throws you harder. Webs (on walls) catch you: tilt to aim, tap to launch (`sling.aim`, `sling.letFly`); they hold enemies. Mud slows, ice keeps your speed but takes your grip, flat walls (brass edging) keep most of your speed. A world can carry `strips` (unbanked edges: `vine`, `web` or bare), `muds`, `ices`, and `PILLARS` with `vine`.

@@ -115,6 +115,8 @@ export interface You {
   readonly radius: number;
   /** metres a second it takes to smash a grunt */
   readonly smashSpeed: number;
+  /** what a full tilt gets you to on the flat, metres a second */
+  readonly topSpeed: number;
   /** levels of the skills Heavy and Power */
   readonly heavy: number;
   readonly power: number;
@@ -123,11 +125,13 @@ export interface You {
 export type Effect =
   | 'charge' | 'leap' | 'dig' | 'raise' | 'call' | 'run' | 'crash' | 'bounce' | 'lob' | 'spit' | 'bolts' | 'dazed'
   /* it took the hit: armor, a knight's shield, or a boss's */
-  | 'hit' | 'armor' | 'blocked' | 'broken' | 'shield' | 'shieldDown' | 'held';
+  | 'hit' | 'armor' | 'blocked' | 'broken' | 'shield' | 'shieldDown' | 'held'
+  /* a ring of fire closed */
+  | 'loop';
 
 /** What enemies may ask about the game and do in it. */
 export interface Game {
-  marble: { x: number; y: number; z: number; vx: number; vz: number; fall: unknown };
+  marble: { x: number; y: number; z: number; vx: number; vz: number; fall: unknown; air?: boolean };
   you: You;
   /** false once you are dead */
   isOn(): boolean;

@@ -126,3 +126,24 @@ function splitUp(e, game) {
     enemyJoined(e.rm);
   }
 }
+
+/**
+ * Throws everyone in a circle, and hits those near the middle.
+ * @param {{x: number, z: number}} at @param {{radius: number, kill: number, damage: number}} how `kill`: how near the middle it hits @param {Game} game
+ */
+export function blast({ x, z }, { radius, kill, damage }, game) {
+  for (const e of roster.all()) {
+    if (e.mode || e.gone) continue;
+    const dx = e.x - x;
+    const dz = e.z - z;
+    const d = Math.hypot(dx, dz) || 0.01;
+    if (d > radius + 0.4 * e.s) continue;
+    e.awake = true;
+    const near = d < kill + 0.4 * e.s;
+    if (near && hit(e, damage, { vx: (dx / d) * 14, vy: rnd(6, 10), vz: (dz / d) * 14 }, ALONE, game)) continue;
+    const shove = e.kind === 'turret' ? 4 : 30;
+    e.kx = (dx / d) * shove;
+    e.kz = (dz / d) * shove;
+    e.stun = Math.max(e.stun, 0.5);
+  }
+}
