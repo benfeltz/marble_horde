@@ -12,7 +12,7 @@ with sync_playwright() as p:
     def page(day,save=None,art=True):
         pg=b.new_context(viewport={'width':390,'height':780}).new_page();pg.on('pageerror',lambda e:er.append(str(e)))
         pg.add_init_script("window.__manual=true;window.day=%d;Date.now=()=>(window.day+.5)*864e5;if(!localStorage.getItem('marble-save'))localStorage.setItem('marble-save',%s)"%(day,json.dumps(json.dumps(save or {}))));pg.goto(url);ready(pg)
-        pg.evaluate("""()=>{const P=proto,{S}=P;window.look=()=>JSON.stringify([P.D.segs.map(g=>[g.kind,g.ax,g.s]),S.floor,P.PILLARS,P.E.map(e=>[e.x,e.z,+e.s.toFixed(4),e.look])]);window.end=(t)=>{S.run.ko=S.ko-S.run.n;S.run.t=t;S.run.pen=S.run.off=0;P.finish()};window.txt=()=>document.getElementById('pick').innerText.replace(/\\s+/g,' ')}""");return pg
+        pg.evaluate("""()=>{const P=proto,{S}=P;window.look=()=>JSON.stringify([P.D.segs.map(g=>[g.kind,g.ax,g.s]),S.floor,P.PILLARS,P.E.map(e=>[e.x,e.z,+e.s.toFixed(4),e.look])]);window.end=(t)=>{proto.race.before=S.ko-proto.race.count;proto.race.clock=t;proto.race.pits=proto.race.combos=0;P.finish()};window.txt=()=>document.getElementById('pick').innerText.replace(/\\s+/g,' ')}""");return pg
     a,c,d=page(DAY),page(DAY,{'cls':'mage','gold':900,'stats':{'runs':50}}),page(DAY+1)
     for q in(a,c,d):q.click('#mDaily');q.evaluate("()=>{Math.random();Math.random()}");q.click('#play')
     A,C,D=[q.evaluate('()=>look()') for q in(a,c,d)]
@@ -35,10 +35,10 @@ with sync_playwright() as p:
     a.reload();ready(a);a.click('#mDaily');T('it is still there after a restart',e("()=>proto.SAVE.daily.best.archer>0"),lambda v:v)
     e("()=>{window.day++}");T('a new day starts fresh',e("()=>[proto.dayBook().best.archer,proto.dayBook().paid]"),lambda v:v==[None,0])
     a.click('#play');e("()=>{for(let i=0;i<30;i++)proto.update(1/60);proto.rest(true)}");T('pause offers to start over',a.is_visible('#again'),lambda v:v)
-    a.click('#again');T('which puts you back at the top',e("()=>[proto.S.rest,proto.S.on,proto.S.run.t]"),lambda v:v==[False,True,0])
+    a.click('#again');T('which puts you back at the top',e("()=>[proto.S.rest,proto.S.on,proto.race.clock]"),lambda v:v==[False,True,0])
     e("()=>{window.w=[proto.SAVE.pts,proto.SAVE.stats.runs];proto.rest(true)}");a.click('#quitRun');a.click('#quitRun');a.wait_for_selector('#start:not([hidden])',timeout=3000)
     T('quitting goes to the opening page and is not a dungeon run',e("()=>[document.getElementById('tree').hidden,proto.SAVE.pts===w[0],proto.SAVE.stats.runs===w[1]]"),lambda v:v==[True,True,True])
-    a.click('#mDungeon');a.click('#play');T('the dungeon still works, and a new player still gets the first lesson',e("()=>[proto.S.floor,proto.S.run,!!proto.les]"),lambda v:v==[1,None,True]);e("()=>proto.rest(true)");T('no starting over there',a.is_visible('#again'),lambda v:not v)
+    a.click('#mDungeon');a.click('#play');T('the dungeon still works, and a new player still gets the first lesson',e("()=>[proto.S.floor,proto.race,!!proto.les]"),lambda v:v==[1,None,True]);e("()=>proto.rest(true)");T('no starting over there',a.is_visible('#again'),lambda v:not v)
     for s in({'daily':'x'},{'daily':{'day':DAY}},{'daily':{'day':DAY,'best':None}},{'daily':{'day':DAY+9,'best':{'archer':1}}}):
         q=page(DAY,s);q.click('#mDaily');T(f'an odd save is fine {s}',q.evaluate("()=>[proto.dayBook().day,Object.keys(proto.dayBook().best).length]"),lambda v:v==[DAY,0]);q.close()
     T('no errors',er,lambda v:not v);b.close()

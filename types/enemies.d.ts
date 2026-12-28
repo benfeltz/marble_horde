@@ -129,7 +129,9 @@ export type Effect =
   /* a ring of fire closed */
   | 'loop'
   /* your ability */
-  | 'arrow' | 'fireball' | 'boom' | 'knockback' | 'shieldUp' | 'recharged';
+  | 'arrow' | 'fireball' | 'boom' | 'knockback' | 'shieldUp' | 'recharged'
+  /* a speed pad, downhill */
+  | 'pad';
 
 /** What enemies, skills and your ability may ask about the game and do in it. */
 export interface Game {
