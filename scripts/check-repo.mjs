@@ -10,9 +10,9 @@ for (const f of readdirSync('test')) {
   if (f.endsWith('.py') && suite !== 'page' && !listed.includes(suite)) bad.push(`test/${f} never runs: add it to the list in ci.yml`);
 }
 
-// The raw level is for tests. Only the test hook, window.proto, may pass it on.
-for (const f of readdirSync('src', { recursive: true }).filter(name => name.endsWith('.js') && name !== 'world/level.js')) {
-  const uses = read('src/' + f).split('\n').some(line => line.includes('forTests') && !line.startsWith('window.proto='));
+// Raw data is for tests. Its owner may offer it as `forTests`, and only the test hook, window.proto, may pass it on.
+for (const f of readdirSync('src', { recursive: true }).filter(name => name.endsWith('.js'))) {
+  const uses = read('src/' + f).split('\n').some(line => line.includes('forTests') && !/^(window\.proto=|export const forTests\b)/.test(line));
   if (uses) bad.push(`src/${f} uses forTests: add a function to the file that owns the data instead`);
 }
 
