@@ -49,7 +49,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
 - **XP (dungeon):** `orbs` drop from smashed enemies, fade after `ORBLIFE`, and home in within `PULL`. A level opens the pick.
 - **Marble:** `stepBall` runs at a fixed 120 Hz. It is custom heightfield physics (gravity, slope
   contact, tilt force, drag), not a physics engine. Jumps come out of it naturally.
-- **Horde:** `src/enemies/roster.js` keeps the list (`all()`; ask again each time, dying in the arena swaps it halfway through a step), `crowd.js` steps it (`stepCrowd`), `flying.js` moves thrown bodies, `contact.js` is the marble touching one, `shooters.js` toads and turrets. Walk toward marble, push apart (O(n^2), fine to about 150), take damage above
+- **Horde:** `src/enemies/roster.js` keeps the list (`all()`; ask again each step, it is a new list every time), `crowd.js` steps it (`stepCrowd`), `flying.js` moves thrown bodies, `contact.js` is the marble touching one, `shooters.js` toads and turrets. Walk toward marble, push apart (O(n^2), fine to about 150), take damage above
   `T.smash`. Flying bodies knock down others for two generations. Enemies fall into pits.
 - **Rendering:** the horde is one `InstancedMesh`, one draw call. All enemies, chests and braziers are flat pictures that face the
   camera (`src/sprites.js`), which works because the camera never turns. Old 3D shapes remain as fallbacks.

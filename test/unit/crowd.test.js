@@ -10,6 +10,7 @@ import { fly } from '../../src/enemies/flying.js';
 import { addEnemy } from '../../src/enemies/newcomers.js';
 import * as roster from '../../src/enemies/roster.js';
 import { arenaWorld } from '../../src/world/arena.js';
+import { dungeonWorld } from '../../src/world/dungeon.js';
 import * as level from '../../src/world/level.js';
 
 const DT = 1 / 60;
@@ -69,7 +70,7 @@ beforeEach(() => {
     enemies: roster.all,
     useDoubles: () => 1,
     effect: say('effect'), hurt: say('hurt'), clang: say('clang'), breakUp: say('breakUp'), reward: say('reward'),
-    score: say('score'), roomEmpty: say('roomEmpty'), dropHeart: say('dropHeart'), bossDown: say('bossDown'),
+    score: say('score'), roomEmpty: say('roomEmpty'), dropHeart: say('dropHeart'), bossDown: say('bossDown'), meetBoss: say('meetBoss'),
   }; // prettier-ignore
 });
 const names = () => said.map(s => s[0]);
@@ -275,21 +276,13 @@ test('a charging ram has to be hit from the side', () => {
 
 /* ---------- When the run ends ---------- */
 
-test('dying in the arena swaps the list halfway, and the step goes on with the right one', () => {
-  const floor = [add(-8, -8), add(-8, 8), add(-6, 0)];
-  const kept = roster.keep();
-  roster.clear();
-  Object.assign(game.marble, { x: 0, y: add(0.8, 0).y + 0.5, z: 0 });
-  add(-3, -3);
-  game.hurt = () => {
-    roster.restore(kept);
-    game.marble.x = 8;
-  };
-  const before = floor.map(e => e.t);
+test('one that your Second wind smashes as it lands on you still stops you', () => {
+  const e = add(0.9, 0, { kind: 'spider' });
+  Object.assign(e, { awake: true, st: 'leap', tm: 0.001, gone: true, x0: 0.9, z0: 0, x1: 0.9, z1: 0 });
+  Object.assign(game.marble, { x: 0, y: e.y + 0.5, z: 0, vx: 2 });
+  game.pound = () => smash(e, UP, ALONE, game);
   step();
-  assert.equal(roster.all().length, 3);
-  assert.deepEqual(roster.all().map(e => e.kind), ['grunt', 'grunt', 'grunt']); // prettier-ignore
-  assert.deepEqual(floor.map((e, i) => e.t > before[i]), [false, true, true]); // prettier-ignore
+  assert.deepEqual([e.mode, game.marble.vx], [1, 0]);
 });
 
 test('when a touch ends the run nobody after it moves', () => {
@@ -311,4 +304,190 @@ test('a toad lobs and a turret warns before it fires', () => {
   assert.deepEqual([turret.wind > 0.8, attacks.views().length], [true, 0]);
   step(0.9);
   assert.ok(attacks.views().length > 0);
+});
+
+/* ---------- Rules that are easy to lose ---------- */
+
+const inDungeon = () => {
+  const w = dungeonWorld(3);
+  level.enterWorld(w);
+  return level.rooms().find(r => r.id !== level.exitRoom().id && r.kind !== 'start');
+};
+
+test('a room is empty only when both halves of a split one are gone too', () => {
+  const room = inDungeon();
+  const e = Object.assign(add(room.cx, room.cz, { rm: room.id }), { el: 'split', mhp: 1 });
+  while (!level.isClear(room.id)) level.enemyLeft(room.id);
+  level.enemyJoined(room.id);
+  Object.assign(e, { x: spot(room).x, z: spot(room).z });
+  const pace = e.sp;
+  smash(e, UP, 0, game);
+  const halves = roster.all().filter(o => !o.mode);
+  assert.equal(halves.length, 2);
+  assert.ok(
+    halves.every(o => o.sp > 0.8 * 1.25 && o.sp <= 1.2 * 1.25),
+    `quicker, whatever their parent's ${pace}`,
+  );
+  smash(halves[0], UP, 0, game);
+  assert.equal(names().includes('roomEmpty'), false);
+  smash(halves[1], UP, 0, game);
+  assert.deepEqual(said.filter(x => x[0] === 'roomEmpty'), [['roomEmpty', room.id]]); // prettier-ignore
+});
+
+/** Somewhere in the room with floor on both sides and no pit. */
+function spot(room) {
+  for (let x = room.cx - 6; x < room.cx + 6; x += 0.5)
+    for (let z = room.cz - 6; z < room.cz + 6; z += 0.5)
+      if (level.isFloor(x - 1, z) && level.isFloor(x + 1, z) && !level.nearPit(x, z, 1.5)) return { x, z };
+  throw new Error('no room');
+}
+
+const boss = (more = {}) => {
+  const b = { move: 'hop', attack: 'rings', weak: 'dizzy', twist: 'mines' };
+  const m = { id: -1, cx: 0, cz: 0, hx: 15, hz: 15 };
+  return Object.assign(add(0, 0, { kind: 'boss' }), { b, m, st: 'dizzy', tm: 9, hp: 100, mhp: 100, s: 3 }, more);
+};
+
+test('the hearts come at two thirds and one third, and a half boss has none', () => {
+  const e = boss();
+  const at = [];
+  while (!e.mode) {
+    const before = names().filter(n => n === 'dropHeart').length;
+    hit(e, 0.5, UP, 1, game);
+    if (names().filter(n => n === 'dropHeart').length > before) at.push(Math.round((e.hp / e.mhp) * 100));
+  }
+  assert.equal(at.length, 2);
+  assert.ok(Math.abs(at[0] - 67) <= 2 && Math.abs(at[1] - 33) <= 2, String(at));
+  said = [];
+  const half = boss({ half: true });
+  while (!half.mode) hit(half, 2, UP, 1, game);
+  assert.equal(names().includes('dropHeart'), false);
+});
+
+test("a boss's shield takes the hit until it breaks", () => {
+  const e = boss({ b: { move: 'hop', attack: 'rings', weak: 'shield', twist: 'mines' }, shieldHp: 1 });
+  assert.equal(hit(e, 5, UP, 0, game), false);
+  assert.equal(e.hp, 100);
+  assert.equal(said.at(-1)[0], 'clang');
+  assert.match(said[0][1], /^shield/);
+});
+
+test('your level makes every hit harder', () => {
+  const e = Object.assign(add(0, 0), { hp: 10 });
+  game.power = () => 2;
+  hit(e, 3, UP, 1, game);
+  assert.equal(e.hp, 4);
+});
+
+test('one you shove into a pit counts as yours', () => {
+  enter({ PITS: [{ x0: 1, x1: 9, z0: -2, z1: 2 }] });
+  const e = Object.assign(add(0.7, 0), { kx: 12 });
+  step(0.2);
+  assert.deepEqual([e.mode, e.fell], [2, false]);
+});
+
+test('the same enemy takes one hit at a time, and a double is used up by it', () => {
+  let doubles = 0;
+  game.useDoubles = () => (doubles++, 2);
+  const e = Object.assign(add(0, 0), { hp: 50, big: true });
+  meet(e, 8);
+  const { hp } = e;
+  assert.ok(Math.abs(50 - hp - (2 * 8) / 5.5) < 1e-9);
+  meet(e, 8);
+  assert.deepEqual([e.hp, doubles], [hp, 1]);
+});
+
+test('nothing hurts you while you are immune', () => {
+  game.flags.immune = true;
+  meet(add(0, 0), 1);
+  assert.deepEqual(names(), []);
+});
+
+test('it is easier to smash downhill, when just hurt, in a rush, and with a shield', () => {
+  const smashesAt = (speed, flag) => {
+    roster.clear();
+    if (flag) game.flags[flag] = true;
+    const e = add(0, 0);
+    meet(e, speed);
+    if (flag) game.flags[flag] = false;
+    return e.mode === 1;
+  };
+  assert.equal(smashesAt(5.4), false);
+  assert.equal(smashesAt(5.6), true);
+  assert.deepEqual([smashesAt(1.8, 'racing'), smashesAt(2, 'racing')], [false, true]);
+  assert.deepEqual([smashesAt(2.6, 'safe'), smashesAt(2.8, 'safe')], [false, true]);
+  assert.deepEqual([smashesAt(1.4, 'rushing'), smashesAt(1.6, 'rushing')], [false, true]);
+  assert.equal(smashesAt(0.1, 'shielded'), true);
+});
+
+test('Heavy lets bodies bowl over one more', () => {
+  const next = add(0.5, 0);
+  game.you.heavy = 1;
+  fly(Object.assign(add(0, 0), { mode: 1, t: 0, gen: 2, vx: 9 }), DT, game);
+  assert.equal(next.mode, 1);
+});
+
+test('nobody after a boss, or after an attack that ended the run, takes a step', () => {
+  game.flags.on = false; // the slow motion after you died
+  boss();
+  const later = add(-5, 0);
+  step(0.2);
+  assert.equal(later.x, -5);
+  roster.clear();
+  add(0, 0, { kind: 'knight' });
+  const other = add(-5, 0);
+  step(0.2);
+  assert.equal(other.x, -5);
+});
+
+test('slowed or in mud it walks slower, on ice a shove carries it further', () => {
+  const walked = (change = () => {}) => {
+    enter();
+    roster.clear();
+    const e = Object.assign(add(0, 0), { sp: 1 });
+    change(e);
+    step(0.4);
+    return e.x;
+  };
+  const patch = { x: 0, z: 0, r: 5, rx: 5, rz: 5 };
+  const plain = walked();
+  assert.ok(walked(() => enter({ muds: [patch] })) < plain * 0.6, 'mud');
+  assert.ok(walked(() => (game.isSlowed = () => true)) < plain * 0.5, 'slowed');
+  const shoved = change => walked(e => (Object.assign(e, { kx: 6, sp: 0 }), change?.()));
+  assert.ok(shoved(() => enter({ ices: [patch] })) > shoved() * 1.3, 'ice');
+});
+
+test('a toad backs away when you are close', () => {
+  game.marble.x = 4;
+  const e = add(0, 0, { kind: 'spit' });
+  step(0.4);
+  assert.ok(e.x < -0.3);
+});
+
+/** The left edge of the arena at z = 0, as a vine or a web. */
+function edgeOf(web) {
+  let x = 0;
+  while (level.isFloor(x, 0)) x -= 0.25;
+  const at = Math.ceil(x);
+  enter({ strips: [{ a: 'x', at, in: 1, from: -4, to: 4, vine: true, web }] });
+  return at;
+}
+
+test('a vine throws them back and a web holds them, walking or flying', () => {
+  const at = edgeOf(false);
+  const walker = Object.assign(add(at + 0.6, 0), { kx: -15 });
+  step();
+  assert.ok(walker.kx > 5 && walker.mode === 0);
+  const flyer = Object.assign(add(at + 0.35, 0), { mode: 1, t: 0.4, gen: ALONE, vx: -9 });
+  fly(flyer, DT, game);
+  assert.ok(flyer.vx > 5 && flyer.t < 0.2);
+  edgeOf(true);
+  const caught = Object.assign(add(at + 0.6, 0), { kx: -15 });
+  step();
+  assert.deepEqual([caught.kx, caught.stun], [0, 3]);
+  const stuck = Object.assign(add(at + 0.35, 0), { mode: 1, t: 0.4, gen: ALONE, vx: -9 });
+  fly(stuck, DT, game);
+  const { x } = stuck;
+  fly(stuck, DT, game);
+  assert.deepEqual([stuck.hung, stuck.x], [true, x]);
 });

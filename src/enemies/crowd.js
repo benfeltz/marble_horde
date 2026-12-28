@@ -25,9 +25,9 @@ const WAY_OUT = { x: 0, z: 0, r: 3 }; // the arena's open hole, which it walks r
 /** @param {number} dt @param {Game} game */
 export function stepCrowd(dt, game) {
   const speed = game.speed();
-  // Ask for the list each time: dying in the arena behind a gate swaps it, halfway through.
-  for (let i = 0; i < roster.all().length; i++) {
-    const e = roster.all()[i];
+  const list = roster.all();
+  for (let i = 0; i < list.length; i++) {
+    const e = list[i]; // it can grow on the way: halves of a split one, a boss's helpers
     e.t += dt;
     if (e.mode) fly(e, dt, game);
     else if (e.t >= APPEAR && !stepOne(e, speed, dt, game)) return;
@@ -45,12 +45,13 @@ function stepOne(e, speed, dt, game) {
   if (e.kind === 'boss') {
     stepBoss(/** @type {Boss} */ (e), dt, game);
     if (!game.isOn()) return false;
+    if (e.mode) return true;
   } else {
     const walk = walkOf(e, way, dt, game);
     if (!walk) return false;
-    move(e, walk, way, dt, game);
+    if (!move(e, walk, way, dt, game)) return true;
   }
-  if (e.mode || e.gone || !game.isOn() || marble.fall) return true;
+  if (e.gone || !game.isOn() || marble.fall) return true;
   touch(e, speed, game);
   return game.isOn();
 }
@@ -122,12 +123,12 @@ function pushApart(e, walk) {
 
 /* ---------- What is in its way ---------- */
 
-/** @param {Enemy} e @param {Walk} walk @param {Way} way @param {Game} game */
+/** False if a slam or a pit took it. One smashed by your Second wind as it landed still counts as there, so you bounce off it. @param {Enemy} e @param {Walk} walk @param {Way} way @param {Game} game */
 function move(e, walk, way, dt, game) {
   let stopped = slide(e, walk, dt);
   if (!e.gone && roundPost(e, walk, way, dt, game)) stopped = true;
   if (stopped && hitVine(e, game)) stopped = false;
-  if (stopped && crash(e, game)) return;
+  if (stopped && crash(e, game)) return false;
   const grip = Math.exp(-(iceAt(e.x, e.z) ? 1 : 5) * dt);
   e.kx *= grip;
   e.kz *= grip;
@@ -136,9 +137,10 @@ function move(e, walk, way, dt, game) {
     e.fell = Math.hypot(e.kx, e.kz) < 3; // walked in by itself
     smash(e, { vx: walk.mx * 0.5, vy: 0, vz: walk.mz * 0.5 }, ALONE, game);
     e.mode = 2;
-    return;
+    return false;
   }
   e.y = ground(e.x, e.z).h;
+  return true;
 }
 
 /** True if the edge stopped it. @param {Enemy} e @param {Walk} walk */
