@@ -58,3 +58,10 @@ export function stride(e, dt, length) {
   if (d > .15 * dt) { e.wk = (e.wk ?? e.ph ?? 0) + d / length * 4; e.still = 0; } else e.still = (e.still ?? 1) + dt;
   return e.still > .1 ? 0 : [1, 0, 2, 0][Math.floor(e.wk) & 3];
 }
+
+/** A toad's hop: gather, fly, land. Which frame to show and how many metres up, `cycle` being what `stride` counts. */
+export function hop(cycle) {
+  const part = (((cycle % 4) + 4) % 4) / 4;
+  if (part < 0.22) return [1, 0];
+  return part < 0.82 ? [2, Math.sin((Math.PI * (part - 0.22)) / 0.6) * 0.55] : [0, 0];
+}

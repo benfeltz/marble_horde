@@ -1,0 +1,70 @@
+// What the pictures show, as far as it can be checked without a screen. `just unit`.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import * as THREE from 'three';
+import { BossArt } from '../../src/enemies/boss-art.js';
+import { TRAITS } from '../../src/enemies/traits.js';
+import { hop } from '../../src/sprites.js';
+
+const now = { time: 3, frozen: false, facing: new THREE.Quaternion() };
+const room = { id: 0, cx: 0, cz: 0, hx: 15, hz: 15, y: 0, kind: '', depth: 0, rot: 0 };
+
+/** @returns {any} */
+const boss = traits => ({
+  kind: 'boss', b: { move: 'charge', attack: 'rings', weak: 'dizzy', twist: 'split', ...traits }, m: room,
+  x: 0, y: 0, z: 0, s: 3.3, hp: 20, mhp: 20, mode: 0, t: 5, flash: 0, face: 0, ph: 1, st: 'rest', tm: 1, yo: 0, shieldHp: 3, ux: 1, uz: 0, stun: 0,
+}); // prettier-ignore
+
+function newArt(loaded) {
+  const scene = new THREE.Scene();
+  const shadows = [];
+  const assets = { texture: () => (loaded ? new THREE.Texture() : null), manifest: { assets: {} } };
+  const art = new BossArt({ scene, assets, shadow: (...a) => shadows.push(a) });
+  return { scene, art, shadows };
+}
+const everyTrait = Object.entries(TRAITS).flatMap(([list, kinds]) => Object.keys(kinds).map(kind => ({ [list]: kind }))); // prettier-ignore
+
+test('every trait can be drawn, painted or in 3D, in every state', () => {
+  for (const loaded of [true, false])
+    for (const traits of everyTrait)
+      for (const st of ['rest', 'aim', 'run', 'leap', 'dizzy', 'wind', 'cast']) {
+        const { art, scene } = newArt(loaded);
+        const e = { ...boss(traits), st, T: 1 };
+        art.draw([e], now);
+        assert.ok(loaded ? art.sheet.n === 1 && art.parts.n >= 2 : scene.children.some(o => o.type === 'Group'), JSON.stringify([traits, st])); // prettier-ignore
+      }
+});
+
+test('its bubble shows while its shield holds, and stars only when dizzy', () => {
+  const { art, scene } = newArt(true);
+  const bubbles = () => scene.children.filter(o => o.geometry?.type === 'SphereGeometry' && o.visible).length;
+  const e = boss({ weak: 'shield' });
+  art.draw([e], now);
+  const worn = art.parts.n;
+  assert.equal(bubbles(), 1);
+  Object.assign(e, { shieldHp: 0, st: 'dizzy' });
+  art.draw([e], now);
+  assert.deepEqual([bubbles(), art.parts.n - worn], [0, 4]);
+});
+
+test('a boss that has blinked away leaves no picture and no shadow', () => {
+  const { art, shadows } = newArt(true);
+  art.draw([{ ...boss({ move: 'blink' }), st: 'gone' }], now);
+  assert.deepEqual([art.sheet.n, art.parts.n, shadows.length], [0, 0, 0]);
+});
+
+test('3D bodies are cleared away with their boss, and when the pictures arrive', () => {
+  const { art, scene } = newArt(false);
+  const groups = () => scene.children.filter(o => o.type === 'Group').length;
+  art.draw([boss({}), boss({ move: 'hop' })], now);
+  assert.equal(groups(), 2);
+  art.draw([], now);
+  assert.equal(groups(), 0);
+});
+
+test('a hop gathers, flies and lands', () => {
+  assert.deepEqual([hop(0), hop(3.9)], [[1, 0], [0, 0]]); // prettier-ignore
+  const [frame, up] = hop(2.08);
+  assert.ok(frame === 2 && up > 0.5);
+  assert.deepEqual(hop(-4), hop(0));
+});

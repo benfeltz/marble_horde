@@ -301,7 +301,8 @@ export function stepBoss(e, dt, game) {
   e.y = game.groundY(e.x, e.z) + e.yo;
 }
 
-const isMad = e => e.b.twist === 'rage' && e.hp < e.mhp * 0.55;
+/** A raging one that is badly hurt: quicker, and it glows. */
+export const isMad = e => e.b.twist === 'rage' && e.hp < e.mhp * 0.55;
 
 /** @param {Boss} e @param {number} dt @param {Game} game @returns {Look} */
 function lookFor(e, dt, game) {
