@@ -40,6 +40,12 @@ export interface Enemy {
   raised?: Enemy;
   /** walking, kept by `stride` */
   wk?: number; still?: number;
+  /** seconds since it appeared, or since it was thrown */
+  t?: number;
+  /** seconds left of the white flash after a hit */
+  flash?: number;
+  /** which of the four pictures it showed last, and how far it has rolled, radians */
+  vw?: number; roll?: number;
 }
 
 export interface Puddle { x: number; z: number; t: number; r: number }
