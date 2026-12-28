@@ -61,14 +61,14 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
 - **Animation:** a sheet cell is view + 4 * frame. `stride` picks the walk frame from ground covered, not time, so feet don't slide.
   Toads hop (`hop` in `src/sprites.js`); turrets follow `e.wind` and `e.shot`. All of it is looks only and lives in `kinds/poses.js` and `boss/art.js`.
 - **Backdrop:** `src/scenery/backdrop.js` picks a picture per floor stone and moves it slower than the floor so the void looks deep.
-- **Input:** tilt, touch and keys all become `inp.sx/sy` (screen right/up, -1..1), then rotate 45 degrees
-  to world axes. `onTilt` uses a gravity vector, not raw beta/gamma, and measures from a saved zero pose.
-  `setZero` works out the screen's quarter turn from the resting pose, because `screen.orientation` can't be trusted
+- **Input:** in `src/input/`. Tilt (`tilt.js`, `sensor.js`), touch (`finger.js`) and keys (`keys.js`) all become `stick.sx/sy` (screen right/up, -1..1) in `steering.js`, then rotate 45 degrees
+  to world axes. `tilt.js` uses a gravity vector, not raw beta/gamma, and measures from the pose you started in.
+  `setRest` works out the screen's quarter turn from the resting pose, because `screen.orientation` can't be trusted
   on the iPhone Duo's inner display (mounted 90 degrees from the chassis). The Tune panel shows live sensor values.
-- **One Play button:** `findTilt` asks for the sensor; without it the game still starts. Tilt, drag and keys all work in the same run: `byHand()` says when a drag or key has taken over from the tilt. A finger steers only after `DRAG` pixels. A drag is gentler than a tilt on purpose (`T.reach`, `T.curve`, `T.ease`, all in Tune), or you'd always be at top speed.
-- **Flick to boost:** a finger that lifts while still moving fast (`swipe`) calls `boost`: the marble shoots that way just above top speed. Smashes fill it (`fillBoost`, `T.fill`), one at a time, one ready per floor. Within `BANK` seconds of a bounce it goes further. Downhill you start with one, and a scarecrow counts for `T.straw` of an enemy. The speed bar shows it as a gold strip; `halo` glows when it's ready. Shift on a keyboard. `test/boost.py`.
+- **One Play button:** `findTilt` (`sensor.js`) asks for the sensor; without it the game still starts. Tilt, drag and keys all work in the same run: `isByHand()` says when a drag or key has taken over from the tilt. A finger (`finger.js`) steers only after `DRAG` pixels. A drag is gentler than a tilt on purpose (`T.reach`, `T.curve`, `T.ease`, all in Tune), or you'd always be at top speed.
+- **Flick to boost:** a finger that lifts while still moving fast (`flickOf`) calls `boost`: the marble shoots that way just above top speed. Smashes fill it (`fillBoost`, `T.fill`), one at a time, one ready per floor. Within `BANK` seconds of a bounce it goes further. Downhill you start with one, and a scarecrow counts for `T.straw` of an enemy. The speed bar shows it as a gold strip; `halo` glows when it's ready. Shift on a keyboard. `test/boost.py`.
 - **Settings:** `#set`, opened from the opening page and the pause menu. `SAVE.hand` puts the ability button left (default) or right. `src/menus/settings.js`. `test/controls.py`.
-- **Tilt level:** `drawLevel` shows raw tilt (`inp.rx/ry`, degrees). The dot moves the way the marble is pushed,
+- **Tilt level:** `spirit-level.js` shows raw tilt. The dot moves the way the marble is pushed,
   which is opposite to a real spirit-level bubble. Rim = full power, inner ring = dead zone.
 - **Beam:** `drawBeam` lays a soft light on the ground where you push, longer with more tilt, orange at smashing speed. Same direction math as `stepBall`.
 - **Hot stone:** `heat` makes the floor glow where you rolled at smashing speed, cracks brightest. Each strip is written once and the shader cools it (`COOL`). Orange, so it isn't mistaken for an enemy's red marks. It takes its picture from the floor's own stone.
