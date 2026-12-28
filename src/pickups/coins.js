@@ -3,7 +3,7 @@ import * as den from '../den/visit.js';
 import { isRacing } from '../downhill/race.js';
 import { coinSpots } from '../downhill/track.js';
 import { readOnly } from '../util.js';
-import { LIFE, REACH, clearAway, fly, toss } from './loose.js';
+import { LIFE, REACH, clearAway, fly, isCaught, toss } from './loose.js';
 
 /** @typedef {import('../../types/pickups').Loose} Loose */
 
@@ -35,7 +35,7 @@ export function stepCoins(dt, game, caught) {
     lastAt = game.time();
     caught(chime);
   }
-  clearAway(coins, c => c.t >= 99 || (!c.lie && c.t > LIFE));
+  clearAway(coins, c => isCaught(c) || (!c.lie && c.t > LIFE));
 }
 
 /** To look at, not to change. */

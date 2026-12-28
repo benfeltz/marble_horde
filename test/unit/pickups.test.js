@@ -222,6 +222,8 @@ test('what others get to see cannot be changed', () => {
 test('every 25th gem pulls in those within 10 metres, awake or not', () => {
   const add = (x, z) => addEnemy({ x, z, rm: -1, plain: true }, { depth: 1, stage: 1 });
   const [close, far, thrown] = [add(6, 2), add(3, 9), add(4, -2)];
+  const nearly = add(3 + 9.5, -2);
+  Object.assign(nearly, { kx: 0, kz: 0 });
   Object.assign(close, { awake: false, kx: 0, kz: 0 });
   Object.assign(far, { kx: 0, kz: 0 });
   Object.assign(thrown, { mode: 1, kx: 0, kz: 0 });
@@ -231,6 +233,7 @@ test('every 25th gem pulls in those within 10 metres, awake or not', () => {
   assert.deepEqual(went.flatMap((yes, i) => (yes ? [i + 1] : [])), [25, 50]); // prettier-ignore
   near(close.kx, -12);
   near(close.kz, -16);
+  near(nearly.kx, -38);
   assert.deepEqual([close.awake, far.kx, far.kz, thrown.kx], [true, 0, 0, 0]);
   for (let i = 0; i < 24; i++) countGem(game.marble);
   resetSkills();
@@ -274,6 +277,10 @@ test('each coin in a row rings higher, up to a point, and a pause starts over', 
   coins.resetCoins();
   catchOne();
   assert.equal(heard.at(-1), 0, 'a new run starts low');
+  catchOne();
+  resetPickups();
+  catchOne();
+  assert.equal(heard.at(-1), 0, 'also when everything is reset at once');
 });
 
 test('spilled coins fade; laid ones wait, and you must roll over them', () => {
@@ -336,8 +343,11 @@ test('one comes after 6 seconds, then every 7 to 11, but not a third, and none d
   steps(40, step);
   near(at[0], 6, 0.05);
   assert.ok(at.length >= 4 && at.slice(1).every((t, i) => t - at[i] >= 6.95 && t - at[i] <= 11.05));
-  const count = at.length;
   powerups.putDown('rush', { x: -15, y: 0, z: 0 }, 99);
+  const before = at.length;
+  steps(12, step);
+  assert.ok(at.length > before, 'a second one does come');
+  const count = at.length;
   powerups.putDown('blast', { x: -15, y: 0, z: 0 }, 99);
   steps(20, step);
   assert.equal(at.length, count);
@@ -359,6 +369,9 @@ test('you take it by rolling over it, once', () => {
   Object.assign(game.marble, { fall: 0, y: 3.1 });
   step();
   assert.deepEqual(taken, [], 'you are above it');
+  game.marble.y = -3.1;
+  step();
+  assert.deepEqual(taken, [], 'or below it');
   game.marble.y = 2.9;
   step();
   step();
@@ -386,6 +399,13 @@ test('Magnet slides it to you, over floor only', () => {
   near(place(4).y, level.ground(lying[0].x, -2).h);
   assert.equal(place(6.4).x < 9.4, true);
   assert.equal(place(6.6).x, 9.6);
+  level.enterWorld(flat());
+  const edge = level.size() / 2;
+  Object.assign(game.marble, { x: edge + 3, z: 0 }); // out over the void
+  lying.length = 0;
+  powerups.putDown('rush', { x: edge - 0.2, y: 0, z: 0 }, 9);
+  stepPowerups();
+  assert.equal(lying[0].x, edge - 0.2);
 });
 
 test('a new one lands 8 to 24 metres from you, clear of pits and edges', () => {
@@ -419,6 +439,12 @@ test('a heart only when you are low, never two of a kind, or just what was asked
       ['blast', 'freeze', 'heart'],
     ],
   );
+  let hearts = 0;
+  for (let i = 0; i < 2000; i++) {
+    lying.length = 0;
+    if (powerups.appear(game.marble, { isLow: true }) && lying[0].kind === 'heart') hearts++;
+  }
+  assert.ok(hearts > 700 && hearts < 900, `two in five when you are low, not ${hearts} in 2000`);
   lying.length = 0;
   while (!powerups.appear(game.marble, { isLow: false, kind: 'heart' }));
   assert.equal(lying[0].kind, 'heart');
@@ -499,6 +525,7 @@ test('you open a chest by touching it: not a shut one, not from above, not while
   step();
   Object.assign(game.marble, { fall: 0, y: 2.5 });
   step();
+  assert.equal(opened.length, 0);
   game.marble.y = 0.6;
   c.x = 3 + 2;
   step();
@@ -509,6 +536,10 @@ test('you open a chest by touching it: not a shut one, not from above, not while
   assert.equal(opened.length, 1);
   assert.throws(() => (opened[0].gold = true));
   near(c.open, 0.01 + DT);
+  chestAt(3, -2);
+  game.marble.y = 2.3; // its underside is below the lid
+  step();
+  assert.equal(opened.length, 2);
 });
 
 test('a golden chest holds up any other in the same step', () => {

@@ -1,4 +1,4 @@
-// What your skills do on every step, in the order they act. Those that act on a smash, a jump or a gem are where that happens.
+// What your skills do on every step, in the order they act. Collapse, which counts gems, is here too; those that act on a smash or a jump are where that happens.
 import { all } from '../enemies/roster.js';
 import { isFloor } from '../world/level.js';
 import { isBurning, resetFires, resetLoop, stepFires } from './fires.js';

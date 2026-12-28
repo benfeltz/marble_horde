@@ -77,8 +77,8 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
 - **Debug flag:** `DEBUG` shows Tune, Recenter and the tilt level: `?debug` on the web, `npm run ios:debug` for the phone. Without it, saved tuning is ignored.
 - **Steering:** `steer` swings velocity toward the push without losing speed (`T.turn`, 0 = pure momentum).
 - **Skills:** in `src/skills/`. `table.js` has them all (`UP`: branch, max level, cost, text, icon). `levels.js` keeps this run's levels (read `skill.heavy`, change with `raise`) and `offers` is the pool a
-  level-up draws three cards from: a branch core first, then side skills, then the capstone (core at 2). `fires.js` is flames and Ring of fire, `minis.js` the small marbles, `effects.js` the step (Afterburner, Undertow), `art.js` draws.
-  The rest sit where they act, in `main.js`: `reward` (Plow, Embers), `stepBall` (Quake), `gemCaught` (Recharge). Magnet is in `src/pickups/`, Collapse is `countGem` in `effects.js`.
+  level-up draws three cards from: a branch core first, then side skills, then the capstone (core at 2). `fires.js` is flames and Ring of fire, `minis.js` the small marbles, `effects.js` the step (Afterburner, Undertow) and Collapse (`countGem`), `art.js` draws.
+  The rest sit where they act, in `main.js`: `reward` (Plow, Embers), `stepBall` (Quake), `gemCaught` (Recharge). Magnet is in `src/pickups/`.
   Each should change how you want to roll, not just add damage.
 - **Menus:** dark stone panels, gold for what you should press, cream text. Colours are variables on `:root`; icons go through `medal()`.
   Class portraits are drawn at startup from the real marble and hats. The opening page splits into two columns from 700px wide.

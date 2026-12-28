@@ -14,6 +14,7 @@ export const POWERUPS = Object.freeze({
   blast: { say: 'Blast!', bg: '#ff7a1a', glow: '#ff7a1a' },
   heart: { say: '+1 health', bg: '#ffffff', glow: '#ff4a6a' },
 });
+for (const p of Object.values(POWERUPS)) Object.freeze(p);
 const LASTS = Object.freeze({ rush: 5, freeze: 4.5 }); // seconds
 const LIFE = 12; // seconds one lies there
 const ROOM_LIFE = 25; // and the one for clearing a room

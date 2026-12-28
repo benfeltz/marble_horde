@@ -48,6 +48,8 @@ export const RELIC = Object.freeze({
   greed: { name: 'Greed', say: 'Every gem is worth double.', g: '<path d="M26 8l14 18-14 18-14-18z"/>' },
 });
 
+for (const r of Object.values(RELIC)) Object.freeze(r);
+
 /** @type {Record<string, number>} in the order you took them; 1, or 2 for a Second wind that is spent */
 const owned = {};
 

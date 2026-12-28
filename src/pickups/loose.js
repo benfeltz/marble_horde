@@ -70,6 +70,8 @@ function bounce(b, dt, groundY) {
   b.vz *= 0.6;
 }
 
+export const isCaught = b => b.t >= CAUGHT;
+
 /** Takes out what is `gone`, and leaves the rest in order. @template T @param {T[]} list @param {(thing: T) => boolean} gone */
 export function clearAway(list, gone) {
   for (let i = list.length; i--;) if (gone(list[i])) list.splice(i, 1);
