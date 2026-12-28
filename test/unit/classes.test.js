@@ -74,20 +74,41 @@ test('Mastery brings it back 12% sooner a level', () => {
   near(ability.forTests.cooldown, 4 * 0.76);
 });
 
-test('Double tap holds two, and using the second does not start the wait again', () => {
+test('Double tap holds two, spent and won back one at a time', () => {
   learn('twin');
   ability.addCharge();
-  assert.equal(ability.charges(), 2);
-  useAbility('archer', false, game);
+  const { cd } = CLS.archer;
+  const use = () => [useAbility('archer', false, game), ability.charges()];
+  assert.deepEqual(use(), [true, 1]);
   step(1);
   const { cooldown } = ability.forTests;
-  useAbility('archer', false, game);
-  assert.equal(ability.forTests.cooldown, cooldown);
-  step(CLS.archer.cd * 2);
+  assert.deepEqual(use(), [true, 0]);
+  assert.equal(ability.forTests.cooldown, cooldown, 'the second does not start the wait again');
+  assert.deepEqual(use(), [false, 0]);
+  step(cd - 1 + 2 * DT);
+  assert.equal(ability.charges(), 1);
+  step(cd - 0.2);
+  assert.equal(ability.charges(), 1, 'the next takes a full wait');
+  step(0.3);
+  assert.equal(ability.charges(), 2);
+});
+
+test('picking a skill gives no charge, and losing Double tap takes the spare one', () => {
+  learn('twin');
+  ability.addCharge();
+  ability.matchSkill();
   assert.equal(ability.charges(), 2);
   resetSkills();
   ability.matchSkill();
   assert.equal(ability.charges(), 1);
+  useAbility('archer', false, game);
+  ability.matchSkill();
+  assert.equal(ability.charges(), 0);
+});
+
+test('how long each class waits, in seconds', () => {
+  const waits = Object.fromEntries(Object.entries(CLS).map(([k, c]) => [k, c.cd]));
+  assert.deepEqual(waits, { archer: 2.4, mage: 4, bruiser: 5, guardian: 9 });
 });
 
 test('gems only hurry a charge you are waiting for', () => {
@@ -243,4 +264,94 @@ test('the echo fires once more after half a second, free, but not while you fall
   game.marble.fall = 1;
   step(1, 'bruiser');
   assert.equal(bursts.length, 3);
+  game.marble.fall = 0;
+  step(1, 'bruiser');
+  assert.equal(bursts.length, 3, 'lost, not put off');
+});
+
+/* ---------- Exact numbers, away from the middle ---------- */
+
+test('aiming reaches 17 metres and about 45 degrees to each side, and prefers straight ahead', () => {
+  Object.assign(game.marble, { x: 5, z: -4 });
+  game.tilt = { x: 0.2, z: 0 };
+  const found = (x, z) => {
+    roster.clear();
+    const e = add(5 + x, -4 + z);
+    return aim(game).e === e;
+  };
+  assert.deepEqual([found(16.8, 0), found(17.2, 0), found(5, 4.9), found(5, 5.3)], [true, false, true, false]);
+  roster.clear();
+  add(5 + 4, -4 + 3.6);
+  const ahead = add(5 + 7, -4);
+  assert.equal(aim(game).e, ahead, 'further, but straight ahead');
+});
+
+test('fireball and knockback start from the marble', () => {
+  Object.assign(game.marble, { x: 5, z: -4 });
+  game.tilt = { x: 0, z: 1 };
+  useAbility('mage', false, game);
+  step(0.1, 'mage');
+  const { x, y, z } = shots.views()[0];
+  near(x, 5);
+  near(z, -4 + 8 * 0.2);
+  near(y, 0.6 + (0.4 - 0.6) * 0.2 + Math.sin(Math.PI * 0.2) * 3);
+  step(0.37, 'mage');
+  assert.equal(bursts.length, 0, 'half a second in the air');
+  step(0.1, 'mage');
+  near(bursts[0].x, 5);
+  near(bursts[0].y, 0.4);
+  near(bursts[0].z, 4);
+  for (const f of fires.views()) near(Math.hypot(f.x - 5, f.z - 4), 1.8);
+  near(fires.views()[0].life, 1.8);
+  ability.addCharge();
+  learn('power', 2);
+  attacks.lob({ x: 12, y: 1, z: -4 }, { x: 12, z: -4 }, { r: 1, time: 9 });
+  useAbility('bruiser', false, game);
+  assert.deepEqual([bursts[1].x, bursts[1].z, attacks.views().filter(a => !a.dead).length], [5, -4, 0]);
+  near(bursts[1].kill, 4.6);
+  near(bursts[1].damage, 3.8);
+});
+
+test('Mastery 1 is not enough to pierce a big one, but killing it is', () => {
+  learn('power');
+  const behind = () => {
+    shots.resetShots();
+    const e = add(12, 0);
+    shots.shootArrow(game.marble, 0);
+    step(0.7);
+    return e.hp < 50;
+  };
+  const big = add(6, 0, { big: true, s: 1.7 });
+  assert.equal(behind(), false);
+  big.hp = 0.5;
+  assert.equal(behind(), true);
+  assert.equal(big.mode, 1);
+});
+
+test('an arrow hits as wide as the enemy, throws it on, and follows the floor', () => {
+  const gens = [];
+  game.reward = (e, gen) => gens.push(gen);
+  const [small, large] = [add(5, 1.1), add(9, 1.1, { s: 1.7 })];
+  const dead = add(7, 0, { hp: 1 });
+  const thrown = add(3, 0, { mode: 1, big: true });
+  game.groundY = () => 2;
+  shots.shootArrow(game.marble, 0);
+  step(0.3);
+  near(shots.views()[0].y, 2.6, 0.05);
+  assert.deepEqual([small.hp, large.hp < 50, thrown.hp], [50, true, 50]);
+  assert.deepEqual([dead.mode, gens], [1, [1]]);
+  near(dead.vx, 36 * 0.35, 3);
+  const { hp } = large;
+  shots.shootArrow(game.marble, 0);
+  step(0.3);
+  assert.ok(large.hp < hp, 'the next arrow hits it again');
+});
+
+test('each ability is heard', () => {
+  for (const cls in CLS) {
+    ability.resetAbility();
+    useAbility(cls, false, game);
+  }
+  step(0.6);
+  assert.deepEqual(effects, ['arrow', 'fireball', 'knockback', 'shieldUp', 'boom']);
 });

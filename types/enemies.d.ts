@@ -131,7 +131,7 @@ export type Effect =
   /* your ability */
   | 'arrow' | 'fireball' | 'boom' | 'knockback' | 'shieldUp' | 'recharged';
 
-/** What enemies may ask about the game and do in it. */
+/** What enemies, skills and your ability may ask about the game and do in it. */
 export interface Game {
   marble: { x: number; y: number; z: number; vx: number; vz: number; fall: unknown; air?: boolean };
   you: You;
