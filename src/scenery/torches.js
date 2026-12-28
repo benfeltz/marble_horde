@@ -89,9 +89,12 @@ function newGlows() {
   return mesh;
 }
 
+/** How bright the k-th fire burns, about 1. */
+export const burning = (time, k) => 1 + 0.07 * Math.sin(time * 11 + k * 2.1) + 0.05 * Math.sin(time * 17.3 + k * 4.7);
+
 export class Torches {
   /** The cards of the left walls, then of the right ones. */
-  cards = new THREE.Group();
+  #cards = new THREE.Group();
   #glows = newGlows();
   #glow = new THREE.Object3D(); // made once: three.js draws a random number for every new object, which would change how a run plays
   #assets;
@@ -99,8 +102,12 @@ export class Torches {
   /** @param {{scene: THREE.Scene, assets: any}} shown */
   constructor({ scene, assets }) {
     this.#assets = assets;
-    this.cards.add(card(1), card(-1));
-    scene.add(this.cards, this.#glows);
+    this.#cards.add(card(1), card(-1));
+    scene.add(this.#cards, this.#glows);
+  }
+
+  get cards() {
+    return this.#cards;
   }
 
   /** Hang them for this level. @param {import('./walls.js').Piece[]} pieces of tall wall @returns {Lamp[]} */
@@ -108,7 +115,7 @@ export class Torches {
     const spots = torchSpots(pieces);
     const picture = this.#assets.texture('sprite.decor');
     const matrix = new THREE.Matrix4();
-    this.cards.children.forEach((child, k) => {
+    this.#cards.children.forEach((child, k) => {
       const mesh = /** @type {THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>} */ (child);
       const mine = spots.filter(s => s.left === !k);
       if (picture && !mesh.material.map) {
@@ -128,14 +135,14 @@ export class Torches {
     });
   }
 
-  /** @param {Lamp[]} lamps @param {THREE.Quaternion} facing the camera @param {(k: number) => number} burning how bright the k-th fire is, about 1 */
-  draw(lamps, facing, burning) {
+  /** @param {Lamp[]} lamps @param {THREE.Quaternion} facing the camera @param {(k: number) => number} bright how brightly the k-th fire burns, about 1 */
+  draw(lamps, facing, bright) {
     const glow = this.#glow;
     glow.quaternion.copy(facing);
     const count = Math.min(MOST_GLOWS, lamps.length);
     for (let i = 0; i < count; i++) {
       glow.position.copy(lamps[i].fire);
-      glow.scale.setScalar((lamps[i].big ? 4.6 : 3.4) * burning(i * 1.7));
+      glow.scale.setScalar((lamps[i].big ? 4.6 : 3.4) * bright(i * 1.7));
       glow.updateMatrix();
       this.#glows.setMatrixAt(i, glow.matrix);
     }

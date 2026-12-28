@@ -7,7 +7,7 @@ import { swing } from '../world/surfaces.js';
 /** @typedef {import('../../types/world').Column} Column */
 /** `seen`: 1 is solid. @typedef {{column: Column, mesh: THREE.Mesh<THREE.BufferGeometry, THREE.Material>, seen: number}} Post */
 
-const SIZE = 5.6; // metres, the picture's width; it is as tall as it needs to be to look upright from above
+const SIZE = 5.6; // metres, the picture's width. How high a column stops you is COLUMN_HEIGHT in world/shared.js: change them together; it is as tall as it needs to be to look upright from above
 const FOOT = 9 / 512; // how far above the picture's lower edge the column stands
 const THROUGH = 0.45; // how solid it looks when you are behind it
 const HIDES = 2.3; // metres to either side in which it hides you
@@ -47,20 +47,24 @@ function plain(column) {
 export class Columns {
   #shown;
   /** @type {Post[]} */
-  posts = [];
+  #posts = [];
 
   /** @param {{scene: THREE.Scene, assets: any, shadow: (x: number, z: number, r: number) => void}} shown */
   constructor(shown) {
     this.#shown = shown;
   }
 
+  get posts() {
+    return this.#posts;
+  }
+
   /** Put up this level's. @param {string} stone the floor's */
   build(stone) {
     const { scene, assets } = this.#shown;
-    for (const p of this.posts) scene.remove(p.mesh);
+    for (const p of this.#posts) scene.remove(p.mesh);
     const picture = assets.texture('sprite.decor');
     const style = hasRooms() ? Math.max(0, STONE.indexOf(stone)) : 0;
-    this.posts = columns().map(column => {
+    this.#posts = columns().map(column => {
       const vines = column.vine && assets.texture('sprite.vinecolumn');
       const mesh = !picture ? plain(column) : vines ? painted(column, vines, null) : painted(column, picture, style);
       mesh.renderOrder = 2;
@@ -71,7 +75,7 @@ export class Columns {
 
   /** @param {number} time @param {{x: number, z: number}} marble */
   draw(time, marble) {
-    for (const post of this.posts) {
+    for (const post of this.#posts) {
       const { column, mesh } = post;
       post.seen += ((isBehind(column, marble) ? THROUGH : 1) - post.seen) * 0.18;
       mesh.material.opacity = post.seen;

@@ -22,12 +22,16 @@ export class Braziers {
   #scene;
   #assets;
   /** @type {THREE.InstancedMesh | null} there are none without a picture or a model */
-  mesh = null;
+  #mesh = null;
 
   /** @param {{scene: THREE.Scene, assets: any}} shown */
   constructor({ scene, assets }) {
     this.#scene = scene;
     this.#assets = assets;
+  }
+
+  get mesh() {
+    return this.#mesh;
   }
 
   #make() {
@@ -36,28 +40,28 @@ export class Braziers {
     if (!map && !model) return;
     if (map) {
       const width = (HEIGHT * Math.SQRT1_2 * map.image.width) / map.image.height; // drawn as seen from above, so an upright card is stretched back to full height
-      this.mesh = new THREE.InstancedMesh(
+      this.#mesh = new THREE.InstancedMesh(
         new THREE.PlaneGeometry(width, HEIGHT).translate(0, HEIGHT / 2, 0).rotateY(Math.PI / 4),
         new THREE.MeshBasicMaterial({ map, alphaTest: 0.35, alphaToCoverage: true }),
         MOST,
       );
     } else {
-      this.mesh = new THREE.InstancedMesh(model.geometry, model.material, MOST);
-      this.mesh.castShadow = true;
+      this.#mesh = new THREE.InstancedMesh(model.geometry, model.material, MOST);
+      this.#mesh.castShadow = true;
     }
-    this.mesh.frustumCulled = false;
-    this.#scene.add(this.mesh);
+    this.#mesh.frustumCulled = false;
+    this.#scene.add(this.#mesh);
   }
 
   /** Stand them round this level. @returns {import('./stone.js').Lamp[]} */
   place() {
-    if (!this.mesh) this.#make();
-    if (!this.mesh) return [];
+    if (!this.#mesh) this.#make();
+    if (!this.#mesh) return [];
     const spots = brazierSpots();
     const matrix = new THREE.Matrix4();
-    spots.forEach(([x, y, z], i) => this.mesh.setMatrixAt(i, matrix.makeTranslation(x, y - SUNK, z)));
-    this.mesh.count = spots.length;
-    this.mesh.instanceMatrix.needsUpdate = true;
+    spots.forEach(([x, y, z], i) => this.#mesh.setMatrixAt(i, matrix.makeTranslation(x, y - SUNK, z)));
+    this.#mesh.count = spots.length;
+    this.#mesh.instanceMatrix.needsUpdate = true;
     return spots.map(([x, y, z]) => {
       const fire = new THREE.Vector3(x, y - SUNK + 6.6, z);
       return { x: x + 1.6, y: y - SUNK + 5.2, z: z + 1.6, r: 11, fire, big: true };

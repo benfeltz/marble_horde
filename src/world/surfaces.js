@@ -1,4 +1,4 @@
-// Vines, webs, mud and ice: where they are and how they behave. Drawing them is in src/terrain-art.js.
+// Vines, webs, mud and ice: where they are and how they behave. Drawing them is in src/scenery/terrain-art.js.
 // Times are the run's clock in seconds, speeds are metres a second.
 import { ices, inCol, muds, strips } from './level.js';
 

@@ -28,7 +28,7 @@ export class Gate {
   #group = new THREE.Group();
   #plain = plainParts();
   /** @type {ReturnType<typeof paintedParts> | null} */
-  painted = null;
+  #painted = null;
   #next = Date.now() % LOOKS;
 
   /** @param {{scene: THREE.Scene, assets: any}} shown */
@@ -51,13 +51,13 @@ export class Gate {
     if (!at) return;
     this.#group.position.set(at.x, at.y - 0.25, at.z);
     this.#group.rotation.y = at.left ? Math.PI / 2 : 0;
-    this.#collapse(isDoorUsed());
+    this.#setFallen(isDoorUsed());
     this.#paint();
-    if (this.painted) turnTo(this.painted, at.look, isDoorUsed());
+    if (this.#painted) turnTo(this.#painted, at.look, isDoorUsed());
   }
 
-  /** Of the plain one, the top comes down. */
-  #collapse(isUsed) {
+  /** Of a used plain one, the top has come down. */
+  #setFallen(isUsed) {
     const { top, gem, veil } = this.#plain;
     gem.visible = veil.visible = !isUsed;
     if (isUsed) top.position.set(0.5, 0.45, 0.9);
@@ -69,11 +69,11 @@ export class Gate {
   #paint() {
     const map = this.#assets.texture('sprite.gates');
     const swirl = this.#assets.texture('sprite.swirl');
-    if (map && swirl && !this.painted) {
-      const { stone, gems, heap, thick, pools, halo } = (this.painted = paintedParts(map, swirl));
+    if (map && swirl && !this.#painted) {
+      const { stone, gems, heap, thick, pools, halo } = (this.#painted = paintedParts(map, swirl));
       this.#group.add(stone, gems, heap, thick, ...pools, halo);
     }
-    if (!this.painted) return;
+    if (!this.#painted) return;
     const { posts, top, gem, veil } = this.#plain;
     for (const m of [...posts, top, gem, veil]) m.visible = false;
   }
@@ -81,7 +81,7 @@ export class Gate {
   /** Every mesh of it. */
   get parts() {
     const { posts, top, gem, veil } = this.#plain;
-    return { ...this.painted, plain: [...posts, top, gem, veil] };
+    return { ...this.#painted, plain: [...posts, top, gem, veil] };
   }
 
   /** @param {number} time stands still for those who want less motion */
@@ -94,8 +94,8 @@ export class Gate {
     veil.material.color.setScalar(bright);
     gem.material.color.set('#c46bff').multiplyScalar(isOpen ? 1 : 0.4);
     gem.rotation.y = time * 1.5;
-    if (!this.painted) return;
-    const { gems, halo, pools } = this.painted;
+    if (!this.#painted) return;
+    const { gems, halo, pools } = this.#painted;
     gems.visible = halo.visible = isOpen;
     gems.material.color.setScalar(bright);
     halo.material.opacity = 0.7 + 0.3 * beat;
