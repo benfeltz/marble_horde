@@ -4,8 +4,8 @@ import { BR, UP } from '../skills/table.js';
 import { skillIcon } from './icons.js';
 
 /** @typedef {{own: string[], pts: number}} Save */
-/** How a run went. `reached`: 'Floor 4'. `hat`: the class hat you earned, or ''. @typedef {{reached: string, points: number, gold: number, hat: string}} Run */
-/** `closed`: back to where you came from. @typedef {{store: () => void, bought: () => void, play: () => void, closed: () => void}} Doing */
+/** How a run went. `reached`: 'Floor 4'. `hat`: the class hat you earned, or ''. @typedef {{reached: string, points: number, gold: number, hat: string}} Result */
+/** `bought`: points were spent. `closed`: back to where you came from. @typedef {{store: () => void, bought: () => void, play: () => void, closed: () => void}} Doing */
 
 /** @param {string} id @returns {any} */
 const $ = id => document.getElementById(id);
@@ -26,7 +26,7 @@ const LOCK = badge(
 
 /* ---------- What it says ---------- */
 
-/** @param {Run} run */
+/** @param {Result} run */
 export function runSummary({ points, gold, hat }) {
   const earned = `+${points} point${points === 1 ? '' : 's'}${gold ? `   +${gold.toLocaleString()} gold` : ''}`;
   return hat ? `${earned}\n${hat} hat is yours!` : earned;
@@ -52,12 +52,6 @@ let save;
 let doing;
 let selected = 'tough';
 let justBought = '';
-
-/** The button on the opening page says when there is something to spend on. */
-export function showPoints() {
-  const canSpend = Object.keys(UP).some(k => canAfford(save, k));
-  $('treeA').textContent = canSpend ? `Skill tree: ${save.pts} to spend` : 'Skill tree';
-}
 
 function skillButton(k) {
   const owned = isOwned(save, k);
@@ -98,10 +92,9 @@ function draw() {
   $('pts').textContent = `${save.pts} to spend`;
   drawBranches();
   drawSelected();
-  showPoints();
 }
 
-/** `run`: the one that just ended, if you come from there: then its result is the headline, and the next run starts from here. @param {Run} [run] */
+/** `run`: the one that just ended, if you come from there: then its result is the headline, and the next run starts from here. @param {Result} [run] */
 export function openTree(run) {
   justBought = '';
   selected = firstChoice(save);

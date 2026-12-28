@@ -33,6 +33,9 @@ export function canBuy(save, k) {
 /** Whether you can unlock it right now. @param {{own: string[], pts: number}} save @param {string} k */
 export const canAfford = (save, k) => canBuy(save, k) && save.pts >= UP[k].cost;
 
+/** Whether there is anything to spend points on. @param {{own: string[], pts: number}} save */
+export const canSpend = save => Object.keys(UP).some(k => canAfford(save, k));
+
 /** Unlock it for points. Returns whether it worked. @param {{own: string[], pts: number}} save @param {string} k */
 export function buy(save, k) {
   if (!canAfford(save, k)) return false;
