@@ -10,17 +10,14 @@ import { Gate } from './gate.js';
 import { Hatch } from './hatch.js';
 import { Shadows } from './shadows.js';
 import { Stone } from './stone.js';
-import { TerrainArt } from './terrain.js';
-import { Torches } from './torches.js';
+import { TerrainArt } from './terrain-art.js';
+import { Torches, burning } from './torches.js';
 import { tallPieces, wallHeights, wallShape } from './walls.js';
 
 const PLAIN = 'floor.tile'; // stands in until a floor's own stone has loaded, or for good if it can't
 
 /** `marble`: with its radius. `push`: where you steer. `isExitLit`: light over the open way out of the arena. `calm`: less motion.
  * @typedef {{time: number, marble: {x: number, y: number, z: number, radius: number}, push: {sx: number, sy: number}, camera: THREE.Camera, isExitLit: boolean, calm: boolean}} Moment */
-
-/** How bright the k-th fire burns, about 1. */
-export const burning = (time, k) => 1 + 0.07 * Math.sin(time * 11 + k * 2.1) + 0.05 * Math.sin(time * 17.3 + k * 4.7);
 
 export class Scenery {
   #scene;
@@ -92,8 +89,7 @@ export class Scenery {
 
   /** Put on every picture there is: for a new level, and again when they arrive. */
   dress() {
-    this.wearStone();
-    this.backdrop.hang(this.#stoneId);
+    this.dressFloor();
     this.columns.build(this.#stoneId);
     const fires = this.braziers.place();
     this.#lamps = [...this.torches.hang(this.#pieces), ...fires];
@@ -102,14 +98,19 @@ export class Scenery {
     this.terrain.dress();
   }
 
-  /** The floor's own stone, now or when it has loaded. */
-  wearStone() {
+  /** The stone and the view below that go with this floor, now or when they have loaded. */
+  dressFloor() {
+    this.#wearStone();
+    this.backdrop.hang(this.#stoneId);
+  }
+
+  #wearStone() {
     const id = this.#stoneId;
     const map = this.#assets.texture(id) || this.#assets.texture(PLAIN);
     if (map) this.#stone.wear(map);
     if (!this.#assets.ready || this.#assets.has(id)) return;
     this.#assets.load(id).then(loaded => {
-      if (loaded && id === this.#stoneId) this.wearStone();
+      if (loaded && id === this.#stoneId) this.#wearStone();
     });
   }
 
@@ -122,7 +123,7 @@ export class Scenery {
     this.terrain.draw(time, marble, marble.radius, push);
     this.pads.draw(time);
     this.gate.draw(calm ? 0 : time);
-    this.hatch.draw(time, isExitLit);
+    this.hatch.draw(calm ? 0 : time, isExitLit);
   }
 
   /** What the stone is drawn with. */

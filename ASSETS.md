@@ -9,7 +9,7 @@
 | `sprite.horde` | every regular, big and elite enemy | 12x4 grid of 256px cells. Rows: imp, skeleton, big imp, big skeleton. Columns: front, facing right, back, facing left; then the same four views for one step, then for the other |
 | `sprite.ranged` | spitters and turrets | same layout. Toad: sit, gather, leap. Gargoyle: rest, aim, fire. `zoom` in the manifest is printed by the cutter |
 | `sprite.deep` | floor 4+ enemies | same layout, six rows. Knight: walk. Ram: stand, stretch, gather. Spider: stand, crouch, leap. Mole: stand, burst up, dizzy. Snake: two sways. Caller: stand, glide, cast |
-| `sprite.decor` | columns and wall torch | 4 cells of 512px: column for floors 1-3, 4-6, 7-9, then the torch, mounted on the left-hand wall (the game mirrors it). If you replace the torch, update `PLATE` and `FIRE` |
+| `sprite.decor` | columns and wall torch | 4 cells of 512px: column for floors 1-3, 4-6, 7-9, then the torch, mounted on the left-hand wall (the game mirrors it). If you replace the torch, update `PLATE` and `FIRE` in `src/scenery/torches.js` |
 | `sprite.bosses` | bosses, one row per move | same layout, 340px cells. Bull: stand, run, run. Toad: sit, gather, leap. Boulder: stand, step, tucked in. Ghost: float, sway, boo |
 | `sprite.traits` | what a boss wears and carries | 4x3 grid. Attack: thunder, mortars, embers, void. Weakness: front shield, target, collar, dizzy star. Twist: split, summon, rage, mines |
 | `back.crystal`, `back.forge`, `back.ruins` | the void below floors 1-3, 4-6, 7-9 (`src/scenery/backdrop.js`) | must tile; keep it darker and calmer than the floor. `scripts/seamless.py` fixes the edges |
