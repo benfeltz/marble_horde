@@ -33,6 +33,8 @@ import * as level from './world/level.js';
 import { isFloor, roomAt, inPit, nearPit, inCol, ground } from './world/level.js';
 import * as sling from './world/sling.js';
 import { stripAt, mudAt, iceAt, strike, tryThrow, springSpeed, resetSurfaces, wade, splashes } from './world/surfaces.js';
+import { isWanted } from './lesson/layout.js';
+import { Lesson } from './lesson/lesson.js';
 import { Scenery } from './scenery/scenery.js';
 import { radial } from './scenery/gradients.js';
 import * as attacks from './enemies/attacks/attacks.js';
@@ -146,40 +148,19 @@ function drawBoost(){
  const full=S.boost>=1;$('bar').classList.toggle('full',full);$('boost').firstChild.style.transform=`scaleX(${S.boost})`;
  halo.visible=full&&S.on&&!M.fall;if(halo.visible){halo.position.set(M.x,M.y,M.z);halo.scale.setScalar(R*4.2*(calm?1:1+.05*Math.sin(S.time*5)))}return full;
 }
-/* ---------- First lesson ---------- */
-/* Your very first floor starts in a room that teaches by showing: pictures carved in the stone, no words. Lean the phone; tap at a straw dummy; flick through six of them, set up like bowling pins.
-   Nothing stops you, dummies can't hurt you, and once you've left the room it never comes back (`SAVE.taught`). `?lesson` shows it every run, for trying it out. */
-const LESSON=new URLSearchParams(location.search).has('lesson'),teaches=()=>S.mode==='dungeon'&&S.floor===1&&(LESSON||!SAVE.taught&&!(SAVE.stats?.runs>0));
-let les=null,dummyS=null,crowS=null,extraS=null;
-function endLesson(){if(!les)return;scene.remove(les.g);les.g.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});les=null;$('act').classList.remove('hint')}
-function carve(cell,[x,z],w,h,yaw=Math.PI/4){                                                                     // a dark groove with light in it, lying on the floor. Cells: phone, arrows, hand / rings, swipe
- const t=assets.texture('sprite.lesson'),g=new THREE.PlaneGeometry(w,h).rotateX(-Math.PI/2),uv=g.attributes.uv,c=cell%3,r=cell/3|0;for(let i=0;i<4;i++)uv.setXY(i,(uv.getX(i)+c)/3,(uv.getY(i)+1-r)/2);
- const o=new THREE.Group(),layer=(k,across,y,more)=>{const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,...more}));m.position.set(across,y,across);m.renderOrder=k;o.add(m);return m.material};
- o.cut=[layer(1,-.1,-.02,{color:'#000'}),layer(1,.07,-.02,{color:'#000'})];o.lit=layer(2,0,0);o.halo=layer(2,0,.01,{blending:THREE.AdditiveBlending});
- o.position.set(x,groundY(x,z)+.08,z);o.rotation.y=yaw;o.at=[x,z];les.g.add(o);return o}
+/* ---------- First lesson (src/lesson/) ---------- */
+let dummyS=null,crowS=null,extraS=null;
 function teach(){
- if(!teaches()||!assets.texture('sprite.lesson'))return;
- const [a,b]=level.rooms(),dx=Math.sign(b.gx-a.gx),dz=Math.sign(b.gz-a.gz),L=dx?a.hx:a.hz,hall=level.halls().find(h=>h.a===a&&h.b===b||h.a===b&&h.b===a),way=dx?(hall.z0+hall.z1)/2-a.cz:(hall.x0+hall.x1)/2-a.cx;
- const p=(t,l=0)=>dx?[a.cx+dx*t,a.cz+way+l]:[a.cx+way+l,a.cz+dz*t];                                              // t metres towards the way out, l to the side
- les={g:new THREE.Group(),fired:false};scene.add(les.g);
- const from=p(-5.5),on=[clamp(from[0]+2.9,a.cx+4.2-a.hx,a.cx+a.hx-4.2),clamp(from[1]+2.9,a.cz+4.2-a.hz,a.cz+a.hz-4.2)],sign=on.map(v=>v-2.9);          // you start on level floor, with the first picture just above you on screen
- les.sides=carve(1,sign,13,9);les.lean=carve(inp.tilt?0:2,sign,5,6.4);les.rings=carve(3,p(1),5,6.4);les.tap=carve(2,p(1),4.2,5.4);les.swipe=carve(4,p(L-3),6,8,Math.atan2(-dx,-dz));
- for(const [t,l] of[[5.2,-3.4],[L+2.4,0],[L+3.6,-.75],[L+3.6,.75],[L+4.8,-1.5],[L+4.8,0],[L+4.8,1.5]]){const [x,z]=p(t,l);if(!isFloor(x,z))continue;Object.assign(newEnemy(x,z,false,-1,'grunt',true),{dummy:true,raised:true,sk:false,sp:0,hp:.5,mhp:.5,s:1.1})}
- [S.sx,S.sz]=on;place();
+ const room=isWanted(S,SAVE,LESSON)&&lesson.begin(!!inp.tilt);if(!room)return;
+ for(const [x,z] of room.dummies)Object.assign(newEnemy(x,z,false,-1,'grunt',true),{dummy:true,raised:true,sk:false,sp:0,hp:.5,mhp:.5,s:1.1});
+ [S.sx,S.sz]=room.start;place();
 }
 function drawLesson(){
- if(!les)return;const t=S.time,near=(o,far)=>1-clamp((Math.hypot(o.at[0]-M.x,o.at[1]-M.z)-3)/far,0,1),glow=(o,k,groove=1)=>{o.lit.opacity=Math.min(1,k*1.15);o.halo.opacity=.45*k*k;for(const c of o.cut)c.opacity=(.45+.35*k)*groove},sway=calm?0:Math.sin(t*2.4);
- if(!ability.isFull())les.fired=true;
- const a=.35+.65*near(les.lean,7),b=(.35+.65*near(les.tap,6))*(les.fired?.45:1),c=.45+.55*near(les.swipe,6),beat=calm?.6:(t*1.1)%1,go=calm?.5:(t*.9)%1,w=les.swipe,k=(go-.5)*2.4;
- if(inp.tilt)les.lean.rotation.y=Math.PI/4+sway*.3;else{les.lean.position.x=les.lean.at[0]+sway*.8;les.lean.position.z=les.lean.at[1]-sway*.8}
- glow(les.lean,a);glow(les.sides,a*(.5+.5*Math.abs(sway)));
- les.tap.scale.setScalar(1-.1*Math.max(0,1-beat*4));glow(les.tap,b);les.rings.scale.setScalar(.55+.55*beat);glow(les.rings,b*(1-beat),1-beat);                                        // the finger presses, the ripple spreads
- w.position.x=w.at[0]-Math.sin(w.rotation.y)*k;w.position.z=w.at[1]-Math.cos(w.rotation.y)*k;glow(w,c*Math.sin(Math.PI*go),Math.sin(Math.PI*go));
- $('act').classList.toggle('hint',!les.fired&&near(les.tap,6)>.2);
- if(!SAVE.taught&&level.rooms().some(m=>m.id&&level.isAwake(m.id))){SAVE.taught=true;store()}
+ if(!lesson.isOn)return;lesson.draw({time:S.time,marble:M,isTilting:!!inp.tilt,hasFired:!ability.isFull(),calm});
+ if(!SAVE.taught&&lesson.hasLeft()){SAVE.taught=true;store()} // once you've left the room it never comes back
 }
 /* What the marble was in the middle of ends when the level changes, and when the pictures arrive. */
-function settle(){endLesson();knock=-9;loose=inMud=0;whip=null;sling.resetSling();resetSurfaces()}
+function settle(){lesson.end();knock=-9;loose=inMud=0;whip=null;sling.resetSling();resetSurfaces()}
 let inMud=0;const MUD=new THREE.Color('#7a4a26');
 function mudDrag(dt){                                                                                          // too slow to smash while you're in it, but speed carries you through and a jump clears it
  const w=mudAt(M.x,M.z);inMud=clamp(inMud+(w?6:-6)*dt,0,1);if(!w||M.y>groundY(M.x,M.z)+R+.4)return;const v=speed(),k=Math.exp(-2.5*dt);M.vx*=k;M.vz*=k;
@@ -200,6 +181,7 @@ function drawTerrain(){ // how it moves the marble: pulled by a web, sunk in mud
 function setWorld(w,wantsGate=false){if(bits)bits.all.length=0;level.enterWorld(w);scenery.build(wantsGate);settle()} // `wantsGate`: look for a place for the way into the arena
 /* ---------- Art: everything below works without it, and upgrades itself if the files load (see src/assets.js) ---------- */
 const assets=new AssetManager(ren),closet=new Closet(assets),scenery=new Scenery({scene,assets,groundY}),blob=(x,z,r)=>scenery.shadows.add(x,z,r);
+const LESSON=new URLSearchParams(location.search).has('lesson'),lesson=new Lesson({scene,assets,groundY,beckon:on=>$('act').classList.toggle('hint',on)}); // `?lesson` shows it every run, for trying it out
 let hordeS=null,rangeS=null,specialS=null,bits=null;const zoom=(id,row)=>assets.manifest.assets[id]?.zoom?.[row]??1;
 const bN=new THREE.Vector3(),bO=new THREE.Object3D();
 function useArt(){
@@ -407,7 +389,7 @@ function bonus(seed=0){ // a seed gives everyone the same track and the same sca
 }
 /* ---------- The daily downhill: a mode of its own ---------- */
 const dayArt=()=>assets.preload(['sprite.scarecrows','music.boss']);                                                         // the stone and the view load themselves
-function playDaily(){const {floor,seed}=daily.openDay();S.floor=floor;endLesson();bonus(seed);dayArt()}
+function playDaily(){const {floor,seed}=daily.openDay();S.floor=floor;lesson.end();bonus(seed);dayArt()}
 function dayDone(run){const d=daily.writeDown(SAVE,{cls:SAVE.cls,...run}),s=SAVE.stats;gain(d.pay);s.ko=(s.ko||0)+S.ko;s.combo=Math.max(s.combo||0,S.best||0);store();return d}
 function toMenu(){S.on=S.dead=false;cards.closeCards();race.resetRace();$('hud').hidden=true;$('pop').style.opacity=0;opening.open();purse();sayMode()}
 function finish(){
@@ -578,7 +560,7 @@ function hurt(){
 
 /* ---------- The save, and skills ---------- */
 /* saved between runs */
-/** @type {{pts: number, gold: number, own: string[], cls: string, hand?: string, music?: boolean, fx?: boolean, [more: string]: any}} */
+/** @type {{pts: number, gold: number, own: string[], cls: string, hand?: string, music?: boolean, fx?: boolean, taught?: boolean, stats?: {runs?: number, [more: string]: any}, [more: string]: any}} */
 const SAVE={pts:0,gold:0,own:[],cls:'archer'};try{Object.assign(SAVE,JSON.parse(localStorage.getItem('marble-save')||'{}'))}catch(e){}
 tidy(SAVE);
 let wiped=false;const store=()=>{if(wiped)return;try{localStorage.setItem('marble-save',JSON.stringify(SAVE))}catch(e){}mirrorSave('marble-save',JSON.stringify(SAVE))};
@@ -810,7 +792,7 @@ for(let i=0;i<46;i++){const a=i*2.4,r=2.6+Math.sqrt(i)*1.15,x=Math.cos(a)*r,z=Ma
 M.y=2.6+R;let prev=0;
 function loop(t){const dt=Math.min(.033,(t-prev)/1000||0);if(t>prev)fps+=(1000/(t-prev)-fps)*.03;prev=t;if(!window.__manual){if(S.dead){S.time+=dt*.25;stepCrowd(dt*.25,game)}else if(S.on)update(dt);else S.time+=dt;render()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.proto={dayBook:n=>daily.bookOf(SAVE,n),dayNow:daily.dayNow,seeded,get race(){return race.forTests.race},get den(){return den.forTests.visit},chip,get crowS(){return crowS},roomCleared,denHole,get extraS(){return extraS},capM,foeM:attackArt.shots,lid:scenery.hatch.meshes.lid,hatG,upG,get les(){return les},boost,swipe,halo,closet,gear,wardrobe,worn,endRun,coins:coins.forTests,gain,spill:(x,y,z,n,v)=>coins.spill({x,y,z},n,v),heat,labWorld,dungeonWorld,mudAt,iceAt,useAbility,get held(){return sling.isNear()?{on:sling.isHeld()}:null},get WORLD(){return level.forTests.WORLD},rest:pause.rest,paused:pause.forTests,choice:cards.forTests,gate:scenery.gate,shaft:scenery.hatch.meshes.light,enterDen,leaveDen,denDone,doorOpen:level.isDoorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes:race.medalTimes,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return scenery.meshes.walls},get PILLARS(){return level.forTests.PILLARS},get posts(){return scenery.columns.posts},torchM:scenery.torches.cards,get specialS(){return specialS},SPECIALS,pickSpecials,slime:slime.forTests,...graves.forTests,get bossS(){return bossArt.sheet},get partS(){return bossArt.parts},scene,cam,get chestS(){return chestArt.sheet},get pickS(){return pickupArt.sheet},get bits(){return bits},glowM:pickupArt.glow,hats,get floorId(){return scenery.stoneId},ren,assets,artReady,useArt,crowd,landMat:scenery.meshes.floor.material,get props(){return scenery.braziers.mesh},RL:relics.forTests,RELIC,BT:TRAITS,chests:chests.forTests,rollBoss,spawnBoss,bossName,takeRelic,addChest:(m,gold)=>chests.addChest(m,gold,M),hurt,get cards(){return cards.forTests.cards},autoPick(){const c=cards.forTests.cards;c[Math.random()*c.length|0].go()},foe:attacks.forTests,booms:bombs.forTests,hit,newEnemy,SAVE,CLS,BR,avail,owned:k=>skills.isOwned(SAVE,k),canBuy:k=>skills.canBuy(SAVE,k),setClass,shots:shots.forTests,ability:ability.forTests,closeLoop:()=>fires.closeLoop(game),flame:fires.light,over,orbs:gems.forTests,collapse:effects.forTests,xpNeed,get D(){return level.forTests.D},get PITS(){return level.forTests.PITS},get N(){return level.forTests.N},get F(){return level.forTests.F},get H(){return level.forTests.H},isFloor,ground,roomAt,nearPit,setWorld,arenaWorld,denWorld,KEEP,descend,setMode,drops:powerups.forTests.lying,powerTimers:powerups.forTests.timers,take,addDrop:bringPowerup,LV:skills.forTests,UP,minis:minis.forTests,fires:fires.forTests,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return roster.forTests.list}};
+window.proto={dayBook:n=>daily.bookOf(SAVE,n),dayNow:daily.dayNow,seeded,get race(){return race.forTests.race},get den(){return den.forTests.visit},chip,get crowS(){return crowS},roomCleared,denHole,get extraS(){return extraS},capM,foeM:attackArt.shots,lid:scenery.hatch.meshes.lid,hatG,upG,get les(){return lesson.pictures},boost,swipe,halo,closet,gear,wardrobe,worn,endRun,coins:coins.forTests,gain,spill:(x,y,z,n,v)=>coins.spill({x,y,z},n,v),heat,labWorld,dungeonWorld,mudAt,iceAt,useAbility,get held(){return sling.isNear()?{on:sling.isHeld()}:null},get WORLD(){return level.forTests.WORLD},rest:pause.rest,paused:pause.forTests,choice:cards.forTests,gate:scenery.gate,shaft:scenery.hatch.meshes.light,enterDen,leaveDen,denDone,doorOpen:level.isDoorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes:race.medalTimes,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return scenery.meshes.walls},get PILLARS(){return level.forTests.PILLARS},get posts(){return scenery.columns.posts},torchM:scenery.torches.cards,get specialS(){return specialS},SPECIALS,pickSpecials,slime:slime.forTests,...graves.forTests,get bossS(){return bossArt.sheet},get partS(){return bossArt.parts},scene,cam,get chestS(){return chestArt.sheet},get pickS(){return pickupArt.sheet},get bits(){return bits},glowM:pickupArt.glow,hats,get floorId(){return scenery.stoneId},ren,assets,artReady,useArt,crowd,landMat:scenery.meshes.floor.material,get props(){return scenery.braziers.mesh},RL:relics.forTests,RELIC,BT:TRAITS,chests:chests.forTests,rollBoss,spawnBoss,bossName,takeRelic,addChest:(m,gold)=>chests.addChest(m,gold,M),hurt,get cards(){return cards.forTests.cards},autoPick(){const c=cards.forTests.cards;c[Math.random()*c.length|0].go()},foe:attacks.forTests,booms:bombs.forTests,hit,newEnemy,SAVE,CLS,BR,avail,owned:k=>skills.isOwned(SAVE,k),canBuy:k=>skills.canBuy(SAVE,k),setClass,shots:shots.forTests,ability:ability.forTests,closeLoop:()=>fires.closeLoop(game),flame:fires.light,over,orbs:gems.forTests,collapse:effects.forTests,xpNeed,get D(){return level.forTests.D},get PITS(){return level.forTests.PITS},get N(){return level.forTests.N},get F(){return level.forTests.F},get H(){return level.forTests.H},isFloor,ground,roomAt,nearPit,setWorld,arenaWorld,denWorld,KEEP,descend,setMode,drops:powerups.forTests.lying,powerTimers:powerups.forTests.timers,take,addDrop:bringPowerup,LV:skills.forTests,UP,minis:minis.forTests,fires:fires.forTests,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return roster.forTests.list}};
 
 /* ---------- Starting, and asking for the tilt sensor ---------- */
 let perms=null,mState='';
