@@ -50,7 +50,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
 - **XP (dungeon):** gems drop from smashed enemies, fade after `LIFE`, and home in within `REACH`. A level opens the pick (`stepXp`).
 - **Marble:** `stepBall` runs at a fixed 120 Hz. It is custom heightfield physics (gravity, slope
   contact, tilt force, drag), not a physics engine. Jumps come out of it naturally.
-- **Enemy files:** in `src/enemies/`. `kinds/` has one file per kind with its numbers and how it behaves; `boss/` and `attacks/` are what they say; what all enemies share lies next to them. A new kind is a file in `kinds/` and a line in its `index.js`, plus a picture row.
+- **Enemy files:** in `src/enemies/`. `kinds/` has one file per kind with its numbers and how it behaves; `boss/` and `attacks/` are what they say; what all enemies share lies next to them. What a new kind needs is listed at the top of `kinds/index.js`; a unit test catches one without a pose, colour or picture.
 - **Horde:** `src/enemies/roster.js` keeps the list (`all()`; ask again each step, it is a new list every time), `crowd.js` steps it (`stepCrowd`), `flying.js` moves thrown bodies, `contact.js` is the marble touching one. Walk toward marble, push apart (O(n^2), fine to about 150), take damage above
   `T.smash`. Flying bodies knock down others for two generations. Enemies fall into pits.
 - **Rendering:** the horde is one `InstancedMesh`, one draw call. All enemies, chests and braziers are flat pictures that face the
@@ -103,11 +103,11 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
 - **Enemy kinds:** `grunt`, `spit` (`toad.js`, floor 2+, lobs at a marked circle), `turret` (floor 3+, marked line then three bolts), and the specials below.
   Elites (`el`, floor 4+): quick, bomb, split. Every attack must be marked on the ground first. What they throw is in `src/enemies/attacks/attacks.js` (`lob`, `bolts`, `fire`, `ring`, `mark`) and `bombs.js`, drawn by `art.js` there; `target` in `main.js` says what an attack may ask about you and do to you.
   Shield reflects bolts, Knockback and Blast clear shots, and shoving into the floor's edge hurts.
-- **Specials:** the six kinds from floor 4 on that think for themselves (`SPECIALS`). Each file has `stats` (floor it starts on, size, health, picture row) and `think`; `moves.js` is what they share (`quit` drops whatever one was doing), `slime.js` and `graves.js` what the snake and the caller leave, `art.js` their poses and what lies on the floor. `game` in `main.js` says what enemies may ask and do.
+- **Specials:** the six kinds from floor 4 on that think for themselves (`SPECIALS`). Each file has `stats` (floor it starts on, size, health, picture row) and `think`; `shared.js` is what they share (`quit` drops whatever one was doing), `slime.js` and `graves.js` what the snake and the caller leave, `art.js` their poses and what lies on the floor. `game` in `main.js` says what enemies may ask and do.
   Knight (4) blocks the front, ram (5) charges a marked line, spider (6) leaps to a mark, mole (7) comes up at a mark, snake (7) leaves
   slime that saps speed, caller (8) raises `graves` until smashed. `e.gone` = untouchable. `pickSpecials` picks each room's kinds; `test/deep.py`.
 - **Bosses:** every third floor, in the exit room. `rollBoss` picks one trait each from `TRAITS` in `src/enemies/boss/traits.js` (move, attack, weak, twist) and
-  re-rolls unfair pairs. Each trait shows on the body (`boss/art.js`; `boss/body.js` is the 3D fallback) and has its own warning and a line in the health bar.
+  re-rolls unfair pairs. Each trait shows on the body (`boss/art.js`; `boss/body-3d.js` is the 3D fallback) and has its own warning and a line in the health bar.
   `src/enemies/boss/boss.js` is how it fights, one function per state (`STATE`), move (`MOVE`) and attack (`ATTACK`); `hitShare` decides how much of a hit gets through. `test/boss.py` fights all 212.
 - **Arena door:** `descend` asks for one (`setWorld`'s second argument) on about a third of floors; `hangDoor` puts a gate (`dressGate`: three painted ones take turns) on a side room's tall wall, open once the room is clear. `enterDen` swaps in `denWorld`
   (the old arena as a one-room floor). In `src/den/`: `visit.js` keeps the visit (`den.isInside()`), `waves.js` says what comes, `prizes.js` what you win and the words for it. `denDone` puts the old floor back. After each wave the hole opens (`denHole`) and stays open until

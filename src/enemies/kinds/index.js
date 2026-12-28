@@ -1,4 +1,6 @@
-// Every kind of enemy but the grunt, which only walks and needs no file. A new kind is a file here and a line below.
+// The kinds of enemy that think or shoot. Grunts, big ones and elites only walk and are made in newcomers.js; bosses are in ../boss/.
+// A new special: a file here, a line in THINKERS, a pose in art.js, a colour in ../tints.js, and a row in the picture `sprite.deep` with its zoom in the manifest.
+// A new shooter: a file here, a line in SHOOTERS, a colour, and its place in `render` and where rooms are filled, both in main.js.
 import { hasRooms, roomAt } from '../../world/level.js';
 import * as caller from './caller.js';
 import * as knight from './knight.js';

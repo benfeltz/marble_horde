@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { SpriteSheet, hop, stride, viewOf } from '../../sprites.js';
 import { clamp } from '../../util.js';
-import { BossBodies } from './body.js';
+import { BossBodies } from './body-3d.js';
 import { isMad } from './boss.js';
 import { HIT, ICE } from '../tints.js';
 import { TRAITS } from './traits.js';

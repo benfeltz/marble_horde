@@ -1,9 +1,9 @@
 // The caller: keeps its distance and raises the fallen (graves.js) until you smash it.
 import * as graves from './graves.js';
-import { orbit } from './moves.js';
+import { orbit } from './shared.js';
 
 /** @typedef {import('../../../types/enemies').Enemy} Enemy */
-/** @typedef {import('./moves.js').Look} Look */
+/** @typedef {import('./shared.js').Look} Look */
 
 /** See `Stats` in index.js. */
 export const stats = Object.freeze({ from: 8, row: 5, s: 1.3, hp: 1.7, sp: 0.7, h: 1.85 });

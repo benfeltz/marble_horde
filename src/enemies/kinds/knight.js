@@ -1,8 +1,8 @@
 // The knight: a shield that stops anything from the front. Get round it, it turns slowly.
-import { turnTo } from './moves.js';
+import { turnTo } from './shared.js';
 
 /** @typedef {import('../../../types/enemies').Enemy} Enemy */
-/** @typedef {import('./moves.js').Look} Look */
+/** @typedef {import('./shared.js').Look} Look */
 
 /** See `Stats` in index.js. */
 export const stats = Object.freeze({ from: 4, row: 0, s: 1.3, hp: 1.5, sp: 0.72, h: 1.9 });

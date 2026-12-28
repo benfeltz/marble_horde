@@ -1,11 +1,11 @@
 // The mole: out of reach underground, until it comes up at a mark and stays up for a while.
 import { rnd } from '../../util.js';
 import * as attacks from '../attacks/attacks.js';
-import { aimAhead, quit } from './moves.js';
+import { aimAhead, quit } from './shared.js';
 
 /** @typedef {import('../../../types/enemies').Enemy} Enemy */
 /** @typedef {import('../../../types/enemies').Game} Game */
-/** @typedef {import('./moves.js').Look} Look */
+/** @typedef {import('./shared.js').Look} Look */
 
 /** See `Stats` in index.js. */
 export const stats = Object.freeze({ from: 7, row: 3, s: 1.3, hp: 1.8, sp: 1.35, h: 1.6 });

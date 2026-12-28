@@ -91,7 +91,7 @@ test('a boss wave is won as one, whatever the number of waves cleared', () => {
   assert.throws(() => Object.assign(won, { wave: 1 }));
 });
 
-test('a rest, then everyone lands one after another, special ones first', () => {
+test('a rest, then everyone lands one after another, grunts last', () => {
   step(1.5);
   assert.deepEqual([said, den.waveNow()], [[], 0]);
   step(0.15);

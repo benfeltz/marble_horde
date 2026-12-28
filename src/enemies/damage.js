@@ -6,7 +6,7 @@ import { takeHit } from './boss/boss.js';
 import { bury } from './kinds/graves.js';
 import { SPECIALS, isSpecial } from './kinds/index.js';
 import { block } from './kinds/knight.js';
-import { quit } from './kinds/moves.js';
+import { quit } from './kinds/shared.js';
 import { addEnemy } from './newcomers.js';
 import * as roster from './roster.js';
 import { TINT } from './tints.js';

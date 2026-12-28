@@ -830,16 +830,19 @@ const game={marble:M,time:()=>S.time,isSlowed:()=>S.slow>0,isFrozen:powerups.isF
  speed,isFast:()=>speed()>=T.top*.72,power,enemySpeed:()=>T.espeed,stage:()=>level.hasRooms()?S.floor:S.wave,isWayOutOpen:()=>den.isWayOutOpen(),hurt,push:()=>({x:inp.sx-inp.sy,z:-inp.sx-inp.sy}),burst:({x,y,z},{radius,kill,damage:d,colour})=>burst(x,y,z,radius,kill,colour,d),useDoubles:()=>{const k=(S.dbl>0?2:1)*(relic.feather&&M.air?2:1);S.dbl=0;return k},
  clang:(e,p,big)=>clang(e,p.vx,p.vz,big),breakUp:(e,p,gen)=>{if(!e.fell){commit();shatter(e,p.vx,p.vz,gen)}},reward,score,roomEmpty:id=>{if(!race.isRacing()&&!den.isInside())roomCleared(level.rooms()[id])},
  bossDown,dropHeart:(x,z)=>{powerups.putDown('heart',{x,y:groundY(x,z),z},20)}};
-/* The snake's slime saps your speed, and what a caller raises stands up. */
+/* The snake's slime saps your speed. */
+function stepSlime(dt){
+ if(!powerups.isFrozen()&&slime.stepSlime(dt,M.x,M.z)&&!M.air&&!M.fall&&!(powerups.isRushing())&&!(ability.isShielded())){const k=Math.exp(-2.6*dt);M.vx*=k;M.vz*=k}
+}
+/* What a caller raises stands up. */
 function stepGraves(dt){
  graves.ageGraves(dt);if(powerups.isFrozen())return;
- if(slime.stepSlime(dt,M.x,M.z)&&!M.air&&!M.fall&&!(powerups.isRushing())&&!(ability.isShielded())){const k=Math.exp(-2.6*dt);M.vx*=k;M.vz*=k}
  for(const r of graves.stepRises(dt)){if(roster.all().length>=MAX-4||!isFloor(r.x,r.z))continue;
   const c=newEnemy(r.x,r.z,false,r.rm,'grunt',true);c.sk=true;c.raised=r.by;c.awake=true;c.hp=c.mhp*=.6;level.enemyJoined(r.rm)}
 }
 const specialArt=new SpecialArt({scene,groundY});
 function drawSpecials(){
- if(!specialS){const t=assets.texture('sprite.deep');if(t){specialS=new SpriteSheet(t,12,6,90);scene.add(specialS.mesh)}}
+ if(!specialS){const t=assets.texture('sprite.deep');if(t){specialS=new SpriteSheet(t,12,Object.keys(SPECIALS).length,90);scene.add(specialS.mesh)}}
  specialArt.draw(roster.all(),S.time);
 }
 
@@ -924,7 +927,7 @@ function update(dt){
  if(S.on){S.time+=dt;S.safe=Math.max(0,S.safe-dt);if(S.comboT>0&&(S.comboT-=dt)<=0)S.combo=0;
   if(!level.hasRooms()&&stepWave(dt))return;
   acc+=dt;while(acc>=1/120&&S.on&&!S.pick){acc-=1/120;stepBall(1/120)}if(S.pick)return;if(level.hasRooms()){stepDungeon(dt);if(race.isRacing()&&race.stepRace(dt,M))stepPads(dt,game);if(den.isInside())den.stepVisit(dt,M,denDoes);else stepDoor();if(!level.hasRooms())return;stepXp(dt);if(S.pick)return;chests.stepChests(dt,game,chestOpened);if(S.pick)return}}
- if(S.on){S.quakeT-=dt;effects.stepSkills(dt,game);S.slow=Math.max(0,S.slow-dt);S.dbl=Math.max(0,S.dbl-dt);classes.stepClass(dt,SAVE.cls,game);stepFoe(dt);stepGraves(dt);powerups.stepPowerups(dt,game,powerupDoes)}
+ if(S.on){S.quakeT-=dt;effects.stepSkills(dt,game);S.slow=Math.max(0,S.slow-dt);S.dbl=Math.max(0,S.dbl-dt);classes.stepClass(dt,SAVE.cls,game);stepFoe(dt);stepSlime(dt);stepGraves(dt);powerups.stepPowerups(dt,game,powerupDoes)}
  stepCrowd(dt,game);
  const hs=Math.hypot(M.vx,M.vz);if(hs>.01){ax.set(M.vz/hs,0,-M.vx/hs);q.setFromAxisAngle(ax,hs*dt/R);ball.quaternion.premultiply(q)}
  heat.lay();

@@ -1,10 +1,10 @@
 // The snake: winds round you and leaves slime that saps your speed (slime.js).
 import { inPit } from '../../world/level.js';
-import { orbit, turnTo } from './moves.js';
+import { orbit, turnTo } from './shared.js';
 import { layPuddle } from './slime.js';
 
 /** @typedef {import('../../../types/enemies').Enemy} Enemy */
-/** @typedef {import('./moves.js').Look} Look */
+/** @typedef {import('./shared.js').Look} Look */
 
 /** See `Stats` in index.js. */
 export const stats = Object.freeze({ from: 7, row: 4, s: 1.25, hp: 1.3, sp: 1.55, h: 1.6 });

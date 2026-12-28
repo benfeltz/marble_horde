@@ -1,4 +1,4 @@
-// Draws the special enemies: which picture each shows, and what they leave on the floor (slime, opening graves, a mole's heap). Looks only.
+// Draws the special enemies: which picture each shows, and what they leave on the floor (slime, opening graves, a mole's heap). Looks only. Toads and turrets are drawn in `render` in main.js.
 import * as THREE from 'three';
 import { stride } from '../../sprites.js';
 import { flatMesh } from '../flat-mesh.js';

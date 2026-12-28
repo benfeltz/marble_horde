@@ -1,4 +1,4 @@
-// What the special enemies share: seeing you, turning, circling, picking a place to land, and dropping what they were doing.
+// What the special enemies share: turning, circling, picking a place to land, and dropping what they were doing.
 import { clamp, rnd } from '../../util.js';
 import { hasRooms, isFloor, nearPit, roomAt } from '../../world/level.js';
 import * as attacks from '../attacks/attacks.js';

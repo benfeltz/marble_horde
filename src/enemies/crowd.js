@@ -6,7 +6,7 @@ import { touch } from './contact.js';
 import { ALONE, hit, smash } from './damage.js';
 import { fly } from './flying.js';
 import { isShooter, isSpecial, shoot, think } from './kinds/index.js';
-import { quit } from './kinds/moves.js';
+import { quit } from './kinds/shared.js';
 import { keepAway } from './kinds/toad.js';
 import { pointToMarble } from './paths.js';
 import * as roster from './roster.js';

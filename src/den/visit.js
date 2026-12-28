@@ -10,7 +10,7 @@ const APART = 0.05; // seconds between two enemies landing
 const ROOM = 4.5; // metres from the middle, where the hole is
 
 /**
- * `queue`: how many of this wave are still to land, `kinds`: the special ones among them, `spawnT`: seconds to the next.
+ * `queue`: how many of this wave are still to land, `kinds`: those that aren't grunts, `spawnT`: seconds to the next.
  * `rest`: seconds to the next wave. `willOpen`: the way out opens as soon as you are off it. `done`: waves cleared.
  * `bank`: prizes won, `keep`: those you got out with, `trophy`: something to wear. `back`: the floor you came from, for whoever put you here.
  * @typedef {{wave: number, done: number, boss: boolean, queue: number, kinds: string[], spawnT: number, rest: number, open: boolean, willOpen: boolean, bank: string[], keep: string[], trophy: string, back: Back}} Visit

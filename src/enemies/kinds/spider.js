@@ -1,11 +1,11 @@
 // The spider: leaps to a mark a little ahead of you, and is tired where it lands.
 import { clamp, rnd } from '../../util.js';
 import * as attacks from '../attacks/attacks.js';
-import { aimAhead, orbit, quit } from './moves.js';
+import { aimAhead, orbit, quit } from './shared.js';
 
 /** @typedef {import('../../../types/enemies').Enemy} Enemy */
 /** @typedef {import('../../../types/enemies').Game} Game */
-/** @typedef {import('./moves.js').Look} Look */
+/** @typedef {import('./shared.js').Look} Look */
 
 /** See `Stats` in index.js. */
 export const stats = Object.freeze({ from: 6, row: 2, s: 1.05, hp: 1.1, sp: 0.95, h: 1.6 });

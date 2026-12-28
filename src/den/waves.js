@@ -7,7 +7,7 @@ import { isBossWave } from './prizes.js';
 const HALF = 22; // metres from the middle they land in
 const CLEAR = 11; // metres from you
 
-/** `kinds`: the special ones, last first; grunts make up the `count`. @typedef {{kinds: string[], count: number, boss: boolean}} Wave */
+/** `kinds`: those that aren't grunts, last first; grunts make up the `count`. @typedef {{kinds: string[], count: number, boss: boolean}} Wave */
 
 /** `depth`: how deep this wave plays, which is one floor more each wave. @param {{wave: number, floor: number, depth: number}} at @returns {Wave} */
 export function planWave({ wave, floor, depth }) {
