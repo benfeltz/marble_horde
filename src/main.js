@@ -7,8 +7,14 @@ import { Wardrobe, worn, tidy, gearOf } from './wardrobe.js';
 import { Gear, Rack, frame } from './gear.js';
 import { Sound } from './sound.js';
 import { haptic, mirrorSave, restoreSave, dropSave } from './native.js';
+import { clamp, rnd } from './util.js';
+import { STONE } from './world/shared.js';
+import { KEEP, arenaWorld, labWorld, denWorld } from './world/arena.js';
+import { dungeonWorld } from './world/dungeon.js';
+import { along, slopeWorld } from './world/slope.js';
+import { WORLD, N, HALF, F, H, PITS, PILLARS, D, enterWorld, isFloor, roomAt, inPit, nearPit, inCol, ground } from './world/now.js';
 {
-const $=id=>document.getElementById(id), clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), rnd=(a,b)=>a+Math.random()*(b-a);
+const $=id=>document.getElementById(id);
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 /* ---------- Tuning: the numbers worth playing with ---------- */
@@ -39,166 +45,9 @@ function drawSliders(){
 }
 drawSliders();
 
-/* ---------- World: cells are floor or void, corners have heights. The arena is one world, each dungeon floor another ---------- */
+/* ---------- World: built in src/world/, and the one you are on is src/world/now.js ---------- */
 const R0=.6,G=26;let R=R0; // R grows with the Heavy upgrade
-let PILLARS=[];let N,HALF,F,H,RID,PITS=[],D=null; // cells per side, half of that, floor mask, corner heights, room id per cell, pits, dungeon (null in the arena)
-const cos=(d,r)=>d<r?1+Math.cos(Math.PI*d/r):0;
-const STONE=['floor.cracked','floor.flagstone','floor.mossy']; // a new stone after each boss, then round again
 const BACK={'floor.flagstone':'back.forge','floor.mossy':'back.ruins'};              // what lies below the dungeon; crystal cavern otherwise
-const PAL=[['#ffc531','#d9f5f0','#a6e0d8','#1c8f8a','#5b7bff','#7d97ff'],['#ff9e80','#fff1dc','#ffd9a8','#c2553f','#5b7bff','#7d97ff'],['#8fb8ff','#eaf0ff','#bccfff','#3f5fc0','#ffab2e','#ffc661'],['#c9a6ff','#f5ecff','#dcc6ff','#6b46b8','#ffab2e','#ffc661']]; // background, tile, tile, side, ramp, ramp
-/* The arena's ground is always the same. What stands on it is new each visit, by the rules in DESIGN.md: pits to throw enemies in, or vines and a web to bounce off, never both; and two or three columns.
-   Clear of the middle (the way out opens there), of where you and a boss land (KEEP), of the pits' run-ups and landings, and of the space in front of vines and webs. */
-const KEEP=[[0,12],[-12,4],[12,-4],[-4,-14],[4,14]];
-function growArena(vines){
- const strips=[],PILLARS=[],rand=Math.random,flip=()=>rand()<.5?1:-1;
- if(vines){const a=rand()<.5?'x':'z',t=flip()*(9+rand()*3),w=(rand()*2-1)*11,put=(axis,at,start,what)=>strips.push({a:axis,at,in:at<0?1:-1,from:start-5,to:start+5,...what});put(a,-24,t,{vine:true});put(a,24,t,{vine:true});put(a==='x'?'z':'x',-24,w,{web:true})}   // two vine walls face to face, past the plateau; the web on the other tall wall
- const want=2+(rand()*2|0);for(let i=0;i<400&&PILLARS.length<want;i++){const x=(rand()*2-1)*18,z=(rand()*2-1)*18;
-  if(Math.max(Math.abs(x),Math.abs(z))<10||PILLARS.some(c=>Math.hypot(c.x-x,c.z-z)<9)||KEEP.some(k=>Math.hypot(k[0]-x,k[1]-z)<4.5))continue;
-  if(!vines&&[1,-1].some(k=>x*k>9&&x*k<21&&z*k>-3))continue;
-  if(strips.some(s=>{const d=((s.a==='x'?x:z)-s.at)*s.in,t=s.a==='x'?z:x;return d<8&&t>s.from-3&&t<s.to+3}))continue;
-  PILLARS.push({x,z,r:.95,...(vines&&(!PILLARS.length||rand()<.4)?{vine:true}:{})})}
- return {strips,PILLARS};
-}
-function arenaWorld(vines=Math.random()<.5){
- const N=48,h=24,H=new Float32Array((N+1)**2),grown=growArena(vines),shape=(x,z)=>{
-  let y=clamp((8-Math.max(Math.abs(x),Math.abs(z)))/4,0,1)*2.6;                    // centre plateau
-  if(!vines&&x>=13&&x<=17&&z>=1&&z<=7)y+=(z-1)/6*1.7;                               // jump ramps before each pit
-  if(!vines&&x<=-13&&x>=-17&&z<=-1&&z>=-7)y+=(-z-1)/6*1.7;
-  y+=1.1*cos(Math.hypot(x-13,z+13),7)-1.2*cos(Math.hypot(x+13,z-13),8);             // round hill, bowl
-  const e=Math.max(0,3-(h-Math.max(Math.abs(x),Math.abs(z))))/3;return y+e*e*1.8*bankLeft(grown.strips,x,z);   // banked rim
- };
- for(let j=0;j<=N;j++)for(let i=0;i<=N;i++)H[j*(N+1)+i]=shape(i-h,j-h);
- return {N,H,F:new Uint8Array(N*N).fill(1),RID:new Int8Array(N*N).fill(-1),PITS:vines?[]:[{x0:12,x1:18,z0:8,z1:12,y:0},{x0:-18,x1:-12,z0:-12,z1:-8,y:0}],pal:PAL[0],tex:'floor.tile',D:null,...grown,
-  ramp:(x,z)=>!vines&&((x>13&&x<17&&z>1&&z<7)||(x>-17&&x<-13&&z>-7&&z<-1))};
-}
-/* Test room for terrain ideas (debug only). Far left wall: vines in the middle, bare flat stone either side. Far right wall: webs in the middle, flat stone either side. Mud on the floor. The two near sides keep their bank. */
-function labWorld(){
- const N=48,h=24,H=new Float32Array((N+1)**2),strips=[{a:'x',at:-24,in:1,from:-5,to:5,vine:true},{a:'x',at:24,in:-1,from:-5,to:5,vine:true},{a:'x',at:-24,in:1,from:-20,to:-10},{a:'z',at:-24,in:1,from:-3,to:7,web:true},{a:'z',at:-24,in:1,from:11,to:21}];
- for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const e=Math.max(0,3-Math.min(i,j,N-i,N-j))/3;H[j*(N+1)+i]=e*e*1.8*bankLeft(strips,i-h,j-h)}
- return {N,H,F:new Uint8Array(N*N).fill(1),RID:new Int8Array(N*N).fill(-1),PITS:[],pal:PAL[0],tex:'floor.mossy',D:null,ramp:()=>false,lab:true,strips,
-  PILLARS:[{x:-9,z:-3,r:.95,vine:true},{x:-3,z:-9,r:.95,vine:true},{x:-10,z:-10,r:.95,vine:true},{x:11,z:3,r:.95},{x:2,z:12,r:.95}],
-  muds:[{x:15,z:-13,r:3.8},{x:-14,z:13,r:3.8}],ices:[{x:12,z:12,r:5}]};
-}
-/* How much of the bank is left near unbanked stretches of edge: none in front of them, easing back to full over the next five metres. */
-function bankLeft(strips,x,z){let k=1;for(const s of strips){const d=((s.a==='x'?x:z)-s.at)*s.in,t=s.a==='x'?z:x;if(d<-.5||d>3.5)continue;k=Math.min(k,clamp((Math.max(s.from-t,t-s.to)-.5)/4.5,0,1))}return k*k*(3-2*k)}
-/* Where terrain goes in the dungeon. The reasons are in DESIGN.md:
-   vines from floor 2, always facing more vines: another wall, or a column (columns alone from 1), so you can bounce between them. Webs from 4, one a floor (two from 7), only on tall walls with the whole room in front; also in half of the boss rooms from 6.
-   Mud or ice from 5: one patch a room, two rooms a floor, on level ground. Bare flat walls from 2. Nothing in the start room, and no vines or webs where a throw could end in a pit. */
-const FROM={vineColumn:1,vineWall:2,flat:2,web:4,patch:5,bossWeb:6};
-function growTerrain(floor,rooms,halls,exit,PITS,PILLARS){
- const strips=[],muds=[],ices=[],LEN=10,rand=Math.random,mix=a=>{for(let i=a.length;--i>0;){const j=rand()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a},safe=m=>m.kind!=='jump'&&m.kind!=='twin',lair=floor%3===0,used=new Map();
- /* the longest stretch of a side that no corridor opens into, or null when it is too short */
- const slot=(m,a,dir)=>{if(used.get(m)?.has(a+dir))return null;const at=a==='x'?m.cx-dir*m.hx:m.cz-dir*m.hz,lo=a==='x'?m.cz-m.hz:m.cx-m.hx,hi=a==='x'?m.cz+m.hz:m.cx+m.hx;let free=[[lo+4,hi-4]];
-  for(const c of halls){const [p0,p1,q0,q1]=a==='x'?[c.x0,c.x1,c.z0,c.z1]:[c.z0,c.z1,c.x0,c.x1];if(at<p0-.1||at>p1+.1||q1<lo||q0>hi)continue;free=free.flatMap(([u,v])=>[[u,Math.min(v,q0-3)],[Math.max(u,q1+3),v]])}
-  const [u,v]=free.reduce((b,f)=>f[1]-f[0]>b[1]-b[0]?f:b,[0,0]);if(v-u<7)return null;const n=Math.min(LEN,v-u),mid=clamp(a==='x'?m.cz:m.cx,u+n/2,v-n/2);return {a,at,in:dir,from:mid-n/2,to:mid+n/2,rm:m.id}};
- const put=(m,s,what)=>{strips.push({...s,...what});used.set(m,(used.get(m)||new Set).add(s.a+s.in))};
- const side=mix(rooms.filter(m=>m.id&&m!==exit));
- if(floor>=FROM.web){let n=floor>=7?2:1;for(const m of side){if(!n)break;if(!safe(m))continue;const s=mix([slot(m,'x',1),slot(m,'z',1)].filter(Boolean))[0];if(s){put(m,s,{web:true});n--}}}
- if(lair&&floor>=FROM.bossWeb&&rand()<.5){const s=mix([slot(exit,'x',1),slot(exit,'z',1)].filter(Boolean))[0];if(s)put(exit,s,{web:true})}
- if(floor>=FROM.vineWall){let n=1+(rand()*2|0);for(const m of side){if(!n)break;if(!safe(m)||strips.some(s=>s.rm===m.id))continue;
-  const pairs=mix(['x','z'].map(a=>[slot(m,a,1),slot(m,a,-1)]).filter(([p,q])=>p&&q&&Math.min(p.to,q.to)-Math.max(p.from,q.from)>5));if(pairs[0]){for(const s of pairs[0])put(m,s,{vine:true});n--}}
-  /* no room for a pair: a vine wall facing a vine column does the same job */
-  for(const m of side){if(!n)break;if(!safe(m)||strips.some(s=>s.rm===m.id))continue;for(const s of mix(['x','z'].flatMap(a=>[slot(m,a,1),slot(m,a,-1)]).filter(Boolean))){
-   const t=(s.from+s.to)/2,d=s.at+s.in*9,x=s.a==='x'?d:t,z=s.a==='x'?t:d;if(PITS.some(p=>x>p.x0-4&&x<p.x1+4&&z>p.z0-4&&z<p.z1+4)||PILLARS.some(c=>Math.hypot(c.x-x,c.z-z)<5)||halls.some(c=>x>c.x0-3&&x<c.x1+3&&z>c.z0-3&&z<c.z1+3))continue;
-   const own=PILLARS.filter(c=>c.rm===m.id);if(own.length>1)PILLARS.splice(PILLARS.indexOf(own[0]),1);PILLARS.push({x,z,r:.95,rm:m.id,vine:true});put(m,s,{vine:true});n--;break}}}
- if(floor>=FROM.flat)for(const m of side)if(rand()<.35){const s=mix(['x','z'].flatMap(a=>[slot(m,a,1),slot(m,a,-1)]).filter(Boolean))[0];if(s)put(m,s,{})}
- const posts=mix(PILLARS.filter(c=>safe(rooms[c.rm])&&!PITS.some(p=>Math.hypot(c.x-(p.x0+p.x1)/2,c.z-(p.z0+p.z1)/2)<9)));posts.forEach((c,i)=>{if(i===0||rand()<.4)c.vine=true});
- if(floor>=FROM.patch){let n=1+(rand()*2|0);for(const m of side){if(!n)break;const r=2.7+rand()*.8,icy=floor>=7&&rand()<.5;
-  for(let t=0;t<150;t++){const x=m.cx+(rand()*2-1)*(m.hx-r-3),z=m.cz+(rand()*2-1)*(m.hz-r-3);
-   if(PITS.some(p=>x>p.x0-r-2&&x<p.x1+r+2&&z>p.z0-r-2&&z<p.z1+r+2)||PILLARS.some(c=>Math.hypot(c.x-x,c.z-z)<r+2)||halls.some(c=>x>c.x0-r-2.5&&x<c.x1+r+2.5&&z>c.z0-r-2.5&&z<c.z1+r+2.5)||m.kind==='jump'&&Math.hypot(m.cx-x,m.cz-z)<r+8)continue;
-   const hs=[];for(let a=0;a<6.28;a+=.314)for(const k of[0,.4,.7,1.05])hs.push(feature(m,x-m.cx+Math.cos(a)*r*k,z-m.cz+Math.sin(a)*r*k));if(Math.max(...hs)-Math.min(...hs)>.2)continue;                 // level ground only: you can't climb out of a dip without speed or grip
-  
-   (icy?ices:muds).push({x,z,r,rm:m.id});n--;break}}}
- return {strips,muds,ices};
-}
-/* Dungeon: big rooms on a 3x3 layout, joined by half-pipe corridors, each step from the start a bit lower.
-   Every room is built round something to roll on. The last room is a funnel with the hole to the next floor. */
-const KINDS=['jump','bowl','bumps','ring','plateau','twin'],CELL=38;
-const spin=(k,x,z)=>k===0?[x,z]:k===1?[z,x]:k===2?[-x,-z]:[-z,-x];
-function feature(m,x,z){
- const [u,v]=spin(m.rot,x,z),d=Math.hypot(x,z),q=Math.max(Math.abs(x),Math.abs(z));
- switch(m.kind){
-  case'jump':return Math.abs(u)<=3&&v>=-7&&v<=-1?(v+7)/6*1.7:0;
-  case'bowl':return -1.2*cos(d,8);
-  case'bumps':return .8*cos(Math.hypot(Math.abs(x)-4.5,Math.abs(z)-4.5),3.5);
-  case'ring':return .75*cos(Math.abs(d-6),2.5);
-  case'plateau':return 2.4*clamp((7-q)/4,0,1);
-  case'exit':return -2*clamp((8-q)/6,0,1)}
- return 0;
-}
-function dungeonWorld(floor){
- const N=CELL*3,h=N/2,int=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),rooms=[],links=[],used={},want=Math.min(8,4+floor);
- const add=(gx,gz,from)=>{const m={gx,gz,hx:int(11,14),hz:int(11,14),cx:gx*CELL+CELL/2-h+int(-2,2),cz:gz*CELL+CELL/2-h+int(-2,2),depth:from?from.depth+1:0,rot:int(0,3),kind:'start',seen:!from,awake:false,alive:0,id:rooms.length};m.y=-1.6*m.depth;used[gx+','+gz]=m;rooms.push(m);if(from)links.push([from,m]);return m};
- const near=m=>[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>[m.gx+a,m.gz+b]).filter(([a,b])=>a>=0&&b>=0&&a<3&&b<3);
- add(int(0,2),int(0,2));
- while(rooms.length<want){const m=Math.random()<.65?rooms[rooms.length-1]:rooms[int(0,rooms.length-1)],free=near(m).filter(c=>!used[c]);if(free.length)add(...free[int(0,free.length-1)],m)}
- const exit=rooms.reduce((a,b)=>b.depth>=a.depth?b:a);exit.kind='exit';const lair=floor%3===0;if(lair){exit.hx=exit.hz=15}
- const kinds=[...KINDS].sort(()=>Math.random()-.5);rooms.forEach(m=>{if(m.kind==='start'&&m.id)m.kind=kinds[m.id%kinds.length]});
- const loops=rooms.flatMap(a=>near(a).map(c=>used[c]).filter(b=>b&&b.id>a.id&&b!==exit&&a!==exit&&!links.some(l=>l.includes(a)&&l.includes(b))).map(b=>[a,b]));
- if(loops.length)links.push(loops[int(0,loops.length-1)]);                                                          // one shortcut, so it isn't all dead ends
- const F=new Uint8Array(N*N),RID=new Int8Array(N*N).fill(-1),fill=(x0,x1,z0,z1,id)=>{for(let z=z0;z<z1;z++)for(let x=x0;x<x1;x++){const k=(z+h)*N+x+h;F[k]=1;if(id>=0)RID[k]=id}};
- const halls=links.map(([a,b])=>{const flat=a.gz===b.gz;if(flat?a.gx>b.gx:a.gz>b.gz)[a,b]=[b,a];
-  const c=Math.round(flat?(a.cz+b.cz)/2:(a.cx+b.cx)/2),s=flat?a.cx+a.hx:a.cz+a.hz,e=flat?b.cx-b.hx:b.cz-b.hz;
-  return flat?{x0:s,x1:e,z0:c-5,z1:c+5,flat,a,b}:{x0:c-5,x1:c+5,z0:s,z1:e,flat,a,b}});
- halls.forEach(c=>fill(c.x0,c.x1,c.z0,c.z1,-1));rooms.forEach(m=>fill(m.cx-m.hx,m.cx+m.hx,m.cz-m.hz,m.cz+m.hz,m.id));
- const PITS=[];
- for(const m of rooms){const pit=(u0,u1,v0,v1,o)=>{const a=spin(m.rot,u0,v0),b=spin(m.rot,u1,v1);PITS.push({x0:m.cx+Math.min(a[0],b[0]),x1:m.cx+Math.max(a[0],b[0]),z0:m.cz+Math.min(a[1],b[1]),z1:m.cz+Math.max(a[1],b[1]),y:m.y,...o})};
-  if(m.kind==='jump')pit(-4,4,0,4);if(m.kind==='twin'){pit(-7,-3,-2,2);pit(3,7,-2,2)}if(m.kind==='exit')pit(-2,2,-2,2,{y:m.y-2,exit:true,shut:true})}
- /* a few columns to bank off and hide behind: none where you arrive, none by the hole or the boss, never by a pit or a ramp */
- const PILLARS=[];for(const m of rooms){if(!m.id||m===exit)continue;const n=[0,1,1,2][int(0,3)],mine=[];
-  for(let t=0;t<60&&mine.length<n;t++){const a=int(5,m.hx-5)*(int(0,1)*2-1),b=int(5,m.hz-5)*(int(0,1)*2-1),x=m.cx+a,z=m.cz+b,[u]=spin(m.rot,a,b);
-   if(m.kind==='jump'&&Math.abs(u)<5.5||PITS.some(p=>x>p.x0-3.5&&x<p.x1+3.5&&z>p.z0-3.5&&z<p.z1+3.5)||mine.some(c=>Math.hypot(c.x-x,c.z-z)<8))continue;mine.push({x,z,r:.95,rm:m.id})}PILLARS.push(...mine)}
- const terrain=growTerrain(floor,rooms,halls,exit,PITS,PILLARS),H=new Float32Array((N+1)**2),isF=(i,j)=>i>=0&&j>=0&&i<N&&j<N&&F[j*N+i];
- for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){
-  if(!isF(i,j)&&!isF(i-1,j)&&!isF(i,j-1)&&!isF(i-1,j-1))continue;
-  const x=i-h,z=j-h,m=rooms.find(r=>Math.abs(x-r.cx)<=r.hx&&Math.abs(z-r.cz)<=r.hz);let y;
-  if(m)y=m.y+feature(m,x-m.cx,z-m.cz);
-  else{const c=halls.find(hall=>x>=hall.x0&&x<=hall.x1&&z>=hall.z0&&z<=hall.z1),t=c.flat?(x-c.x0)/(c.x1-c.x0):(z-c.z0)/(c.z1-c.z0);y=c.a.y+(c.b.y-c.a.y)*t}
-  let d=3;for(let b=-3;b<3;b++)for(let a=-3;a<3;a++)if(!isF(i+a,j+b))d=Math.min(d,Math.hypot(Math.max(0,a,-a-1),Math.max(0,b,-b-1)));
-  const e=(3-d)/3;H[j*(N+1)+i]=y+e*e*1.8*bankLeft(terrain.strips,x,z);                                             // same banked rim as the arena, except where the terrain wants a flat wall
- }
- return {N,H,F,RID,PITS,PILLARS,pal:PAL[floor%PAL.length],tex:STONE[Math.floor((floor-1)/3)%STONE.length],...terrain,D:{rooms,halls,exit},ramp:(x,z)=>rooms.some(m=>{if(m.kind!=='jump')return false;const [u,v]=spin(m.rot,x-m.cx,z-m.cz);return Math.abs(u)<3&&v>-7&&v<-1})};
-}
-/* The arena behind a door: the old arena as a one-room floor, so levels, floor strength and rooms all work as usual. The way out is on the hill in the middle. */
-function denWorld(floor){
- const w=arenaWorld(),m={cx:0,cz:0,hx:24,hz:24,y:0,kind:'den',seen:true,awake:true,alive:0,id:0,depth:0,rot:0};w.RID.fill(0);w.PITS.push({x0:-2,x1:2,z0:-2,z1:2,y:2.6,exit:true,shut:true});
- return Object.assign(w,{pal:PAL[floor%PAL.length],tex:STONE[Math.floor((floor-1)/3)%STONE.length],D:{rooms:[m],halls:[],exit:m,den:true}});
-}
-/* ---------- Downhill: the bonus level after each boss ---------- */
-/* Stretches run +x and +z in turn, so on screen the track zigzags down towards you. `t` is metres along a stretch, `l` metres to the side.
-   Nothing here can hurt you. You race the clock, and every enemy you leave standing adds time. */
-const TW=5,DROP_AT={ramp:t=>.4*t,stairs:t=>Math.floor(t/4)*1.45+Math.max(0,t%4-3)*1.45,slalom:t=>.3*t,jump:t=>.3*Math.min(t,8)+.3*Math.max(0,t-18)-(t>8&&t<=13?(t-8)/5*1.9:0)},LONG={ramp:22,stairs:25,slalom:26,jump:24};
-const along=(g,t,l)=>g.ax?[g.x+TW+t,g.z+l]:[g.x+l,g.z+TW+t];
-function slopeWorld(floor){
- const N=176,h=N/2,W=TW,F=new Uint8Array(N*N),RID=new Int8Array(N*N).fill(-1),H=new Float32Array((N+1)**2),PITS=[],PILLARS=[],rooms=[],segs=[],pads=[],many=Math.min(8,5+floor/3),first=Math.random()<.5,kinds=['ramp'];
- while(kinds.length<many){const bag=['ramp','stairs','slalom','jump'].filter(k=>k!==kinds[kinds.length-1]).sort((a,b)=>kinds.filter(k=>k===a).length-kinds.filter(k=>k===b).length+(Math.random()-.5)*1.5);kinds.push(bag[0])}   // never the same twice running, and a fair mix
- let x=-h+10,z=-h+10,y=0;const fill=(x0,x1,z0,z1,id)=>{for(let b=z0;b<z1;b++)for(let a=x0;a<x1;a++){const k=(b+h)*N+a+h;F[k]=1;RID[k]=id}};
- kinds.forEach((kind,i)=>{const L=LONG[kind],ax=(i%2===0)===first,g={kind,L,ax,x,z,y,i};segs.push(g);y-=DROP_AT[kind](L);g.end=y;const ex=x+(ax?L+2*W:0),ez=z+(ax?0:L+2*W);           // from the middle of one corner to the middle of the next
-  const x0=x+(ax?W:-W),x1=(ax?ex:x)+W,z0=z+(ax?-W:W),z1=(ax?z:ez)+W;fill(x0,x1,z0,z1,i);
-  rooms.push({cx:(x0+x1)/2,cz:(z0+z1)/2,hx:(x1-x0)/2,hz:(z1-z0)/2,y:g.y,kind,seen:!i,awake:false,alive:0,id:i,depth:i,rot:0});
-  if(kind==='slalom'){const s=Math.random()<.5?-1:1;for(let q=0;q<4;q++){const [a,b]=along(g,3+q*6.5,(q%2?-2.1:2.1)*s);PILLARS.push({x:a,z:b,r:.95})}g.s=s}
-  if(kind==='ramp'||kind==='jump'){const [a,b]=along(g,kind==='jump'?4:2,0);pads.push({x:a,z:b,ax,t:0})}
-  if(kind==='jump'){const [a,b]=along(g,14,-3),[c,d]=along(g,18,3);PITS.push({x0:Math.min(a,c),x1:Math.max(a,c),z0:Math.min(b,d),z1:Math.max(b,d),y:g.y-2.4,out:along(g,21.5,0)})}
-  x=ex;z=ez});
- fill(-h+10-W,-h+10+W,-h+10-W,-h+10+W,0);PITS.push({x0:x-2,x1:x+2,z0:z-2,z1:z+2,y,exit:true,shut:false});
- const isF=(i,j)=>i>=0&&j>=0&&i<N&&j<N&&F[j*N+i];
- for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){if(!isF(i,j)&&!isF(i-1,j)&&!isF(i,j-1)&&!isF(i-1,j-1))continue;const X=i-h,Z=j-h;let Y=0,corner=1;
-  for(const g of segs){const t=(g.ax?X-g.x:Z-g.z)-W,l=g.ax?Z-g.z:X-g.x;if(Math.abs(l)>W||t<0)continue;if(t<=g.L){Y=g.y-DROP_AT[g.kind](t);corner=Math.max(0,1-Math.min(t,g.L-t)/4)}else if(t<=g.L+2*W)Y=g.end}
-  let d=4;for(let b=-4;b<4;b++)for(let a=-4;a<4;a++)if(!isF(i+a,j+b))d=Math.min(d,Math.hypot(Math.max(0,a,-a-1),Math.max(0,b,-b-1)));
-  const q=(4-d)/4;H[j*(N+1)+i]=Y+q*q*(.7+2.1*corner)}                                                              // corners are banked higher, to carry you round
- return {N,H,F,RID,PITS,PILLARS,pal:PAL[floor%PAL.length],tex:STONE[Math.floor((floor-1)/3)%STONE.length],D:{rooms,halls:[],exit:rooms[rooms.length-1],slope:true,segs,pads},ramp:(X,Z)=>segs.some(g=>{const t=(g.ax?X-g.x:Z-g.z)-W;return g.kind==='jump'&&t>8&&t<13&&Math.abs(g.ax?Z-g.z:X-g.x)<3})};
-}
-const isFloor=(x,z)=>{const i=Math.floor(x+HALF),j=Math.floor(z+HALF);return i>=0&&j>=0&&i<N&&j<N&&F[j*N+i]===1};
-const roomAt=(x,z)=>isFloor(x,z)?RID[Math.floor(z+HALF)*N+Math.floor(x+HALF)]:-1;
-const inPit=(x,z)=>PITS.find(p=>!p.shut&&x>p.x0&&x<p.x1&&z>p.z0&&z<p.z1);
-const nearPit=(x,z,r)=>PITS.some(p=>x>p.x0-r&&x<p.x1+r&&z>p.z0-r&&z<p.z1+r)||PILLARS.some(c=>Math.hypot(x-c.x,z-c.z)<r+c.r); // or a column: nothing should be put down there
-const inCol=(x,z,r)=>PILLARS.find(c=>Math.abs(x-c.x)<r+c.r&&Math.hypot(x-c.x,z-c.z)<r+c.r);
-const gs={h:0,gx:0,gz:0};
-function ground(x,z){
- const u=clamp(x+HALF,0,N-.001),v=clamp(z+HALF,0,N-.001),i=u|0,j=v|0,a=u-i,b=v-j,k=j*(N+1)+i;
- const p=H[k],q=H[k+1],r=H[k+N+1],s=H[k+N+2];
- gs.h=(p*(1-a)+q*a)*(1-b)+(r*(1-a)+s*a)*b;gs.gx=(q-p)*(1-b)+(s-r)*b;gs.gz=(r-p)*(1-a)+(s-q)*a;return gs;
-}
 /* height to draw things at: pit rims count as solid, the void uses the marble's own level */
 function groundY(x,z){const p=inPit(x,z);return p?p.y:isFloor(x,z)?ground(x,z).h:M.y-R}
 
@@ -232,7 +81,6 @@ function drawPads(){
   for(const c of[-1.5,-.3,.9])for(const s of[-1,1]){const a=at(c+.9,0),b=at(c,1.5*s),d=at(c-.6,1.5*s),e=at(c+.3,0);P.push(...a,...b,...d,...a,...d,...e)}}
  padM.geometry.dispose();padM.geometry=new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(P,3));
 }
-let WORLD=null;
 /* ---------- Terrain: vines bounce, webs catch and fling, mud slows, flat walls give most of your speed back ---------- */
 /* `strips` are stretches of unbanked edge ({a: axis they face, at, in: which way is into the room, from, to, vine or web}); `muds` lie on the floor. Edges in no strip behave as they always have. */
 const strip=(a,at,t,dir)=>WORLD?.strips?.find(s=>s.a===a&&(!dir||s.in===-dir)&&Math.abs(s.at-at)<.6&&t>=s.from&&t<=s.to),SPRING=1.15,KICK=8,LEAF=new THREE.Color('#7fe03a'),SILK=new THREE.Color('#e8f4ff'),GOLD=new THREE.Color('#ffc531');
@@ -347,7 +195,7 @@ function drawTerrain(){
 function vineAt(x,z,r){const c=inCol(x,z,r);if(c?.vine){const d=Math.hypot(x-c.x,z-c.z)||.01;return {nx:(x-c.x)/d,nz:(z-c.z)/d,o:c}}
  for(const s of WORLD.strips||[])if(s.vine||s.web){const d=((s.a==='x'?x:z)-s.at)*s.in,t=s.a==='x'?z:x;if(d<r&&d>-2&&t>=s.from&&t<=s.to)return {nx:s.a==='x'?s.in:0,nz:s.a==='z'?s.in:0,o:s}}return null}
 function setWorld(w){
- if(bits)bits.all.length=0;WORLD=w; ({N,H,F,RID,PITS,D}=w);PILLARS=w.PILLARS||[];HALF=N/2;const [bg,t1,t2,side,r1,r2]=w.pal;bgC.set(bg);
+ if(bits)bits.all.length=0;enterWorld(w);const [bg,t1,t2,side,r1,r2]=w.pal;bgC.set(bg);
  const P=[],C=[],UV=[],cc={},col=k=>cc[k]||(cc[k]=new THREE.Color(k));
  const tri=(a,b,c,k)=>{P.push(...a,...b,...c);const q=col(k),up=Math.abs((b[0]-a[0])*(c[2]-a[2])-(b[2]-a[2])*(c[0]-a[0]))>.01;for(const p of[a,b,c]){C.push(q.r,q.g,q.b);if(up)UV.push(p[0]/4,p[2]/4);else UV.push((p[0]+p[2])/4,p[1]/4)}};
  const quad=(a,b,c,d,k)=>{tri(a,b,c,k);tri(a,c,d,k)};

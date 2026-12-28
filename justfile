@@ -12,13 +12,16 @@ setup:
 
 # Find mistakes without running the game (seconds)
 lint:
-    npx eslint .
-    ruff check .
-    node scripts/check-repo.mjs
+    npm run lint
+
+# The fast tests, without a browser. Part of lint
+unit:
+    npm run unit
 
 # Fix what the linters can fix by themselves
 fix:
     npx eslint . --fix
+    npm run tidy -- --write
     ruff check . --fix
 
 # Play-test: all suites, or only the ones you name (just test boss arena)

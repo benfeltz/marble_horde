@@ -10,7 +10,8 @@ def ok(name,v):
     if not v:bad.append(name)
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chrome',args=['--use-gl=angle','--use-angle=metal' if sys.platform=='darwin' else '--use-angle=swiftshader','--no-sandbox'])
-    pg=b.new_page(viewport={'width':390,'height':844});missing=[]
+    pg=b.new_page(viewport={'width':390,'height':844});missing=[];scripts=[]
+    pg.on('request',lambda r:scripts.append(r.url) if '/play/src/' in r.url and r.resource_type=='script' else None)
     pg.on('response',lambda r:missing.append(r.url) if r.status>=400 and 'favicon' not in r.url else None);pg.on('pageerror',lambda e:errs.append(str(e)))
     url=serve(ROOT/'_site');pg.goto(url)
     broken=pg.evaluate("async()=>{const o=[];for(const i of document.images){i.loading='eager';await i.decode().catch(()=>o.push(i.src))}return o}")
@@ -29,6 +30,7 @@ with sync_playwright() as p:
     pg.click('a.go');ready(pg)
     ok('Play opens the game at /play',pg.url==urljoin(url,'play/'))
     label=pg.text_content('#ver');ok(f'the opening page says which version this is: {label}',re.fullmatch(r'v\d+(\.\d+)+ web \(\d{6,}\)',label))
+    old=[u for u in scripts if '?v=' not in u];ok(f'all {len(scripts)} game scripts carry the version, in folders too {old}',len(scripts)>10 and not old)
     ok(f'nothing is missing {missing}',not missing);ok(f'no page errors {errs}',not errs)
     b.close()
 sys.exit(bool(bad))
