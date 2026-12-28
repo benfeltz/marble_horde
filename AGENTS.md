@@ -78,12 +78,12 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
 - **Version:** the opening page shows it (`#ver`): `dev` from the working copy, `v1.1 web (build)` on the website, `v1.1 (build)` in the app. `scripts/stamp.mjs` writes it. For a new version change `package.json` and `MARKETING_VERSION` in the Xcode project together; `just lint` checks they match. The website may run ahead of the App Store.
 - **Debug flag:** `DEBUG` shows Tune, Recenter and the tilt level: `?debug` on the web, `npm run ios:debug` for the phone. Without it, saved tuning is ignored.
 - **Steering:** `steer` swings velocity toward the push without losing speed (`T.turn`, 0 = pure momentum).
-- **Skills:** in `src/skills/`. `table.js` has them all (`UP`: branch, max level, cost, text, icon). `levels.js` keeps this run's levels (read `skill.heavy`, change with `raise`) `offers` is the pool a
-  level-up draws three cards from (`pickThree`), `buy` unlocks one in the tree: a branch core first, then side skills, then the capstone (core at 2). `fires.js` is flames and Ring of fire, `minis.js` the small marbles, `effects.js` the step (Afterburner, Undertow) and Collapse (`countGem`), `art.js` draws.
+- **Skills:** in `src/skills/`. `table.js` has them all (`UP`: branch, max level, cost, text, icon). `levels.js` keeps this run's levels (read `skill.heavy`, change with `raise`) and `offers` is the pool a
+  level-up draws three cards from (`pickThree`): a branch core first, then side skills, then the capstone (core at 2). `buy` unlocks one in the tree. `fires.js` is flames and Ring of fire, `minis.js` the small marbles, `effects.js` the step (Afterburner, Undertow) and Collapse (`countGem`), `art.js` draws.
   The rest sit where they act, in `main.js`: `reward` (Plow, Embers), `stepBall` (Quake), `gemCaught` (Recharge). Magnet is in `src/pickups/`.
   Each should change how you want to roll, not just add damage.
 - **Menus:** dark stone panels, gold for what you should press, cream text. Colours are variables on `:root`; icons go through `medal()`.
-  In `src/menus/`: `cards.js` is every choice of cards (`showCards`; the game stands still while `isChoosing()`), `skill-tree.js`, `pause.js`, `settings.js`, `opening.js`, `portraits.js` and `icons.js`. Each has a `connect…` that `main.js` calls once with what the menu may do to the game.
+  In `src/menus/`: `cards.js` is every choice of cards (`showCards`; the game stands still while `isChoosing()`), `skill-tree.js`, `pause.js`, `settings.js`, `opening.js`, `portraits.js` and `icons.js`. Those with buttons have a `connect…` that `main.js` calls once with what the menu may do to the game.
   Class portraits are drawn at startup from the real marble and hats. The opening page splits into two columns from 700px wide.
 - **Nothing jumps:** controls keep their place whatever the text next to them says, so give text that changes a fixed height. `test/steady.py` tries every choice and measures.
 - **First lesson:** a new player's first floor starts in a room that teaches with pictures carved in the floor, no words: lean, tap at a straw dummy, flick through six more (`teach`, `drawLesson`, `les`).

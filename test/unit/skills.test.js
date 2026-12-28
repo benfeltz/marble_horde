@@ -421,6 +421,8 @@ test('unlocking takes the points, and only when you have them', () => {
   const save = { own: [], pts: UP.embers.cost };
   assert.equal(levels.canAfford({ ...save, pts: save.pts - 1 }, 'embers'), false);
   assert.equal(levels.buy(save, 'loop'), false, 'needs another first');
+  assert.equal(levels.canSpend(save), true);
+  assert.equal(levels.canSpend({ own: [], pts: 0 }), false);
   assert.equal(levels.buy(save, 'embers'), true);
   assert.deepEqual(save, { own: ['embers'], pts: 0 });
   assert.equal(levels.buy(save, 'embers'), false);

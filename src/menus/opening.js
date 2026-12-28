@@ -42,6 +42,11 @@ export function showGold(gold, always) {
   $('purseN').textContent = gold.toLocaleString();
 }
 
+/** The skill tree's button says when there is something to spend points on. */
+export function showPoints(points, canSpend) {
+  $('treeA').textContent = canSpend ? `Skill tree: ${points} to spend` : 'Skill tree';
+}
+
 export function note(text) {
   $('note').textContent = text;
   $('note').hidden = false;

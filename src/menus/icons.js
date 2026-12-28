@@ -3,7 +3,7 @@ import { CLS } from '../classes/table.js';
 import { RELIC } from '../pickups/relics.js';
 import { BR, UP } from '../skills/table.js';
 
-/** What stands on a card that isn't a skill or a relic. */
+/* Signs for cards that aren't a skill or a relic. */
 export const STAR = '<path d="M26 14l4 8 9 1-6.500 6 1.500 9-8-4.500-8 4.500 1.500-9-6.500-6 9-1z"/>';
 export const HOUSE = '<path d="M12 27l14-13 14 13h-4v12h-7v-8h-6v8h-7V27z"/>';
 

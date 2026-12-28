@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { after, afterEach, before, beforeEach, test } from 'node:test';
 import * as cards from '../../src/menus/cards.js';
 import * as opening from '../../src/menus/opening.js';
+import { skillIcon } from '../../src/menus/icons.js';
 import * as pause from '../../src/menus/pause.js';
 import * as settings from '../../src/menus/settings.js';
 import * as tree from '../../src/menus/skill-tree.js';
@@ -89,6 +90,7 @@ test('pausing lets go of the controls and going on says so, once each', () => {
   pause.rest(true);
   pause.rest(true);
   assert.deepEqual([pause.isResting(), $('rest').hidden, did], [true, false, ['letGo']]);
+  assert.equal($('resume').focused, 1);
   assert.deepEqual([$('again').hidden, $('center').hidden, $('centerSay').hidden], [true, true, true]);
   $('resume').onclick();
   assert.deepEqual([pause.isResting(), $('rest').hidden, did], [false, true, ['letGo', 'resumed']]);
@@ -259,9 +261,69 @@ test('buying costs points once, is kept, and playing again starts from the tree'
   tree.openTree({ reached: 'Floor 4', points: 2, gold: 0, hat: '' });
   assert.deepEqual([$('treeT').textContent, $('treeGo').hidden, $('treeX').textContent], ['Floor 4', false, 'Menu']);
   assert.ok($('tree').classList.has('wait'), 'taps left over from the run do nothing');
-  t.mock.timers.tick(500);
+  assert.ok($('treeSay').classList.has('won'));
+  assert.equal($('selO').textContent !== 'Unlocked! Now in your runs', true, 'no longer news');
+  t.mock.timers.tick(499);
+  assert.ok($('tree').classList.has('wait'));
+  t.mock.timers.tick(1);
   assert.ok(!$('tree').classList.has('wait'));
   $('treeGo').onclick();
   $('treeX').onclick();
   assert.deepEqual([did.slice(2), $('tree').hidden], [['play', 'closed'], true]);
+});
+
+test('tapping a skill selects it, and you can only buy what you can pay for', () => {
+  const save = { own: ['embers'], pts: 0 };
+  const nothing = () => {};
+  tree.connectTree(save, { store: nothing, bought: nothing, play: nothing, closed: nothing });
+  const buttons = ['embers', 'loop', 'tough'].map(k => ({ ...element(''), dataset: { k } }));
+  /** @type {any} */ ($('branches')).querySelectorAll = () => buttons;
+  tree.openTree();
+  for (const b of buttons) {
+    /** @type {any} */ (b).onclick();
+    assert.equal($('selT').textContent, UP[b.dataset.k].name);
+    assert.match($('branches').innerHTML, new RegExp(`data-k="${b.dataset.k}"[^>]*aria-pressed="true"`));
+  }
+  /** @type {any} */ (buttons[0]).onclick();
+  assert.deepEqual([$('buy').hidden, $('selO').hidden, $('selO').textContent], [true, false, 'In your runs']);
+  /** @type {any} */ (buttons[1]).onclick();
+  assert.deepEqual([$('buy').hidden, /** @type {any} */ ($('buy')).disabled], [false, true]);
+  save.pts = 99;
+  /** @type {any} */ (buttons[1]).onclick();
+  assert.equal(/** @type {any} */ ($('buy')).disabled, false);
+});
+
+test('a skill you do not have is grey', () => {
+  assert.notEqual(skillIcon('heavy'), skillIcon('heavy', true));
+  assert.match(skillIcon('heavy', true), /#6b6592/);
+});
+
+test('the opening page shows which class and mode you chose, and what there is to spend', () => {
+  const chosen = [];
+  opening.connectOpening({ setMode: m => chosen.push(m), setClass: c => chosen.push(c), hasLab: false });
+  assert.equal($('mLab').hidden, true);
+  $('mDaily').onclick();
+  $('c-mage').onclick();
+  assert.deepEqual(chosen, ['daily', 'mage']);
+  opening.showClass('mage');
+  opening.showMode('daily');
+  const pressed = Object.keys(found).filter(id => found[id].ariaPressed === true);
+  assert.deepEqual(pressed.sort(), ['c-mage', 'mDaily']);
+  opening.showPoints(12, true);
+  assert.equal($('treeA').textContent, 'Skill tree: 12 to spend');
+  opening.showPoints(1, false);
+  assert.equal($('treeA').textContent, 'Skill tree');
+});
+
+test('pausing again soon after a first tap on quit starts the three seconds afresh', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  pausing();
+  pause.rest(true);
+  $('quitRun').onclick();
+  t.mock.timers.tick(2000);
+  pause.rest(false);
+  pause.rest(true);
+  $('quitRun').onclick();
+  t.mock.timers.tick(2000);
+  assert.equal($('quitRun').className, 'sure');
 });
