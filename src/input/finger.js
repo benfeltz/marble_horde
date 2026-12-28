@@ -3,14 +3,14 @@
 import { clamp, readOnly } from '../util.js';
 
 /** Where it was: ms, and pixels across and down. @typedef {[number, number, number]} Dot */
-/** `x`, `y`: where it came down. `dx`, `dy`: the push, right and up, 0 to 1. `on`: it steers. `way`: where it has been lately.
+/** `x`, `y`: where it came down. `dx`, `dy`: the push, right and up, -1 to 1. `on`: it steers. `way`: where it has been lately.
  * @typedef {{id: number, x: number, y: number, dx: number, dy: number, t: number, on: boolean, way: Dot[]}} Touch */
 /** `reach`: pixels for a full push. `curve`: how soft the middle is. `flick`: pixels a second that make a flick. @typedef {{reach: number, curve: number, flick: number}} Settings */
 
 const DRAG = 12; // pixels
 const TAP = 300; // ms
-const FLICK = 90; // ms looked back over
-const SHORT = 24; // pixels: less is no flick
+const LOOK_BACK = 90; // ms before it lifts that count for a flick; how fast one must be is `flick` in the settings
+const LEAST_FLICK = 24; // pixels
 
 const $ = id => document.getElementById(id);
 /** @type {Touch | null} */
@@ -28,7 +28,7 @@ export const powerOf = (far, { reach, curve }) => clamp((far - DRAG) / (reach - 
  * @param {Dot[]} way @param {Dot} lift @param {number} fast pixels a second
  */
 export function flickOf(way, [t, x, y], fast) {
-  const from = t - FLICK;
+  const from = t - LOOK_BACK;
   const older = way.filter(dot => dot[0] <= from);
   const before = older[older.length - 1] ?? way[0];
   let best = null;
@@ -36,7 +36,7 @@ export function flickOf(way, [t, x, y], fast) {
     const [dx, dy] = [x - wasX, y - wasY];
     const far = Math.hypot(dx, dy);
     const speed = (far / Math.max(25, t - Math.max(from, when))) * 1000;
-    if (far <= SHORT || speed < fast) continue;
+    if (far <= LEAST_FLICK || speed < fast) continue;
     fast = speed;
     best = { x: dx / far, y: -dy / far };
   }

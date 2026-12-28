@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, test } from 'node:test';
 import { flickOf, powerOf } from '../../src/input/finger.js';
+import { isAnyHeld } from '../../src/input/keys.js';
+import { findTilt } from '../../src/input/sensor.js';
 import { drawSpiritLevel } from '../../src/input/spirit-level.js';
 import * as steering from '../../src/input/steering.js';
 import * as tilt from '../../src/input/tilt.js';
@@ -209,13 +211,13 @@ test('two keys push no harder than one, and opposite ones not at all', () => {
   steering.stepSteering(1);
   assert.deepEqual(push(), [0, 0]);
   send('blur');
-  assert.deepEqual(input.keys, {});
+  assert.equal(isAnyHeld(), false);
 });
 
 test('keys leave the sliders alone, and only steering keys are taken', () => {
   assert.equal(send('keydown', { code: 'KeyA', target: { tagName: 'INPUT' } }), false);
   assert.equal(send('keydown', { code: 'KeyQ' }), false);
-  assert.deepEqual(input.keys, {});
+  assert.equal(isAnyHeld(), false);
   assert.equal(send('keydown', { code: 'KeyA' }), true);
 });
 
@@ -271,4 +273,78 @@ test('the spirit level: idle in the dead zone, full at the rim', () => {
   steering.setTilting(false);
   drawSpiritLevel(settings);
   assert.equal($('flat').hidden, true);
+});
+
+test('iOS is asked for the sensor before the tap is over', async () => {
+  const calls = [];
+  const realNavigator = Object.getOwnPropertyDescriptor(page, 'navigator');
+  set('navigator', { maxTouchPoints: 5 });
+  const requestPermission = () => {
+    calls.push('asked');
+    return Promise.resolve('denied');
+  };
+  page.window.DeviceOrientationEvent = { requestPermission };
+  const answer = findTilt({ said() {}, note() {} });
+  assert.deepEqual(calls, ['asked'], 'nothing may be awaited first');
+  assert.equal(await answer, false);
+  delete page.window.DeviceOrientationEvent;
+  Object.defineProperty(page, 'navigator', realNavigator);
+});
+
+test('the sensor moves the stick the way you lean, once past the dead zone', () => {
+  steering.setTilting(true);
+  const wantedAt = (back, side) => {
+    steering.tilted(pose(45));
+    steering.tilted(pose(back, side));
+    return steering.wanted();
+  };
+  assert.ok(wantedAt(45, 20).x > 0.5 && Math.abs(wantedAt(45, 20).y) < 0.35);
+  assert.ok(wantedAt(30, 0).y > 0.5, 'tipping the top away is up');
+  assert.ok(wantedAt(60, 0).y < -0.5);
+  assert.deepEqual([wantedAt(44, 0).x + 0, wantedAt(44, 0).y], [0, 0]);
+  assert.ok(input.ry > 0.9, 'the level still shows it');
+});
+
+test('a drag up is up, and only the first finger steers', () => {
+  down();
+  move(100, 200, 390);
+  assert.deepEqual([input.touch.dx, input.touch.dy], [0, 1]);
+  move(120, 0, 500, 2);
+  send('pointercancel', { pointerId: 2, timeStamp: 130, clientX: 0, clientY: 0 });
+  assert.equal(input.touch.dy, 1);
+  up(900, 200, 390);
+});
+
+test('a finger that only rests leaves the tilt in charge', () => {
+  steering.setTilting(true);
+  down();
+  move(100, 204);
+  assert.equal(steering.isByHand(), false);
+});
+
+test('every steering key goes its way, and counts as by hand', () => {
+  steering.setTilting(true);
+  const ways = { ArrowUp: [0, 1], KeyW: [0, 1], ArrowDown: [0, -1], KeyS: [0, -1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] }; // prettier-ignore
+  for (const [code, way] of Object.entries(ways)) {
+    send('keydown', { code });
+    steering.stepSteering(0.01);
+    assert.deepEqual([push(), steering.isByHand()], [way, true], code);
+    send('keyup', { code });
+    assert.equal(steering.isByHand(), false, code);
+  }
+});
+
+test('how fast a flick must be is a setting', () => {
+  const lift = () => {
+    down();
+    move(20, 230);
+    move(40, 270);
+    up(60, 310);
+  };
+  settings.flick = 5000;
+  lift();
+  assert.deepEqual(did, []);
+  settings.flick = 700;
+  lift();
+  assert.equal(did.length, 1);
 });
