@@ -159,6 +159,7 @@ function pose(e, { group, body, bubble, stars, colour }, time) {
   const size = e.s * (e.mode ? clamp((1.3 - e.t) * 2, 0.001, 1) : Math.min(1, e.t / 0.3));
   const wide = size / Math.sqrt(squash);
   const lean = e.st === 'run' && e.b.move === 'charge' ? 0.25 : 0;
+  group.visible = e.st !== 'gone' || e.mode > 0; // three.js only hides for exactly false
   group.position.set(e.x, e.y, e.z);
   group.scale.set(wide, size * squash, wide);
   group.rotation.set(e.mode ? e.t * 6 : lean, e.face, dizzy ? Math.sin(time * 7) * 0.14 : 0);
