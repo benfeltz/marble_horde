@@ -1,7 +1,7 @@
 """Takes the App Store and website pictures from the real game: python3 scripts/screenshots.py OUTDIR [NAME...]
 Name some (1-horde 4-arena) to take only those; several copies can run at once.
 Writes 1290x2796 PNGs (Apple's 6.7 and 6.9 inch size). Needs Playwright and Chrome, like the tests."""
-import os, sys, pathlib
+import sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / 'test'))
 from playwright.sync_api import sync_playwright
 from page import serve

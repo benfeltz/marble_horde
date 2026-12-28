@@ -1,0 +1,97 @@
+{
+  "index.html": {
+    "complexity": {
+      "count": 40
+    },
+    "max-depth": {
+      "count": 27
+    },
+    "max-params": {
+      "count": 7
+    },
+    "no-dupe-keys": {
+      "count": 2
+    },
+    "no-empty": {
+      "count": 1
+    },
+    "no-shadow": {
+      "count": 51
+    },
+    "no-unused-vars": {
+      "count": 6
+    },
+    "prefer-const": {
+      "count": 2
+    }
+  },
+  "scripts/make-classic-pack.mjs": {
+    "complexity": {
+      "count": 1
+    },
+    "no-shadow": {
+      "count": 1
+    },
+    "no-unused-vars": {
+      "count": 1
+    },
+    "prefer-const": {
+      "count": 1
+    }
+  },
+  "scripts/web.mjs": {
+    "no-shadow": {
+      "count": 2
+    }
+  },
+  "src/assets.js": {
+    "prefer-const": {
+      "count": 1
+    }
+  },
+  "src/bits.js": {
+    "max-params": {
+      "count": 3
+    }
+  },
+  "src/gear.js": {
+    "complexity": {
+      "count": 1
+    },
+    "max-params": {
+      "count": 2
+    },
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/packs.js": {
+    "complexity": {
+      "count": 1
+    },
+    "no-shadow": {
+      "count": 1
+    },
+    "no-unused-vars": {
+      "count": 2
+    }
+  },
+  "src/sound.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/sprites.js": {
+    "max-params": {
+      "count": 3
+    }
+  },
+  "src/wardrobe.js": {
+    "complexity": {
+      "count": 1
+    },
+    "no-shadow": {
+      "count": 2
+    }
+  }
+}

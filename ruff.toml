@@ -1,0 +1,7 @@
+extend-exclude = ["vendor", "www", "_site", "ios"]
+
+[lint]
+# Syntax errors, unused or undefined names, and defaults that remember the last call.
+select = ["E9", "F", "B006"]
+# Model scripts start with `from kit import *` on purpose.
+ignore = ["F403", "F405"]

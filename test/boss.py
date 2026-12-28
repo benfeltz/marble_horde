@@ -1,7 +1,7 @@
 """Every boss trait works, every fair combination can be beaten, chests and relics do what they say."""
 from playwright.sync_api import sync_playwright
 from page import serve, ready
-import os, pathlib, sys
+import os, pathlib
 os.chdir(pathlib.Path(__file__).parent.parent); os.makedirs('shots',exist_ok=True)
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chrome',args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox'])

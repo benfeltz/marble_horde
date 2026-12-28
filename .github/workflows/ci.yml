@@ -7,6 +7,23 @@ permissions:
   contents: read
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: pip install -r requirements-dev.txt
+      - run: npm run lint
+      - run: npm run build # also checks the cosmetic packs, without waiting for a Mac
+
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -22,7 +39,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install playwright # drives the Chrome that is already on the runner
+      - run: pip install -r requirements-dev.txt # Playwright drives the Chrome that is already on the runner
       - run: python3 test/${{ matrix.suite }}.py
       - uses: actions/upload-artifact@v4
         if: failure()
@@ -34,9 +51,9 @@ jobs:
   # The one check main asks for (Settings > Rules). New suites count by themselves.
   all-tests:
     name: all tests
-    needs: test
+    needs: [lint, test]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - run: test "${{ needs.test.result }}" = success
+      - run: test "${{ needs.lint.result }} ${{ needs.test.result }}" = "success success"

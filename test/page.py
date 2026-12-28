@@ -1,5 +1,5 @@
 """Serves the project over http (modules need it) under the same sub-path GitHub Pages uses."""
-import functools, http.server, os, pathlib, threading
+import functools, http.server, pathlib, threading
 ROOT=pathlib.Path(__file__).resolve().parent.parent
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a):pass

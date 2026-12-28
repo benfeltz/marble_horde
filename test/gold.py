@@ -1,5 +1,5 @@
 """Gold: where it comes from, that it is kept, and that it never touches skill points."""
-import json,sys
+import sys
 from playwright.sync_api import sync_playwright
 from page import serve,ready
 bad=[]
