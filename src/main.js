@@ -17,6 +17,8 @@ import { isFloor, roomAt, inPit, nearPit, inCol, ground } from './world/level.js
 import * as sling from './world/sling.js';
 import { stripAt, mudAt, iceAt, vineAt, strike, swing, tryThrow, springSpeed, resetSurfaces, wade, splashes } from './world/surfaces.js';
 import { TerrainArt } from './terrain-art.js';
+import { pointToMarble, resetPaths, stepPaths } from './enemies/paths.js';
+import { TRAITS, bossHint, bossName, hitShare, rollBoss } from './enemies/traits.js';
 {
 const $=id=>document.getElementById(id);
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -468,7 +470,7 @@ function wave(){S.wave++;S.queue=Math.min(MAX-60,Math.round(T.horde+(S.wave-1)*1
 /* Waves until you leave or drop. After each wave the way out opens, and it stays open until you smash something or get hurt.
    `S.den` is the visit in progress. `back` is the floor you came from, put back exactly as it was. Each wave cleared adds a prize; dropping keeps only the first half. */
 const PRIZE=['xp','heart','level','xp','relic'],prizeAt=n=>PRIZE[(n-1)%5];
-const keepAll=()=>({E,orbs:[...orbs],coins:[...coins],drops:[...drops],chests:[...chests],graves:[...graves],slime:[...slime]}),sweep=()=>{for(const a of[fires,drops,orbs,coins,shots,foe,booms,chests,slime,graves,rises])a.length=0;S.slow=S.dbl=S.rush=S.freeze=S.combo=0;flowT=0};
+const keepAll=()=>({E,orbs:[...orbs],coins:[...coins],drops:[...drops],chests:[...chests],graves:[...graves],slime:[...slime]}),sweep=()=>{for(const a of[fires,drops,orbs,coins,shots,foe,booms,chests,slime,graves,rises])a.length=0;S.slow=S.dbl=S.rush=S.freeze=S.combo=0;resetPaths()};
 function enterDen(){
  assets.preload(['sprite.deep','sprite.bosses','sprite.traits']);
  S.den={wave:0,done:0,queue:0,spawnT:0,rest:1.6,open:false,want:false,bank:[],hp:S.hp,world:level.bookmark(),back:keepAll()};E=[];sweep();setWorld(denWorld(S.floor));
@@ -509,7 +511,7 @@ function denDone(){
 }
 /* the run after a boss: scarecrows stand like bowling pins, and even a slow hit knocks one over */
 function bonus(seed=0){ // a seed gives everyone the same track and the same scarecrows
- setWorld(seed?seeded(seed,()=>slopeWorld(S.floor)):slopeWorld(S.floor));E=[];fires.length=drops.length=orbs.length=coins.length=shots.length=foe.length=booms.length=chests.length=slime.length=graves.length=rises.length=0;flowT=S.slow=S.dbl=S.rush=S.freeze=S.combo=0;lid.visible=false;
+ setWorld(seed?seeded(seed,()=>slopeWorld(S.floor)):slopeWorld(S.floor));E=[];fires.length=drops.length=orbs.length=coins.length=shots.length=foe.length=booms.length=chests.length=slime.length=graves.length=rises.length=0;resetPaths();S.slow=S.dbl=S.rush=S.freeze=S.combo=0;lid.visible=false;
  const track=level.stretches();S.sx=track[0].x;S.sz=track[0].z;place();look.set(M.x,M.y-6,M.z);
  const stand=()=>{for(const m of level.rooms()){const g=track[m.id],put=(t,l,big=false)=>{const [x,z]=along(g,t,l);if(nearPit(x,z,.7)||!isFloor(x,z))return;const e=newEnemy(x,z,big,m.id,'grunt',true);e.hp=e.mhp=big?2:1;e.dummy=true;e.sk=false;e.look=big?3:E.length%3;e.face=g.ax?-Math.PI/2:Math.PI;e.sp*=.45;level.enemyJoined(m.id)};
   const pins=(t,n)=>{for(let a=0;a<n;a++)for(let b=0;b<=a;b++)put(t+a*1.5,(b-a/2)*1.7,n>3&&a===n-1&&b===a>>1)};
@@ -594,7 +596,7 @@ function hit(e,dmg,vx,vy,vz,gen){
 /* ---------- Dungeon play ---------- */
 function descend(){
  S.boost=1;S.floor++;S.run=S.den=null;for(const k of[0,1])assets.preload(assets.group('floor.'+(S.floor+k)));                                                             // next floor's art loads while you play this one
- const w=dungeonWorld(S.floor);setWorld(w,S.floor>1&&S.floor%3>0&&Math.random()<.5);E=[];fires.length=drops.length=orbs.length=coins.length=foe.length=booms.length=chests.length=0;S.slow=S.dbl=0;S.dropT=12;flowT=0;slime.length=graves.length=rises.length=0;
+ const w=dungeonWorld(S.floor);setWorld(w,S.floor>1&&S.floor%3>0&&Math.random()<.5);E=[];fires.length=drops.length=orbs.length=coins.length=foe.length=booms.length=chests.length=0;S.slow=S.dbl=0;S.dropT=12;resetPaths();slime.length=graves.length=rises.length=0;
  const rooms=level.rooms(),exit=level.exitRoom(),st=rooms[0];S.sx=st.cx;S.sz=st.cz;place();teach();look.set(M.x,M.y-6,M.z);
  for(const m of rooms)if(m!==st){const n=m===exit&&S.floor%3===0?0:(m===exit?16:11)+Math.min(14,S.floor*2);if(!n){spawnBoss(m);continue}
   const f=S.floor,put=(kind,k)=>{for(let i=0,t=0;i<k&&t<60;t++){const a=rnd(0,1)<.5?-1:1,b=rnd(0,1)<.5?-1:1,x=m.cx+a*(m.hx-rnd(4,6)),z=m.cz+b*(m.hz-rnd(4,6));if(nearPit(x,z,1.2)||E.some(e=>Math.hypot(e.x-x,e.z-z)<2.5))continue;newEnemy(x,z,false,m.id,kind);level.enemyJoined(m.id);i++}};
@@ -702,15 +704,7 @@ function drawChests(){
  chestG.forEach((g,i)=>{const c=chests[i];g.visible=!!c&&(S.on||S.dead);if(!c)return;const u=g.userData;u.b.material=u.lm.material=c.gold?goldM:wood;g.position.set(c.x,c.y,c.z);g.rotation.y=Math.PI/4;const k=c.gold?1.25:1;g.scale.setScalar(k*(c.shut||c.open?1:1+.05*Math.sin(S.time*6)));u.l.rotation.x=c.open?-Math.min(1.9,c.open*7):0})}
 
 /* ---------- Bosses: every third floor, one trait from each list. Each trait has its own part on the body and its own warning ---------- */
-const BT={
- move:{charge:'Bull',hop:'Toad',roll:'Boulder',blink:'Ghost'},
- attack:{rings:'of Thunder',lobs:'of Mortars',fire:'of Embers',pull:'of the Void'},
- weak:{back:'Hit it from behind.',dizzy:'Hit it while it is dizzy.',thick:'Only your fastest hits count.',shield:'Break its shield first.'},
- twist:{split:'Splitting',summon:'Calling',rage:'Raging',mines:'Volatile'}};
 const BCOL={split:'#ff6fc4',summon:'#2f9e58',rage:'#c2122f',mines:'#e07b00'};
-const pickT=l=>{const k=Object.keys(BT[l]);return k[Math.random()*k.length|0]};
-function rollBoss(){let b;do b={move:pickT('move'),attack:pickT('attack'),weak:pickT('weak'),twist:pickT('twist')};while((b.move==='blink'&&b.weak==='back')||(b.move==='blink'&&b.attack==='pull')||(b.move==='roll'&&b.weak==='back'));return b} // unfair pairs
-const bossName=b=>`${BT.twist[b.twist]} ${BT.move[b.move]} ${BT.attack[b.attack]}`;
 function spawnBoss(m,b=rollBoss()){
  const e=newEnemy(m.cx-4,m.cz-4,true,m.id,'boss',true),tier=S.den?Math.max(2,S.floor/3):S.floor/3;Object.assign(e,{b,s:3.3,hp:tier>1?18+12*tier:21,arm:0,shieldHp:3,st:'rest',tm:1.6,cyc:0,yo:0,face:Math.PI/4,m});e.mhp=e.hp;level.enemyJoined(m.id);return e;
 }
@@ -739,10 +733,7 @@ function bossBody(b){
 }
 /* how much of a hit gets through */
 function bossMult(e){
- const w=e.b.weak;
- if(w==='back'){const a=Math.atan2(M.x-e.x,M.z-e.z)-e.face;return Math.cos(a)<-.1||e.st==='dizzy'&&Math.cos(a)<.35?1.3:.15}
- if(w==='dizzy')return e.st==='dizzy'?1.3:.15;
- if(w==='thick')return speed()>=T.top*.72?1.5:.15;
+ const w=e.b.weak;if(w!=='shield')return hitShare(w,{angle:Math.atan2(M.x-e.x,M.z-e.z)-e.face,dizzy:e.st==='dizzy',fast:speed()>=T.top*.72});
  if(e.shieldHp>0){e.shieldHp--;S.shake=.4;sfx('wall',.8,.8)||thump(1000,.3,.12);if(e.shieldHp<=0){e.shieldT=7;pop('Shield down!')}return 0}return 1.15;
 }
 const inRoom=(m,x,z,p)=>x>m.cx-m.hx+p&&x<m.cx+m.hx-p&&z>m.cz-m.hz+p&&z<m.cz+m.hz-p;
@@ -795,7 +786,7 @@ function bossDown(e){
 }
 /* Picture bosses. The body shows the move (one row each), and every other trait is something it wears or carries:
    attack on its head, twist in its hand, weakness as a front shield and a target on its back, an iron collar, a bubble, or stars when dizzy. */
-const BROW=Object.keys(BT.move),BTOP=[[.84,.8,.8],[.88,.76,1.2],[.95,.95,.84],[.95,.95,.95]],BHEAD=[.15,.14,0,0],BNECK=[[.48,.62],[.27,.84],[.42,1.02],[.42,.72]]; // by row: top of the head per frame, how far forward the head is, collar height and width
+const BROW=Object.keys(TRAITS.move),BTOP=[[.84,.8,.8],[.88,.76,1.2],[.95,.95,.84],[.95,.95,.95]],BHEAD=[.15,.14,0,0],BNECK=[[.48,.62],[.27,.84],[.42,1.02],[.42,.72]]; // by row: top of the head per frame, how far forward the head is, collar height and width
 const dome=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),new THREE.MeshBasicMaterial({color:'#7db4ff',transparent:true,opacity:.3,depthWrite:false})),domes=[dome,dome.clone(),dome.clone()];for(const k of domes){k.visible=false;scene.add(k)}
 const vU=new THREE.Vector3(),vR=new THREE.Vector3(),vF=new THREE.Vector3(),vP=new THREE.Vector3(),vC=new THREE.Vector3(),STEELY=new THREE.Color('#8f9bb5'),MAD=new THREE.Color('#ff3a1a');
 function bossArt(){
@@ -821,8 +812,8 @@ function paintBoss(e,i,rd){
  // x right, y up from the feet, d toward the camera, all in body heights; everything turns with the body
  const mid=h/2/tall,wear=(col,r,x,y,d,big,a=0,stretch=1)=>{const v=y-mid;vP.copy(vC).addScaledVector(vR,(x*c-v*s)*tall).addScaledVector(vU,(x*s+v*c)*tall).addScaledVector(vF,d*tall);partS.pin(col,r,vP,big*tall*stretch,big*tall,cam.quaternion,turn+a,flash?TINT.hit:null,flash?2:0)};
  const top=BTOP[row][fr]*sq,hx=side*BHEAD[row];
- wear(Object.keys(BT.attack).indexOf(b.attack),0,hx,top+.13+(busy?.05*Math.abs(Math.sin(T0*14)):0),.12,.36*(busy?1.15:1));
- wear(Object.keys(BT.twist).indexOf(b.twist),2,side?-side*.05:.43,.3+(up?0:.02*Math.sin(T0*5)),.25,.32,Math.sin(T0*3)*.12);
+ wear(Object.keys(TRAITS.attack).indexOf(b.attack),0,hx,top+.13+(busy?.05*Math.abs(Math.sin(T0*14)):0),.12,.36*(busy?1.15:1));
+ wear(Object.keys(TRAITS.twist).indexOf(b.twist),2,side?-side*.05:.43,.3+(up?0:.02*Math.sin(T0*5)),.25,.32,Math.sin(T0*3)*.12);
  if(b.weak==='back'){const f=(col,m,big)=>{vP.set(Math.sin(e.face)*m,0,Math.cos(e.face)*m);const x=vP.dot(vR),y=vP.dot(vU),d=vP.dot(vF);wear(col,1,x,.42+y*.35,d+Math.sign(d)*.08,big,0,.3+.7*Math.min(1,Math.abs(d)/Math.abs(m)*1.35))};f(0,.42,.5);f(1,-.38,.44+.05*Math.sin(T0*6))}
  if(b.weak==='thick')wear(2,1,0,BNECK[row][0]+BNECK[row][1]*.2,.1,BNECK[row][1]);
  if(e.st==='dizzy'&&!out)for(let j=0;j<4;j++){const a=T0*5+j*1.571;wear(3,1,hx+Math.cos(a)*.3,top+.3+Math.sin(a)*-.07,.16+Math.sin(a)*.12,.17)}
@@ -840,18 +831,13 @@ function drawBoss(){
   g.visible=e.st!=='gone'||e.mode;g.position.set(e.x,e.y,e.z);const z=e.s*(e.mode?clamp((1.3-e.t)*2,.001,1):Math.min(1,e.t/.3));g.scale.set(z/Math.sqrt(sq),z*sq,z/Math.sqrt(sq));g.rotation.set(e.mode?e.t*6:e.st==='run'&&e.b.move==='charge'?.25:0,e.face,e.st==='dizzy'?Math.sin(S.time*7)*.14:0);
   u.stars.visible=e.st==='dizzy';u.stars.rotation.y=S.time*5;if(u.sh){u.sh.visible=e.shieldHp>0;u.sh.material.opacity=.14+.1*Math.max(0,e.shieldHp)}
   u.body.material.color.copy(e.flash>0?TINT.hit:u.base);u.body.material.emissive.set(mad?'#ff2a00':'#000000');u.body.material.emissiveIntensity=mad?.35+.3*Math.sin(S.time*12):0}
- const e=S.boss,el=$('boss');el.hidden=!e||!e.seen;if(e){$('bossN').textContent=bossName(e.b);$('bossW').textContent=BT.weak[e.b.weak];$('bossH').style.transform=`scaleX(${clamp(e.hp/e.mhp,0,1)})`}
+ const e=S.boss,el=$('boss');el.hidden=!e||!e.seen;if(e){$('bossN').textContent=bossName(e.b);$('bossW').textContent=bossHint(e.b);$('bossH').style.transform=`scaleX(${clamp(e.hp/e.mhp,0,1)})`}
 }
-/* Steps to the marble for every floor cell, so enemies can follow you through corridors. */
-let flow=new Int16Array(0),bfs=new Int32Array(0),flowT=0;
 function stepDungeon(dt){
- const id=roomAt(M.x,M.z),N=level.size();
+ const id=roomAt(M.x,M.z);
  if(id>=0&&level.wakeRoom(id)&&!S.run)for(const e of E)if(e.rm===id)e.awake=true;
  if(!M.air&&!M.fall&&!nearPit(M.x,M.z,3)&&isFloor(M.x,M.z)){S.sx=M.x;S.sz=M.z}
- if((flowT-=dt)>0||!isFloor(M.x,M.z))return;flowT=.3;
- if(flow.length!==N*N){flow=new Int16Array(N*N);bfs=new Int32Array(N*N)}flow.fill(-1);
- let a=0,b=0;const s=level.cellIndex(M.x,M.z);flow[s]=0;bfs[b++]=s;
- while(a<b){const k=bfs[a++];for(const n of[k+1,k-1,k+N,k-N])if(n>=0&&n<N*N&&level.isFloorCell(n)&&flow[n]<0){flow[n]=flow[k]+1;bfs[b++]=n}}
+ stepPaths(dt,M.x,M.z);
 }
 function stepDoor(){ // roll into it on purpose: a bounce off the wall isn't enough
  if(!level.isDoorOpen()||M.fall)return;const d=level.door(),q=d.left?M.x-d.x:M.z-d.z,l=d.left?M.z-d.z:M.x-d.x,push=d.left?inp.sy-inp.sx:inp.sx+inp.sy;
@@ -860,9 +846,7 @@ function stepDoor(){ // roll into it on purpose: a bounce off the wall isn't eno
 const dir=[0,0];
 function follow(e,dx,dz,d){ // straight at you in the same room, otherwise along the flow
  dir[0]=dx/d;dir[1]=dz/d;if(!level.hasRooms()||d<9||(roomAt(e.x,e.z)>=0&&roomAt(e.x,e.z)===roomAt(M.x,M.z)))return;
- const N=level.size(),HALF=N/2,i=Math.floor(e.x+HALF),j=Math.floor(e.z+HALF),k=j*N+i;if(flow.length!==N*N||!(flow[k]>0))return;let best=flow[k],bx=0,bz=0;
- for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const n=k+b*N+a;if((a||b)&&level.isFloorCell(n)&&level.isFloorCell(k+a)&&level.isFloorCell(k+b*N)&&flow[n]>=0&&flow[n]<best){best=flow[n];bx=a;bz=b}}
- if(bx||bz){const x=i-HALF+.5+bx-e.x,z=j-HALF+.5+bz-e.z,l=Math.hypot(x,z)||1;dir[0]=x/l;dir[1]=z/l}
+ pointToMarble(e.x,e.z,dir);
 }
 const mapC=$('map').getContext('2d');let mapT=0;
 function drawMap(){ // turned 45 degrees to match the camera
@@ -1431,7 +1415,7 @@ for(let i=0;i<46;i++){const a=i*2.4,r=2.6+Math.sqrt(i)*1.15,x=Math.cos(a)*r,z=Ma
 M.y=2.6+R;let prev=0;
 function loop(t){const dt=Math.min(.033,(t-prev)/1000||0);if(t>prev)fps+=(1000/(t-prev)-fps)*.03;prev=t;if(!window.__manual){if(S.dead){S.time+=dt*.25;stepCrowd(dt*.25)}else if(S.on)update(dt);else S.time+=dt;render()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.proto={dayBook,dayNow,seeded,chip,get crowS(){return crowS},roomCleared,denHole,get extraS(){return extraS},capM,foeM,lid,hatG,upG,get les(){return les},boost,swipe,halo,closet,gear,wardrobe,worn,endRun,coins,gain,spill,heat,labWorld,dungeonWorld,mudAt,iceAt,useAbility,get held(){return sling.isNear()?{on:sling.isHeld()}:null},get WORLD(){return level.forTests.WORLD},rest,gate,shaft,far:()=>far,enterDen,leaveDen,denDone,doorOpen:level.isDoorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes,runTime,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return kerb},get PILLARS(){return level.forTests.PILLARS},get posts(){return posts},lamps,get torchM(){return torchM},get deepS(){return deepS},DEEP,deepPack,slime,graves,rises,get bossS(){return bossS},get partS(){return partS},scene,cam,get chestS(){return chestS},get pickS(){return pickS},get bits(){return bits},glowM,hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return level.forTests.D},get PITS(){return level.forTests.PITS},get N(){return level.forTests.N},get F(){return level.forTests.F},get H(){return level.forTests.H},isFloor,ground,roomAt,nearPit,setWorld,arenaWorld,denWorld,KEEP,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
+window.proto={dayBook,dayNow,seeded,chip,get crowS(){return crowS},roomCleared,denHole,get extraS(){return extraS},capM,foeM,lid,hatG,upG,get les(){return les},boost,swipe,halo,closet,gear,wardrobe,worn,endRun,coins,gain,spill,heat,labWorld,dungeonWorld,mudAt,iceAt,useAbility,get held(){return sling.isNear()?{on:sling.isHeld()}:null},get WORLD(){return level.forTests.WORLD},rest,gate,shaft,far:()=>far,enterDen,leaveDen,denDone,doorOpen:level.isDoorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes,runTime,along,snd,get hordeS(){return hordeS},get rangeS(){return rangeS},get kerb(){return kerb},get PILLARS(){return level.forTests.PILLARS},get posts(){return posts},lamps,get torchM(){return torchM},get deepS(){return deepS},DEEP,deepPack,slime,graves,rises,get bossS(){return bossS},get partS(){return partS},scene,cam,get chestS(){return chestS},get pickS(){return pickS},get bits(){return bits},glowM,hats,get floorId(){return floorId},ren,assets,artReady,useArt,crowd,landMat,get props(){return props},RL,RELIC,BT:TRAITS,chests,rollBoss,spawnBoss,bossName,takeRelic,addChest,hurt,get cards(){return cards},autoPick(){const c=cards[Math.random()*cards.length|0];c.go()},foe,booms,hit,newEnemy,SAVE,CLS,BR,avail,owned,canBuy,setClass,shots,closeLoop,flame,over,orbs,xpNeed,get D(){return level.forTests.D},get PITS(){return level.forTests.PITS},get N(){return level.forTests.N},get F(){return level.forTests.F},get H(){return level.forTests.H},isFloor,ground,roomAt,nearPit,setWorld,arenaWorld,denWorld,KEEP,descend,setMode,drops,take,addDrop,LV,UP,minis,fires,choose,applyUps,begin,nextWave:wave,beam,DEBUG,S,M,T,inp,update,render,onTilt,recenter,get E(){return E}};
 
 /* ---------- Starting, and asking for the tilt sensor ---------- */
 let perms=null,mState='';

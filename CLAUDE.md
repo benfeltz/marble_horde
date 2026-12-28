@@ -44,7 +44,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
   `SAVE.daily` is today's book: best time per class, gold paid, coins. A better medal pays only what it adds and coins stop at `DAYCOINS`, so it can't be farmed. No points, and it is not a run for `stats.runs`. `test/daily.py`.
 - **Dungeon:** `dungeonWorld(floor)` puts 5-8 rooms on a 3x3 layout as a tree plus one shortcut. Rooms are built round
   something to roll on (`feature`, `KINDS`), corridors are half-pipes, and each step from the start is lower. Keep rooms
-  wide: tight spaces kill momentum. Packs sleep until you enter, then chase using `flow` (steps-to-marble field).
+  wide: tight spaces kill momentum. Packs sleep until you enter, then chase by `src/enemies/paths.js` (steps to the marble from every cell).
   Clearing the exit room opens the hole; falling in calls `descend`.
 - **XP (dungeon):** `orbs` drop from smashed enemies, fade after `ORBLIFE`, and home in within `PULL`. A level opens the pick.
 - **Marble:** `stepBall` runs at a fixed 120 Hz. It is custom heightfield physics (gravity, slope
@@ -104,9 +104,9 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
 - **Deep enemies:** `DEEP` (floor it starts on, size, health, picture row, pose); `prowl` is their thinking, `quit` drops whatever they were doing.
   Knight (4) blocks the front, ram (5) charges a marked line, spider (6) leaps to a mark, mole (7) comes up at a mark, snake (7) leaves
   slime that saps speed, caller (8) raises `graves` until smashed. `e.gone` = untouchable. `deepPack` picks each room's kinds; `test/deep.py`.
-- **Bosses:** every third floor, in the exit room. `rollBoss` picks one trait each from `BT` (move, attack, weak, twist) and
+- **Bosses:** every third floor, in the exit room. `rollBoss` picks one trait each from `TRAITS` in `src/enemies/traits.js` (move, attack, weak, twist) and
   re-rolls unfair pairs. Each trait shows on the body (`paintBoss`; `bossBody` is the 3D fallback) and has its own warning and a line in the health bar.
-  `stepBoss` is the state machine; `bossMult` decides how much of a hit gets through. `test/boss.py` fights all 212.
+  `stepBoss` is the state machine; `hitShare` decides how much of a hit gets through. `test/boss.py` fights all 212.
 - **Arena door:** `descend` asks for one (`setWorld`'s second argument) on about a third of floors; `hangDoor` puts a gate (`dressGate`: three painted ones take turns) on a side room's tall wall, open once the room is clear. `enterDen` swaps in `denWorld`
   (the old arena as a one-room floor); `S.den` is the visit, else null, and `denDone` puts the old floor back. After each wave the hole opens (`denHole`) and stays open until
   `commit`: you smash something or get hurt. Each wave counts as one floor deeper (`deep`), and every tenth is a boss. `PRIZE` is the ladder; leaving keeps it all, dropping keeps half and never ends the run. `test/arena.py`.
