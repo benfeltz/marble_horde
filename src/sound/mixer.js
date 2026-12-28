@@ -18,7 +18,7 @@ const VOICES = 14,
   FADE = 0.9,
   PAD = 0.1; // PAD: every music file starts this long before its loop does (scripts/make-sounds.py)
 
-export class Sound {
+export class Mixer {
   constructor(assets) {
     this.assets = assets;
     this.ac = null;
@@ -105,6 +105,22 @@ export class Sound {
     };
     n.start(t + wait);
     return true;
+  }
+
+  /** A falling beep. @param {number} pitch Hz @param {number} volume @param {number} seconds */
+  beep(pitch, volume, seconds) {
+    if (!this.on || !this.fx) return;
+    const now = this.ac.currentTime;
+    const tone = this.ac.createOscillator();
+    const loud = this.ac.createGain();
+    tone.type = 'triangle';
+    tone.frequency.setValueAtTime(pitch, now);
+    tone.frequency.exponentialRampToValueAtTime(pitch * 0.35, now + seconds);
+    loud.gain.setValueAtTime(volume, now);
+    loud.gain.exponentialRampToValueAtTime(0.001, now + seconds);
+    tone.connect(loud).connect(this.fxOut);
+    tone.start(now);
+    tone.stop(now + seconds);
   }
 
   /** Say what should be playing, as often as you like. It loads the track if needed and fades across. Null means silence. */

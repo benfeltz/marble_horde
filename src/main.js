@@ -5,11 +5,12 @@ import { Closet, SLOTS } from './packs.js';
 import { Wardrobe, worn, gearOf } from './wardrobe.js';
 import { connectSound, musicFor, playMusic, readySound, setSound, sfx, startSound, thump } from './sound/play.js';
 import * as playing from './sound/play.js';
-import { connectTuning, forgetTuning, settings } from './tuning.js';
-import * as tuning from './tuning.js';
-import { bringBack, chooseClass, earnGold, earnPoints, pages, rememberLesson, save, store, tally, wipe } from './save.js';
+import { connectTuning, forgetTuning, tuning } from './tuning.js';
+import * as tuningPanel from './tuning.js';
+import { bringBack, chooseClass, earnGold, earnPoints, writableSave, rememberLesson, save, store, tally, wipe } from './save.js';
 import { enemyFeel } from './enemies/feel.js';
 import { abilityFeel } from './classes/feel.js';
+import { trackFeel } from './downhill/feel.js';
 import { haptic } from './native.js';
 import { clamp, rnd, seeded } from './util.js';
 import { KEEP, arenaWorld, labWorld, denWorld } from './world/arena.js';
@@ -113,7 +114,7 @@ scene.add(new THREE.HemisphereLight('#a5a0ea','#4a3468',.85));
 const sun=new THREE.DirectionalLight('#b9bcff',.8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
 Object.assign(sun.shadow.camera,{left:-20,right:20,top:20,bottom:-20,near:1,far:80});sun.shadow.normalBias=.06;scene.add(sun,sun.target);
 /* ---------- Boost (src/marble/boost.js) ---------- */
-function fillBoost(){if(boosting.fill((race.isRacing()?settings.straw:1)/settings.fill))feel.boostReady()} // downhill a scarecrow counts for only part of an enemy, or you'd never stop boosting
+function fillBoost(){if(boosting.fill((race.isRacing()?tuning.straw:1)/tuning.fill))feel.boostReady()} // downhill a scarecrow counts for only part of an enemy, or you'd never stop boosting
 function boost(sx,sy){
  if(sling.letFly())return false;                                                                            // caught in a web: a flick launches you, like a tap, and costs nothing
  if(!S.on||cards.isChoosing()||pause.isResting()||M.fall)return false;
@@ -159,17 +160,15 @@ const skillArt=new SkillArt({scene,picture:ball.skin});
 const beam=new Beam({scene,groundY});
 const MAX=roster.MOST,hordeArt=new HordeArt({scene,assets,shadow:blob,drawSpit:(sheet,time,facing)=>attackArt.drawSpit(sheet,time,facing)});
 
-
 /* ---------- Input, in src/input/ ---------- */
 const {stick}=steering;                                                                                            // where you push: sx right, sy up, -1 to 1
-steering.connectSteering(canvas,{settings,isPlaying:()=>S.on,tapped:()=>useAbility(),flicked:(x,y)=>{boost(x,y)}});
+steering.connectSteering(canvas,{settings:tuning,isPlaying:()=>S.on,tapped:()=>useAbility(),flicked:(x,y)=>{boost(x,y)}});
 
 /* ---------- Sound ---------- */
 connectSound(assets);
 function pickMusic(){ // called every frame; only a change does anything
  playMusic(musicFor({isOver:S.dead,isPlaying:S.on,isFight:!!S.boss||race.isRacing()||den.isInside(),view:scenery.backdrop.id}),S.on&&(cards.isChoosing()||pause.isResting()||!$('tune').hidden));
 }
-
 
 /* ---------- Game state ---------- */
 /** @type {import('../types/run').Run} */
@@ -181,7 +180,7 @@ const immune=()=>S.safe>0||ability.isShielded()||powerups.isRushing()||!$('tune'
 let popT=0;function pop(t,d=.9,lost=false){$('pop').textContent=t;$('pop').classList.toggle('lost',lost);$('pop').style.opacity=1;popT=d}
 function hud(){const on=race.isRacing()&&race.smashedOf(S.ko);$('info').classList.toggle('run',race.isRacing());$('ko').textContent=on?`${on.smashed} of ${on.count}`:S.ko;$('wave').textContent=race.isRacing()?clock(race.timeNow()):den.isInside()?(den.waveNow()?'Wave '+den.waveNow():'Arena'):S.mode==='dungeon'?`Floor ${S.floor}, level ${S.lvl}`:'Wave '+S.wave;$('hp').innerHTML=Array.from({length:S.max},(_,i)=>`<i class="${i<S.hp?'':'off'}"></i>`).join('')}
 function place(){outfit.moved();const inside=level.hasRooms(),x=inside?S.sx:0,z=inside?S.sz:0;Object.assign(M,{x,y:(inside?ground(x,z).h:0)+6,z,vx:0,vy:0,vz:0,fall:0,air:true});minis.moveTo(x,z);hotStone.clear();S.safe=2}
-function wave(){S.wave++;S.queue=Math.min(MAX-60,Math.round(settings.horde+(S.wave-1)*12));S.spawnT=0;pop('Wave '+S.wave,1.3);hud()}
+function wave(){S.wave++;S.queue=Math.min(MAX-60,Math.round(tuning.horde+(S.wave-1)*12));S.spawnT=0;pop('Wave '+S.wave,1.3);hud()}
 /* ---------- The arena behind the door ---------- */
 /* Waves until you leave or drop. After each wave the way out opens, and it stays open until you smash something or get hurt.
    src/den/ keeps the visit; here is what it does to the rest of the game. The floor you came from is put back exactly as it was. */
@@ -228,7 +227,7 @@ function bonus(seed=0){ // a seed gives everyone the same track and the same sca
 /* ---------- The daily downhill: a mode of its own ---------- */
 const dayArt=()=>assets.preload(['sprite.scarecrows','music.boss']);                                                         // the stone and the view load themselves
 function playDaily(){const {floor,seed}=daily.openDay();S.floor=floor;lesson.end();bonus(seed);dayArt()}
-function dayDone(run){const d=daily.writeDown(pages,{cls:save.cls,...run});gain(d.pay);tally({ko:S.ko,combo:S.best||0,isRace:true});store();return d}
+function dayDone(run){const d=daily.writeDown(writableSave,{cls:save.cls,...run});gain(d.pay);tally({ko:S.ko,combo:S.best||0,isRace:true});store();return d}
 function toMenu(){S.on=S.dead=false;cards.closeCards();race.resetRace();$('hud').hidden=true;$('pop').style.opacity=0;opening.open();purse();sayMode()}
 function finish(){
  const run=race.endRace(),{time:t,place:m}=run,at=race.medalTimes(),{name,col,prize,gold:pay}=medalOf(m),day=S.mode==='daily'&&dayDone(run);if(!day)gain(pay);sfx('level',.6)||thump(700,.3,.4);haptic('HEAVY');
@@ -289,7 +288,7 @@ const pickupArt=new PickupArt({scene,camera:cam,assets,shadow:blob,markers:/** @
 /* XP gems and levels. The pling climbs a five-note scale as the bar fills. */
 const PLING=[1,1.122,1.26,1.498,1.682,2,2.245,2.52,2.997,3.364].map(n=>n*.7);
 const xpNeed=()=>15+7*(S.lvl-1);
-const coinCaught=chime=>{if(S.mode!=='daily'||daily.countCoin(pages))gain(1);sfx('coin',.3,.85+chime*.05)||thump(900+chime*60,.08,.09)};
+const coinCaught=chime=>{if(S.mode!=='daily'||daily.countCoin(writableSave))gain(1);sfx('coin',.3,.85+chime*.05)||thump(900+chime*60,.08,.09)};
 function gemCaught(){
  S.xp+=relic.greed?2:1;ability.hurry(.12*skill.recharge);if(effects.countGem(M)){powerups.rushFor(1.6);pop('Collapse!')}
  sfx('orb',.2,PLING[Math.min(9,S.xp/xpNeed()*10|0)])||thump(500+Math.min(S.xp/xpNeed(),1)*500,.1,.09);
@@ -315,7 +314,7 @@ function openRelics(title='Boss chest! Take one relic.',then=openExit){relicThen
  showPick(title,left.map(k=>({id:'re-'+k,icon:relicIcon(k),name:RELIC[k].name,say:RELIC[k].say,go:()=>takeRelic(k)})));
 }
 function takeRelic(k){addRelic(k);cards.closeCards();S.safe=Math.max(S.safe,2);applyUps();S.hp=Math.min(S.hp,S.max);hud();sfx('level',.5)||thump(520,.3,.4);relicThen()}
-const shotproof=()=>relic.comet&&speed()>=settings.top*.82;
+const shotproof=()=>relic.comet&&speed()>=tuning.top*.82;
 function chestOpened(c){
  S.shake=.4;haptic('MEDIUM');sfx('chest',.6)||thump(560,.35,.3);if(c.gold)return openRelics();
  const at={x:c.x,y:c.y+1.2,z:c.z};pop('Treasure!');coins.spill(at,8,6);gems.burstOfGems(at,{count:10+S.floor*2,out:[2,6],up:[6,11]});S.hp=Math.min(S.max,S.hp+1);hud();
@@ -379,7 +378,7 @@ function reward(e,gen){
  if(gen<9){ // your own hits, and the bodies they knock over, but not fire or blasts
   fillBoost();
   if(skill.embers&&Math.random()<.3*skill.embers)fires.light(e.x,e.z,1.8);
-  const v=Math.hypot(M.vx,M.vz);if(skill.plow&&v>1&&v<settings.top*1.35){const k=1+.45*skill.plow/v;M.vx*=k;M.vz*=k}}
+  const v=Math.hypot(M.vx,M.vz);if(skill.plow&&v>1&&v<tuning.top*1.35){const k=1+.45*skill.plow/v;M.vx*=k;M.vz*=k}}
  if(level.hasRooms()&&!race.isRacing()&&!den.isInside()&&!e.raised&&!inPit(e.x,e.z)){gems.dropGems(e);if(e.kind!=='boss'&&(e.big||e.el))coins.spill({x:e.x,y:e.y+.6,z:e.z},2)}                                                                      // raised bones give nothing, so they can't be farmed
 }
 function score(e){
@@ -394,7 +393,7 @@ function hurt(){
  if(S.hp<=0)over();
 }
 
-/* ---------- The save, and skills ---------- */
+/* ---------- Skills ---------- */
 const avail=()=>skills.offers(save);
 function applyUps(){
  R=R0*(1+.14*skill.heavy);ball.resize(R);
@@ -426,8 +425,8 @@ $('act').addEventListener('pointerdown',e=>{e.preventDefault();useAbility()});ad
 function portraits(){try{drawPortraits({closet,skin:ball.skin,radius:R0,paint:colour=>ball.paint(colour),show:opening.showPortrait})}catch(e){}ball.paint(CLS[save.cls]?CLS[save.cls].col:CLS.archer.col)} // the icons stay if this fails
 
 /* ---------- Menus: in src/menus/ ---------- */
-connectTree(pages,{store,bought(){points();sfx('level',.5)||thump(620,.3,.3)},play:()=>begin(),closed(){if(!S.on)opening.open()}});
-const wardrobe=new Wardrobe({closet,save:pages,store,classes:CLS,skin:ball.skin,changed(){},bought(){purse();sfx('level',.6)||thump(620,.3,.3);haptic('MEDIUM')}});$('sheetGo').onclick=()=>wardrobe.open();$('shopGo').onclick=()=>wardrobe.open(true);
+connectTree(writableSave,{store,bought(){points();sfx('level',.5)||thump(620,.3,.3)},play:()=>begin(),closed(){if(!S.on)opening.open()}});
+const wardrobe=new Wardrobe({closet,save:writableSave,store,classes:CLS,skin:ball.skin,changed(){},bought(){purse();sfx('level',.6)||thump(620,.3,.3);haptic('MEDIUM')}});$('sheetGo').onclick=()=>wardrobe.open();$('shopGo').onclick=()=>wardrobe.open(true);
 async function wipeAll(){forgetTuning();await wipe();location.reload()}
 if(DEBUG)opening.connectDebug({giveGold(){earnGold(1000);store();purse()},wipe:wipeAll});
 
@@ -443,13 +442,14 @@ function stepFoe(dt){if(powerups.isFrozen())return;if(S.slow>0)dt*=.5;if(attacks
 const attackArt=new AttackArt({scene,groundY});
 
 /* ---------- What enemies may ask about the game and do in it. Their thinking is in src/enemies/kinds/ and boss/ ---------- */
-const view={shake:(by,most)=>{S.shake=Math.min(most,S.shake+by)},shakeTo:much=>{S.shake=much},shakeAtLeast:much=>{S.shake=Math.max(S.shake,much)},say:pop};
-const EFFECTS={...enemyFeel(view),...abilityFeel(view),pad(){view.shakeAtLeast(.25);haptic('MEDIUM');sfx('arrow',.6,.7)||thump(420,.3,.25)}};
+/** @type {import('../types/looks').Looks} */
+const looks={shake:(by,most)=>{S.shake=Math.min(most,S.shake+by)},shakeTo:much=>{S.shake=much},shakeAtLeast:much=>{S.shake=Math.max(S.shake,much)},say:pop};
+const EFFECTS={...enemyFeel(looks),...abilityFeel(looks),...trackFeel(looks)};
 const game={marble:M,time:()=>S.time,isSlowed:()=>S.slow>0,isFrozen:powerups.isFrozen,depth:deep,enemies:()=>roster.all(),groundY,effect:k=>{EFFECTS[k]()},trample:(e,o)=>{hit(o,2.5,e.ax*13,6,e.az*13,2)},
  pound:(e,r)=>{sfx('hit',.5,.7)||thump(90,.35,.2);S.shake=Math.min(.6,S.shake+.12);if(Math.hypot(M.x-e.x,M.z-e.z)<r+R*.4&&M.y-R<e.y+1&&!immune()&&!M.fall)hurt()},
  meetBoss,slam,pull:(vx,vz)=>{if(!M.fall&&!ability.isShielded()){M.vx+=vx;M.vz+=vz}},addHelper:(x,z,rm)=>{newEnemy(x,z,false,rm,'grunt',true).awake=true;level.enemyJoined(rm)},
- you:{get radius(){return R},get smashSpeed(){return settings.smash},get topSpeed(){return settings.top},get heavy(){return skill.heavy},get power(){return skill.power}},isOn:()=>S.on,isShielded:()=>ability.isShielded(),isRushing:powerups.isRushing,isSafe:()=>S.safe>0,isImmune:immune,isRacing:()=>race.isRacing(),
- speed,isFast:()=>speed()>=settings.top*.72,power,enemySpeed:()=>settings.espeed,stage:()=>level.hasRooms()?S.floor:S.wave,isWayOutOpen:()=>den.isWayOutOpen(),hurt,push:()=>({x:stick.sx-stick.sy,z:-stick.sx-stick.sy}),burst:({x,y,z},{radius,kill,damage:d,colour})=>burst(x,y,z,radius,kill,colour,d),useDoubles:()=>{const k=(S.dbl>0?2:1)*(relic.feather&&M.air?2:1);S.dbl=0;return k},
+ you:{get radius(){return R},get smashSpeed(){return tuning.smash},get topSpeed(){return tuning.top},get heavy(){return skill.heavy},get power(){return skill.power}},isOn:()=>S.on,isShielded:()=>ability.isShielded(),isRushing:powerups.isRushing,isSafe:()=>S.safe>0,isImmune:immune,isRacing:()=>race.isRacing(),
+ speed,isFast:()=>speed()>=tuning.top*.72,power,enemySpeed:()=>tuning.espeed,stage:()=>level.hasRooms()?S.floor:S.wave,isWayOutOpen:()=>den.isWayOutOpen(),hurt,push:()=>({x:stick.sx-stick.sy,z:-stick.sx-stick.sy}),burst:({x,y,z},{radius,kill,damage:d,colour})=>burst(x,y,z,radius,kill,colour,d),useDoubles:()=>{const k=(S.dbl>0?2:1)*(relic.feather&&M.air?2:1);S.dbl=0;return k},
  clang:(e,p,big)=>clang(e,p.vx,p.vz,big),breakUp:(e,p,gen)=>{if(!e.fell){commit();shatter(e,p.vx,p.vz,gen)}},reward,score,roomEmpty:id=>{if(!race.isRacing()&&!den.isInside())roomCleared(level.rooms()[id])},
  bossDown,dropHeart:(x,z)=>{powerups.putDown('heart',{x,y:groundY(x,z),z},20)}};
 /* The snake's slime saps your speed. */
@@ -482,13 +482,13 @@ function drawEffects(){ // the ring of a blast, and the bars of Rush and Freeze
 }
 
 /* ---------- Marble (src/marble/roll.js): what its rolling means for the game ---------- */
-const feel=new Feel({bits:()=>bits,sfx,thump,haptic,shake:view.shake,say:pop});
+const feel=new Feel({bits:()=>bits,sfx,thump,haptic,shake:looks.shake,say:pop});
 function fellThrough(pit){
  if(pit.exit){if(race.isRacing())return finish();if(den.isInside())return leaveDen(true);S.hp=Math.min(S.max,S.hp+1);hud();return S.floor%3?descend():bonus()}
  if(race.isRacing()){race.hitPit();[S.sx,S.sz]=pit.out;pop('Pit! +2 seconds');return place()}
  place();if(!$('tune').hidden)return;S.hp--;commit();S.shake=.6;pop('Mind the pit');hud();if(S.hp<=0)over();
 }
-const rolling={get radius(){return R},push:stick,settings,time:()=>S.time,groundY,feel,doing:{fellThrough,lost:place,
+const rolling={get radius(){return R},push:stick,settings:tuning,time:()=>S.time,groundY,feel,doing:{fellThrough,lost:place,
  landedHard(){if(skill.quake&&S.quakeT<=0){S.quakeT=.5;burst(M.x,M.y,M.z,7,5,'#2447e0')}},flickedAway(){if(S.comboT>0)S.comboT=1.3},readyDouble(){S.dbl=2.5}}};
 
 /* ---------- Horde ---------- */
@@ -520,16 +520,16 @@ function update(dt){
  if(S.on){S.quakeT-=dt;effects.stepSkills(dt,game);S.slow=Math.max(0,S.slow-dt);S.dbl=Math.max(0,S.dbl-dt);classes.stepClass(dt,save.cls,game);stepFoe(dt);stepSlime(dt);stepGraves(dt);powerups.stepPowerups(dt,game,powerupDoes)}
  stepCrowd(dt,game);
  ball.roll(M,R,dt);
- hotStone.lay(M,{radius:R,time:S.time,isFast:S.on&&!M.fall&&speed()>=settings.smash});
+ hotStone.lay(M,{radius:R,time:S.time,isFast:S.on&&!M.fall&&speed()>=tuning.smash});
 }
 let fps=60;
 
 function render(){
  if(!$('tune').hidden)$('sensor').textContent=`${Math.round(fps)} frames a second. ${tilt.report()}`;
  if(race.isRacing())$('wave').textContent=clock(race.timeNow());
- if(DEBUG&&S.on)drawSpiritLevel(settings);beam.draw(M,{push:steering.wanted(),radius:R,size:R/R0,isFast:speed()>=settings.smash,isShown:S.on&&!M.fall});
+ if(DEBUG&&S.on)drawSpiritLevel(tuning);beam.draw(M,{push:steering.wanted(),radius:R,size:R/R0,isFast:speed()>=tuning.smash,isShown:S.on&&!M.fall});
  ball.moveTo(M.x,M.y,M.z);outfit.draw(M,lookNow(),{time:S.time,size:R/R0,glow:ball.glow});scenery.shadows.begin();own.position.set(M.x+.8,M.y+3,M.z+.8);scenery.draw({time:S.time,marble:{x:M.x,y:M.y,z:M.z,radius:R},push:stick,camera:cam,isExitLit:den.isWayOutOpen(),calm});drawTerrain();drawLesson();const blink=S.safe>0&&S.hp<S.max&&Math.floor(S.safe*10)%2===1;
- const sp=speed(),hot=sp>=settings.smash;ball.glow=glowOf({time:S.time,isRushing:powerups.isRushing(),isBlinking:blink,isFast:hot});
+ const sp=speed(),hot=sp>=tuning.smash;ball.glow=glowOf({time:S.time,isRushing:powerups.isRushing(),isBlinking:blink,isFast:hot});
  hotStone.draw(S.time,scenery.stonePicture);
  skillArt.draw(S.time);pickupArt.draw(S.time,S.on);drawEffects();drawGold(1/60);bits?.draw(cam.quaternion);classArt.draw(M,R);drawAbility();attackArt.draw({enemies:roster.all(),time:S.time,painted:!!hordeArt.sheets.extras});traceArt.draw(roster.all(),S.time);chestArt.draw(S.time,S.on||S.dead);drawBoss();if(S.on)drawMap();
  hordeArt.draw(roster.all(),{time:S.time,frozen:powerups.isFrozen(),marble:M,facing:cam.quaternion});scenery.shadows.end();
@@ -537,7 +537,7 @@ function render(){
  const a=cam.aspect,back=clamp((sl?17.5:15)/(.63*a),30,sl?56:50)*(1+Math.min(sp,20)*.006);dist+=(back-dist)*.05;const j=calm?0:S.shake*.5;
  cam.position.set(look.x+dist*.5+rnd(-j,j),look.y+dist*.7071+rnd(-j,j),look.z+dist*.5);cam.lookAt(look);
  sun.target.position.copy(look);sun.position.set(look.x-14,look.y+30,look.z+8);
- $('fill').style.transform=`scaleX(${clamp(sp/settings.top,0,1)})`;$('fill').style.background=hot?'#f0364f':'#5b8cff';$('mark').style.left=clamp(settings.smash/settings.top*100,0,99)+'%';const w=drawBoost()?'Flick!':hot?'Smashing':'Roll faster';if($('spd').textContent!==w)$('spd').textContent=w;
+ $('fill').style.transform=`scaleX(${clamp(sp/tuning.top,0,1)})`;$('fill').style.background=hot?'#f0364f':'#5b8cff';$('mark').style.left=clamp(tuning.smash/tuning.top*100,0,99)+'%';const w=drawBoost()?'Flick!':hot?'Smashing':'Roll faster';if($('spd').textContent!==w)$('spd').textContent=w;
  scenery.backdrop.slide(cam,look,dist);pickMusic();ren.render(scene,cam);
 }
 function size(){const w=innerWidth,h=innerHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
@@ -547,7 +547,7 @@ for(let i=0;i<46;i++){const a=i*2.4,r=2.6+Math.sqrt(i)*1.15,x=Math.cos(a)*r,z=Ma
 M.y=2.6+R;let prev=0;
 function loop(t){const dt=Math.min(.033,(t-prev)/1000||0);if(t>prev)fps+=(1000/(t-prev)-fps)*.03;prev=t;if(!window.__manual){if(S.dead){S.time+=dt*.25;stepCrowd(dt*.25,game)}else if(S.on)update(dt);else S.time+=dt;render()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.proto={dayBook:n=>daily.bookOf(pages,n),dayNow:daily.dayNow,seeded,get race(){return race.forTests.race},get den(){return den.forTests.visit},chip:(x,z,nx,nz,v)=>feel.chip({x,y:M.y,z},{nx,nz},v),tank:boosting.forTests.tank,get crowS(){return hordeArt.sheets.crows},roomCleared,denHole,get extraS(){return hordeArt.sheets.extras},capM:hordeArt.plain.helmets,foeM:attackArt.shots,lid:scenery.hatch.meshes.lid,hatG:outfit.groups.head,upG:outfit.groups.middle,get les(){return lesson.pictures},boost,halo:halo.mesh,closet,gear:outfit.gear,wardrobe,worn,endRun,coins:coins.forTests,gain,spill:(x,y,z,n,v)=>coins.spill({x,y,z},n,v),heat:hotStone.mesh,labWorld,dungeonWorld,mudAt,iceAt,useAbility,get held(){return sling.isNear()?{on:sling.isHeld()}:null},get WORLD(){return level.forTests.WORLD},rest:pause.rest,paused:pause.forTests,choice:cards.forTests,gate:scenery.gate,shaft:scenery.hatch.meshes.light,enterDen,leaveDen,denDone,doorOpen:level.isDoorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes:race.medalTimes,along,get snd(){return playing.forTests.sound},get hordeS(){return hordeArt.sheets.horde??null},get rangeS(){return hordeArt.sheets.shooters},get kerb(){return scenery.meshes.walls},get PILLARS(){return level.forTests.PILLARS},get posts(){return scenery.columns.posts},torchM:scenery.torches.cards,get specialS(){return hordeArt.sheets.specials},SPECIALS,pickSpecials,slime:slime.forTests,...graves.forTests,get bossS(){return bossArt.sheet},get partS(){return bossArt.parts},scene,cam,get chestS(){return chestArt.sheet},get pickS(){return pickupArt.sheet},get bits(){return bits},glowM:pickupArt.glow,hats:outfit.rack,get floorId(){return scenery.stoneId},ren,assets,artReady,useArt,crowd:hordeArt.plain.grunt,landMat:scenery.meshes.floor.material,get props(){return scenery.braziers.mesh},RL:relics.forTests,RELIC,BT:TRAITS,chests:chests.forTests,rollBoss,spawnBoss,bossName,takeRelic,addChest:(m,gold)=>chests.addChest(m,gold,M),hurt,get cards(){return cards.forTests.cards},autoPick(){const c=cards.forTests.cards;c[Math.random()*c.length|0].go()},foe:attacks.forTests,booms:bombs.forTests,hit,newEnemy,SAVE:pages,CLS,BR,avail,owned:k=>skills.isOwned(save,k),canBuy:k=>skills.canBuy(save,k),setClass,shots:shots.forTests,ability:ability.forTests,closeLoop:()=>fires.closeLoop(game),flame:fires.light,over,orbs:gems.forTests,collapse:effects.forTests,xpNeed,get D(){return level.forTests.D},get PITS(){return level.forTests.PITS},get N(){return level.forTests.N},get F(){return level.forTests.F},get H(){return level.forTests.H},isFloor,ground,roomAt,nearPit,setWorld,arenaWorld,denWorld,KEEP,descend,setMode,drops:powerups.forTests.lying,powerTimers:powerups.forTests.timers,take,addDrop:bringPowerup,LV:skills.forTests,UP,minis:minis.forTests,fires:fires.forTests,choose,applyUps,begin,nextWave:wave,beam:beam.mesh,DEBUG,S,M,T:tuning.forTests.values,inp:Object.defineProperty(steering.forTests.input,'keys',{get:()=>keys.forTests.held,set(held){keys.forTests.held=held}}),update,render,onTilt:steering.tilted,recenter:tilt.recenter,get E(){return roster.forTests.list}};
+window.proto={dayBook:n=>daily.bookOf(writableSave,n),dayNow:daily.dayNow,seeded,get race(){return race.forTests.race},get den(){return den.forTests.visit},chip:(x,z,nx,nz,v)=>feel.chip({x,y:M.y,z},{nx,nz},v),tank:boosting.forTests.tank,get crowS(){return hordeArt.sheets.crows},roomCleared,denHole,get extraS(){return hordeArt.sheets.extras},capM:hordeArt.plain.helmets,foeM:attackArt.shots,lid:scenery.hatch.meshes.lid,hatG:outfit.groups.head,upG:outfit.groups.middle,get les(){return lesson.pictures},boost,halo:halo.mesh,closet,gear:outfit.gear,wardrobe,worn,endRun,coins:coins.forTests,gain,spill:(x,y,z,n,v)=>coins.spill({x,y,z},n,v),heat:hotStone.mesh,labWorld,dungeonWorld,mudAt,iceAt,useAbility,get held(){return sling.isNear()?{on:sling.isHeld()}:null},get WORLD(){return level.forTests.WORLD},rest:pause.rest,paused:pause.forTests,choice:cards.forTests,gate:scenery.gate,shaft:scenery.hatch.meshes.light,enterDen,leaveDen,denDone,doorOpen:level.isDoorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes:race.medalTimes,along,get snd(){return playing.forTests.sound},get hordeS(){return hordeArt.sheets.horde??null},get rangeS(){return hordeArt.sheets.shooters},get kerb(){return scenery.meshes.walls},get PILLARS(){return level.forTests.PILLARS},get posts(){return scenery.columns.posts},torchM:scenery.torches.cards,get specialS(){return hordeArt.sheets.specials},SPECIALS,pickSpecials,slime:slime.forTests,...graves.forTests,get bossS(){return bossArt.sheet},get partS(){return bossArt.parts},scene,cam,get chestS(){return chestArt.sheet},get pickS(){return pickupArt.sheet},get bits(){return bits},glowM:pickupArt.glow,hats:outfit.rack,get floorId(){return scenery.stoneId},ren,assets,artReady,useArt,crowd:hordeArt.plain.grunt,landMat:scenery.meshes.floor.material,get props(){return scenery.braziers.mesh},RL:relics.forTests,RELIC,BT:TRAITS,chests:chests.forTests,rollBoss,spawnBoss,bossName,takeRelic,addChest:(m,gold)=>chests.addChest(m,gold,M),hurt,get cards(){return cards.forTests.cards},autoPick(){const c=cards.forTests.cards;c[Math.random()*c.length|0].go()},foe:attacks.forTests,booms:bombs.forTests,hit,newEnemy,SAVE:writableSave,CLS,BR,avail,owned:k=>skills.isOwned(save,k),canBuy:k=>skills.canBuy(save,k),setClass,shots:shots.forTests,ability:ability.forTests,closeLoop:()=>fires.closeLoop(game),flame:fires.light,over,orbs:gems.forTests,collapse:effects.forTests,xpNeed,get D(){return level.forTests.D},get PITS(){return level.forTests.PITS},get N(){return level.forTests.N},get F(){return level.forTests.F},get H(){return level.forTests.H},isFloor,ground,roomAt,nearPit,setWorld,arenaWorld,denWorld,KEEP,descend,setMode,drops:powerups.forTests.lying,powerTimers:powerups.forTests.timers,take,addDrop:bringPowerup,LV:skills.forTests,UP,minis:minis.forTests,fires:fires.forTests,choose,applyUps,begin,nextWave:wave,beam:beam.mesh,DEBUG,S,M,T:tuningPanel.forTests.values,inp:Object.defineProperty(steering.forTests.input,'keys',{get:()=>keys.forTests.held,set(held){keys.forTests.held=held}}),update,render,onTilt:steering.tilted,recenter:tilt.recenter,get E(){return roster.forTests.list}};
 
 /* ---------- Starting, and asking for the tilt sensor ---------- */
 /* One Play button. We ask for the sensor and use it if it's there; if not, the game starts anyway and dragging or keys steer. */
@@ -561,18 +561,17 @@ $('play').onclick=async()=>{
  const w=artOrTimeout();if(w)await w;steering.setTilting(!!got);opening.clearNote();busy=false;begin();
  if(!got)setTimeout(()=>{if(S.on&&!steering.isTilting())pop(navigator.maxTouchPoints?'Drag to steer':'Arrow keys to steer',2)},1500);
 };
-const sayMode=()=>opening.showMode(S.mode,S.mode==='daily'?daily.bookOf(pages).best[save.cls]:0);
+const sayMode=()=>opening.showMode(S.mode,S.mode==='daily'?daily.bookOf(writableSave).best[save.cls]:0);
 function setMode(m){S.mode=m;if(m==='daily'&&assets.ready)dayArt();sayMode()}
 opening.connectOpening({setMode,setClass,hasLab:DEBUG});setMode(S.mode);
 /* ---------- Pause and settings ---------- */
 pause.connectPause({isPlaying:()=>S.on,canPause:()=>S.on&&!cards.isChoosing(),canStartOver:()=>S.mode==='daily',isTilting:steering.isTilting,letGo:steering.letGo,resumed(){S.safe=Math.max(S.safe,1)},startOver:()=>begin(),recenter:tilt.recenter,
  quit(){race.resetRace();den.resetVisit();S.boss=null;endRun('Run over',350)}});
-connectSettings(pages,{store,setSound});
+connectSettings(writableSave,{store,setSound});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){store();if(!window.__manual)pause.rest(true)}});                                    // a call or a swipe home shouldn't cost you the run
 $('recenter').onclick=()=>{tilt.recenter();pop('Centered',.6)};
 const tune=v=>{$('tune').hidden=!v;if(!v)S.safe=Math.max(S.safe,1)};
 $('tuneBtn').onclick=()=>tune($('tune').hidden);$('tuneX').onclick=()=>tune(false);
-
 
 for(const n of['click','keydown'])addEventListener(n,()=>startSound(),true);                                      // any press may be the first, or the first since a phone call cut the sound
 addEventListener('click',e=>{if(e.target.closest('button:not(#buy):not(#cards button)'))sfx('tap',.4)});

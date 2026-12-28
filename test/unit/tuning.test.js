@@ -23,9 +23,9 @@ let times = 0;
 async function start(text, isDebug) {
   kept = text;
   const url = `../../src/tuning.js?start=${times++}`;
-  const tuning = /** @type {typeof import('../../src/tuning.js')} */ (await import(url));
-  tuning.connectTuning(isDebug);
-  return tuning.settings;
+  const panel = /** @type {typeof import('../../src/tuning.js')} */ (await import(url));
+  panel.connectTuning(isDebug);
+  return panel.tuning;
 }
 
 test('what you tuned only counts when debugging', async () => {
@@ -34,16 +34,16 @@ test('what you tuned only counts when debugging', async () => {
 });
 
 test('damaged or unknown numbers are left out', async () => {
-  const settings = await start('{"top":"fast","gone":3}', true);
-  assert.deepEqual([settings.top, settings.gone], [16, undefined]);
+  const tuning = await start('{"top":"fast","gone":3}', true);
+  assert.deepEqual([tuning.top, tuning.gone], [16, undefined]);
   for (const text of ['{oops', 'null']) assert.equal((await start(text, true)).smash, 5.5);
 });
 
 test('a slider changes the number at once and is remembered; reset puts all back', async () => {
-  const settings = await start(null, true);
+  const tuning = await start(null, true);
   page.get('t-top').oninput({ target: { value: '21' } });
-  assert.deepEqual([settings.top, page.get('o-top').textContent, JSON.parse(kept).top], [21, '21', 21]);
+  assert.deepEqual([tuning.top, page.get('o-top').textContent, JSON.parse(kept).top], [21, '21', 21]);
   page.get('reset').onclick();
-  assert.deepEqual([settings.top, kept], [16, null]);
+  assert.deepEqual([tuning.top, kept], [16, null]);
   assert.match(page.get('sliders').innerHTML, /id="t-top" min="8" max="26" step="1" value="16"/);
 });

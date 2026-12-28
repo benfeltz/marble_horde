@@ -113,3 +113,35 @@ test('wiping forgets both copies, and nothing is written on the way out', async 
     assert.deepEqual([written(), app.copy], [null, null]);
   });
 });
+
+test('with storage full or switched off the game plays on', async () => {
+  const { getItem, setItem, removeItem } = storage;
+  const fail = () => {
+    throw new Error('no storage');
+  };
+  try {
+    Object.assign(storage, { getItem: fail, setItem: fail, removeItem: fail });
+    const { save, store, wipe, earnPoints } = await import(`../../src/save.js?start=${times++}`);
+    earnPoints(3);
+    store();
+    await wipe();
+    assert.equal(save.pts, 3);
+  } finally {
+    Object.assign(storage, { getItem, setItem, removeItem });
+  }
+});
+
+test('gold still waiting to be written goes with the next save, and not after a wipe', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { earnGold, store, wipe } = await start('{"gold":1}');
+  earnGold(2);
+  store();
+  assert.equal(written().gold, 3);
+  drawer.clear();
+  t.mock.timers.tick(1000);
+  assert.equal(written(), null, 'no second write');
+  earnGold(2);
+  await wipe();
+  t.mock.timers.tick(1000);
+  assert.equal(written(), null);
+});
