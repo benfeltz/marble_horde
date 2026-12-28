@@ -17,6 +17,28 @@ export interface Enemy {
   /** its own random number, 0 to 6, so they don't move in step */
   ph: number;
   awake: boolean;
+  /** seconds since it appeared, or since it was thrown */
+  t: number;
+  /** how fast it is thrown, metres a second */
+  vx: number; vy: number; vz: number;
+  /** how fast it tumbles, radians a second */
+  spin: number;
+  /** how the hit that threw it came about, see `ALONE` in damage.js */
+  gen: number;
+  /** taken off every hit */
+  arm: number;
+  /** speed against a grunt's 1 */
+  sp: number;
+  /** what makes an elite one special */
+  el: string | null;
+  /** its colour */
+  c: import('three').Color;
+  /** you can't hit it again before this time */
+  hitT: number;
+  /** seconds left of the white flash after a hit */
+  flash: number;
+  /** seconds until it shoots again */
+  atk: number;
   /** seconds left */
   stun: number;
   big?: boolean;
@@ -37,13 +59,23 @@ export interface Enemy {
   /** hits a knight's shield still takes, and until when it is braced */
   guard?: number; guardT?: number;
   /** the caller who raised it */
-  raised?: Enemy;
+  raised?: Enemy | boolean;
   /** walking, kept by `stride` */
   wk?: number; still?: number;
-  /** seconds since it appeared, or since it was thrown */
-  t?: number;
-  /** seconds left of the white flash after a hit */
-  flash?: number;
+  /** when a turret last fired, or the arrow that last went through it */
+  shot?: any;
+  /** a skeleton, looks only */
+  sk?: boolean;
+  /** a straw figure that does no harm, and which one downhill */
+  dummy?: boolean; look?: number;
+  /** one of your small marbles can't hit it again before this time */
+  mT?: number;
+  /** a boss's traits, see `Boss` */
+  b?: Boss['b']; shieldHp?: number;
+  /** thrown: stuck on a web, faded away, or walked into a pit by itself */
+  hung?: boolean; dead?: boolean; fell?: boolean;
+  /** the body that last bowled into it */
+  by?: Enemy;
   /** which of the four pictures it showed last, and how far it has rolled, radians */
   vw?: number; roll?: number;
 }
@@ -74,26 +106,82 @@ export interface Boss extends Enemy {
   half?: boolean;
   /** you have met */
   seen?: boolean;
+  /** how many it has dropped */
+  hearts?: number;
 }
+
+/** Sizes and skills of the marble. They change during a run, so read them when you need them. */
+export interface You {
+  readonly radius: number;
+  /** metres a second it takes to smash a grunt */
+  readonly smashSpeed: number;
+  /** levels of the skills Heavy and Power */
+  readonly heavy: number;
+  readonly power: number;
+}
+
+export type Effect =
+  | 'charge' | 'leap' | 'dig' | 'raise' | 'call' | 'run' | 'crash' | 'bounce' | 'lob' | 'spit' | 'bolts' | 'dazed'
+  /* it took the hit: armor, a knight's shield, or a boss's */
+  | 'hit' | 'armor' | 'blocked' | 'broken' | 'shield' | 'shieldDown' | 'held';
 
 /** What enemies may ask about the game and do in it. */
 export interface Game {
-  marble: { x: number; z: number; vx: number; vz: number; fall: unknown };
+  marble: { x: number; y: number; z: number; vx: number; vz: number; fall: unknown };
+  you: You;
+  /** false once you are dead */
+  isOn(): boolean;
   time(): number;
   isSlowed(): boolean;
   isFrozen(): boolean;
+  isShielded(): boolean;
+  isRushing(): boolean;
+  /** you were hurt a moment ago */
+  isSafe(): boolean;
+  /** nothing can hurt you, for any reason */
+  isImmune(): boolean;
+  /** downhill */
+  isRacing(): boolean;
+  /** the marble's, metres a second */
+  speed(): number;
+  /** near top speed */
+  isFast(): boolean;
+  /** what your level multiplies your damage by */
+  power(): number;
+  /** a grunt's on the first floor, metres a second */
+  enemySpeed(): number;
+  /** the floor, or the wave in the arena mode */
+  stage(): number;
+  /** the arena's, behind a gate */
+  isWayOutOpen(): boolean;
   /** how deep you are: the floor, or more in the arena behind a gate */
   depth(): number;
-  enemies(): Enemy[];
+  enemies(): readonly Enemy[];
   groundY(x: number, z: number): number;
   /** A sound, and a shake of the screen when it's a big one. */
-  effect(name: 'charge' | 'leap' | 'dig' | 'raise' | 'call' | 'run' | 'crash' | 'bounce' | 'lob'): void;
+  effect(name: Effect): void;
+  hurt(): void;
+  /** What your next hit is multiplied by. Asking uses it up. */
+  useDoubles(): number;
+
+  /* An enemy was hit */
+  /** It took the hit: sparks. */
+  clang(e: Enemy, push: { vx: number; vz: number }, isBoss: boolean): void;
+  /** It didn't: it comes apart. */
+  breakUp(e: Enemy, push: { vx: number; vz: number }, gen: number): void;
+  /** What your skills and relics do with it, and the gems and gold it drops. */
+  reward(e: Enemy, gen: number): void;
+  /** The combo, the sound and the shake. */
+  score(e: Enemy): void;
+  roomEmpty(room: number): void;
   /** It lands with its weight on whatever is within `r` metres. */
   pound(e: Enemy, r: number): void;
   /** A charging ram runs into another enemy. */
   trample(e: Enemy, other: Enemy): void;
 
   /* Bosses only */
+  bossDown(e: Boss): void;
+  dropHeart(x: number, z: number): void;
   meetBoss(e: Boss): void;
   /** A boss lands: like `pound`, but the whole room feels it. */
   slam(x: number, z: number, r: number): void;

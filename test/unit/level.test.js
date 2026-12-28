@@ -123,3 +123,14 @@ test('columns stand on the ground and stop what touches them', () => {
   assert.equal(level.isRamp(15, 4), true);
   assert.deepEqual([level.stone(), level.colours().length], ['floor.tile', 6]);
 });
+
+test('a room that loses more enemies than it had says so', t => {
+  level.enterWorld(dungeonWorld(3));
+  const id = level.rooms().find(r => r.id > 0).id;
+  const complain = t.mock.method(console, 'error', () => {});
+  level.enemyJoined(id);
+  level.enemyLeft(id);
+  assert.equal(complain.mock.callCount(), 0);
+  assert.equal(level.enemyLeft(id), false);
+  assert.equal(complain.mock.callCount(), 1);
+});

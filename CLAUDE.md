@@ -19,7 +19,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
 `src/main.js` is being split up, one part per pull request, without changing the game. New code goes in its own file, not in `main.js`.
 
 - **One job per file**, about 400 lines at most, with a first line that says what it is for. Functions stay under 60 lines, complexity 15, depth 4 and 5 parameters; lint checks these. Too big means it has more than one job: split it, don't squeeze it.
-- **State stays private to the file that owns it.** Everyone else goes through its functions, named for what happens (`level.openExit()`, `level.enemyLeft(id)`), as in `src/world/level.js`. Never export a variable that changes, and never copy one from `main.js` into an object (`R` and `E` change during a run): pass a function or a getter. What a function hands out is frozen, so writing to it is an error; for things that change every frame, `readOnly` in `src/util.js` gives a live view instead. Every such function gets a unit test.
+- **State stays private to the file that owns it.** Everyone else goes through its functions, named for what happens (`level.openExit()`, `level.enemyLeft(id)`), as in `src/world/level.js`. Never export a variable that changes, and never copy one from `main.js` into an object (`R` changes during a run): pass a function or a getter. What a function hands out is frozen, so writing to it is an error; for things that change every frame, `readOnly` in `src/util.js` gives a live view instead. Every such function gets a unit test.
 - **Keep rules apart from drawing**, so they run without a browser and get a test in `test/unit/` (`just unit`, under a second).
 - **Types are checked, nothing is built.** `just types` checks all of `src/`, so using a level field that was renamed or removed fails lint. Shapes shared by several files are in `types/`. Complaints from before the checker are in `types-known.json`; after fixing some run `just types --prune`, and never add to it to get past a failure.
 - **Each owner has one reset**, called where the level changes (`settle` in `main.js`), never from drawing code.
@@ -49,7 +49,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
 - **XP (dungeon):** `orbs` drop from smashed enemies, fade after `ORBLIFE`, and home in within `PULL`. A level opens the pick.
 - **Marble:** `stepBall` runs at a fixed 120 Hz. It is custom heightfield physics (gravity, slope
   contact, tilt force, drag), not a physics engine. Jumps come out of it naturally.
-- **Horde:** `stepCrowd`. Walk toward marble, push apart (O(n^2), fine to about 150), take damage above
+- **Horde:** `src/enemies/roster.js` keeps the list (`all()`; ask again each time, dying in the arena swaps it halfway through a step), `crowd.js` steps it (`stepCrowd`), `flying.js` moves thrown bodies, `contact.js` is the marble touching one, `shooters.js` toads and turrets. Walk toward marble, push apart (O(n^2), fine to about 150), take damage above
   `T.smash`. Flying bodies knock down others for two generations. Enemies fall into pits.
 - **Rendering:** the horde is one `InstancedMesh`, one draw call. All enemies, chests and braziers are flat pictures that face the
   camera (`src/sprites.js`), which works because the camera never turns. Old 3D shapes remain as fallbacks.
@@ -94,10 +94,10 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
   It has its own random numbers: never use `Math.random` there, or looks would change how a run plays.
 - **Terrain:** `growTerrain` places it when a floor is built (`FROM` says which floor each thing starts on; the rules are in `DESIGN.md`), and `bankLeft` flattens the bank in front of it. How vines, webs, mud and ice behave is in `src/world/surfaces.js` and `sling.js`, drawing them in `src/terrain-art.js`, and `main.js` does what they mean for the marble. Vines always bounce, flicking away within `FLICK` seconds of the hit (`flicked`) throws you harder. Webs (on walls) catch you: tilt to aim, tap to launch (`sling.aim`, `sling.letFly`); they hold enemies. Mud slows, ice keeps your speed but takes your grip, flat walls (brass edging) keep most of your speed. A world can carry `strips` (unbanked edges: `vine`, `web` or bare), `muds`, `ices`, and `PILLARS` with `vine`.
   `growArena` does the same for the arena (both the mode and the one behind the gates), new each visit; columns are solid to bosses (`clearOf`).
-  `labWorld` is the test room, for trying new things first: the third mode button, shown only with `DEBUG`. Bounces are in `stepBall`, webs in `stuck`, mud in `mudDrag`, enemies in `stepCrowd`. `test/terrain.py`.
-- **Damage:** everything goes through `hit(e,dmg,...)`, which calls `smash` when health runs out. Contact damage is
+  `labWorld` is the test room, for trying new things first: the third mode button, shown only with `DEBUG`. Bounces are in `stepBall`, webs in `stuck`, mud in `mudDrag`, enemies in `crowd.js`. `test/terrain.py`.
+- **Damage:** everything goes through `hit` in `src/enemies/damage.js`, which calls `smash` when health runs out. What a smash gives you (`reward`, `score`) is in `main.js`. Contact damage is
   speed / `T.smash`, so speed stays the weapon. Armor is a flat cut per hit; fire ignores it; pits ignore everything.
-  Health, armor and elites scale by floor in `newEnemy`. You scale by level (`power()`). A survivor bounces you off.
+  Health, armor and elites scale by floor in `newcomers.js`. You scale by level (`power()`). A survivor bounces you off.
 - **Enemy kinds:** `grunt`, `spit` (floor 2+, lobs at a marked circle), `turret` (floor 3+, marked line then three bolts).
   Elites (`el`, floor 4+): quick, bomb, split. Every attack must be marked on the ground first. What they throw is in `src/enemies/attacks.js` (`lob`, `bolts`, `fire`, `ring`, `mark`) and `bombs.js`, drawn by `attack-art.js`; `target` in `main.js` says what an attack may ask about you and do to you.
   Shield reflects bolts, Knockback and Blast clear shots, and shoving into the floor's edge hurts.

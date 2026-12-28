@@ -1,6 +1,9 @@
 // What every kind of level is built with.
 import { clamp } from '../util.js';
 
+export const GRAVITY = 26; // metres a second, every second
+export const COLUMN_HEIGHT = 3.6; // metres
+
 export const cos = (d, r) => (d < r ? 1 + Math.cos((Math.PI * d) / r) : 0);
 export const STONE = ['floor.cracked', 'floor.flagstone', 'floor.mossy']; // a new stone after each boss, then round again
 export const PAL = [

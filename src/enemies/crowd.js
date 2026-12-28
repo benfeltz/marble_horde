@@ -1,0 +1,206 @@
+// One step for every enemy: walk, push apart, meet the edges, then meet the marble.
+import { ground, inCol, inPit, isFloor, hasRooms, roomAt } from '../world/level.js';
+import { iceAt, mudAt, strike, vineAt } from '../world/surfaces.js';
+import { stepBoss } from './boss.js';
+import { touch } from './contact.js';
+import { ALONE, hit, smash } from './damage.js';
+import { quit, think } from './deep.js';
+import { fly } from './flying.js';
+import { isDeep } from './kinds.js';
+import { pointToMarble } from './paths.js';
+import * as roster from './roster.js';
+import { isShooter, shoot } from './shooters.js';
+
+/** @typedef {import('../../types/enemies').Enemy} Enemy */
+/** @typedef {import('../../types/enemies').Boss} Boss */
+/** @typedef {import('../../types/enemies').Game} Game */
+/** The way to the marble, and how far. @typedef {{dx: number, dz: number, d: number}} Way */
+/** Where it is heading, metres a second, not counting the push it slides from (`kx`, `kz`). @typedef {{mx: number, mz: number, v: number}} Walk */
+
+const APPEAR = 0.35; // seconds before a new one does anything
+const DIRECT = 9; // metres: this near, it comes straight at you
+const SLAM = 11; // metres a second into an edge or column that hurts
+const WAY_OUT = { x: 0, z: 0, r: 3 }; // the arena's open hole, which it walks round
+
+/** @param {number} dt @param {Game} game */
+export function stepCrowd(dt, game) {
+  const speed = game.speed();
+  // Ask for the list each time: dying in the arena behind a gate swaps it, halfway through.
+  for (let i = 0; i < roster.all().length; i++) {
+    const e = roster.all()[i];
+    e.t += dt;
+    if (e.mode) fly(e, dt, game);
+    else if (e.t >= APPEAR && !stepOne(e, speed, dt, game)) return;
+  }
+  roster.removeDead();
+}
+
+/** False once the run is over, which ends the step for everyone. @param {Enemy} e @param {Game} game */
+function stepOne(e, speed, dt, game) {
+  const { marble } = game;
+  const [dx, dz] = [marble.x - e.x, marble.z - e.z];
+  const way = { dx, dz, d: Math.hypot(dx, dz) || 1 };
+  e.stun -= dt;
+  e.flash -= dt;
+  if (e.kind === 'boss') {
+    stepBoss(/** @type {Boss} */ (e), dt, game);
+    if (!game.isOn()) return false;
+  } else {
+    const walk = walkOf(e, way, dt, game);
+    if (!walk) return false;
+    move(e, walk, way, dt, game);
+  }
+  if (e.mode || e.gone || !game.isOn() || marble.fall) return true;
+  touch(e, speed, game);
+  return game.isOn();
+}
+
+/* ---------- Where it wants to go ---------- */
+
+const dir = [0, 0];
+
+/** Straight at you in the same room, otherwise along the shortest way. @param {Enemy} e @param {Way} way @param {Game} game */
+function follow(e, { dx, dz, d }, { marble }) {
+  dir[0] = dx / d;
+  dir[1] = dz / d;
+  if (!hasRooms() || d < DIRECT) return;
+  const room = roomAt(e.x, e.z);
+  if (room < 0 || room !== roomAt(marble.x, marble.z)) pointToMarble(e.x, e.z, dir);
+}
+
+/** Deeper is quicker. @param {Enemy} e @param {Game} game */
+function paceOf(e, game) {
+  const depth = game.depth();
+  const base = game.enemySpeed() + ((depth - 1) * 0.1 + Math.max(0, depth - 3) * 0.25);
+  return (game.isSlowed() ? 0.35 : 1) * base * e.sp;
+}
+
+/** Null when its attack has just ended the run. @param {Enemy} e @param {Way} way @param {Game} game @returns {Walk | null} */
+function walkOf(e, way, dt, game) {
+  const still = game.isFrozen() || !e.awake || e.stun > 0;
+  if (!still && isShooter(e)) shoot(e, way, dt, game);
+  let v = still || e.kind === 'turret' ? 0 : paceOf(e, game);
+  follow(e, way, game);
+  if (isDeep(e) && !still) {
+    v = think(e, { ...way, dir, speed: v }, dt, game);
+    if (!game.isOn()) return null;
+  }
+  if (v && mudAt(e.x, e.z)) v *= 0.4;
+  if (e.kind === 'spit') keepAway(e, way.d);
+  const walk = { mx: dir[0] * v, mz: dir[1] * v, v };
+  pushApart(e, walk);
+  return walk;
+}
+
+/** A toad backs off when you are close, then circles. @param {Enemy} e @param {number} d */
+function keepAway(e, d) {
+  const ahead = d < 6.5 ? -1 : d < 11 ? 0 : 1;
+  const aside = d < 11 ? 0.5 * Math.sign(Math.sin(e.ph)) : 0;
+  const [a, b] = dir;
+  dir[0] = a * ahead - b * aside;
+  dir[1] = b * ahead + a * aside;
+}
+
+/** Every pair, every frame: fine up to about 150. @param {Enemy} e @param {Walk} walk */
+function pushApart(e, walk) {
+  if (!e.awake || e.gone || e.st === 'run') return;
+  const others = roster.all();
+  for (let j = 0; j < others.length; j++) {
+    const o = others[j];
+    if (o === e || o.mode || o.gone) continue;
+    const x = e.x - o.x;
+    const z = e.z - o.z;
+    const r = 0.5 * (e.s + o.s);
+    const q = x * x + z * z;
+    if (q >= r * r || q <= 1e-6) continue;
+    const l = Math.sqrt(q);
+    const push = ((r - l) / l) * 9;
+    walk.mx += x * push;
+    walk.mz += z * push;
+  }
+}
+
+/* ---------- What is in its way ---------- */
+
+/** @param {Enemy} e @param {Walk} walk @param {Way} way @param {Game} game */
+function move(e, walk, way, dt, game) {
+  let stopped = slide(e, walk, dt);
+  if (!e.gone && roundPost(e, walk, way, dt, game)) stopped = true;
+  if (stopped && hitVine(e, game)) stopped = false;
+  if (stopped && crash(e, game)) return;
+  const grip = Math.exp(-(iceAt(e.x, e.z) ? 1 : 5) * dt);
+  e.kx *= grip;
+  e.kz *= grip;
+  if (e.awake && !isDeep(e)) e.face = Math.atan2(way.dx, way.dz);
+  if (!e.gone && inPit(e.x, e.z)) {
+    e.fell = Math.hypot(e.kx, e.kz) < 3; // walked in by itself
+    smash(e, { vx: walk.mx * 0.5, vy: 0, vz: walk.mz * 0.5 }, ALONE, game);
+    e.mode = 2;
+    return;
+  }
+  e.y = ground(e.x, e.z).h;
+}
+
+/** True if the edge stopped it. @param {Enemy} e @param {Walk} walk */
+function slide(e, { mx, mz }, dt) {
+  const x = e.x + (mx + e.kx) * dt;
+  const z = e.z + (mz + e.kz) * dt;
+  let stopped = false;
+  if (isFloor(x + Math.sign(x - e.x) * 0.5, e.z)) e.x = x;
+  else stopped = true;
+  if (isFloor(e.x, z + Math.sign(z - e.z) * 0.5)) e.z = z;
+  else stopped = true;
+  return stopped;
+}
+
+/** Slides round a column or the way out. True if it hit it square on. @param {Enemy} e @param {Walk} walk @param {Way} way @param {Game} game */
+function roundPost(e, { mx, mz, v }, { dx, dz }, dt, game) {
+  const wide = 0.4 * e.s;
+  const atHole = () => game.isWayOutOpen() && Math.hypot(e.x, e.z) < WAY_OUT.r + wide;
+  const post = inCol(e.x, e.z, wide) || (atHole() && WAY_OUT);
+  if (!post) return false;
+  const a = e.x - post.x;
+  const b = e.z - post.z;
+  const l = Math.hypot(a, b) || 0.01;
+  const out = post.r + wide;
+  e.x = post.x + (a / l) * out;
+  e.z = post.z + (b / l) * out;
+  if (post === WAY_OUT) {
+    const round = ((a * dz - b * dx < 0 ? 1 : -1) * v * 0.7 * dt) / l;
+    e.x += b * round;
+    e.z -= a * round;
+  }
+  return (mx + e.kx) * a + (mz + e.kz) * b < -0.5 * l * Math.hypot(mx + e.kx, mz + e.kz);
+}
+
+/** Thrown into a vine it springs back, and a web holds it. @param {Enemy} e @param {Game} game */
+function hitVine(e, game) {
+  const edge = Math.hypot(e.kx, e.kz) > 4 && vineAt(e.x, e.z, 0.6 + 0.4 * e.s);
+  if (!edge) return false;
+  const { nx, nz, o } = edge;
+  const into = e.kx * nx + e.kz * nz;
+  if (o.web) {
+    e.kx = e.kz = 0;
+    e.stun = Math.max(e.stun, e.big ? 1.5 : 3);
+  } else if (into < 0) {
+    e.kx -= 2.1 * into * nx;
+    e.kz -= 2.1 * into * nz;
+  }
+  strike(o, game.time(), nx ? e.z : e.x);
+  return true;
+}
+
+/** Into stone. True if that smashed it. @param {Enemy} e @param {Game} game */
+function crash(e, game) {
+  if (Math.hypot(e.kx, e.kz) > SLAM) {
+    const push = { vx: -e.kx * 0.3, vy: 6, vz: -e.kz * 0.3 };
+    e.kx = e.kz = 0;
+    if (hit(e, 2, push, ALONE, game)) return true;
+  }
+  if (e.st === 'run') {
+    quit(e); // a ram that finds the edge knocks itself silly
+    e.stun = 1.7;
+    game.effect('dazed');
+  }
+  return false;
+}
