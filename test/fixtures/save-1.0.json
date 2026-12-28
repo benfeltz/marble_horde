@@ -1,0 +1,44 @@
+{
+ "pts": 7,
+ "gold": 350,
+ "own": [
+  "tough",
+  "plow",
+  "quake",
+  "wide",
+  "shell",
+  "pinball"
+ ],
+ "cls": "mage",
+ "have": [
+  "mage",
+  "cape_red",
+  "scarf",
+  "fireworks",
+  "pirate",
+  "crown"
+ ],
+ "wear": {
+  "hat": "pirate",
+  "back": "cape_red",
+  "wrap": "scarf",
+  "inside": "fireworks"
+ },
+ "stats": {
+  "ko": 0,
+  "combo": 0,
+  "floor": 2,
+  "bosses": 0,
+  "runs": 1
+ },
+ "daily": {
+  "day": 20815,
+  "best": {
+   "mage": 0
+  },
+  "paid": 60,
+  "coins": 0
+ },
+ "taught": true,
+ "hand": "right"
+}
