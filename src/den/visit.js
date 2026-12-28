@@ -1,4 +1,5 @@
 // Your visit to the arena behind the gates: which wave you are on, whether the way out is open, and what you have won.
+// Ask `isInside()` first: apart from the questions, nothing here may be called when you are outside.
 import { all } from '../enemies/roster.js';
 import { openExit, shutExit } from '../world/level.js';
 import { keptFrom, prizesOf } from './prizes.js';
@@ -12,13 +13,15 @@ const ROOM = 4.5; // metres from the middle, where the hole is
  * `queue`: how many of this wave are still to land, `kinds`: the special ones among them, `spawnT`: seconds to the next.
  * `rest`: seconds to the next wave. `willOpen`: the way out opens as soon as you are off it. `done`: waves cleared.
  * `bank`: prizes won, `keep`: those you got out with, `trophy`: something to wear. `back`: the floor you came from, for whoever put you here.
- * @typedef {{wave: number, done: number, boss: boolean, queue: number, kinds: string[], spawnT: number, rest: number, open: boolean, willOpen: boolean, bank: string[], keep: string[], trophy: string, back: any}} Visit
+ * @typedef {{wave: number, done: number, boss: boolean, queue: number, kinds: string[], spawnT: number, rest: number, open: boolean, willOpen: boolean, bank: string[], keep: string[], trophy: string, back: Back}} Visit
  */
+
+/** The floor you came from: your health there, the level, and everything that was on it. @typedef {{hp: number, world: object, enemies: any[], orbs: any[], coins: any[], drops: any[], chests: any[], graves: any[], slime: any[]}} Back */
 
 /** @type {Visit | null} */
 let visit = null;
 
-/** @param {any} back what you need to put the floor back, handed to you again by `leave` */
+/** @param {Back} back what you need to put the floor back, handed to you again by `leave` */
 export function enter(back) {
   const empty = { bank: [], keep: [], kinds: [], trophy: '' };
   visit = { ...empty, wave: 0, done: 0, boss: false, queue: 0, spawnT: 0, rest: FIRST_REST, open: false, willOpen: false, back }; // prettier-ignore
@@ -91,7 +94,7 @@ export function winWave() {
   visit.done++;
   visit.rest = REST;
   visit.willOpen = true;
-  return { wave: visit.wave, boss: visit.boss, won };
+  return Object.freeze({ wave: visit.wave, boss: visit.boss, won: Object.freeze(won) });
 }
 
 export function winTrophy(name) {
@@ -101,10 +104,10 @@ export function winTrophy(name) {
 /* ---------- The end ---------- */
 
 /** You are out, but the card is still up. @param {boolean} alive */
-export function settle(alive) {
+export function endVisit(alive) {
   visit.keep = keptFrom(visit.bank, alive);
   const { wave, done, keep, trophy } = visit;
-  return { alive, wave, done, keep: [...keep], trophy };
+  return Object.freeze({ alive, wave, done, keep: Object.freeze([...keep]), trophy });
 }
 
 /** Back to the floor you came from, with what you keep. */

@@ -16,6 +16,7 @@ export function planWave({ wave, floor, depth }) {
   for (let i = 1; i < Math.min(6, wave); i++) kinds.push('spit');
   if (wave > 1 && depth >= 4) kinds.push(...deepPack(depth));
   if (wave > 4) kinds.push(...deepPack(depth));
+  // Only now, though a boss needs no pack: the draws above must happen, or every later one would differ.
   if (isBossWave(wave)) return { kinds: [], count: 8, boss: true };
   return { kinds, count: Math.min(100, 14 + floor * 2 + (wave - 1) * 8), boss: false };
 }

@@ -1,6 +1,6 @@
 // The arena behind the gates: waves, the way out, prizes and the card at the end. `just unit`.
 import assert from 'node:assert/strict';
-import { beforeEach, test } from 'node:test';
+import { afterEach, beforeEach, mock, test } from 'node:test';
 import { cardFor, goldOf, inWords, isBossWave, keptFrom, prizeAt, prizesOf } from '../../src/den/prizes.js';
 import * as den from '../../src/den/visit.js';
 import { bossSpot, landingSpot, planWave } from '../../src/den/waves.js';
@@ -11,6 +11,7 @@ import { denWorld } from '../../src/world/arena.js';
 import * as level from '../../src/world/level.js';
 
 const DT = 1 / 60;
+const home = { hp: 3, world: {}, enemies: [], orbs: [], coins: [], drops: [], chests: [], graves: [], slime: [] };
 const away = { x: 9, z: 0 };
 let said;
 let doing;
@@ -26,7 +27,7 @@ beforeEach(() => {
   roster.clear();
   said = [];
   plan = { kinds: ['spit', 'ram'], count: 5, boss: false };
-  den.enter({ hp: 3 });
+  den.enter(home);
   doing = {
     openWayOut: () => den.setWayOut(true) && said.push('open'),
     startWave: wave => (said.push(`wave ${wave}`), plan),
@@ -35,7 +36,53 @@ beforeEach(() => {
   };
 });
 
+afterEach(() => mock.restoreAll());
+
 /* ---------- Waves ---------- */
+
+test('when a wave is planned, the visit already counts it', () => {
+  const at = [];
+  doing.startWave = wave => (at.push([wave, den.waveNow(), den.floorsDeeper()]), plan);
+  doing.land = () => {};
+  step(9);
+  assert.deepEqual(at.slice(0, 2), [[1, 1, 0], [2, 2, 1]]); // prettier-ignore
+});
+
+test('the rests and the gaps between landings, to the frame', () => {
+  const times = [];
+  let t = 0;
+  doing.startWave = wave => (times.push([`wave ${wave}`, t]), plan);
+  doing.land = () => times.push(['land', t]);
+  doing.clearWave = () => (times.push(['won', t]), den.winWave());
+  for (; den.waveNow() < 2 && t < 2000; t++) den.stepVisit(0.01, away, doing);
+  const near = (what, frames) => {
+    const [, at] = times.find(([k]) => k === what);
+    assert.ok(Math.abs(at - frames) <= 1, `${what} at ${at}, not ${frames}`);
+  };
+  near('wave 1', 160);
+  const [, won] = times.find(([k]) => k === 'won');
+  near('wave 2', won + 350);
+  const lands = times.filter(([k]) => k === 'land').map(([, at]) => at);
+  assert.ok(Math.abs(lands[4] - lands[0] - 20) <= 1);
+});
+
+test('after a slow frame everyone who is due lands, but never more than the wave', () => {
+  step(1.7);
+  said.length = 0;
+  den.stepVisit(0.1, away, doing);
+  assert.ok(said.length >= 2);
+  den.stepVisit(5, away, doing);
+  assert.equal(den.forTests.visit.queue, 0);
+});
+
+test('a boss wave is won as one, whatever the number of waves cleared', () => {
+  plan = { kinds: [], count: 0, boss: true };
+  den.forTests.visit.wave = 9;
+  step(1.7);
+  const won = den.winWave();
+  assert.deepEqual(won, { wave: 10, boss: true, won: ['relic', 'level'] });
+  assert.throws(() => Object.assign(won, { wave: 1 }));
+});
 
 test('a rest, then everyone lands one after another, special ones first', () => {
   step(1.5);
@@ -95,6 +142,13 @@ test('what comes: toads from wave two, deep ones by depth, twice as many from wa
   assert.deepEqual(kinds(4, 7), [3, 3]);
   assert.deepEqual(kinds(5, 7), [4, 6]);
   assert.deepEqual(kinds(9, 7), [5, 6]);
+  const draw = mock.method(Math, 'random', () => 0);
+  const packs = planWave({ wave: 6, floor: 2, depth: 7 }).kinds.slice(5);
+  assert.deepEqual(packs.slice(0, 3), packs.slice(3));
+  const draws = draw.mock.callCount();
+  planWave({ wave: 10, floor: 2, depth: 7 });
+  assert.equal(draw.mock.callCount(), draws * 2, 'a boss wave draws its packs too, or the recorded runs change');
+  draw.mock.restore();
   assert.deepEqual(planWave({ wave: 10, floor: 2, depth: 11 }), { kinds: [], count: 8, boss: true });
 });
 
@@ -107,10 +161,9 @@ test('they land in the arena, away from you and off the pits', () => {
       assert.ok(Math.hypot(x - 8, z + 5) >= 11 && !level.nearPit(x, z, 1.2) && Math.abs(x) <= 22 && Math.abs(z) <= 22);
     }
   }
-  const real = Math.random;
-  Math.random = () => 0.5;
+  const stuck = mock.method(Math, 'random', () => 0.5);
   assert.equal(landingSpot({ x: 0, z: 0 }), null, 'no room');
-  Math.random = real;
+  stuck.mock.restore();
 });
 
 test('a boss lands as far from you as it can', () => {
@@ -159,20 +212,19 @@ test('rolling out keeps everything, dropping keeps the first half', () => {
 });
 
 test('the end: what you won, what you keep, and the floor you came from', () => {
-  const back = { hp: 3 };
-  den.enter(back);
+  den.enter(home);
   for (let i = 0; i < 3; i++) {
     den.forTests.visit.wave++;
     den.winWave();
   }
   den.winTrophy('Crown');
-  assert.deepEqual(den.settle(false), { alive: false, wave: 3, done: 3, keep: ['xp'], trophy: 'Crown' });
+  assert.deepEqual(den.endVisit(false), { alive: false, wave: 3, done: 3, keep: ['xp'], trophy: 'Crown' });
   assert.equal(den.isInside(), true, 'until you press the card');
   const end = den.leave();
-  assert.equal(end.back, back);
+  assert.equal(end.back, home);
   assert.deepEqual([end.keep, den.isInside()], [['xp'], false]);
-  den.enter({});
-  assert.deepEqual(den.settle(true), { alive: true, wave: 0, done: 0, keep: [], trophy: '' });
+  den.enter(home);
+  assert.deepEqual(den.endVisit(true), { alive: true, wave: 0, done: 0, keep: [], trophy: '' });
 });
 
 test('what the card says', () => {
@@ -183,6 +235,10 @@ test('what the card says', () => {
     button: 'Take what is left',
     say: 'You keep bonus XP, a heart, 2 levels. You lost the rest of 8 waves.',
   });
+  assert.equal(
+    card(true, 1, ['xp'], 'Crown').say,
+    'The crown is yours: put it on under Your marble. You keep bonus XP.',
+  );
   assert.equal(card(false, 0, []).say, 'Clear a wave to win a prize.');
   assert.deepEqual(card(false, 1, [], 'Crown'), {
     title: 'Thrown out on wave 2',

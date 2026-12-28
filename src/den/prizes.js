@@ -1,7 +1,7 @@
 // What the waves of the arena behind the gates pay, what you keep when you leave, and how the card says it.
 
 /** One a wave, round and round. */
-const LADDER = ['xp', 'heart', 'level', 'xp', 'relic'];
+const LADDER = Object.freeze(['xp', 'heart', 'level', 'xp', 'relic']);
 const NAMES = Object.freeze({ xp: 'bonus XP', heart: 'a heart', level: 'a level', relic: 'a relic' });
 const GOLD = 10; // a wave
 const BOSS_EVERY = 10;
