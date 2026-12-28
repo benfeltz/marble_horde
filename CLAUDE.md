@@ -49,6 +49,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
   Clearing the exit room opens the hole; falling in calls `descend`.
 - **Pickups:** in `src/pickups/`, each with its own list: `gems.js`, `coins.js`, `powerups.js`, `chests.js`, `relics.js`. `loose.js` is how gems and coins fly to you, `floor.js` clears, keeps or puts back everything on a floor at once, `art.js` and `chest-art.js` draw. What catching one means is in `main.js` (`gemCaught`, `coinCaught`, `take`, `chestOpened`).
 - **XP (dungeon):** gems drop from smashed enemies, fade after `LIFE`, and home in within `REACH`. A level opens the pick (`stepXp`).
+- **How the marble looks:** in `src/marble/`: `ball.js` (skin, glow, rolling), `outfit.js` (carries hat, cape and banner along), `beam.js`, `halo.js`, `hot-stone.js`. None of it changes how a run plays.
 - **Marble:** `stepBall` runs at a fixed 120 Hz. It is custom heightfield physics (gravity, slope
   contact, tilt force, drag), not a physics engine. Jumps come out of it naturally.
 - **Enemy files:** in `src/enemies/`. `kinds/` has one file per kind with its numbers and how it behaves; `boss/` and `attacks/` are what they say; what all enemies share lies next to them. What a new kind needs is listed at the top of `kinds/index.js`; a unit test catches one without a pose, colour or picture.
@@ -57,7 +58,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
 - **Rendering:** `src/enemies/art/` draws all enemies but bosses: `horde.js` (which picture, how big, what colour), `helmets.js`, `health-bars.js`, and `plain-bodies.js`, the old 3D shapes. The horde is one `InstancedMesh`, one draw call. All enemies, chests and braziers are flat pictures that face the
   camera (`src/sprites.js`), which works because the camera never turns. Old 3D shapes remain as fallbacks.
   Armor helmets (`FIT`) and toad spit (`drawSpit`) share one more sheet, `extras`; the shut exit wears a picture too (`hatch.js`).
-  `e.sk` = skeleton (floor 4+, looks only). `drawHat` keeps it upright on the rolling marble.
+  `e.sk` = skeleton (floor 4+, looks only). `src/marble/outfit.js` keeps the marble's hat upright while it rolls.
 - **Animation:** a sheet cell is view + 4 * frame. `stride` picks the walk frame from ground covered, not time, so feet don't slide.
   Toads hop (`leap`); turrets follow `e.wind` and `e.shot`. All of it is looks only and lives in `kinds/poses.js` and `boss/art.js`.
 - **Backdrop:** `src/scenery/backdrop.js` picks a picture per floor stone and moves it slower than the floor so the void looks deep.
@@ -66,12 +67,12 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
   `setRest` works out the screen's quarter turn from the resting pose, because `screen.orientation` can't be trusted
   on the iPhone Duo's inner display (mounted 90 degrees from the chassis). The Tune panel shows live sensor values.
 - **One Play button:** `findTilt` (`sensor.js`) asks for the sensor; without it the game still starts. Tilt, drag and keys all work in the same run: `isByHand()` says when a drag or key has taken over from the tilt. A finger (`finger.js`) steers only after `DRAG` pixels. A drag is gentler than a tilt on purpose (`T.reach`, `T.curve`, `T.ease`, all in Tune), or you'd always be at top speed.
-- **Flick to boost:** a finger that lifts while still moving fast (`flickOf`) calls `boost`: the marble shoots that way just above top speed. Smashes fill it (`fillBoost`, `T.fill`), one at a time, one ready per floor. Within `BANK` seconds of a bounce it goes further. Downhill you start with one, and a scarecrow counts for `T.straw` of an enemy. The speed bar shows it as a gold strip; `halo` glows when it's ready. Shift on a keyboard. `test/boost.py`.
+- **Flick to boost:** a finger that lifts while still moving fast (`flickOf`) calls `boost`: the marble shoots that way just above top speed. Smashes fill it (`fillBoost`, `T.fill`), one at a time, one ready per floor. Within `BANK` seconds of a bounce it goes further. Downhill you start with one, and a scarecrow counts for `T.straw` of an enemy. The speed bar shows it as a gold strip; `src/marble/halo.js` glows when it's ready. Shift on a keyboard. `test/boost.py`.
 - **Settings:** `#set`, opened from the opening page and the pause menu. `SAVE.hand` puts the ability button left (default) or right. `src/menus/settings.js`. `test/controls.py`.
 - **Tilt level:** `spirit-level.js` shows raw tilt. The dot moves the way the marble is pushed,
   which is opposite to a real spirit-level bubble. Rim = full power, inner ring = dead zone.
-- **Beam:** `drawBeam` lays a soft light on the ground where you push, longer with more tilt, orange at smashing speed. Same direction math as `stepBall`.
-- **Hot stone:** `heat` makes the floor glow where you rolled at smashing speed, cracks brightest. Each strip is written once and the shader cools it (`COOL`). Orange, so it isn't mistaken for an enemy's red marks. It takes its picture from the floor's own stone.
+- **Beam:** `src/marble/beam.js` lays a soft light on the ground where you push, longer with more tilt, orange at smashing speed. Same direction math as `stepBall`.
+- **Hot stone:** `src/marble/hot-stone.js` makes the floor glow where you rolled at smashing speed, cracks brightest. Each strip is written once and the shader cools it (`COOL`). Orange, so it isn't mistaken for an enemy's red marks. It takes its picture from the floor's own stone.
 - **Pause:** `src/menus/pause.js`. `rest(true)` stops `update` and shows `#rest`; ask with `isResting()`. The button, Escape and leaving the app all call it. Quitting goes through `endRun`, like dying, so points are kept. Your skills and relics are listed here (`#ups`), not on the board, so the box on the board never grows. `test/pause.py`.
 - **Website:** `site/` is the public page (how to play, support, privacy policy). Plain HTML, not part of the game or the app. `npm run web` puts it in `_site/`, stamps the script names so browsers never mix versions, with the game under `/play`, and `web.yml` publishes that to marblehorde.app on every push to `main`; its Play links only work there. `test/site.py`. The top picture moves (`images/hero.mp4` and `hero-tall.mp4` for phones, loops made from the `.webp` of the same name, so change them together); reduced motion keeps the still. `scripts/screenshots.py OUTDIR` takes the App Store pictures from the real game;
   the site's `shot-*.webp` are smaller copies. Keep the privacy text true if the game ever stores or sends anything new.
@@ -127,9 +128,9 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
   Swapping a mesh or adding a pack takes no code. A new *kind* of thing that moves does: a builder in `MAKE` and a line in `KINDS`. `test/packs.py`.
 - **Wardrobe:** `src/wardrobe.js` is the character sheet. Looks only. `SAVE.have` is what you bought, `SAVE.wear` what you chose per slot; no choice means the default look, and the default hat follows your class.
   The same screen is the shop (`open(true)`): trying on is free, buying spends `SAVE.gold`. With the debug flag the opening page has two more buttons: +1,000 gold, and Wipe data (tap twice), which forgets the save, the tuning and the iPhone's mirrored copy, then reloads.
-  `src/gear.js` draws what is worn, one builder per kind (`Gear`, `MAKE`; `Rack` for the hat): capes and banners hang on `upG`, which sits at the marble's centre and never rolls. Cloth uses game time, so it stops when the game pauses.
-  A wrap is a band on `upG` (the marble rolls inside it) and a tail on a `Rope`, which lives in the world and follows the way you really went.
-  Things inside turn the marble to glass: `roll` parts are children of `ball`, and `shell` swaps its material, so glow it through `hot` as well as `ballMat`.
+  `src/gear.js` draws what is worn, one builder per kind (`Gear`, `MAKE`; `Rack` for the hat): capes and banners hang on a group (`groups.middle` in `src/marble/outfit.js`) that sits at the marble's centre and never rolls. Cloth uses game time, so it stops when the game pauses.
+  A wrap is a band on that group (the marble rolls inside it) and a tail on a `Rope`, which lives in the world and follows the way you really went.
+  Things inside turn the marble to glass: `roll` parts are children of `ball`, and `shell` swaps its material, so glow it through `hot` as well as the marble's own `glow` (`src/marble/ball.js`).
   A class always wears its own hat; ending a dungeon run on floor 2 or deeper earns that hat for any class (`run_mage` and so on, in `endRun`). "Class hat" means no choice, and follows the class. A hat you pick stays on whatever you play.
   An item with `earn` instead of `cost` is won, never sold: `wardrobe.award(feat)`, listed in `FEATS`. The crown comes from the arena's wave 10 boss, and is kept even if you drop later.
   Every slot always offers its default. Never rename an item's id. `worn(SAVE,slot)` says what to draw. `test/wardrobe.py`.
