@@ -1,8 +1,9 @@
 // The downhill run in progress: its clock, what pits add and combos take off, and how it ended.
+// Ask `isRacing()` first: only `countCombo` may be called when there is no race.
 import { placeFor, timesFrom } from './medals.js';
 
 /** Smashing this many in a row takes a second off. */
-export const STREAK = 5;
+const STREAK = 5;
 const PIT = 2; // seconds
 
 /**
@@ -56,7 +57,8 @@ export function countCombo(combo) {
   return true;
 }
 
-export const countdown = () => ({ pits: race.pits, combos: race.combos });
+/** Seconds added by pits and taken off by combos. */
+export const adjustments = () => ({ pits: race.pits, combos: race.combos });
 export const timeNow = () => Math.max(0, race.clock + race.pits - race.combos);
 export const medalTimes = () => timesFrom(race.gold);
 /** Of the track's scarecrows, from all you have smashed. */

@@ -1,5 +1,6 @@
 // Downhill: the clock, speed pads, medals, scarecrows and the daily. `just unit`.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, mock, test } from 'node:test';
 import * as daily from '../../src/downhill/daily.js';
 import { MEDALS, clock, medalOf, placeFor, timesFrom } from '../../src/downhill/medals.js';
@@ -37,12 +38,13 @@ test('a pit adds two seconds, every fifth in a row takes one off, and it never g
   race.startRace({ length: 100, count: 10, smashed: 0 });
   race.stepRace(3, fast);
   race.hitPit();
-  assert.equal(race.timeNow(), 5);
+  race.hitPit();
+  assert.equal(race.timeNow(), 7);
   const paid = Array.from({ length: 11 }, (_, i) => i + 1).filter(n => race.countCombo(n));
   assert.deepEqual(paid, [5, 10]);
-  assert.equal(race.timeNow(), 3);
-  assert.deepEqual(race.countdown(), { pits: 2, combos: 2 });
-  for (let i = 0; i < 5; i++) race.countCombo(5);
+  assert.equal(race.timeNow(), 5);
+  assert.deepEqual(race.adjustments(), { pits: 4, combos: 2 });
+  for (let i = 0; i < 8; i++) race.countCombo(5);
   assert.equal(race.timeNow(), 0);
 });
 
@@ -69,6 +71,16 @@ test('the end gives your time and medal, and a new race starts clean', () => {
   assert.equal(race.isRacing(), true);
   race.resetRace();
   assert.deepEqual([race.isRacing(), race.countCombo(5)], [false, false]);
+});
+
+test('the medal is for the final time, against a time that fits the length of the track', () => {
+  race.startRace({ length: 300, count: 1, smashed: 0 });
+  assert.deepEqual(race.medalTimes(), [15, 24, 34.5]);
+  race.stepRace(14, fast);
+  race.hitPit();
+  assert.deepEqual(race.endRace(), { time: 16, place: 1 });
+  race.countCombo(5);
+  assert.deepEqual(race.endRace(), { time: 15, place: 0 });
 });
 
 /* ---------- Medals ---------- */
@@ -109,7 +121,52 @@ test('a pad shoots you down the hill, once a second, only on the ground and on t
   assert.deepEqual(roll(0, 0), [13.5, 0]);
 });
 
+test('each pad pushes along its own stretch, and rests on its own, wherever you are', () => {
+  const facing = ax => level.pads().find(p => p.ax === ax);
+  for (let seed = 1; !facing(true) || !facing(false); seed++) seeded(seed, () => level.enterWorld(slopeWorld(12)));
+  resetPads();
+  const [a, b] = [facing(true), facing(false)];
+  const pushed = [];
+  const on = ({ x, z }, dt = 1 / 60) => {
+    let hit = false;
+    const marble = { x, z, vx: 0, vz: 0, fall: 0, air: false };
+    stepPads(dt, { marble, you: { topSpeed: 10 }, effect: () => (hit = true) });
+    if (hit) pushed.push([marble.vx, marble.vz]);
+    return hit;
+  };
+  assert.deepEqual([on(a), on(a), on(b), on(b)], [true, false, true, false]);
+  assert.deepEqual(pushed, [[13.5, 0], [0, 13.5]]); // prettier-ignore
+  on({ x: 999, z: 999 }, 1.1);
+  assert.equal(on(a), true);
+  on({ x: 999, z: 999 }, 1.1);
+  for (const side of [-1, 1]) {
+    const off = m => (b.ax ? { x: b.x + m * side, z: b.z } : { x: b.x, z: b.z + m * side });
+    const beside = m => (b.ax ? { x: b.x, z: b.z + m * side } : { x: b.x + m * side, z: b.z });
+    assert.deepEqual([on(off(1.62)), on(beside(2.02)), on(off(1.58))], [false, false, true]);
+    on({ x: 999, z: 999 }, 1.1);
+    assert.equal(on(beside(1.98)), true);
+    on({ x: 999, z: 999 }, 1.1);
+  }
+});
+
 /* ---------- The track ---------- */
+
+/* Everyone in the world must get the same daily track. If you change tracks on purpose, put the new values here. */
+test('a seed gives exactly this track: every scarecrow and coin in its place', () => {
+  const print = seed => {
+    roster.clear();
+    seeded(seed, () => level.enterWorld(slopeWorld(12)));
+    seeded(seed + 1, () => standScarecrows(add));
+    const short = v => Math.round(v * 1e4) / 1e4;
+    const crows = roster.all().map(e => [e.x, e.z, e.sp, e.look, e.rm].map(short));
+    const coins = coinSpots().map(spot => spot.map(short));
+    return createHash('md5')
+      .update(JSON.stringify([crows, coins]))
+      .digest('hex')
+      .slice(0, 8);
+  };
+  assert.deepEqual([145601, 145608, 145615].map(print), ['70a8239e', '5c5091a7', '1a5f12ef']);
+});
 
 test('everything on the track is a harmless scarecrow, on the floor, and counted in its room', () => {
   for (let seed = 1; seed < 25; seed++) {
@@ -210,7 +267,15 @@ test('coins stop paying at sixty a day, and count towards the day', () => {
 test('another day or a damaged save starts a new book, and today is kept', () => {
   noon(20800);
   const fresh = { day: 20800, best: {}, paid: 0, coins: 0 };
-  for (const d of [undefined, 'x', { day: 20800 }, { day: 20800, best: null }, { day: 20799, best: { mage: 1 } }])
+  for (const d of [
+    undefined,
+    'x',
+    { day: 20800 },
+    { day: 20800, best: null },
+    { day: 20799, best: { mage: 1 } },
+    { day: 20809, best: { mage: 1 } },
+    { day: 20800, best: 'x' },
+  ])
     assert.deepEqual(daily.bookOf({ daily: d }), fresh);
   const kept = { day: 20800, best: { mage: 9 }, paid: 25, coins: 3 };
   assert.equal(daily.bookOf({ daily: kept }), kept);
@@ -224,6 +289,19 @@ test('a race over midnight still counts for the day it began', () => {
   const save = { daily: { day: 20800, best: { mage: 50 }, paid: 10, coins: 0 } };
   assert.equal(daily.writeDown(save, { cls: 'mage', time: 40, place: -1 }).pay, 0);
   assert.deepEqual([save.daily.day, save.daily.best.mage], [20800, 40]);
+  assert.equal(daily.countCoin(save), true);
+  assert.deepEqual([save.daily.day, save.daily.coins], [20800, 1]);
+});
+
+test('times are kept to a hundredth, and hours left are rounded up', () => {
+  mock.timers.enable({ apis: ['Date'], now: 20800 * 864e5 + 5.5 * 36e5 });
+  daily.openDay();
+  /** @type {any} */
+  const save = {};
+  const run = time => daily.writeDown(save, { cls: 'mage', time, place: -1 });
+  assert.equal(run(31.236).hoursLeft, 19);
+  assert.equal(save.daily.best.mage, 31.24);
+  assert.equal(run(31.24).best, 'Your best is 0:31.2.');
 });
 
 /* ---------- Seeds ---------- */
@@ -232,6 +310,10 @@ test('a seed always gives the same numbers, and random is put back, even after a
   const real = Math.random;
   const draw = seed => seeded(seed, () => [Math.random(), Math.random()]);
   assert.deepEqual(draw(5), draw(5));
+  assert.deepEqual(
+    draw(145601).map(v => v.toFixed(6)),
+    ['0.167683', '0.253945'],
+  );
   assert.notDeepEqual(draw(5), draw(6));
   assert.throws(() =>
     seeded(1, () => {

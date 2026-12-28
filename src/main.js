@@ -491,7 +491,7 @@ const M={x:0,y:4,z:0,vx:0,vy:0,vz:0,air:false,fall:0};
 const speed=()=>Math.hypot(M.vx,M.vy,M.vz);
 const immune=()=>S.safe>0||ability.isShielded()||S.rush>0||!$('tune').hidden;
 let popT=0;function pop(t,d=.9,lost=false){$('pop').textContent=t;$('pop').classList.toggle('lost',lost);$('pop').style.opacity=1;popT=d}
-function hud(){$('info').classList.toggle('run',race.isRacing());$('ko').textContent=race.isRacing()?(({smashed,count})=>`${smashed} of ${count}`)(race.smashedOf(S.ko)):S.ko;$('wave').textContent=race.isRacing()?clock(race.timeNow()):S.den?(S.den.wave?'Wave '+S.den.wave:'Arena'):S.mode==='dungeon'?`Floor ${S.floor}, level ${S.lvl}`:'Wave '+S.wave;$('hp').innerHTML=Array.from({length:S.max},(_,i)=>`<i class="${i<S.hp?'':'off'}"></i>`).join('')}
+function hud(){const on=race.isRacing()&&race.smashedOf(S.ko);$('info').classList.toggle('run',race.isRacing());$('ko').textContent=on?`${on.smashed} of ${on.count}`:S.ko;$('wave').textContent=race.isRacing()?clock(race.timeNow()):S.den?(S.den.wave?'Wave '+S.den.wave:'Arena'):S.mode==='dungeon'?`Floor ${S.floor}, level ${S.lvl}`:'Wave '+S.wave;$('hp').innerHTML=Array.from({length:S.max},(_,i)=>`<i class="${i<S.hp?'':'off'}"></i>`).join('')}
 function place(){gear.moved();const inside=level.hasRooms(),x=inside?S.sx:0,z=inside?S.sz:0;Object.assign(M,{x,y:(inside?ground(x,z).h:0)+6,z,vx:0,vy:0,vz:0,fall:0,air:true});minis.moveTo(x,z);heat.clear();S.safe=2}
 function wave(){S.wave++;S.queue=Math.min(MAX-60,Math.round(T.horde+(S.wave-1)*12));S.spawnT=0;pop('Wave '+S.wave,1.3);hud()}
 /* ---------- The arena behind the door ---------- */
@@ -552,7 +552,7 @@ function dayDone(run){const d=daily.writeDown(SAVE,{cls:SAVE.cls,...run}),s=SAVE
 function toMenu(){S.on=S.dead=S.pick=false;race.resetRace();$('pick').hidden=$('hud').hidden=true;$('pop').style.opacity=0;$('start').hidden=false;purse();sayMode()}
 function finish(){
  const run=race.endRace(),{time:t,place:m}=run,at=race.medalTimes(),{name,col,prize,gold:pay}=medalOf(m),day=S.mode==='daily'&&dayDone(run);if(!day)gain(pay);sfx('level',.6)||thump(700,.3,.4);haptic('HEAVY');
- const {smashed,count}=race.smashedOf(S.ko),{pits,combos}=race.countdown(),why=[`${smashed} of ${count} smashed`];if(combos)why.push(`Combos: -${combos}s`);if(pits)why.push(`Pits: +${pits}s`);
+ const {smashed,count}=race.smashedOf(S.ko),{pits,combos}=race.adjustments(),why=[`${smashed} of ${count} smashed`];if(combos)why.push(`Combos: -${combos}s`);if(pits)why.push(`Pits: +${pits}s`);
  const star='<path d="M26 14l4 8 9 1-6.500 6 1.500 9-8-4.500-8 4.500 1.500-9-6.500-6 9-1z"/>',better=m<0?2:m-1,next=m?`${medalOf(better).name} was ${clock(at[better])}.`:'Best medal there is!';
  if(day)return showPick(`${name} run! ${clock(t)}`,[{id:'dayGo',icon:medal(col,star),name:'Go again',say:`${day.best} ${why.join('. ')}. ${next}${day.pay?` +${day.pay} gold.`:''}`,go:begin},
   {id:'dayX',icon:medal('#5a4bb0','<path d="M12 27l14-13 14 13h-4v12h-7v-8h-6v8h-7V27z"/>'),name:'Menu',say:`A new track in ${day.hoursLeft} hour${day.hoursLeft===1?'':'s'}. ${day.gold}`,go:toMenu}]);

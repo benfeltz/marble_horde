@@ -7,8 +7,8 @@ const DAYCOINS = 60;
 
 /** `best`: seconds, by class. `paid`: gold for medals. `coins`: how many you picked up. @typedef {{day: number, best: Record<string, number>, paid: number, coins: number}} Book */
 
-/** The day of the track you are on; it stays the same if midnight passes while you race. */
-let day = 0;
+/** The day of the track you are on, unset until you open one; it stays the same if midnight passes while you race. */
+let day;
 
 export const dayNow = () => Math.floor(Date.now() / DAY);
 
@@ -18,7 +18,7 @@ export function openDay() {
   return { floor: 3 + 3 * (day % 3), seed: day * 7 + 1 };
 }
 
-/** A day's book in the save, a new one if it is another day's or damaged. @returns {Book} */
+/** A day's book in the save. Puts a new one there if it is another day's or damaged. @returns {Book} */
 export function bookOf(save, n = dayNow()) {
   const d = save.daily;
   if (!d || d.day !== n || !d.best || typeof d.best !== 'object') save.daily = { day: n, best: {}, paid: 0, coins: 0 };
