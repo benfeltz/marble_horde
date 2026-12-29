@@ -13,7 +13,11 @@ const [TUB, TUB_DARK, IRON, ROCK, GOLD] = ['#c98a55', '#a06a40', '#8d95b2', '#a9
 
 export const GAUGE = 0.62; // metres from the middle to each rail
 const SLEEPERS = 0.95; // metres apart
-const PIECE = 0.5; // metres of rail in one box
+const PIECE = 0.5; // metres of rail between two joints
+const HALVES = [
+  [-1.05, 0],
+  [0, 1.05],
+]; // a sleeper in two parts, so its middle follows the ground too
 
 /** Metres along the track, to its side, and up from the ground right there, so it follows every bump. @param {Place} at @param {(x: number, z: number) => number} groundY @returns {(along: number, side: number, up: number) => Point} */
 const frameAt = (at, groundY) => (along, side, up) => {
@@ -31,22 +35,39 @@ function box(faces, p, { a0, a1, s0, s1, low, high }, top, side) {
   faces.quad(p(a1, s0, low), p(a1, s1, low), p(a1, s1, high), p(a1, s0, high), side);
 }
 
+/** A bar of rail or beam along a whole stretch, its pieces sharing their ends so it never breaks. @param {Triangles} faces @param {((along: number, side: number, up: number) => Point)[]} ends */
+function bar(faces, ends, { s0, s1, low, high }, top, side) {
+  for (let i = 1; i < ends.length; i++) {
+    const [p, q] = [ends[i - 1], ends[i]];
+    faces.quad(p(0, s0, high), q(0, s0, high), q(0, s1, high), p(0, s1, high), top);
+    faces.quad(p(0, s0, low), q(0, s0, low), q(0, s0, high), p(0, s0, high), side);
+    faces.quad(p(0, s1, low), q(0, s1, low), q(0, s1, high), p(0, s1, high), side);
+  }
+}
+
+/** A place with the direction smoothed over a joint. @param {import('../../types/world').Track} track @param {number} s @returns {Place} */
+function jointAt(track, s) {
+  const [a, b] = [placeAt(track, s - PIECE / 2), placeAt(track, s + PIECE / 2)];
+  const l = Math.hypot(a.tx + b.tx, a.tz + b.tz) || 1;
+  const { x, z } = placeAt(track, s);
+  return { x, z, tx: (a.tx + b.tx) / l, tz: (a.tz + b.tz) / l };
+}
+
 /** Sleepers and two rails for every track. Over a hole they stand on beams. @param {readonly import('../../types/world').Track[]} tracks @param {{groundY: (x: number, z: number) => number, isHole: (x: number, z: number) => boolean}} floor */
 export function trackShape(tracks, { groundY, isHole }) {
   const faces = new Triangles();
   for (const track of tracks) {
     for (let s = 0.3; s < track.length; s += SLEEPERS) {
-      const at = placeAt(track, s);
-      box(faces, frameAt(at, groundY), { a0: -0.2, a1: 0.2, s0: -1.05, s1: 1.05, low: -0.05, high: 0.07 }, WOOD, WOOD_SIDE); // prettier-ignore
+      const p = frameAt(jointAt(track, s), groundY);
+      for (const [s0, s1] of HALVES) box(faces, p, { a0: -0.2, a1: 0.2, s0, s1, low: -0.05, high: 0.1 }, WOOD, WOOD_SIDE); // prettier-ignore
     }
-    for (let s = 0; s < track.length - 0.01; s += PIECE) {
-      const at = placeAt(track, s + PIECE / 2);
-      const p = frameAt(at, groundY);
-      for (const side of [-GAUGE, GAUGE])
-        box(faces, p, { a0: -PIECE / 2 - 0.04, a1: PIECE / 2 + 0.04, s0: side - 0.085, s1: side + 0.085, low: 0.05, high: 0.19 }, STEEL, STEEL_SIDE); // prettier-ignore
-      if (!isHole(at.x, at.z)) continue;
-      for (const side of [-0.85, 0.85])
-        box(faces, p, { a0: -PIECE / 2, a1: PIECE / 2, s0: side - 0.12, s1: side + 0.12, low: -0.45, high: -0.02 }, WOOD, WOOD_SIDE); // prettier-ignore
+    const count = Math.round(track.length / PIECE);
+    const joints = Array.from({ length: count + 1 }, (_, i) => jointAt(track, (track.length * i) / count));
+    const ends = joints.map(at => frameAt(at, groundY));
+    for (const side of [-GAUGE, GAUGE]) bar(faces, ends, { s0: side - 0.085, s1: side + 0.085, low: 0.05, high: 0.22 }, STEEL, STEEL_SIDE); // prettier-ignore
+    for (let i = 0; i < count; i++) {
+      if (!isHole(joints[i].x, joints[i].z) && !isHole(joints[i + 1].x, joints[i + 1].z)) continue;
+      for (const side of [-0.85, 0.85]) bar(faces, [ends[i], ends[i + 1]], { s0: side - 0.12, s1: side + 0.12, low: -0.45, high: -0.02 }, WOOD, WOOD_SIDE); // prettier-ignore
     }
   }
   return faces.geometry();

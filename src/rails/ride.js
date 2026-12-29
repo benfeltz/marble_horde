@@ -1,16 +1,19 @@
 // Riding the rails: roll onto them at speed and they carry you along, faster than you could roll, round bends and over holes.
-// Lean across them, brake or flick to get off. Nothing holds you: a knock from the side or from below throws you off too.
+// Lean across them, brake or flick to get off, and a knock from the side or from below throws you off too. Only by a bridge do they hold you.
 import { forget } from '../marble/after-bounce.js';
 import { overFloor } from '../marble/over-floor.js';
 import { isInBend } from './bend.js';
 import { nearest, onTrack, placeAt } from './track.js';
-import { ground, inPit, tracks } from '../world/level.js';
+import { ground, isAtBridge, isGap, tracks } from '../world/level.js';
 
 /** @typedef {import('../../types/run').Marble} Marble */
 /** @typedef {import('../../types/world').Track} Track */
 /** @typedef {import('../marble/roll.js').Rolling} Rolling */
 
-const CATCHES = { speed: 4, along: 0.6 }; // metres a second, and how much of your speed must go the rail's way
+/** What it takes to catch you. `speed`: metres a second, `along`: how much of it must go the rail's way, `reach`: how far off, metres, if not the track's own. */
+const CATCHES = { speed: 4, along: 0.6 };
+const BRIDGE_CATCHES = { speed: 0.5, along: 0.2, reach: 3.4 }; // from wall to wall: a miss costs a heart
+const AHEAD = [0, 2, 4, 6, 8, 10, 12]; // metres down the track where a bridge already holds you: no hopping off just before it
 const RISE = 0.12; // metres you sit above the ground on them
 const FAST = 1.2; // of top speed: where they take you
 const PULL = 16; // metres a second, every second
@@ -41,15 +44,18 @@ function letGo() {
 
 /** @param {Marble} M @param {Rolling} now */
 function climbOn(M, { radius, groundY, feel }) {
+  const isBridge = isAtBridge(M.x, M.z);
+  if (rest > 0 && !isBridge) return;
+  const needs = isBridge ? BRIDGE_CATCHES : CATCHES;
   const v = Math.hypot(M.vx, M.vz);
-  if (v < CATCHES.speed || M.y > groundY(M.x, M.z) + radius + 0.5) return;
+  if (v < needs.speed || M.y > groundY(M.x, M.z) + radius + 0.5) return;
   for (const track of tracks()) {
     const { s, off } = nearest(track, M.x, M.z);
-    if (off > track.reach) continue;
+    if (off > (needs.reach ?? track.reach)) continue;
     const { tx, tz } = placeAt(track, s);
     const along = M.vx * tx + M.vz * tz;
     const isLeaving = !track.isLoop && (along > 0 ? s > track.length - 1 : s < 1);
-    if (Math.abs(along) < v * CATCHES.along || isLeaving) continue;
+    if (Math.abs(along) < v * needs.along || isLeaving) continue;
     const way = Math.sign(along);
     ride = { track, s, way, v, leaning: 0 };
     M.vx = tx * way * v; // all your speed goes along the rails, or the rest would count as a knock
@@ -65,6 +71,20 @@ function climbOn(M, { radius, groundY, feel }) {
 function pushOver({ push: { sx, sy } }, { tx, tz }, way) {
   const { x, z } = overFloor(sx, sy);
   return { along: (x * tx + z * tz) * way, x, z, across: Math.abs(-x * tz + z * tx) };
+}
+
+/** From just before a bridge to its far end. */
+const isHeld = () =>
+  AHEAD.some(d => {
+    const { x, z } = placeAt(ride.track, ride.s + d * ride.way);
+    return isGap(x, z);
+  });
+
+/** Whatever hits you there only changes how fast you go, or which way. @param {Marble} M */
+function holdOn(M, { tx, tz }) {
+  const along = M.vx * tx + M.vz * tz;
+  ride.way = Math.sign(along) || ride.way;
+  ride.v = Math.max(SLOWEST, Math.abs(along));
 }
 
 /** Was it hit, thrown or boosted away since the last step? Then the rails have lost it. @param {Marble} M */
@@ -119,17 +139,18 @@ function moveAlong(M, dt, { radius, feel }) {
 export function stepRide(M, dt, now) {
   if (!tracks().length) return false;
   rest -= dt;
-  if (!ride && rest <= 0) climbOn(M, now);
+  if (!ride) climbOn(M, now);
   if (!ride) return false;
   const at = placeAt(ride.track, ride.s);
-  if (isKnockedOff(M, at)) {
+  const isBridge = isHeld();
+  if (isBridge) holdOn(M, at);
+  else if (isKnockedOff(M, at)) {
     letGo();
     return false;
   }
   const push = pushOver(now, at, ride.way);
-  const isOverHole = !!inPit(M.x, M.z);
-  speedUp(isOverHole ? 0 : push.along, dt, now.settings.top); // over a hole you can't get off by yourself, only be knocked off
-  const isLeaning = push.across > LEAN && !isOverHole && !isInBend(ride.track, ride.s);
+  speedUp(isBridge ? 0 : push.along, dt, now.settings.top);
+  const isLeaning = push.across > LEAN && !isBridge && !isInBend(ride.track, ride.s);
   ride.leaning = isLeaning ? ride.leaning + dt : 0;
   if (ride.leaning > HOP_AFTER) hopOff(M, at, push, now.feel);
   else if (moveAlong(M, dt, now)) letGo();

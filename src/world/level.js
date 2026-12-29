@@ -141,6 +141,9 @@ export function inPit(x, z) {
 }
 /** Over a corridor without a floor, where only a track leads across. */
 export const isGap = (x, z) => !!inPit(x, z)?.gap;
+/** In a corridor without a floor, or on the last bit of floor before it. */
+export const isAtBridge = (x, z) =>
+  roomAt(x, z) < 0 && shown.pits.some(p => p.gap && x > p.x0 - 2 && x < p.x1 + 2 && z > p.z0 - 2 && z < p.z1 + 2);
 /** Within `r` of a pit or a column: nothing should be put down there. */
 export const nearPit = (x, z, r) =>
   shown.pits.some(p => x > p.x0 - r && x < p.x1 + r && z > p.z0 - r && z < p.z1 + r) ||

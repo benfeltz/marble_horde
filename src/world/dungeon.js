@@ -34,7 +34,7 @@ const beside = m =>
   [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [m.gx + a, m.gz + b]).filter(([a, b]) => a >= 0 && b >= 0 && a < 3 && b < 3); // prettier-ignore
 
 /** Which rooms there are, and which are joined. */
-function layRooms(floor) {
+function layRooms(floor, hasShortcut) {
   const rooms = [];
   const links = [];
   const used = {};
@@ -62,7 +62,7 @@ function layRooms(floor) {
       .filter(b => b && b.id > a.id && b !== exit && a !== exit && !links.some(l => joins(l, a, b)))
       .map(b => [a, b]),
   );
-  if (shortcuts.length) links.push(shortcuts[int(0, shortcuts.length - 1)]); // one shortcut, so it isn't all dead ends
+  if (hasShortcut && shortcuts.length) links.push(shortcuts[int(0, shortcuts.length - 1)]); // one shortcut, so it isn't all dead ends
   return { rooms, links, exit };
 }
 
@@ -134,8 +134,9 @@ const onRamp = (rooms, x, z) =>
     return Math.abs(u) < 3 && v > -7 && v < -1;
   });
 
-export function dungeonWorld(floor) {
-  const { rooms, links, exit } = layRooms(floor);
+/** `hasShortcut`: one corridor more than it needs, so you can go round in a circle. @param {number} floor */
+export function dungeonWorld(floor, { hasShortcut = true } = {}) {
+  const { rooms, links, exit } = layRooms(floor, hasShortcut);
   const halls = links.map(hallOf);
   const plan = blankPlan(CELL * 3);
   for (const c of halls) fill(plan, c, -1);

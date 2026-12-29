@@ -119,8 +119,9 @@ function pushApart(e, walk) {
 
 /** False if a slam or a pit took it. One smashed by your Second wind as it landed still counts as there, so you bounce off it. @param {Enemy} e @param {Walk} walk @param {Way} way @param {Game} game */
 function move(e, walk, way, dt, game) {
-  if (isAtGap(e, walk)) walk.mx = walk.mz = 0;
-  let stopped = slide(e, walk, dt);
+  const isAtEdge = isAtGap(e, walk);
+  if (isAtEdge) walk.mx = walk.mz = 0;
+  let stopped = slide(e, walk, dt) || (isAtEdge && e.st === 'run'); // a charge ends there as it does at a wall
   if (!e.gone && roundPost(e, walk, way, dt, game)) stopped = true;
   if (stopped && hitVine(e, game)) stopped = false;
   if (stopped && crash(e, game)) return false;
