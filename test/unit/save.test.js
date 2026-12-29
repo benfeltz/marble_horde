@@ -200,7 +200,7 @@ test('what you win costs nothing', async () => {
 });
 
 test('what you wear and choose is kept, and no choice leaves nothing behind', async () => {
-  const { wearItem, chooseSetting } = await start();
+  const { wearItem, chooseSetting } = await start('{}');
   wearItem('hat', 'cap');
   wearItem('back', 'cape_red');
   wearItem('hat', null);
@@ -211,17 +211,17 @@ test('what you wear and choose is kept, and no choice leaves nothing behind', as
 });
 
 test("the day's book is written with the next save", async () => {
-  const { keepDay, save, store } = await start();
+  const { keepDay, save, store } = await start('{}');
   keepDay({ day: 3, best: {}, paid: 0, coins: 1 });
   assert.equal(save.daily.coins, 1);
-  assert.equal(written(), null);
+  assert.equal(written().daily, undefined);
   store();
   assert.equal(written().daily.day, 3);
 });
 
 test('a day of many races and coins is still a plain save', async () => {
   const daily = await import('../../src/downhill/daily.js');
-  const { save, store, keepDay } = await start();
+  const { save, store, keepDay } = await start('{}');
   daily.openDay();
   daily.writeDown(save, { cls: 'mage', time: 20, place: -1 }, keepDay);
   for (let i = 0; i < 8000; i++) daily.countCoin(save, keepDay);
