@@ -4,7 +4,9 @@ import { after, before, beforeEach, test } from 'node:test';
 import * as THREE from 'three';
 import { BONE, HORN, SHARD, SKULL, SPARK as STRAW } from '../../src/bits.js';
 import { showBreak, showHit } from '../../src/enemies/art/pieces.js';
-import { drawBossBar, drawSpeedBar } from '../../src/screen/bars.js';
+import * as powerups from '../../src/pickups/powerups.js';
+import { drawBossBar, drawPowerupBars, drawSpeedBar } from '../../src/screen/bars.js';
+import { connectAbility } from '../../src/screen/ability-button.js';
 import * as board from '../../src/screen/board.js';
 import { drawMap, forTests as map } from '../../src/screen/map.js';
 import { hideMessage, say, stepMessage } from '../../src/screen/message.js';
@@ -200,10 +202,40 @@ test('only what you hit yourself flashes, and nothing flies far away or before t
   assert.ok(!names({}, 1).includes('flash'));
   assert.deepEqual(names({ x: 25 }, 0), []);
   showBreak(null, enemy({}), YOU, { vx: 5, vz: 0 }, 0);
-  showHit(null, enemy({}), { ...YOU, radius: 0.6, isHard: false });
+  showHit(null, enemy({}), { ...YOU, radius: 0.6, isBoss: false });
 });
 
 test('a hard knock throws more', () => {
-  const power = isHard => flying(bits => showHit(bits, enemy({}), { ...YOU, radius: 0.6, isHard })).power;
+  const power = isBoss => flying(bits => showHit(bits, enemy({}), { ...YOU, radius: 0.6, isBoss })).power;
   assert.deepEqual([power(false), power(true)], [1, 1.8]);
+});
+
+test('Rush and Freeze have a bar only while they last', () => {
+  const bars = { '.rush': element(), '.freeze': element() };
+  $('fx').querySelector = name => bars[name];
+  powerups.start('rush');
+  drawPowerupBars();
+  assert.deepEqual([bars['.rush'].hidden, bars['.freeze'].hidden], [false, true]);
+  powerups.stopEffects();
+  drawPowerupBars();
+  assert.equal(bars['.rush'].hidden, true);
+});
+
+test('Space fires once a press, and only during a run', () => {
+  let fired = 0;
+  let isPlaying = false;
+  let press;
+  $('act').addEventListener = () => {};
+  const listen = page.addEventListener;
+  page.addEventListener = (kind, act) => void (press = act);
+  connectAbility({ use: () => void fired++, isPlaying: () => isPlaying });
+  page.addEventListener = listen;
+  const space = { code: 'Space', repeat: false, preventDefault() {} };
+  press(space);
+  assert.equal(fired, 0, 'in the menus');
+  isPlaying = true;
+  press(space);
+  press({ ...space, repeat: true });
+  press({ ...space, code: 'KeyA' });
+  assert.equal(fired, 1);
 });
