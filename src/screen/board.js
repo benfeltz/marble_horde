@@ -54,10 +54,10 @@ export function drawRunGold(dt) {
   $('gold').classList.toggle('on', goldLeft > 0);
 }
 
-/** The board at the start of a run: a map and XP only where there are floors. @param {boolean} hasFloors */
-export function dressBoard(hasFloors) {
-  $('map').hidden = !hasFloors;
-  $('xp').hidden = !hasFloors;
+/** The board at the start of a run: in the arena mode there is no map and no XP. @param {boolean} hasMap */
+export function dressBoard(hasMap) {
+  $('map').hidden = !hasMap;
+  $('xp').hidden = !hasMap;
 }
 
 export const showGame = () => void ($('hud').hidden = false);

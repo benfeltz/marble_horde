@@ -35,7 +35,7 @@ export function drawBossBar(boss) {
   fill($('bossH'), clamp(boss.hp / boss.mhp, 0, 1));
 }
 
-export function drawTimers() {
+export function drawPowerupBars() {
   for (const kind of /** @type {const} */ (['rush', 'freeze'])) {
     /** @type {HTMLElement} */
     const bar = $('fx').querySelector('.' + kind);
