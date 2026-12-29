@@ -1,6 +1,6 @@
 // Draws the tracks of a level and the carts on them.
 import * as THREE from 'three';
-import { inPit, tracks } from '../world/level.js';
+import { colours, inPit, pits, tracks } from '../world/level.js';
 import { views } from './carts.js';
 import { cartShape, trackShape } from './shapes.js';
 
@@ -32,7 +32,12 @@ export class RailArt {
     this.#track.visible = tracks().length > 0;
     if (!this.#track.visible) return;
     this.#track.geometry.dispose();
-    this.#track.geometry = trackShape(tracks(), { groundY: this.#groundY, isHole: (x, z) => !!inPit(x, z) });
+    this.#track.geometry = trackShape(tracks(), {
+      groundY: this.#groundY,
+      isHole: (x, z) => !!inPit(x, z),
+      gaps: pits().filter(p => p.gap),
+      dark: colours()[0],
+    });
   }
 
   /** @param {number} time */

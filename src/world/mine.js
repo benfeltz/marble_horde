@@ -10,7 +10,8 @@ import { layPerimeter } from './mine-track.js';
 /** @typedef {import('../../types/world').Hall<Room>} Hall */
 
 const LANDING = 2; // metres of floor left at either end of a bridge
-const EXTRA = 0.7; // chance of a second bridge
+const CELL = 52; // metres from room to room: 14 more than in the dungeon, all of it bridge
+const BRIDGES = 0.6; // chance of one in a corridor that needn't have one
 const CLEAR = 1.4; // metres between a track and a column
 const FROM_WALL = 5.7; // metres: columns stand inside the track
 const CARTS_APART = 40; // metres along the track
@@ -20,15 +21,13 @@ const gapIn = ({ x0, x1, z0, z1, flat, a, b }) => ({
   ...(flat ? { x0: x0 + LANDING, x1: x1 - LANDING, z0, z1 } : { x0, x1, z0: z0 + LANDING, z1: z1 - LANDING }),
   y: Math.min(a.y, b.y),
   gap: true,
+  flat,
 });
 
-/** The way into the exit room, so there is always one you have to cross, and mostly one more. Never the first corridor you see. @param {World['D']} plan */
+/** The way into the exit room, so there is always one you have to cross, and many of the others. Never the first corridor you see. @param {World['D']} plan */
 function pickGaps({ halls, exit }) {
   const isWayOut = h => h.a === exit || h.b === exit;
-  const gaps = halls.filter(isWayOut);
-  const others = halls.filter(h => !isWayOut(h) && h.a.id && h.b.id);
-  if (others.length && Math.random() < EXTRA) gaps.push(others[(Math.random() * others.length) | 0]);
-  return gaps.map(gapIn);
+  return halls.filter(h => isWayOut(h) || (h.a.id && h.b.id && Math.random() < BRIDGES)).map(gapIn);
 }
 
 /** In side rooms, well apart: never in a corridor, where you couldn't get past. @param {Track} track @param {Room[]} rooms @param {number} count @returns {World['carts']} */
@@ -45,7 +44,7 @@ function putCarts(track, rooms, count) {
 
 /** @param {number} floor @returns {World} */
 export function mineWorld(floor) {
-  const world = dungeonWorld(floor, { hasShortcut: false }); // the track can only go round a tree
+  const world = dungeonWorld(floor, { hasShortcut: false, cell: CELL }); // the track can only go round a tree
   const track = layPerimeter(world.D);
   const inside = column => {
     const m = world.D.rooms[column.rm];

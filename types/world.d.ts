@@ -7,6 +7,8 @@ export interface Pit extends Box {
   exit?: boolean;
   /** a corridor without a floor, under a track. It is as high as the corridor would be, so it slopes, and enemies stop at its edge */
   gap?: boolean;
+  /** of a gap: the corridor runs along x */
+  flat?: boolean;
   /** where you are put back after falling in, downhill */
   out?: readonly number[];
 }

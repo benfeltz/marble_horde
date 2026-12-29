@@ -7,6 +7,8 @@ import * as carts from '../../src/rails/carts.js';
 import { groundY as drawnAt } from '../../src/marble/marble.js';
 import { resetRoll, stepRoll } from '../../src/marble/roll.js';
 import { isRiding, resetRide, stepRide } from '../../src/rails/ride.js';
+import { timbers } from '../../src/rails/trestle.js';
+import { wallHeights } from '../../src/world/walls.js';
 import { layTrack, nearest, onTrack, placeAt } from '../../src/rails/track.js';
 import * as level from '../../src/world/level.js';
 import { trackShape } from '../../src/rails/shapes.js';
@@ -311,6 +313,24 @@ test('rolling away from a bridge the rails leave you alone, and you can brake or
   lean(-tx, -tz);
   for (let t = 0; t < 0.4; t += DT) stepRoll(braking, DT, rolling);
   assert.ok(!isRiding());
+});
+
+test('a bridge is long, stands on timbers all along, and has no walls beside it', () => {
+  for (let floor = 1; floor < 13; floor++) {
+    const world = mineWorld(floor);
+    level.enterWorld(world);
+    for (const { x0, x1, z0, z1, flat } of world.PITS.filter(p => p.gap)) {
+      const length = flat ? x1 - x0 : z1 - z0;
+      assert.ok(length >= 14, `${length} metres`);
+      const feet = timbers(length)
+        .flat()
+        .map(([along]) => along);
+      assert.ok(Math.min(...feet) === 0 && Math.max(...feet) === length);
+      const half = level.size() / 2;
+      const [i, j] = flat ? [(x0 + x1) / 2 + half, z0 - 1 + half] : [x0 - 1 + half, (z0 + z1) / 2 + half];
+      assert.equal(wallHeights().has(`${Math.floor(i)},${Math.floor(j)}`), false);
+    }
+  }
 });
 
 test('one track goes through every room and both ways over every corridor, and never over a hole or by a column', () => {

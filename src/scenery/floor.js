@@ -4,7 +4,7 @@ import { corner, isFloor, isRamp, pits, size } from '../world/level.js';
 import { Triangles } from './triangles.js';
 
 const SHAFT = 6; // metres the walls of a hole go down
-const GAP = 7; // the same, under a bridge
+const GAP = 6; // metres you see of the rock at either end of a bridge
 const colour = c => new THREE.Color(c);
 const [LIGHT_SIDE, DARK_SIDE] = [colour('#3a2f74'), colour('#2f2663')];
 const [EXIT_GLOW, BOTTOM] = [colour('#ff7a1a'), colour('#1f1a45')];
@@ -23,17 +23,14 @@ function addHole(faces, { x0, x1, z0, z1, y, exit }) {
   faces.quad(bottom(a), bottom(d), bottom(c), bottom(b), exit ? EXIT_GLOW : BOTTOM);
 }
 
-/** A corridor's missing floor. Its edge goes up and down with the banks. @param {Triangles} faces @param {import('../../types/world').Pit} pit */
-function addGap(faces, { x0, x1, z0, z1, y }) {
+/** A corridor's missing floor: the cut ends of the corridor on either side, and nothing in between. @param {Triangles} faces @param {import('../../types/world').Pit} pit @param {THREE.Color} shade */
+function addGap(faces, { x0, x1, z0, z1, flat }, shade) {
   const half = size() / 2;
   /** @returns {import('./triangles.js').Point} */
-  const edge = (x, z) => [x, corner(x + half, z + half), z];
-  /** @returns {import('./triangles.js').Point} */
-  const deep = (x, z) => [x, y - GAP, z];
-  const side = (a, b, c, d, shade) => faces.quad(edge(a, b), edge(c, d), deep(c, d), deep(a, b), shade);
-  for (let x = x0; x < x1; x++) for (const z of [z0, z1]) side(x, z, x + 1, z, LIGHT_SIDE);
-  for (let z = z0; z < z1; z++) for (const x of [x0, x1]) side(x, z, x, z + 1, DARK_SIDE);
-  faces.quad(deep(x0, z0), deep(x0, z1), deep(x1, z1), deep(x1, z0), BOTTOM);
+  const edge = (x, z, down) => [x, corner(x + half, z + half) - down, z];
+  const cut = (a, b, c, d) => faces.quad(edge(a, b, 0), edge(c, d, 0), edge(c, d, GAP), edge(a, b, GAP), shade);
+  if (flat) for (const x of [x0, x1]) for (let z = z0; z < z1; z++) cut(x, z, x, z + 1);
+  else for (const z of [z0, z1]) for (let x = x0; x < x1; x++) cut(x, z, x + 1, z);
 }
 
 /** The floor of the level you are on. @param {{slabs: string[], ramps: string[]}} colours two of each, by turns */
@@ -55,6 +52,7 @@ export function floorShape(colours) {
       faces.quad(at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j), shade);
     }
   }
-  for (const p of pits()) (p.gap ? addGap : addHole)(faces, p);
+  const rock = colour(colours.slabs[1]).multiplyScalar(0.45);
+  for (const p of pits()) p.gap ? addGap(faces, p, rock) : addHole(faces, p);
   return faces.geometry();
 }

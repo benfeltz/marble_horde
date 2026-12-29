@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Triangles } from '../scenery/triangles.js';
 import { placeAt } from './track.js';
+import { addTrestles } from './trestle.js';
 
 /** @typedef {import('../scenery/triangles.js').Point} Point */
 /** @typedef {import('./track.js').Place} Place */
@@ -53,9 +54,10 @@ function jointAt(track, s) {
   return { x, z, tx: (a.tx + b.tx) / l, tz: (a.tz + b.tz) / l };
 }
 
-/** Sleepers and two rails for every track. Over a hole they stand on beams. @param {readonly import('../../types/world').Track[]} tracks @param {{groundY: (x: number, z: number) => number, isHole: (x: number, z: number) => boolean}} floor */
-export function trackShape(tracks, { groundY, isHole }) {
+/** Sleepers and two rails for every track. Over a hole they stand on beams, and over a gap on a trestle. @param {readonly import('../../types/world').Track[]} tracks @param {{groundY: (x: number, z: number) => number, isHole: (x: number, z: number) => boolean, gaps?: readonly import('../../types/world').Pit[], dark?: string}} floor */
+export function trackShape(tracks, { groundY, isHole, gaps = [], dark = '#000000' }) {
   const faces = new Triangles();
+  addTrestles(faces, gaps, { groundY, dark });
   for (const track of tracks) {
     for (let s = 0.3; s < track.length; s += SLEEPERS) {
       const p = frameAt(jointAt(track, s), groundY);

@@ -50,8 +50,8 @@ const copy = o => Object.freeze({ ...o });
 
 /** @param {World} w */
 function layoutOf({ D: plan, PITS: holes, ...w }) {
-  const pits = list(holes, ({ x0, x1, z0, z1, y, exit, gap, out }) =>
-    Object.freeze({ x0, x1, z0, z1, y, exit, gap, out: out && Object.freeze([...out]) }),
+  const pits = list(holes, ({ x0, x1, z0, z1, y, exit, gap, flat, out }) =>
+    Object.freeze({ x0, x1, z0, z1, y, exit, gap, flat, out: out && Object.freeze([...out]) }),
   );
   const rooms = list(plan?.rooms, ({ alive: _a, awake: _w, seen: _s, ...room }) => Object.freeze(room));
   return {
