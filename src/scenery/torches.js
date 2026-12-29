@@ -1,6 +1,6 @@
 // The torches on the tall walls, and the glow in the air round every fire. Without the picture you get just the glow.
 import * as THREE from 'three';
-import { corner, door, size } from '../world/level.js';
+import { corner, door, mood, size } from '../world/level.js';
 import { radial } from './gradients.js';
 import { TALL, neighbours } from '../world/walls.js';
 
@@ -18,11 +18,12 @@ export const FACING = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.
 const RIGHT = new THREE.Vector3(Math.SQRT1_2, 0, -Math.SQRT1_2);
 const UP = new THREE.Vector3(0, 1, 0).applyQuaternion(FACING);
 
-/** Where the plates go: every eight metres, away from corners and from the arena's gate. @param {import('../world/walls.js').Piece[]} pieces of tall wall */
+/** Where the plates go: every eight metres, away from corners and from the arena's gate, and fewer where it is dark. @param {import('../world/walls.js').Piece[]} pieces of tall wall */
 export function torchSpots(pieces) {
   const HALF = size() / 2;
   const has = neighbours(pieces);
   const gate = door();
+  const { torchOf } = mood();
   const spots = [];
   for (const piece of pieces) {
     const { i, j, left } = piece;
@@ -34,7 +35,7 @@ export function torchSpots(pieces) {
     const at = left ? [i - HALF + 1, y, along + 0.5] : [along + 0.5, y, j - HALF + 1]; // on the wall's face
     spots.push({ left, at: new THREE.Vector3(...at) });
   }
-  return spots;
+  return spots.filter((_, k) => k % torchOf === 0);
 }
 
 /** Drawn where it is, but sorted as if `by` metres nearer, so it doesn't sink into the wall. */

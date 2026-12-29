@@ -1,6 +1,7 @@
 // The level you are on. This file keeps its data; everyone else asks or tells it through these functions.
 // Layouts handed out are frozen: writing to one is an error. What changes while you play is asked for by room id.
 import { clamp } from '../util.js';
+import { moodOf } from './looks.js';
 
 /** @typedef {import('../../types/world').World} World */
 
@@ -80,6 +81,8 @@ export const isBare = () => !!WORLD.bare;
 export const isLab = () => !!WORLD.lab;
 export const colours = () => WORLD.pal; // frozen in looks.js
 export const stone = () => WORLD.tex;
+/** How it is lit. */
+export const mood = () => moodOf(WORLD.tex, WORLD.dark);
 export const isRamp = (x, z) => WORLD.ramp(x, z);
 
 /* ---------- The ground ---------- */

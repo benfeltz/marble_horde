@@ -4,8 +4,8 @@ import * as shots from '../classes/shots.js';
 import * as den from '../den/visit.js';
 import * as race from '../downhill/race.js';
 import * as roster from '../enemies/roster.js';
-import { FIRST_FLOOR, HAS_BIOMES, ONLY_MINES } from '../flags.js';
-import { forgetPlan, planBiomes, planOnlyMines } from '../run/biomes.js';
+import { FIRST_FLOOR, HAS_BIOMES, ONLY_DARK, ONLY_MINES } from '../flags.js';
+import { forgetPlan, planBiomes, planOnlyDark, planOnlyMines } from '../run/biomes.js';
 import * as tilt from '../input/tilt.js';
 import * as boosting from '../marble/boost.js';
 import * as cards from '../menus/cards.js';
@@ -58,7 +58,7 @@ function stayAwake() {
 }
 
 function startDungeon() {
-  if (HAS_BIOMES) (ONLY_MINES ? planOnlyMines : planBiomes)();
+  if (HAS_BIOMES) (ONLY_MINES ? planOnlyMines : ONLY_DARK ? planOnlyDark : planBiomes)();
   if (FIRST_FLOOR > 1) skipTo(FIRST_FLOOR);
   descend();
 }

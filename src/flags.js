@@ -12,6 +12,8 @@ export const FIRST_FLOOR = DEBUG ? firstFloor(asked.get('floor')) : 1;
 export const HAS_BIOMES = DEBUG && !asked.has('old');
 /** `?debug&mine` makes every floor a mine. */
 export const ONLY_MINES = DEBUG && asked.has('mine');
+/** `?debug&dark` makes every floor the lower dungeon. */
+export const ONLY_DARK = DEBUG && asked.has('dark');
 /** `?lesson` shows the first lesson every run, for trying it out. */
 export const LESSON = asked.has('lesson');
 /** `?art=off` plays without any pictures. */

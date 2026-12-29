@@ -1,6 +1,6 @@
 // The columns: a picture that fades when you are behind it, or plain stone without the picture.
 import * as THREE from 'three';
-import { columns, hasRooms } from '../world/level.js';
+import { columns, hasRooms, mood } from '../world/level.js';
 import { STONES, isMine } from '../world/looks.js';
 import { COLUMN_HEIGHT } from '../world/physics.js';
 import { swing } from '../world/surfaces.js';
@@ -28,7 +28,7 @@ function painted(column, map, cell) {
     const uv = g.attributes.uv; // four pictures side by side: one per stone, then the torch
     for (let i = 0; i < 4; i++) uv.setX(i, (uv.getX(i) + cell) / 4);
   }
-  const color = cell === null ? '#dcdce8' : '#c9c2e2';
+  const color = new THREE.Color(cell === null ? '#dcdce8' : '#c9c2e2').multiplyScalar(mood().columns); // light doesn't reach pictures
   const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map, color, transparent: true, alphaTest: 0.03 }));
   mesh.rotation.y = Math.PI / 4;
   mesh.position.set(column.x + column.r * 0.72, column.y, column.z + column.r * 0.72);
