@@ -54,11 +54,16 @@ export function offerSkills(then = () => {}) {
   offer(title, skills.pickThree(save).map(skillCard));
 }
 
-/** @param {string} k */
-export function takeSkill(k) {
+/** A level of a skill, and what it gives at once. @param {string} k */
+export function learn(k) {
   skills.raise(k);
   if (k === 'tough') addHeart();
   if (k === 'twin') ability.addCharge();
+}
+
+/** @param {string} k */
+export function takeSkill(k) {
+  learn(k);
   cards.closeCards();
   keepSafe(SAFE_AFTER);
   applyUpgrades();

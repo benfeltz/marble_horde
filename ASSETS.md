@@ -12,7 +12,7 @@
 | `sprite.decor` | columns and wall torch | 4 cells of 512px: column for floors 1-3, 4-6, 7-9, then the torch, mounted on the left-hand wall (the game mirrors it). If you replace the torch, update `PLATE` and `FIRE` in `src/scenery/torches.js` |
 | `sprite.bosses` | bosses, one row per move | same layout, 340px cells. Bull: stand, run, run. Toad: sit, gather, leap. Boulder: stand, step, tucked in. Ghost: float, sway, boo |
 | `sprite.traits` | what a boss wears and carries | 4x3 grid. Attack: thunder, mortars, embers, void. Weakness: front shield, target, collar, dizzy star. Twist: split, summon, rage, mines |
-| `back.crystal`, `back.forge`, `back.ruins` | the void below floors 1-3, 4-6, 7-9 (`src/scenery/backdrop.js`) | must tile; keep it darker and calmer than the floor. `scripts/seamless.py` fixes the edges |
+| `back.crystal`, `back.forge`, `back.ruins`, `back.mine` | the void below floors 1-3, 4-6, 7-9 and the mines (`src/scenery/backdrop.js`) | must tile; keep it darker and calmer than the floor. `scripts/seamless.py` fixes the edges |
 | `sprite.chests` | chests | 4 cells: wood shut, wood open, gold shut, gold open |
 | `sprite.lesson` | the first room's floor carvings | 3x2 grid of 256px cells, gold on transparent. Top: phone, pair of arrows, hand. Bottom: tap rings, swipe arrow, empty. The game draws the dark groove and the glow. Without it there is no lesson |
 | `sprite.extras` | armor helmets and toad spit | 4x2 grid of 256px cells. Top: the helmet from the front, facing right, back, facing left, spike in the middle of the cell. Bottom: spit round, squashed, stretched, drips on the right. `FIT` in `src/enemies/art/helmets.js` says how each body wears the helmet |
@@ -23,6 +23,9 @@
 | `sprite.bits` | what flies off when you hit things (`src/bits.js`) | 4x2 grid of 256px cells. Top: bone, skull, horn, armour shard. Bottom: dust, stone chip, hit flash, spark (pointing up). Dust and horns are tinted by the game |
 | `sprite.gates` | arena doors | 3 across, 5 down, cells of 512px: one gate per column, with its opening cut out. Rows: the stone, its gems lit, the used stone, the rubble that fills a used opening, and the outline of the part that is thick (no horns or axes). A cell is 5.6 units; the gate stands 18px above its bottom edge. The opening must match `ARCH` |
 | `sprite.swirl` | the magic in an arena door | 512px, round, centred: the game turns it |
+| `sprite.beamcolumn` | the mines' wooden columns | Same rules as `sprite.vinecolumn` |
+| `sprite.bats` | bats round the mines' bridges | 4 cells of 256px, one beat of the wings, the body in the middle of each |
+| `sprite.beams` | timber along the mines' tall walls | 1024x512, one post with its braces in the middle, see-through between the timbers. The beam must meet itself at the left and right edges: copies stand side by side |
 | `sprite.vinecolumn` | bouncy columns | One 512px cell, the column in the same place and size as in `sprite.decor` |
 | `sprite.vinewall` | bouncy walls | 1024x256, one whole piece with natural ends, not a repeating strip |
 | `sprite.webwall` | slingshot webs on walls | Same shape and rules as `sprite.vinewall` |
@@ -34,6 +37,7 @@
 | `floor.tile` | arena floor, and the stand-in for the ones below | seamless, near-white; multiplied by each floor's colours. Covers 4x4 world units |
 | `floor.cracked`, `floor.flagstone`, `floor.mossy` | dungeon floors 1-3, 4-6, 7-9, then round again (`STONES`) | same rules; `"tile": 8` makes one copy cover 8x8 units. Slabs 2 units wide line up with the checker |
 | `sfx.*` | one per event; search `src/` for `sfx('name'` | must be in `core`. A missing one falls back to a beep |
+| `floor.planks`, `floor.earth`, `floor.basalt` | the mines (`MINES` in `src/world/looks.js`) | same rules. `scripts/floor-picture.py` makes a generated picture seamless, bright and nearly colourless. Paint nothing that seems to stick up: the player would steer round it |
 | `music.menu`, `.crystal`, `.forge`, `.ruins`, `.boss` | menu, floors 1-3, 4-6, 7-9, boss fights (`pickMusic`) | `loop` is the loop length in seconds, printed by `scripts/make-sounds.py` |
 
 Other ids need a line of code in `useArt()` first.
@@ -59,7 +63,7 @@ Things the marble wears are not listed here: they come in packs, see `PACKS.md`.
   The cloth pictures (`.webp`) were made with Gemini Nano Banana 3 (`google/gemini-nano-banana-3`) through OpenRouter.
   Up to build 518564 the hats, bands, collar and pole were generated with Tencent Hunyuan3D 3.6; none of those are left.
 - `textures/title.webp`: the opening page picture, set in the page's CSS rather than the manifest. Same source as the next line.
-- `textures/horde.webp`, `ranged.webp`, `deep.webp`, `decor.webp`, `bosses.webp`, `traits.webp`, `back-*.webp`, `chests.webp`, `pickups.webp`, `bits.webp`, `vine-column.webp`, `vine-wall.webp`, `web-wall.webp`, `mud.webp`, `ice.webp`, `brazier.webp`: generated with Gemini Nano Banana 3 through OpenRouter, December 2026, on a
+- `textures/horde.webp`, `ranged.webp`, `deep.webp`, `decor.webp`, `bosses.webp`, `traits.webp`, `back-*.webp`, `chests.webp`, `pickups.webp`, `bits.webp`, `beam-column.webp`, `beams.webp`, `bats.webp`, `vine-column.webp`, `vine-wall.webp`, `web-wall.webp`, `mud.webp`, `ice.webp`, `brazier.webp`: generated with Gemini Nano Banana 3 through OpenRouter, December 2026, on a
   flat green background, then cut out with `scripts/cut-sprites.py`. Ask for a camera looking down 45 degrees and four even views.
   For movement, send the still picture back as a reference and ask for the same four views in two rows of poses.
   The iron collar's back half was erased by hand so that it wraps round the body.

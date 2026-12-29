@@ -6,6 +6,7 @@ const SIZE = 224; // pixels, both ways
 const ROOM_FOR_TRACK = 192;
 const EVERY = 5; // frames
 const TURN = 0.7071;
+const FITS = 114; // metres, the widest level that fits as it is
 const COLOURS = {
   unseen: '#ffffff33',
   clear: '#8d8aa6',
@@ -99,7 +100,9 @@ export function drawMap(marble) {
   pen ??= /** @type {HTMLCanvasElement} */ (document.getElementById('map')).getContext('2d');
   pen.setTransform(1, 0, 0, 1, 0, 0);
   pen.clearRect(0, 0, SIZE, SIZE);
-  const { scale, x, y } = level.isSlope() ? fitTrack() : { scale: 1.3 * TURN, x: SIZE / 2, y: SIZE / 2 };
+  const { scale, x, y } = level.isSlope()
+    ? fitTrack()
+    : { scale: 1.3 * TURN * Math.min(1, FITS / level.size()), x: SIZE / 2, y: SIZE / 2 };
   pen.setTransform(scale, scale, -scale, scale, x, y);
   const dotSize = 0.92 / scale; // the same on every map
   drawRooms(dotSize);

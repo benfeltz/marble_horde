@@ -1,6 +1,6 @@
 // Where walls stand round the floor, how tall each is, and what can hang on them. They stand outside the floor and change no physics.
 // Tall on the two far sides; low wherever they would stand between the camera and the floor.
-import { exitRoom, hangDoor, isFloor, nearPit, roomAt, rooms, size } from './level.js';
+import { exitRoom, hangDoor, isFloor, isGap, nearPit, roomAt, rooms, size } from './level.js';
 import { stripAt } from './surfaces.js';
 
 export const LOW = 0.55; // metres
@@ -13,6 +13,9 @@ export const AROUND = [-1, 0, 1].flatMap(b => [-1, 0, 1].map(a => [a, b])).filte
 /** By cell, not metres. */
 export const isFloorCell = (i, j) => isFloor(i - size() / 2 + 0.5, j - size() / 2 + 0.5);
 
+/** Floor to build a wall by: a bridge has none beside it. */
+const isSolidCell = (i, j) => isFloorCell(i, j) && !isGap(i - size() / 2 + 0.5, j - size() / 2 + 0.5);
+
 /** How tall the wall is on each cell that has one. @returns {Map<string, number>} by 'i,j' */
 export function wallHeights() {
   const N = size();
@@ -20,7 +23,7 @@ export function wallHeights() {
   for (let j = -1; j <= N; j++) {
     for (let i = -1; i <= N; i++) {
       if (isFloorCell(i, j)) continue;
-      const beside = AROUND.filter(([a, b]) => isFloorCell(i + a, j + b));
+      const beside = AROUND.filter(([a, b]) => isSolidCell(i + a, j + b));
       if (!beside.length) continue;
       const hides =
         beside.some(([a, b]) => a < 1 && b < 1) ||

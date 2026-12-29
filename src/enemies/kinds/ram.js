@@ -1,5 +1,5 @@
 // The ram: marks a line and charges along it. Step aside, or bait it through its own kind and into a wall.
-import { inCol, isFloor } from '../../world/level.js';
+import { inCol, isFloor, isGap } from '../../world/level.js';
 import { orbit, quit, turnTo } from './shared.js';
 
 /** @typedef {import('../../../types/enemies').Enemy} Enemy */
@@ -51,6 +51,7 @@ function markCharge(e, { dx, dz, game: { marble } }) {
   const l = Math.hypot(x, z) || 1;
   Object.assign(e, { wind: CHARGE.warning, ax: x / l, az: z / l, len: 1 });
   const isOpen = () =>
+    !isGap(e.x + e.ax * (e.len + 0.5), e.z + e.az * (e.len + 0.5)) &&
     isFloor(e.x + e.ax * (e.len + 0.5), e.z + e.az * (e.len + 0.5)) &&
     !inCol(e.x + e.ax * e.len, e.z + e.az * e.len, 0.4);
   while (e.len < LINE && isOpen()) e.len += 0.5;

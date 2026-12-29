@@ -13,6 +13,7 @@ import { HOUSE, medal } from '../menus/icons.js';
 import { haptic } from '../native.js';
 import * as coins from '../pickups/coins.js';
 import { unowned } from '../pickups/relics.js';
+import { lookOf } from '../run/biomes.js';
 import { giveLevel, heal, run, setFloor, setStart } from '../run/run.js';
 import { keepDay, save, store, tally } from '../save.js';
 import { say } from '../screen/message.js';
@@ -36,7 +37,7 @@ const putScarecrows = () => standScarecrows((x, z, big, rm) => newEnemy({ x, z, 
 /** A seed gives everyone the same track and the same scarecrows. @param {number} [seed] */
 export function startDownhill(seed = 0) {
   const build = () => slopeWorld(run.floor);
-  enterLevel(seed ? seeded(seed, build) : build());
+  enterLevel(seed ? seeded(seed, build) : { ...build(), ...lookOf(run.floor) });
   roster.clear();
   sweep();
   scenery.hatch.open();

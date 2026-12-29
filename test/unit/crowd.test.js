@@ -492,3 +492,25 @@ test('a vine throws them back and a web holds them, walking or flying', () => {
   fly(stuck, DT, game);
   assert.deepEqual([stuck.hung, stuck.x], [true, x]);
 });
+
+test('at a gap a walker stops, a charging ram is dazed, and one that is thrown falls in', () => {
+  enter({ PITS: [{ x0: 4, x1: 12, z0: -24, z1: 24, y: 0, gap: true }] });
+  game.marble.x = 16;
+  const walker = add(0, 0);
+  const ram = Object.assign(add(0, 9, { kind: 'ram' }), { st: 'run', tm: 1.2, ax: 1, az: 0 });
+  step(0.5);
+  assert.ok(ram.st === null && ram.stun > 1 && ram.x < 4, 'dazed at the edge');
+  step(3);
+  assert.ok(walker.x > 2 && walker.x < 4 && !walker.mode, 'waits at the edge');
+  walker.kx = 15;
+  step(0.5);
+  assert.equal(walker.mode, 2, 'thrown in');
+});
+
+test('a boss never pushes you into a gap, but back into its room', () => {
+  enter({ PITS: [{ x0: 4, x1: 12, z0: -24, z1: 24, y: 0, gap: true }] });
+  const e = boss({ x: 2.4, m: { id: -1, cx: -8, cz: 0, hx: 12, hz: 15 }, st: 'walk' });
+  Object.assign(game.marble, { x: 3.6, z: 0, vx: 0, vz: 0 });
+  touch(e, 0, game);
+  assert.ok(!level.isGap(game.marble.x, game.marble.z) && game.marble.vx < 1, `${game.marble.x}`);
+});

@@ -8,6 +8,7 @@ const LEAF = new THREE.Color('#7fe03a');
 const SILK = new THREE.Color('#e8f4ff');
 const GOLD = new THREE.Color('#ffc531');
 const MUD = new THREE.Color('#7a4a26');
+const SPARK_EVERY = 7; // steps of the marble
 const DUST = new THREE.Color('#e8d3b0');
 
 /** @type {[number, number]} */
@@ -27,6 +28,7 @@ const COLUMN_PITCH = [0.8, 0.9];
 export class Feel {
   #senses;
   #said = new Set();
+  #sparked = 0; // steps since the last sparks
 
   /** @param {Senses} senses */
   constructor(senses) {
@@ -137,6 +139,26 @@ export class Feel {
     const { sfx, thump, shake } = this.#senses;
     sfx('wall', 0.45, 0.55) || thump(60, 0.35, 0.14);
     shake(0.2, 0.6);
+  }
+
+  /** The rails caught it. @param {Point} at */
+  ontoRail({ x, y, z }) {
+    const { sfx, thump, haptic } = this.#senses;
+    this.#bits?.flash(x, y - 0.4, z, 1.2, GOLD);
+    sfx('rail', 0.5) || thump(520, 0.3, 0.2);
+    haptic('MEDIUM');
+  }
+  offRail({ x, y, z }) {
+    this.#bits?.dust(5, x, y - 0.3, z, 3, 0.8, DUST, 0.8);
+    this.#senses.thump(300, 0.2, 0.12);
+    this.#senses.haptic('LIGHT');
+  }
+  /** Steel on steel, now and then. @param {{x: number, y: number, z: number, vx: number, vz: number}} marble */
+  railSparks({ x, y, z, vx, vz }) {
+    this.#sparked = (this.#sparked + 1) % SPARK_EVERY;
+    if (this.#sparked) return;
+    const v = Math.hypot(vx, vz) || 1;
+    this.#bits?.sparks(2, x, y - 0.5, z, -vx / v, -vz / v, 5, GOLD);
   }
 
   boostReady() {

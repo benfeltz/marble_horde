@@ -18,6 +18,8 @@ export interface Run {
   combo: number; best: number; comboLeft: number;
   /** gold this run, points it earned, and the class hat it won */
   gold: number; points: number; hat?: string;
+  /** it started deeper down, to try something out, so it isn't counted */
+  skipped: boolean;
   /** time left: can't be hurt, slow motion, double damage */
   safe: number; slow: number; doubleLeft: number;
   /** until the next quake */
@@ -38,5 +40,5 @@ export interface Marble {
   /** seconds it has been falling into a hole, 0 if it isn't */
   fall: number;
   /** the hole it is falling into */
-  pit?: { x0: number; x1: number; z0: number; z1: number; y: number; exit?: boolean; out?: readonly number[] };
+  pit?: { x0: number; x1: number; z0: number; z1: number; y: number; exit?: boolean; gap?: boolean; out?: readonly number[] };
 }

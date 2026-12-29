@@ -7,15 +7,15 @@ import { PALETTES } from './looks.js';
 import { bankLeft, spin } from './shapes.js';
 import { growTerrain } from './terrain.js';
 
-const CELL = 38;
+const CELL = 38; // metres from room to room
 const int = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const joins = (link, a, b) => link.includes(a) && link.includes(b);
 
-function newRoom(gx, gz, from, id) {
-  const h = (CELL * 3) / 2;
+function newRoom(gx, gz, from, id, cell) {
+  const h = (cell * 3) / 2;
   const m = { gx, gz, hx: int(11, 14), hz: int(11, 14) };
-  m.cx = gx * CELL + CELL / 2 - h + int(-2, 2);
-  m.cz = gz * CELL + CELL / 2 - h + int(-2, 2);
+  m.cx = gx * cell + cell / 2 - h + int(-2, 2);
+  m.cz = gz * cell + cell / 2 - h + int(-2, 2);
   const depth = from ? from.depth + 1 : 0;
   return Object.assign(m, {
     depth,
@@ -34,13 +34,13 @@ const beside = m =>
   [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [m.gx + a, m.gz + b]).filter(([a, b]) => a >= 0 && b >= 0 && a < 3 && b < 3); // prettier-ignore
 
 /** Which rooms there are, and which are joined. */
-function layRooms(floor) {
+function layRooms(floor, hasShortcut, cell) {
   const rooms = [];
   const links = [];
   const used = {};
   const want = Math.min(8, 4 + floor);
   const add = (gx, gz, from) => {
-    const m = newRoom(gx, gz, from, rooms.length);
+    const m = newRoom(gx, gz, from, rooms.length, cell);
     used[gx + ',' + gz] = m;
     rooms.push(m);
     if (from) links.push([from, m]);
@@ -62,7 +62,7 @@ function layRooms(floor) {
       .filter(b => b && b.id > a.id && b !== exit && a !== exit && !links.some(l => joins(l, a, b)))
       .map(b => [a, b]),
   );
-  if (shortcuts.length) links.push(shortcuts[int(0, shortcuts.length - 1)]); // one shortcut, so it isn't all dead ends
+  if (hasShortcut && shortcuts.length) links.push(shortcuts[int(0, shortcuts.length - 1)]); // one shortcut, so it isn't all dead ends
   return { rooms, links, exit };
 }
 
@@ -134,10 +134,11 @@ const onRamp = (rooms, x, z) =>
     return Math.abs(u) < 3 && v > -7 && v < -1;
   });
 
-export function dungeonWorld(floor) {
-  const { rooms, links, exit } = layRooms(floor);
+/** `hasShortcut`: one corridor more than it needs, so you can go round in a circle. `cell`: metres from room to room, so more makes the corridors longer. @param {number} floor */
+export function dungeonWorld(floor, { hasShortcut = true, cell = CELL } = {}) {
+  const { rooms, links, exit } = layRooms(floor, hasShortcut, cell);
   const halls = links.map(hallOf);
-  const plan = blankPlan(CELL * 3);
+  const plan = blankPlan(cell * 3);
   for (const c of halls) fill(plan, c, -1);
   for (const m of rooms) fill(plan, boxOf(m), m.id);
   const PITS = digPits(rooms);

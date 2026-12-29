@@ -18,6 +18,7 @@ import { stepShake } from '../screen/shake.js';
 import * as skillSteps from '../skills/step.js';
 import { tuning } from '../tuning.js';
 import { hasRooms } from '../world/level.js';
+import { stepMinecarts } from './carts.js';
 import { denDoes, stepGate } from './den.js';
 import { keepAlive, stepWaves } from './arena-mode.js';
 import { powerupDoes, stepXp } from './collecting.js';
@@ -69,6 +70,7 @@ function stepEffects(dt) {
   stepTimers(dt);
   classes.stepClass(dt, save.cls, game);
   stepHazards(dt);
+  stepMinecarts(dt);
   powerups.stepPowerups(dt, game, powerupDoes);
 }
 

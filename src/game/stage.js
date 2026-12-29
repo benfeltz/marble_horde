@@ -21,6 +21,7 @@ import { haptic } from '../native.js';
 import { Closet, SLOTS } from '../wardrobe/packs.js';
 import { PickupArt } from '../pickups/art.js';
 import { ChestArt } from '../pickups/chest-art.js';
+import { resetCarts } from '../rails/carts.js';
 import { buyItem, save, wearItem } from '../save.js';
 import { Scenery } from '../scenery/scenery.js';
 import { hintAbility } from '../screen/ability-button.js';
@@ -34,6 +35,7 @@ import { worn } from '../wardrobe/owning.js';
 import { Wardrobe, gearOf } from '../wardrobe/wardrobe.js';
 import { arenaWorld } from '../world/arena.js';
 import * as level from '../world/level.js';
+import { moodOf } from '../world/looks.js';
 import { showPurse } from './report.js';
 import { championNow } from './you.js';
 
@@ -55,6 +57,7 @@ export const bits = () => loadedBits;
 function settle() {
   lesson.end();
   resetRoll();
+  resetCarts();
 }
 
 /** On to another level. `wantsGate`: look for a place for the way into the arena. @param {any} world @param {boolean} [wantsGate] */
@@ -62,6 +65,7 @@ export function enterLevel(world, wantsGate = false) {
   loadedBits?.clear();
   level.enterWorld(world);
   scenery.build(wantsGate);
+  view.dim(moodOf(level.stone()).air);
   settle();
 }
 enterLevel(arenaWorld()); // behind the title

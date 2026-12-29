@@ -2,6 +2,7 @@
 // Jumps come out of it naturally. What it runs into is in bumps.js.
 import { isRushing } from '../pickups/powerups.js';
 import { relic } from '../pickups/relics.js';
+import { resetRide, stepRide } from '../rails/ride.js';
 import { clamp } from '../util.js';
 import { ground, inPit, isFloor } from '../world/level.js';
 import { GRAVITY } from '../world/physics.js';
@@ -10,6 +11,7 @@ import { mudAt, resetSurfaces, splashes, wade } from '../world/surfaces.js';
 import { bounceOffColumn, bounceOffEdges, stepWeb } from './bumps.js';
 import * as grip from './grip.js';
 import * as afterBounce from './after-bounce.js';
+import { overFloor } from './over-floor.js';
 
 /** @typedef {import('../../types/run').Marble} Marble */
 /**
@@ -36,11 +38,9 @@ export function resetRoll() {
   grip.resetGrip();
   sunk = 0;
   sling.resetSling();
+  resetRide();
   resetSurfaces();
 }
-
-/** From the screen to the floor: the camera looks at it from 45 degrees. */
-export const overFloor = (sx, sy) => ({ x: (sx - sy) * Math.SQRT1_2, z: (-sx - sy) * Math.SQRT1_2 });
 
 /** @param {Marble} M @param {number} dt @param {Rolling} now */
 export function stepRoll(M, dt, now) {
@@ -48,7 +48,7 @@ export function stepRoll(M, dt, now) {
     fall(M, dt, now);
     return;
   }
-  if (stepWeb(M, dt, now)) return;
+  if (stepWeb(M, dt, now) || stepRide(M, dt, now)) return;
   throwHarder(M, dt, now);
   const push = pushOn(M, now);
   if (grip.stepGrip(M, dt)) now.feel.ontoIce();
@@ -125,7 +125,8 @@ function overPit(M, { radius, feel }) {
   const pit = inPit(M.x, M.z);
   if (!pit) return false;
   M.air = true;
-  if (M.y < pit.y + radius - 0.45) {
+  const edge = pit.gap ? ground(M.x, M.z).h : pit.y;
+  if (M.y < edge + radius - 0.45) {
     M.fall = 0.001;
     M.pit = pit;
     M.vx *= 0.3;

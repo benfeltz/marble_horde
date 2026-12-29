@@ -4,6 +4,8 @@ import * as shots from '../classes/shots.js';
 import * as den from '../den/visit.js';
 import * as race from '../downhill/race.js';
 import * as roster from '../enemies/roster.js';
+import { FIRST_FLOOR, HAS_BIOMES, ONLY_MINES } from '../flags.js';
+import { forgetPlan, planBiomes, planOnlyMines } from '../run/biomes.js';
 import * as tilt from '../input/tilt.js';
 import * as boosting from '../marble/boost.js';
 import * as cards from '../menus/cards.js';
@@ -22,12 +24,14 @@ import { startDaily } from './downhill.js';
 import { readyForDuel, resetDuel, startDuel } from './duel.js';
 import { stopWaiting } from './ending.js';
 import { descend } from './floors.js';
+import { skipTo } from './head-start.js';
 import { clearAttacks } from './place.js';
 import { refreshBoard } from './report.js';
 import { ring } from './stage.js';
 import { applyUpgrades } from './upgrades.js';
 
 function resetAll() {
+  forgetPlan();
   hideRunGold();
   boosting.refill();
   pause.resetPause();
@@ -53,12 +57,18 @@ function stayAwake() {
   navigator.wakeLock?.request('screen').catch(() => {});
 }
 
+function startDungeon() {
+  if (HAS_BIOMES) (ONLY_MINES ? planOnlyMines : planBiomes)();
+  if (FIRST_FLOOR > 1) skipTo(FIRST_FLOOR);
+  descend();
+}
+
 export function begin() {
   startSound();
   resetAll();
   const { mode } = run;
   dressBoard(mode === 'dungeon' || mode === 'daily');
-  if (mode === 'dungeon') descend();
+  if (mode === 'dungeon') startDungeon();
   else if (mode === 'daily') startDaily();
   else if (isDuel(mode)) startDuel();
   else startArenaMode();

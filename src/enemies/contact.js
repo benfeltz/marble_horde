@@ -1,5 +1,5 @@
 // What happens when the marble touches an enemy: fast enough and it takes a hit, too slow and you do.
-import { isFloor } from '../world/level.js';
+import { isFloor, isGap } from '../world/level.js';
 import { hit } from './damage.js';
 import { isFixed } from './kinds/index.js';
 
@@ -31,18 +31,21 @@ export function touch(e, speed, game) {
   } else bump(e, meet, game);
 }
 
+/** Floor that holds you. */
+const isFirm = (x, z) => isFloor(x, z) && !isGap(x, z);
+
 /** Never pinned: out of the boss, or towards the middle of the room if you are against the edge. @param {Boss} e @param {Meet} meet @param {{gap: number, isSlow: boolean}} how @param {Game} game */
 function slideOut(e, { nx, nz }, { gap, isSlow }, { marble: M, you }) {
   let [ox, oz] = [-nx, -nz];
   const clear = gap + you.radius + 0.3;
-  if (!isFloor(M.x + ox * clear, M.z + oz * clear)) {
+  if (!isFirm(M.x + ox * clear, M.z + oz * clear)) {
     ox = e.m.cx - e.x;
     oz = e.m.cz - e.z;
     const l = Math.hypot(ox, oz) || 1;
     ox /= l;
     oz /= l;
   }
-  if (isFloor(M.x + ox * gap, M.z + oz * gap)) {
+  if (isFirm(M.x + ox * gap, M.z + oz * gap)) {
     M.x += ox * gap;
     M.z += oz * gap;
   }

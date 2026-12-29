@@ -1,14 +1,16 @@
 // The braziers: big fires just outside the far corners of each room, where they can't block the view or a roll.
 import * as THREE from 'three';
-import { hasRooms, isFloor, isSlope, rooms, size } from '../world/level.js';
+import { hasRooms, isFloor, isSlope, rooms, size, stone } from '../world/level.js';
+import { isMine } from '../world/looks.js';
 
 const MOST = 40;
 const HEIGHT = 8; // metres
 const OUT = 2; // metres beyond the corner
 const SUNK = 3.6; // metres its foot is below the floor
 
-/** Where they stand, `[x, y, z]`. */
+/** Where they stand, `[x, y, z]`. None in the mines: with bridges and open drops beside the rooms they would hang in the air. */
 export function brazierSpots() {
+  if (isMine(stone())) return [];
   const HALF = size() / 2 + OUT;
   const corner = (m, x, z) => [m.cx + x * (m.hx + OUT), m.y, m.cz + z * (m.hz + OUT)];
   let spots;

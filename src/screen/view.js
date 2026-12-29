@@ -10,10 +10,11 @@ const RACING = { ahead: 0.38, down: 1, width: 17.5, farthest: 56 };
 const DUELLING = { ahead: 0.12, down: 0, width: 19, farthest: 62 };
 const BETWEEN = 0.35; // of the way to the rival
 const NEAREST = 30;
+const [SUN, SKY] = [0.8, 0.85]; // how bright, in the dungeon
 
 /** Dim and cool. Warmth comes from the torches (stored in the stone, see scenery/stone.js) and from the small lamp on the marble. */
 function makeSun() {
-  const sun = new THREE.DirectionalLight('#b9bcff', 0.8);
+  const sun = new THREE.DirectionalLight('#b9bcff', SUN);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
   Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 80 });
@@ -24,6 +25,7 @@ function makeSun() {
 export class View {
   #sun;
   #lamp;
+  #sky = new THREE.HemisphereLight('#a5a0ea', '#4a3468', SKY);
   #look = new THREE.Vector3(0, 2, 0);
   #want = new THREE.Vector3();
   #distance = 45;
@@ -37,9 +39,8 @@ export class View {
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(35, 1, 1, 200);
     this.#lamp = new THREE.PointLight('#fff1d8', 30, 9, 1.6);
-    const sky = new THREE.HemisphereLight('#a5a0ea', '#4a3468', 0.85);
     this.#sun = makeSun();
-    this.scene.add(this.#lamp, sky, this.#sun, this.#sun.target);
+    this.scene.add(this.#lamp, this.#sky, this.#sun, this.#sun.target);
     addEventListener('resize', () => this.#fit());
     this.#fit();
   }
@@ -61,6 +62,12 @@ export class View {
   /** Look here at once, instead of gliding over. @param {number} x @param {number} y @param {number} z */
   jumpTo(x, y, z) {
     this.#look.set(x, y, z);
+  }
+
+  /** The light that is everywhere: 1 for the dungeon, less for somewhere darker. The marble's own lamp stays as it is. @param {number} share */
+  dim(share) {
+    this.#sun.intensity = SUN * share;
+    this.#sky.intensity = SKY * share;
   }
 
   /** @param {{x: number, y: number, z: number}} marble */

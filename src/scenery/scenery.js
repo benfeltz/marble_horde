@@ -1,8 +1,11 @@
 // Everything a level looks like, put together: floor, walls, torches, columns, braziers, the gate, the way down and the view below.
 import * as THREE from 'three';
 import { PadArt } from '../downhill/pad-art.js';
-import { colours, isBare, stone } from '../world/level.js';
+import { RailArt } from '../rails/art.js';
+import { colours, isBare, pits, stone } from '../world/level.js';
 import { Backdrop } from './backdrop.js';
+import { Bats } from './bats.js';
+import { Beams } from './beams.js';
 import { Braziers } from './braziers.js';
 import { Columns } from './columns.js';
 import { floorShape } from './floor.js';
@@ -13,6 +16,7 @@ import { Stone } from './stone.js';
 import { TerrainArt } from './terrain-art.js';
 import { Torches, burning } from './torches.js';
 import { wallShape } from './walls.js';
+import { isMine, moodOf } from '../world/looks.js';
 import { tallPieces, wallHeights } from '../world/walls.js';
 
 const PLAIN = 'floor.tile'; // stands in until a floor's own stone has loaded, or for good if it can't
@@ -46,7 +50,10 @@ export class Scenery {
     this.shadows = new Shadows(scene);
     this.columns = new Columns({ scene, assets, shadow: (x, z, r) => this.shadows.add(x, z, r) });
     this.torches = new Torches({ scene, assets });
+    this.beams = new Beams({ scene, assets });
+    this.bats = new Bats({ scene, assets });
     this.braziers = new Braziers({ scene, assets });
+    this.rails = new RailArt({ scene, groundY });
   }
 
   /** The id of this level's stone. */
@@ -85,6 +92,7 @@ export class Scenery {
     this.gate.hang(wantsGate, this.#pieces);
     this.hatch.place();
     this.pads.place();
+    this.rails.place();
     this.#stoneId = stone();
     this.dress();
   }
@@ -92,18 +100,30 @@ export class Scenery {
   /** Put on every picture there is: for a new level, and again when they arrive. */
   dress() {
     this.dressFloor();
+    this.beams.build(isMine(this.#stoneId) ? this.#pieces : []);
+    this.bats.place(isMine(this.#stoneId) ? pits().filter(pit => pit.gap) : []);
     this.columns.build(this.#stoneId);
     const fires = this.braziers.place();
     this.#lamps = [...this.torches.hang(this.#pieces), ...fires];
     this.#stone.light(this.#floor, this.#lamps);
     this.#stone.light(this.#walls, this.#lamps);
     this.terrain.dress();
+    if (isMine(this.#stoneId)) this.#fetchTimber();
+  }
+
+  /** The mines' own pictures aren't in the first download. */
+  #fetchTimber() {
+    const missing = this.#assets.group('mine').filter(id => !this.#assets.has(id));
+    if (!missing.length || !this.#assets.ready) return;
+    this.#assets.preload(missing).then(() => {
+      if (isMine(this.#stoneId) && missing.some(id => this.#assets.has(id))) this.dress();
+    });
   }
 
   /** The stone and the view below that go with this floor, now or when they have loaded. */
   dressFloor() {
     this.#wearStone();
-    this.backdrop.hang(this.#stoneId);
+    this.backdrop.hang(this.#stoneId, moodOf(this.#stoneId).below);
   }
 
   #wearStone() {
@@ -124,6 +144,8 @@ export class Scenery {
     this.columns.draw(time, marble);
     this.terrain.draw(time, marble, marble.radius, push);
     this.pads.draw(time);
+    this.rails.draw(time);
+    this.bats.draw(time, marble, camera.quaternion, calm);
     this.gate.draw(calm ? 0 : time);
     this.hatch.draw(calm ? 0 : time, isExitLit);
   }

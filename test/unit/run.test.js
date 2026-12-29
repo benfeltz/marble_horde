@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import * as running from '../../src/run/run.js';
 import * as shaking from '../../src/screen/shake.js';
+import { firstFloor } from '../../src/run/first-floor.js';
 
 const { run } = running;
 /** Something that isn't quite a step, to be sure to pass a limit. */
@@ -251,4 +252,23 @@ test('a new wave starts coming at once, whatever was left of the last', () => {
   running.startWave(1, 100);
   running.stepWave(BIT, arena);
   assert.ok(came > 1);
+});
+
+test('the floor to start on is a whole number from 1, whatever the address says', () => {
+  const asked = [null, '', 'x', '0', '-3', '1', '7', '7.9', '1000'];
+  assert.deepEqual(asked.map(firstFloor), [1, 1, 1, 1, 1, 1, 7, 7, 99]);
+});
+
+test('test rooms and runs that skipped floors are not counted', () => {
+  const counted = mode => {
+    running.chooseMode(mode);
+    running.startRun();
+    return running.isCounted();
+  };
+  assert.deepEqual(['dungeon', 'arena', 'lab', 'mine'].map(counted), [true, true, false, false]);
+  counted('dungeon');
+  running.startAt(7);
+  assert.equal(running.nextFloor(), 7);
+  assert.deepEqual([running.isCounted(), running.pointsEarned()], [false, 0]);
+  assert.equal(counted('dungeon'), true, 'a new run is');
 });

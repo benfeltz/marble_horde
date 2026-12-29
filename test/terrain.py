@@ -40,6 +40,21 @@ with sync_playwright() as p:
     T('smashed bodies hang on the web',pg.evaluate("()=>{const P=proto;idle();const e=P.newEnemy(2,-21,false,-1,'grunt',true);Object.assign(e,{t:1,hp:.01});far(1);P.hit(e,1,0,3,-14,0);far(20);const y=e.y;far(20);return [!!e.hung,e.y===y]}"),lambda v:v==[True,True])
     T('the arena is itself afterwards',pg.evaluate("()=>{proto.setMode('arena');proto.begin();const r=[!!proto.WORLD.lab,proto.WORLD.muds===undefined];proto.setWorld(proto.arenaWorld(false));return [...r,proto.PITS.length]}"),lambda v:v==[False,True,2])
     T('enemies still fall into pits in the ordinary arena',pg.evaluate("()=>{const P=proto,p=P.PITS[0];P.S.queue=0;P.E.length=0;const e=P.newEnemy((p.x0+p.x1)/2,(p.z0+p.z1)/2,false,-1,'grunt',true);e.t=1;for(let i=0;i<20;i++){P.S.quiet=0;P.update(1/60)}return e.mode}"),lambda v:v==2)
+    # the mine's test room: rails to ride, carts to ram
+    pg.evaluate('''()=>{const P=proto,{S,M}=P;window.mine=(x,z,vx,vz,n,foes=[],each)=>{P.setMode('mine');P.begin();S.queue=0;P.E.length=0;P.powerTimers.next=99;P.inp.keys={};
+      for(const [a,b] of foes)Object.assign(P.newEnemy(a,b,false,-1,'grunt',true),{t:1,awake:true,stun:99});
+      Object.assign(M,{x,z,y:P.ground(x,z).h+.6,vx,vz,vy:0,air:false,fall:0});for(let i=0;i<n;i++){S.queue=S.quiet=0;P.update(1/60);if(each&&each(i))break}P.render();return [M.x,M.z,M.vx,M.vz]}}''')
+    T('rails carry you over a hole at more than top speed',pg.evaluate("()=>{let m=0;const r=mine(-11,7.3,9,0,120,[],()=>{m=Math.max(m,proto.M.vx);return proto.M.x>9});return [r[0]>9,proto.S.hp,m>proto.T.top]}"),lambda v:v==[True,5,True])
+    T('beside them you fall in as ever',pg.evaluate("()=>{let f=false;mine(-6,9.4,9,0,60,[],()=>f=f||proto.M.fall>0);return f}"),lambda v:v)
+    T('a rammed cart bowls over everyone on the track, and never hurts you',pg.evaluate("()=>{mine(-8,-8,15,0,60,[[1,-8],[2.5,-8.3],[4,-7.6]]);return [proto.S.ko,proto.S.hp]}"),lambda v:v==[3,5])
+    T('a minute of rolling about in the mine: you ride often, are never stuck, and nothing breaks',pg.evaluate('''()=>{const P=proto,{S,M}=P;P.setMode('mine');P.begin();let still=0,most=0,rides=0,was=false,bad=0,seed=7;const next=()=>(seed=seed*16807%2147483647)/2147483647;
+      for(let i=0;i<3600;i++){S.queue=S.quiet=0;P.E.length=0;if(i%40===0){const a=next()*6.28;P.inp.keys={r:+(Math.cos(a)>.3),l:+(Math.cos(a)<-.3),u:+(Math.sin(a)>.3),d:+(Math.sin(a)<-.3)}}S.hp=5;P.update(1/60);if(i%30===0)P.render();
+      const on=P.isRiding();if(on&&!was)rides++;was=on;const v=Math.hypot(M.vx,M.vz);still=v<.5&&!M.fall?still+1:0;most=Math.max(most,still);if(!Number.isFinite(M.x+M.y+M.vx)||!P.isFloor(M.x,M.z))bad++}P.inp.keys={};return [rides,most,bad]}'''),lambda v:v[0]>5 and v[1]<120 and v[2]==0)
+    seen=[]
+    for _ in range(3):
+        pg.evaluate("()=>{proto.setMode('mine');proto.begin();proto.render()}");pg.wait_for_function("proto.landMat.map&&proto.landMat.map===proto.assets.texture(proto.floorId)&&proto.scene.background?.isTexture",timeout=8000);seen.append(pg.evaluate('()=>proto.floorId'))
+    T('the mine shows its three floors by turns, each with its picture',sorted(seen),lambda v:v==['floor.basalt','floor.earth','floor.planks'])
+    T('the dungeon has no tracks or carts left over',pg.evaluate("()=>{proto.setMode('dungeon');proto.begin();proto.render();return [proto.WORLD.tracks===undefined,proto.isRiding()]}"),lambda v:v==[True,False])
     pg.evaluate("()=>{proto.setMode('lab');proto.begin()}")
     T('the test room loads its own floor and backdrop',pg.wait_for_function("proto.assets.texture('floor.mossy')&&proto.assets.texture('back.ruins')&&['vinecolumn','vinewall','webwall','mud','ice'].every(k=>proto.assets.texture('sprite.'+k))",timeout=8000) is not None,lambda v:v)
     # hot stone: laid only where you roll at smashing speed, and it cools. No columns: a vine one beside the marble bounces it up to speed

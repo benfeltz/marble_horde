@@ -15,6 +15,7 @@ import * as coins from '../pickups/coins.js';
 import { clearPickups } from '../pickups/all.js';
 import * as gems from '../pickups/gems.js';
 import * as powerups from '../pickups/powerups.js';
+import { isMineFloor, lookOf } from '../run/biomes.js';
 import { clearTimers, heal, nextFloor, run, setStart } from '../run/run.js';
 import { rememberLesson, save } from '../save.js';
 import { say } from '../screen/message.js';
@@ -23,6 +24,7 @@ import * as fires from '../skills/fires.js';
 import { sfx, thump } from '../sound/play.js';
 import { isBossFloor } from '../world/boss-floors.js';
 import { dungeonWorld } from '../world/dungeon.js';
+import { mineWorld } from '../world/mine.js';
 import * as level from '../world/level.js';
 import { spawnBoss } from './bosses.js';
 import { newEnemy } from './game.js';
@@ -61,8 +63,10 @@ export function descend() {
   race.resetRace();
   den.resetVisit();
   for (const floor of [run.floor, run.floor + 1]) assets.preload(assets.group('floor.' + floor)); // the next one's art loads while you play this one
-  const world = dungeonWorld(run.floor);
-  enterLevel(world, run.floor > 1 && !isBossFloor(run.floor) && Math.random() < 0.5);
+  const next = lookOf(run.floor + 1);
+  if (next) assets.preload([next.tex, ...(isMineFloor(run.floor + 1) ? assets.group('mine') : [])]);
+  const world = (isMineFloor(run.floor) ? mineWorld : dungeonWorld)(run.floor);
+  enterLevel({ ...world, ...lookOf(run.floor) }, run.floor > 1 && !isBossFloor(run.floor) && Math.random() < 0.5);
   roster.clear();
   fires.resetFires();
   clearPickups();

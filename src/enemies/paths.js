@@ -1,5 +1,5 @@
 // How enemies in other rooms find you: steps to the marble from every floor cell, worked out a few times a second.
-import { cellIndex, isFloor, isFloorCell, size } from '../world/level.js';
+import { cellIndex, isFloor, isFloorCell, isGap, size } from '../world/level.js';
 
 const EVERY = 0.3; // seconds
 const UNKNOWN = -1;
@@ -16,10 +16,13 @@ export function resetPaths() {
 /** Call every frame with the marble's place. */
 export function stepPaths(dt, x, z) {
   wait -= dt;
-  if (wait > 0 || !isFloor(x, z)) return;
+  if (wait > 0 || !isFloor(x, z) || isGap(x, z)) return;
   wait = EVERY;
   spreadFrom(cellIndex(x, z));
 }
+
+/** Only the marble can cross a gap. @param {number} k @param {number} N */
+const isGapCell = (k, N) => isGap((k % N) - N / 2 + 0.5, Math.floor(k / N) - N / 2 + 0.5);
 
 function spreadFrom(start) {
   const N = size();
@@ -34,11 +37,17 @@ function spreadFrom(start) {
   for (let at = 0; at < end; at++) {
     const k = queue[at];
     for (const n of [k + 1, k - 1, k + N, k - N]) {
-      if (n < 0 || n >= N * N || !isFloorCell(n) || steps[n] !== UNKNOWN) continue;
+      if (n < 0 || n >= N * N || !isFloorCell(n) || steps[n] !== UNKNOWN || isGapCell(n, N)) continue;
       steps[n] = steps[k] + 1;
       queue[end++] = n;
     }
   }
+}
+
+/** False on the far side of a gap: they wait there. */
+export function canReach(x, z) {
+  const N = size();
+  return steps.length !== N * N || steps[cellIndex(x, z)] !== UNKNOWN;
 }
 
 /**
