@@ -4,8 +4,8 @@ import { test } from 'node:test';
 import { forgetPlan, isMineFloor, lookOf, planBiomes } from '../../src/run/biomes.js';
 import { STONES, isMine } from '../../src/world/looks.js';
 
-const ALL = { upper: 1, mines: 1, lower: 1, depths: 1 };
-const NONE = { upper: 0, mines: 0, lower: 0, depths: 0 };
+const ALL = { upper: 1, mines: 1, dark: 1, depths: 1 };
+const NONE = { upper: 0, mines: 0, dark: 0, depths: 0 };
 const floors = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 
 test('without a plan every floor looks as it always did', () => {
@@ -14,7 +14,7 @@ test('without a plan every floor looks as it always did', () => {
   assert.ok(floors(1, 12).every(f => lookOf(f) === null && !isMineFloor(f)));
 });
 
-test('a run starts in the dungeon, goes through mines and lower dungeon in either order, and ends in the deep mines', () => {
+test('a run starts in the dungeon, goes through mines and dark dungeon in either order, and ends in the depths', () => {
   const orders = new Set();
   const uppers = new Set();
   for (let n = 0; n < 200; n++) {
@@ -22,11 +22,11 @@ test('a run starts in the dungeon, goes through mines and lower dungeon in eithe
     orders.add(floors(1, 14).map(f => (isMineFloor(f) ? 'm' : 'd')).join('')); // prettier-ignore
     uppers.add(lookOf(1).tex);
     assert.equal(lookOf(1).tex, lookOf(3).tex);
-    const lower = isMineFloor(4) ? 7 : 4;
-    assert.notEqual(lookOf(1).tex, lookOf(lower).tex);
+    const from = isMineFloor(4) ? 7 : 4;
+    assert.notEqual(lookOf(1).tex, lookOf(from).tex);
     assert.ok(
-      floors(1, 14).every(f => !!lookOf(f).dark === (f >= lower && f < lower + 3)),
-      'only the lower dungeon is dark',
+      floors(1, 14).every(f => !!lookOf(f).dark === (f >= from && f < from + 3)),
+      'only the dark dungeon is dark',
     );
     assert.ok(floors(10, 14).every(f => lookOf(f).tex === 'floor.basalt'));
     assert.ok(floors(1, 14).every(f => isMine(lookOf(f).tex) === isMineFloor(f)));
@@ -43,7 +43,7 @@ test('the mines alternate planks and earth, also when every floor is a mine', ()
 
 test('what you switch off is left out, and the rest moves up', () => {
   for (let n = 0; n < 50; n++) {
-    planBiomes({ ...NONE, lower: 1 });
+    planBiomes({ ...NONE, dark: 1 });
     assert.ok(floors(1, 14).every(f => lookOf(f).dark));
     planBiomes({ ...NONE, depths: 1 });
     assert.ok(floors(1, 14).every(f => lookOf(f).tex === 'floor.basalt'));

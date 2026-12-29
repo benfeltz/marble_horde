@@ -35,8 +35,9 @@ import { offerRelics } from './upgrades.js';
 
 /** @typedef {import('../../types/world').Room} Room */
 
-/** A new player's first floor starts with straw dummies to try things on. */
+/** A new player's first floor starts with straw dummies to try things on. Not in a mine, where the rails would catch you. */
 function teach() {
+  if (isMineFloor(run.floor)) return;
   const room = isWanted(run, save, tuning.lesson > 0) && lesson.begin(steering.isTilting());
   if (!room) return;
   const straw = { dummy: true, raised: true, sk: false, sp: 0, hp: 0.5, mhp: 0.5, s: 1.1 };

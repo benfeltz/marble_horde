@@ -31,7 +31,7 @@ const RUN = { floor: ['Start on floor', 1, 15, 1, 1, ''] };
 const SWITCHES = {
   upper: ['Upper dungeon', 1],
   mines: ['Mines', 1],
-  lower: ['Dark dungeon', 1],
+  dark: ['Dark dungeon', 1],
   depths: ['Depths', 1],
   lesson: ['Lesson on floor 1', 0],
 };
@@ -106,6 +106,14 @@ function drawSliders(place, rows) {
   }
 }
 
+/** What was remembered may be from another version, or edited by hand: only what the panel itself could set. @param {string} id @param {number} value */
+function allowed(id, value) {
+  if (SWITCHES[id]) return value ? 1 : 0;
+  const [, least, most, step] = TUNE[id] ?? RUN[id];
+  const steps = Math.round((Math.min(most, Math.max(least, value)) - least) / step);
+  return Number((least + steps * step).toFixed(3));
+}
+
 function drawPanel() {
   drawSwitches();
   drawSliders('runSliders', RUN);
@@ -122,7 +130,7 @@ export const showSensor = text => void ($('sensor').textContent = text);
 /** Once, at the start. @param {boolean} isDebug */
 export function connectTuning(isDebug) {
   const old = isDebug ? remembered() : {};
-  for (const id in START) if (typeof old[id] === 'number') values[id] = old[id];
+  for (const id in START) if (Number.isFinite(old[id])) values[id] = allowed(id, old[id]);
   drawPanel();
   $('reset').onclick = () => {
     Object.assign(values, START);

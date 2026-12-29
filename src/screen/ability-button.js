@@ -30,6 +30,7 @@ export function connectAbility({ use, isPlaying }) {
   });
   addEventListener('keydown', e => {
     if (e.code !== 'Space' || !isPlaying()) return;
+    if (/** @type {HTMLElement} */ (e.target).tagName === 'INPUT') return; // it ticks a box in Tune
     e.preventDefault();
     if (!e.repeat) use();
   });

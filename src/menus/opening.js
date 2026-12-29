@@ -1,4 +1,4 @@
-// The opening page: which mode, which class, your gold, and the two buttons only the debug flag shows.
+// The opening page: which mode, which class, your gold, and the buttons only the debug flag shows.
 import { CLS } from '../classes/table.js';
 import { clock } from '../downhill/medals.js';
 import { classIcon } from './icons.js';

@@ -14,7 +14,7 @@ const TAP_PICTURE = 1;
 const FLICK_PICTURE = 3; // metres before the edge
 const ABOVE = 2.9; // the first picture is just above the marble on screen
 
-/** `isAsked`: by the address, for trying it out. @param {{mode: string, floor: number}} run @param {{taught?: boolean, stats?: {runs?: number}}} save @param {boolean} isAsked */
+/** `isAsked`: in Tune, for trying it out. @param {{mode: string, floor: number}} run @param {{taught?: boolean, stats?: {runs?: number}}} save @param {boolean} isAsked */
 export const isWanted = ({ mode, floor }, save, isAsked) =>
   mode === 'dungeon' && floor === 1 && (isAsked || (!save.taught && !(save.stats?.runs > 0)));
 

@@ -231,12 +231,13 @@ test('Space fires once a press, and only during a run', () => {
   page.addEventListener = (kind, act) => void (press = act);
   connectAbility({ use: () => void fired++, isPlaying: () => isPlaying });
   page.addEventListener = listen;
-  const space = { code: 'Space', repeat: false, preventDefault() {} };
+  const space = { code: 'Space', repeat: false, target: { tagName: 'BODY' }, preventDefault() {} };
   press(space);
   assert.equal(fired, 0, 'in the menus');
   isPlaying = true;
   press(space);
   press({ ...space, repeat: true });
   press({ ...space, code: 'KeyA' });
-  assert.equal(fired, 1);
+  press({ ...space, target: { tagName: 'INPUT' } });
+  assert.equal(fired, 1, 'and in Tune it ticks a box');
 });

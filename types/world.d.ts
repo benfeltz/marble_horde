@@ -50,7 +50,7 @@ export interface World {
   N: number; F: Uint8Array; H: Float32Array; RID: Int8Array;
   PITS: LivePit[]; PILLARS?: Column[]; strips?: Strip[]; muds?: Patch[]; ices?: Patch[]; tracks?: Track[]; carts?: LaidCart[];
   pal: readonly string[]; tex: string; D: Dungeon | null; lab?: boolean;
-  /** lit like the lower dungeon; a mine has its own light all the same */
+  /** lit like the dark dungeon; a mine has its own light all the same */
   dark?: boolean;
   /** draws itself */
   bare?: boolean;
