@@ -24,6 +24,15 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: npm run lint
       - run: npm run build # also checks the cosmetic packs, without waiting for a Mac
+      # The website is built from two versions of the game: this one and the live one. If they can't be, nothing gets published
+      - run: TAG=$(scripts/live-tag.sh) && echo "LIVE_TAG=$TAG" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ env.LIVE_TAG }}
+          path: live
+      - run: node scripts/web.mjs
+        env:
+          LIVE_DIR: live
 
   test:
     runs-on: ubuntu-latest
