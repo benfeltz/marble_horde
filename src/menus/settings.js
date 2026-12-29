@@ -48,7 +48,7 @@ export function showSettings(save, setSound) {
   setSound(isOn(save, 'music'), isOn(save, 'fx'));
 }
 
-/** Once, at the start. @param {Choices} save @param {{choose: (name: any, value: string | boolean) => void, setSound: (music: boolean, fx: boolean) => void}} doing */
+/** Once, at the start. @param {Choices} save @param {{choose: typeof import('../save.js').chooseSetting, setSound: (music: boolean, fx: boolean) => void}} doing */
 export function connectSettings(save, { choose, setSound }) {
   const set = (name, value) => {
     choose(name, value);

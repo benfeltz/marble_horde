@@ -47,7 +47,7 @@ import * as powerups from './pickups/powerups.js';
 import * as relics from './pickups/relics.js';
 import * as running from './run/run.js';
 import * as saving from './save.js';
-import * as effects from './skills/step.js';
+import * as skillSteps from './skills/step.js';
 import * as fires from './skills/fires.js';
 import * as skills from './skills/levels.js';
 import * as minis from './skills/minis.js';
@@ -146,7 +146,7 @@ const data = {
   ...graves.forTests,
   shots: shots.forTests,
   ability: ability.forTests,
-  collapse: effects.forTests,
+  collapse: skillSteps.forTests,
   minis: minis.forTests,
   fires: fires.forTests,
   paused: pause.forTests,

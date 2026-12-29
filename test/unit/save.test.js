@@ -179,3 +179,14 @@ test("the day's book is written with the next save", async () => {
   store();
   assert.equal(written().daily.day, 3);
 });
+
+test('a day of many races and coins is still a plain save', async () => {
+  const daily = await import('../../src/downhill/daily.js');
+  const { save, store, keepDay } = await start();
+  daily.openDay();
+  daily.writeDown(save, { cls: 'mage', time: 20, place: -1 }, keepDay);
+  for (let i = 0; i < 8000; i++) daily.countCoin(save, keepDay);
+  daily.writeDown(save, { cls: 'mage', time: 30, place: -1 }, keepDay);
+  store();
+  assert.deepEqual([written().daily.coins, written().daily.best], [8000, { mage: 20 }]);
+});
