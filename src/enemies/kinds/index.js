@@ -1,6 +1,6 @@
 // The kinds of enemy that think or shoot. Grunts, big ones and elites only walk and are made in newcomers.js; bosses are in ../boss/.
 // A new special: a file here, a line in THINKERS, a pose in poses.js, a colour in ../tints.js, and a row in the picture `sprite.deep` with its zoom in the manifest.
-// A new shooter: a file here, a line in SHOOTERS, a pose, a colour, a row in `sprite.ranged` with its zoom in the manifest, how it wears a helmet (`FIT` in ../art/helmets.js), and its place where rooms are filled in main.js.
+// A new shooter: a file here, a line in SHOOTERS, a pose, a colour, a row in `sprite.ranged` with its zoom in the manifest, how it wears a helmet (`FIT` in ../art/helmets.js), and its place where rooms are filled (../placing.js).
 import { hasRooms, roomAt } from '../../world/level.js';
 import * as caller from './caller.js';
 import * as knight from './knight.js';

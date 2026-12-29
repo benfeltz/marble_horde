@@ -94,7 +94,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
 - **Nothing jumps:** controls keep their place whatever the text next to them says, so give text that changes a fixed height. `test/steady.py` tries every choice and measures.
 - **First lesson:** a new player's first floor starts in a room that teaches with pictures carved in the floor, no words: lean, tap at a straw dummy, flick through six more. In `src/lesson/`: `layout.js` says who gets it and where things go, `carving.js` is one picture, `lesson.js` the lesson as it goes on; `teach` in `src/game/floors.js` puts up the dummies, `drawLesson` in `draw.js` saves that you've had it.
   Nothing blocks the way. Dummies are enemies with `e.dummy`: they can't hurt you and give no XP or gold. Leaving the room sets `save.taught`, and anyone with a run in their save never sees it. `?lesson` shows it every run. `test/lesson.py`.
-- **Skill tree:** points from runs (`over`) unlock skills into that pool. By design it adds variety, not starting power.
+- **Skill tree:** points from runs (`bankRun` in `src/game/ending.js`) unlock skills into that pool. By design it adds variety, not starting power.
   Saved with the chosen class in localStorage `marble-save`. Keep skill ids stable or old saves break.
   It is also the game over screen: `endRun` (`src/game/ending.js`) plays a short slow-motion beat on the board, then `openTree`.
 - **Classes:** in `src/classes/`. `table.js` has the four (`CLS`), `ability.js` keeps charges, cooldown, the shield and the echo, `cast.js` aims and does what each ability does, `shots.js` moves arrows and fireballs, `art.js` draws. A quick tap (when the finger lifts), a second finger, Space, or the ability button (at once) all fire.
