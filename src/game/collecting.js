@@ -16,7 +16,6 @@ import * as skillSteps from '../skills/step.js';
 import { skill } from '../skills/levels.js';
 import { sfx, thump } from '../sound/play.js';
 import { isSlope } from '../world/level.js';
-import { descend } from './floors.js';
 import { burst, depth, game } from './game.js';
 import { gainGold } from './gold.js';
 import { refreshBoard } from './report.js';
@@ -44,18 +43,15 @@ function gemCaught() {
   sfx('orb', 0.2, PLING[Math.min(9, (share * 10) | 0)]) || thump(500 + Math.min(share, 1) * 500, 0.1, 0.09);
 }
 
-/** A level gained on the last floor can open its cards in the race, and choosing then ends the race. */
-const afterLevel = () => void (isSlope() && descend());
-
 /** @param {number} dt */
 export function stepXp(dt) {
   coins.stepCoins(dt, game, coinCaught);
   gems.stepGems(dt, game, gemCaught);
   showXp(run.xp / xpNeed());
-  if (marble.fall || !levelUp()) return;
+  if (marble.fall || isSlope() || !levelUp()) return; // no cards in a race: a level you bring along waits for the next floor
   refreshBoard();
   sfx('level', 0.6) || thump(700, 0.3, 0.4);
-  if (skillsLeft().length) offerSkills(afterLevel);
+  if (skillsLeft().length) offerSkills();
   else say('Level ' + run.level);
 }
 
