@@ -7,13 +7,13 @@ const $ = id => document.getElementById(id);
 let goldLeft = 0;
 
 /**
- * What the board needs to know. `race`: only while racing. `arenaWave`: only in the arena behind a gate, 0 before the first wave.
- * @typedef {{hasFloors: boolean, floor: number, level: number, wave: number, isDuel?: boolean, race?: {time: number}, arenaWave?: number}} Place
+ * What the board needs to know. `race`: only while racing. `champion`: only in a duel. `arenaWave`: only in the arena behind a gate, 0 before the first wave.
+ * @typedef {{hasFloors: boolean, floor: number, level: number, wave: number, champion?: {name: string, does: string}, race?: {time: number}, arenaWave?: number}} Place
  */
 
 /** Where you are, in words. @param {Place} place */
-export function placeName({ hasFloors, floor, level, wave, race, arenaWave, isDuel }) {
-  if (isDuel) return 'Duel';
+export function placeName({ hasFloors, floor, level, wave, race, arenaWave, champion }) {
+  if (champion) return champion.name;
   if (race) return clock(race.time);
   if (arenaWave !== undefined) return arenaWave ? 'Wave ' + arenaWave : 'Arena';
   return hasFloors ? `Floor ${floor}, level ${level}` : 'Wave ' + wave;
@@ -24,6 +24,8 @@ export function showBoard(place, { hp, max, smashed }) {
   $('info').classList.toggle('run', !!place.race);
   $('ko').textContent = String(smashed);
   $('wave').textContent = placeName(place);
+  $('mine').hidden = !place.champion;
+  $('mine').textContent = place.champion?.does ?? '';
   $('hp').innerHTML = Array.from({ length: max }, (_, i) => `<i class="${i < hp ? '' : 'off'}"></i>`).join('');
 }
 

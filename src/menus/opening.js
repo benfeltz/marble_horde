@@ -12,7 +12,7 @@ const MODES = {
   arena: { button: 'mArena', say: 'One arena, endless waves.' },
   daily: { button: 'mDaily', say: 'Combos take time off the clock.' },
   lab: { button: 'mLab', say: 'Try out boosts, vines, webs, mud and ice.' },
-  duel: { button: 'mDuel', say: 'Knock your rival into the lava.' },
+  duel: { button: 'mDuel', say: 'Your champion against an evil rival.' },
 };
 
 /** `best`: your best time on today's track, seconds, if you have one. */

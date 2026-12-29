@@ -18,6 +18,7 @@ import { leaveDen } from './den.js';
 import { burst } from './game.js';
 import { gainGold } from './gold.js';
 import { refreshBoard, showMode, showPoints, showPurse } from './report.js';
+import { playAs } from './you.js';
 
 const WORDS_STAY = 9; // seconds, longer than the wait
 const BEAT = 1100; // milliseconds of slow motion on the board before the menu
@@ -29,6 +30,7 @@ export const stopWaiting = () => clearTimeout(waiting);
 
 export function toMenu() {
   leaveRun();
+  playAs(null);
   cards.closeCards();
   race.resetRace();
   hideGame();

@@ -35,6 +35,7 @@ import { Wardrobe, gearOf } from '../wardrobe/wardrobe.js';
 import { arenaWorld } from '../world/arena.js';
 import * as level from '../world/level.js';
 import { showPurse } from './report.js';
+import { championNow } from './you.js';
 
 export const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('c'));
 export const view = new View(canvas);
@@ -99,7 +100,7 @@ export const feel = new Feel({ bits, sfx, thump, haptic, shake, say });
 const chosen = () => Object.fromEntries(Object.keys(SLOTS).map(slot => [slot, worn(save, slot)]));
 export const wearing = () => Object.values(chosen()).filter(Boolean);
 export function lookNow() {
-  const looks = chosen();
+  const looks = championNow() ?? chosen();
   return { hat: looks.hat, gear: gearOf(looks), cls: save.cls, colour: CLS[save.cls].col };
 }
 

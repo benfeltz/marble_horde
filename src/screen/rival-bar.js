@@ -1,6 +1,5 @@
 // The rival's name, its hearts and what it can do, at the top right, across from yours. It borrows the box of a boss's health bar.
-import { CLS } from '../classes/table.js';
-import { UP } from '../skills/table.js';
+import { describe } from '../duel/character.js';
 
 const $ = id => document.getElementById(id);
 let shown = '';
@@ -16,7 +15,7 @@ export function drawRivalBar({ who, hearts, most }) {
   $('bossH').parentElement.hidden = true;
   $('bossL').hidden = false;
   $('bossL').innerHTML = Array.from({ length: most }, (_, i) => `<i class="${i < hearts ? '' : 'off'}"></i>`).join('');
-  $('bossW').textContent = `${CLS[who.cls].name}: ${who.skills.map(id => UP[id].name).join(', ')}`;
+  $('bossW').textContent = describe(who);
 }
 
 /** Back to a boss's bar. */

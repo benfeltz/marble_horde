@@ -1,7 +1,7 @@
 // The duel: you against one marble on a platform over lava. A mode of its own. The rules are in src/duel/.
 import * as ability from '../classes/ability.js';
 import * as chains from '../duel/chains.js';
-import { YOURS, newCharacter } from '../duel/character.js';
+import { CHAMPIONS_USE, newChampion, newCharacter } from '../duel/character.js';
 import { winnerOf } from '../duel/clash.js';
 import { LAVA, duelWorld } from '../duel/platform.js';
 import { dropSlam, resetPowers, stepPowers } from '../duel/powers.js';
@@ -16,6 +16,7 @@ import { save } from '../save.js';
 import { say } from '../screen/message.js';
 import { shake, shakeTo } from '../screen/shake.js';
 import { offers, raise, skill } from '../skills/levels.js';
+import { UP } from '../skills/table.js';
 import { sfx, thump } from '../sound/play.js';
 import { tuning } from '../tuning.js';
 import { ITEMS } from '../wardrobe/packs.js';
@@ -25,6 +26,7 @@ import { game, newEnemy } from './game.js';
 import { putDown } from './place.js';
 import { refreshBoard } from './report.js';
 import { assets, closet, duelArt, enterLevel, feel, hotStone, ring } from './stage.js';
+import { playAs } from './you.js';
 
 const { rival } = rivals;
 const LAVA_COSTS = 2; // hearts, yours and its own
@@ -46,13 +48,20 @@ export const isOn = () => isDuel(run.mode) && rival.isHere;
 
 const wearable = slot => Object.keys(ITEMS).filter(id => ITEMS[id].slot === slot);
 
-/** Your skills: random ones you have unlocked, of those that matter here. */
+const ALL = { own: Object.keys(UP) };
+
+/** Random skills of those that matter here, unlocked or not: they are the champion's. @returns {Record<string, number>} the level of each */
 function drawSkills() {
+  /** @type {Record<string, number>} */
+  const levels = {};
   for (let i = 0; i < YOUR_SKILLS; i++) {
-    const left = offers(save).filter(k => YOURS.includes(k));
-    if (left.length) raise(left[(Math.random() * left.length) | 0]);
+    const left = offers(ALL).filter(k => CHAMPIONS_USE.includes(k));
+    const id = left[(Math.random() * left.length) | 0];
+    raise(id);
+    levels[id] = (levels[id] ?? 0) + 1;
   }
   if (skill.twin) ability.addCharge();
+  return levels;
 }
 
 export function startDuel() {
@@ -63,22 +72,24 @@ export function startDuel() {
   resetPowers();
   const who = newCharacter({ hats: wearable('hat'), backs: wearable('back') });
   rivals.arrive(who);
-  closet.load([who.hat, who.back].filter(Boolean));
   assets.preload(['floor.flagstone']);
   putDown();
   Object.assign(marble, { x: 8.5, z: 8.5 });
   standIn = newEnemy({ x: rival.x, z: rival.z, rm: -1, plain: true });
   Object.assign(standIn, { self: true, hp: PLENTY, mhp: PLENTY, s: rival.radius * 2, awake: true });
-  drawSkills();
+  const you = newChampion(save.cls, drawSkills(), wearable('back'));
+  playAs(you);
   powerups.waitForNext(Infinity);
-  say(who.name, 2.2);
+  closet.load([who.hat, who.back, you.hat, you.back].filter(Boolean));
+  say(`${you.called} vs ${who.called}`, 2.2);
 }
 
 /** After your skills are counted, which may give you more hearts. */
 export const readyForDuel = () => healAll();
 
-/** For a new run of any kind. */
+/** For a new run of any kind, and back in the menu. */
 export function resetDuel() {
+  playAs(null);
   rivals.leave();
   standIn = null;
 }

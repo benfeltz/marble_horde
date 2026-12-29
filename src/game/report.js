@@ -2,20 +2,23 @@
 import * as den from '../den/visit.js';
 import * as daily from '../downhill/daily.js';
 import * as race from '../downhill/race.js';
+import { describe } from '../duel/character.js';
 import { DEBUG } from '../flags.js';
 import * as opening from '../menus/opening.js';
-import { isDuel, run } from '../run/run.js';
+import { run } from '../run/run.js';
 import { save } from '../save.js';
 import { showBoard } from '../screen/board.js';
 import { canSpend } from '../skills/levels.js';
+import { championNow } from './you.js';
 
 export function refreshBoard() {
   const raced = race.isRacing() ? race.smashedOf(run.ko) : null;
+  const champion = championNow();
   const place = {
     hasFloors: run.mode === 'dungeon',
     floor: run.floor,
     level: run.level,
-    isDuel: isDuel(run.mode),
+    champion: champion ? { name: champion.name, does: describe(champion) } : undefined,
     wave: run.wave,
     race: raced ? { time: race.timeNow() } : undefined,
     arenaWave: den.isInside() ? den.waveNow() : undefined,

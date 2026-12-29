@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import * as brain from '../../src/duel/brain.js';
 import * as chains from '../../src/duel/chains.js';
-import { USES, YOURS, newCharacter } from '../../src/duel/character.js';
+import { CHAMPIONS_USE, USES, describe, newChampion, newCharacter, titleOf } from '../../src/duel/character.js';
 import { clash, winnerOf } from '../../src/duel/clash.js';
 import { duelWorld } from '../../src/duel/platform.js';
 import { dropSlam, resetPowers, stepPowers } from '../../src/duel/powers.js';
@@ -94,7 +94,7 @@ test('a rival is a class and three different skills it can use', () => {
     assert.ok(who.name && who.hat === 'crown' && who.back === null);
     assert.ok(who.cls !== 'bruiser' || !who.skills.includes('twin'), 'a skill it would not use');
   }
-  for (const id of [...USES, ...YOURS]) assert.ok(UP[id], id);
+  for (const id of [...USES, ...CHAMPIONS_USE]) assert.ok(UP[id], id);
 });
 
 test('it takes aim, then charges the way it last aimed', () => {
@@ -181,4 +181,13 @@ test('no knockback without its mark: both go when you or the rival fall', () => 
   rivals.forTests.falling = 0.1;
   it.step(0.7);
   assert.deepEqual([it.landed.length, it.marks().length], [0, 0]);
+});
+
+test('a champion is named for its best skill and wears the hat of its class', () => {
+  assert.equal(titleOf({ heavy: 1, fire: 2 }), 'Emberborn');
+  assert.equal(titleOf({ heavy: 1, fire: 1 }), 'the Unmoved');
+  for (const id of CHAMPIONS_USE) assert.ok(titleOf({ [id]: 1 }), id);
+  const who = newChampion('mage', { split: 2, twin: 1 }, []);
+  assert.match(who.name, /^\w+ the Many$/);
+  assert.deepEqual([who.hat, who.cls, describe(who)], ['mage', 'mage', 'Mage: Split, Double tap']);
 });

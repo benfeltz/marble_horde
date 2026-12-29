@@ -38,6 +38,10 @@ with sync_playwright() as p:
     for size in((375,531),(390,844),(744,900)):
         pg.set_viewport_size(dict(zip(('width','height'),size)));T(f'the rival card is out of the way on {size}',ev(CARD),lambda v:v==[])
     pg.set_viewport_size(was)
+    # you play a champion of the class you chose, with random skills and looks, and are yourself again after
+    CHAMP='''()=>{const P=proto,seen=new Set(),bad=[];for(const cls of ['archer','mage','bruiser','guardian'])for(let i=0;i<10;i++){P.setClass(cls);P.setMode('duel');P.begin();P.update(1/60);P.render();const who=document.getElementById('wave').textContent,does=document.getElementById('mine').textContent;seen.add(who);if(P.SAVE.cls!==cls||!who||!does.toLowerCase().startsWith(cls+': '))bad.push([who,does,cls])}
+      P.setMode('dungeon');P.begin();P.update(1/60);P.render();return [seen.size>12,bad,document.getElementById('mine').hidden]}'''
+    T('duel: you play a champion of your class, and are yourself again after',ev(CHAMP),lambda v:v==[True,[],True])
     # losing, quitting and both falling at once: ends once, back to the menu, and nothing is won or counted
     ENDS='''()=>{const P=proto,{S,M}=P,go=n=>{for(let i=0;i<n;i++)P.update(1/60)},R=P.duel.rival,keep=()=>JSON.stringify([P.SAVE.gold,P.SAVE.pts,P.SAVE.stats,P.SAVE.have]),was=keep(),out=[];
       const start=()=>{P.setMode('duel');P.begin();go(90);S.safe=0;P.duel.rim().forEach((p,i)=>P.duel.breakPiece(i,S.time))},over=(o,x)=>Object.assign(o,{x,z:0,y:o===M?.6:1,vx:x>0?9:-9,vz:0});
