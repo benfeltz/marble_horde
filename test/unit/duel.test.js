@@ -3,11 +3,13 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import * as brain from '../../src/duel/brain.js';
 import * as chains from '../../src/duel/chains.js';
-import { USES, newCharacter } from '../../src/duel/character.js';
+import { USES, YOURS, newCharacter } from '../../src/duel/character.js';
 import { clash, winnerOf } from '../../src/duel/clash.js';
 import { duelWorld } from '../../src/duel/platform.js';
+import { dropSlam, resetPowers, stepPowers } from '../../src/duel/powers.js';
 import * as rim from '../../src/duel/rim.js';
 import * as rivals from '../../src/duel/rival.js';
+import * as attacks from '../../src/enemies/attacks/attacks.js';
 import { UP } from '../../src/skills/table.js';
 import { seeded } from '../../src/util.js';
 import * as level from '../../src/world/level.js';
@@ -37,7 +39,7 @@ test('between the chains two good hits open a gap, one very hard one does too, a
   assert.equal(rim.isGap(-free, free), false);
   assert.equal(rim.strikeRim(ball(free, free - 0.5, 8, 8), 1), null, 'nothing stops you there now');
   assert.equal(rim.strikeRim(ball(-free, free, -10, 10), 1).end, 'broke');
-  assert.equal(rim.gaps().length, 2);
+  assert.equal(rim.views().filter(p => p.strength <= 0).length, 2);
 });
 
 test('the rim holds where a chain does; a broken chain drops its corner', () => {
@@ -90,8 +92,9 @@ test('a rival is a class and three different skills it can use', () => {
     const who = seeded(seed, () => newCharacter({ hats: ['crown'], backs: [] }));
     assert.equal(new Set(who.skills).size, 3);
     assert.ok(who.name && who.hat === 'crown' && who.back === null);
+    assert.ok(who.cls !== 'bruiser' || !who.skills.includes('twin'), 'a skill it would not use');
   }
-  for (const id of USES) assert.ok(UP[id], id);
+  for (const id of [...USES, ...YOURS]) assert.ok(UP[id], id);
 });
 
 test('it takes aim, then charges the way it last aimed', () => {
@@ -143,4 +146,39 @@ test('over the edge it falls, reaches the lava once, and comes back while it has
   assert.deepEqual(seen, ['over', 'lava', false]);
   assert.ok(rivals.rival.x < 0 && rivals.rival.hearts === 4 && !rivals.canBeHurt());
   rivals.leave();
+});
+
+/** A bruiser at x 0, about to throw its knockback at you beside it. */
+function aboutToSlam() {
+  attacks.resetAttacks();
+  resetPowers();
+  rivals.arrive({ name: 'Test', cls: 'bruiser', skills: [], hat: null, back: null });
+  Object.assign(rivals.forTests, { x: 0, z: 0, y: 1, falling: 0 });
+  const landed = [];
+  const step = seconds => {
+    const doing = { used() {}, slammed: at => landed.push(at.x) };
+    for (let t = 0; t < seconds; t += 0.01) stepPowers(0.01, { x: 2, z: 0, vx: 0, vz: 0 }, null, doing);
+  };
+  step(3.05);
+  return { landed, step, marks: () => attacks.views().filter(a => a.k === 'mark' && !a.dead) };
+}
+
+test('its knockback lands where it was marked, not where it has rolled to', () => {
+  const { landed, step, marks } = aboutToSlam();
+  assert.deepEqual([marks().length, marks()[0].x, landed.length], [1, 0, 0]);
+  rivals.forTests.x = 6;
+  step(0.7);
+  assert.deepEqual(landed, [0]);
+});
+
+test('no knockback without its mark: both go when you or the rival fall', () => {
+  const you = aboutToSlam();
+  dropSlam();
+  assert.equal(you.marks().length, 0);
+  you.step(0.7);
+  assert.deepEqual(you.landed, []);
+  const it = aboutToSlam();
+  rivals.forTests.falling = 0.1;
+  it.step(0.7);
+  assert.deepEqual([it.landed.length, it.marks().length], [0, 0]);
 });

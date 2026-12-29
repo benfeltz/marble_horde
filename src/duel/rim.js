@@ -33,7 +33,6 @@ export const middleOf = i => ((i + 0.5) / PIECES) * TURN;
 export const views = () => pieces.map(readOnly);
 /** Whether there is nothing to stop you that way. @param {number} x @param {number} z */
 export const isGap = (x, z) => !(pieces[pieceAt(angleOf(x, z))]?.strength > 0);
-export const gaps = () => pieces.flatMap((p, i) => (p.strength > 0 ? [] : [middleOf(i)]));
 
 /** @param {number} i @param {number} time */
 export function breakPiece(i, time) {

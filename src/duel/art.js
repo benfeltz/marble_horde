@@ -1,4 +1,4 @@
-// Everything you see of a duel. Made the first time you play one, and hidden everywhere else.
+// Everything you see of a duel. Made when the first one starts, and hidden everywhere else.
 import * as THREE from 'three';
 import { isBare, slant } from '../world/level.js';
 import { LavaArt } from './lava.js';
@@ -16,10 +16,12 @@ export class DuelArt {
     this.#shown = shown;
   }
 
-  #make() {
+  /** Before a duel, never while drawing. */
+  make() {
+    if (this.#parts) return;
     const { scene, assets, closet } = this.#shown;
     scene.add(this.#group);
-    return {
+    this.#parts = {
       lava: new LavaArt(this.#group),
       platform: new PlatformArt(this.#group, assets),
       rival: new RivalArt(scene, closet),
@@ -28,8 +30,7 @@ export class DuelArt {
 
   /** @param {{x: number, z: number}} you @param {{time: number, calm: boolean}} now `calm`: less motion */
   draw(you, { time, calm }) {
-    if (!this.#parts && !isBare()) return;
-    this.#parts ??= this.#make();
+    if (!this.#parts) return;
     this.#group.visible = isBare();
     this.#parts.rival.draw(you, time);
     if (!isBare()) return;

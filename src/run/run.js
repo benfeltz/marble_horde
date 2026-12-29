@@ -28,7 +28,7 @@ export const run = readOnly(data);
 
 /* ---------- Starting and ending ---------- */
 
-/** @param {string} mode `dungeon`, `arena`, `daily` `lab`, the test room, or `duel` and `chains`, the two kinds of duel */
+/** @param {string} mode `dungeon`, `arena`, `daily`, `duel`, or `lab`, the test room */
 export const chooseMode = mode => void (data.mode = mode);
 
 /** Everything back to the start, except the mode, where you stand and how long you are safe. */
@@ -46,7 +46,7 @@ export const leaveRun = () => void Object.assign(data, { on: false, dead: false 
 /** In the menus time still passes, for the crowd behind the title. @param {number} dt */
 export const passTime = dt => void (data.time += dt);
 
-/** Against one rival: on a platform with a rim that breaks, or one that hangs from chains. @param {string} mode */
+/** Against one rival, on a platform over lava. @param {string} mode */
 export const isDuel = mode => mode === 'duel';
 
 /** The points a run earns for the skill tree. None in the test room, a duel or the daily downhill. */

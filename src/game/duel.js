@@ -1,10 +1,10 @@
 // The duel: you against one marble on a platform over lava. A mode of its own. The rules are in src/duel/.
 import * as ability from '../classes/ability.js';
 import * as chains from '../duel/chains.js';
-import { newCharacter } from '../duel/character.js';
+import { YOURS, newCharacter } from '../duel/character.js';
 import { winnerOf } from '../duel/clash.js';
 import { LAVA, duelWorld } from '../duel/platform.js';
-import { resetPowers, stepPowers } from '../duel/powers.js';
+import { dropSlam, resetPowers, stepPowers } from '../duel/powers.js';
 import * as rim from '../duel/rim.js';
 import * as rivals from '../duel/rival.js';
 import * as boosting from '../marble/boost.js';
@@ -15,7 +15,7 @@ import { healAll, isDuel, keepSafe, loseHeart, makeSafe, run } from '../run/run.
 import { save } from '../save.js';
 import { say } from '../screen/message.js';
 import { shake, shakeTo } from '../screen/shake.js';
-import { pickThree, raise, skill } from '../skills/levels.js';
+import { offers, raise, skill } from '../skills/levels.js';
 import { sfx, thump } from '../sound/play.js';
 import { tuning } from '../tuning.js';
 import { ITEMS } from '../wardrobe/packs.js';
@@ -24,7 +24,7 @@ import { endRun, runOut } from './ending.js';
 import { game, newEnemy } from './game.js';
 import { putDown } from './place.js';
 import { refreshBoard } from './report.js';
-import { assets, closet, enterLevel, feel, hotStone, ring } from './stage.js';
+import { assets, closet, duelArt, enterLevel, feel, hotStone, ring } from './stage.js';
 
 const { rival } = rivals;
 const LAVA_COSTS = 2; // hearts, yours and its own
@@ -46,7 +46,17 @@ export const isOn = () => isDuel(run.mode) && rival.isHere;
 
 const wearable = slot => Object.keys(ITEMS).filter(id => ITEMS[id].slot === slot);
 
+/** Your skills: random ones you have unlocked, of those that matter here. */
+function drawSkills() {
+  for (let i = 0; i < YOUR_SKILLS; i++) {
+    const left = offers(save).filter(k => YOURS.includes(k));
+    if (left.length) raise(left[(Math.random() * left.length) | 0]);
+  }
+  if (skill.twin) ability.addCharge();
+}
+
 export function startDuel() {
+  duelArt.make();
   enterLevel(duelWorld());
   chains.resetChains();
   rim.resetRim(chains.isHeld);
@@ -59,8 +69,7 @@ export function startDuel() {
   Object.assign(marble, { x: 8.5, z: 8.5 });
   standIn = newEnemy({ x: rival.x, z: rival.z, rm: -1, plain: true });
   Object.assign(standIn, { self: true, hp: PLENTY, mhp: PLENTY, s: rival.radius * 2, awake: true });
-  for (let i = 0; i < YOUR_SKILLS; i++) pickThree(save).slice(0, 1).forEach(raise);
-  if (skill.twin) ability.addCharge();
+  drawSkills();
   powerups.waitForNext(Infinity);
   say(who.name, 2.2);
 }
@@ -89,7 +98,7 @@ function rivalHurt(hearts) {
   sfx('big', 0.8) || thump(130, 0.5, 0.3);
   if (!rivals.loseHearts(hearts)) return;
   if (!rival.falling) shatter();
-  endRun('You win!', 2200);
+  endRun('You win!', 2200, true);
 }
 
 /** @param {'held' | 'cracked' | 'broke'} end @param {boolean} isChain */
@@ -170,11 +179,11 @@ function meet() {
   }
 }
 
-/** You against the rim, and over it. */
-function stepYou() {
+/** You against the rim, and over it. @param {number} dt */
+function stepYou(dt) {
   if (marble.fall) {
-    marble.x += marble.vx / 60;
-    marble.z += marble.vz / 60;
+    marble.x += marble.vx * dt;
+    marble.z += marble.vz * dt;
     return;
   }
   const you = youNow();
@@ -184,7 +193,9 @@ function stepYou() {
     Object.assign(marble, { x, z, vx, vz });
     hitRim(you, hit);
   }
-  if (rim.isOver(marble)) Object.assign(marble, { fall: 0.001, pit: LAVA });
+  if (!rim.isOver(marble)) return;
+  Object.assign(marble, { fall: 0.001, pit: LAVA });
+  dropSlam();
 }
 
 /** For `rolling.js`: you are in the lava. */
@@ -219,7 +230,7 @@ function passOn() {
 export function stepDuel(dt) {
   const { x, z } = chains.stepLean(dt);
   tip(x, z);
-  stepYou();
+  stepYou(dt);
   const isStill = powerups.isFrozen() || marble.fall > 0;
   const now = { you: marble, settings: tuning, time: run.time, isStill };
   for (let i = 0; i < 2 && run.on; i++) {

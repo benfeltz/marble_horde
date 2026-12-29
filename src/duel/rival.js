@@ -51,7 +51,6 @@ export function leave() {
 
 /* ---------- Being hit ---------- */
 
-export const isShielded = () => data.shield > 0;
 /** Something can hurt it now. */
 export const canBeHurt = () => data.isHere && !data.falling && data.safe <= 0 && data.shield <= 0;
 /** @param {number} seconds */

@@ -73,13 +73,14 @@ function toTree() {
   openTree({ reached, points: run.points, gold: run.gold, hat: run.hat });
 }
 
-/** Also how you quit. A race you stop counts for nothing, but its coins are yours. @param {string} why @param {number} [wait] milliseconds */
-export function endRun(why, wait = BEAT) {
+/** Also how you quit. A race you stop counts for nothing, but its coins are yours. @param {string} why @param {number} [wait] milliseconds @param {boolean} [isWon] a duel */
+export function endRun(why, wait = BEAT, isWon = false) {
   if (run.dead || !run.on) return;
   stopRun();
   finger.drop();
   haptic('HEAVY');
-  sfx('over', 0.8);
+  if (isWon) sfx('level', 1);
+  else sfx('over', 0.8);
   const isForFun = run.mode === 'daily' || isDuel(run.mode);
   if (!isForFun) bankRun();
   say(why, WORDS_STAY, !isForFun && why !== 'Run over');

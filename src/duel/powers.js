@@ -9,12 +9,11 @@ const REACH = 5.5; // metres of its knockback
 const SLAM = 0.6; // seconds of warning
 const EMBERS = { every: 0.45, above: 11 }; // seconds, metres a second
 
-/** `slam`: seconds until its knockback lands, 0 if none is coming. */
-const now = { cooldown: 3, slam: 0, mark: 0, again: 0, ember: 0 };
+/** `slam`: seconds until its knockback lands, 0 if none is coming. `at`: where. */
+const fresh = () => ({ cooldown: 3, slam: 0, mark: 0, at: { x: 0, y: 0, z: 0 }, again: 0, ember: 0 });
+const now = fresh();
 
-export function resetPowers() {
-  Object.assign(now, { cooldown: 3, slam: 0, mark: 0, again: 0, ember: 0 });
-}
+export const resetPowers = () => void Object.assign(now, fresh());
 
 /** @param {{x: number, z: number}} you */
 function wayTo(you) {
@@ -36,6 +35,7 @@ const CAST = {
   },
   bruiser() {
     now.slam = SLAM;
+    now.at = { x: rival.x, y: rival.y, z: rival.z };
     now.mark = attacks.mark(rival.x, rival.z, REACH, SLAM);
   },
   guardian() {
@@ -43,14 +43,18 @@ const CAST = {
   },
 };
 
-/** The knockback lands where it was marked, if the rival is still there to throw it. @param {number} dt @param {(at: {x: number, z: number, y: number}, reach: number) => void} slammed */
+/** Nothing lands after all: one of the two fell. */
+export function dropSlam() {
+  if (now.slam) attacks.cancel(now.mark);
+  now.slam = 0;
+}
+
+/** The knockback lands where it was marked, wherever the rival has rolled since. @param {number} dt @param {(at: {x: number, z: number, y: number}, reach: number) => void} slammed */
 function stepSlam(dt, slammed) {
   if (!now.slam) return;
+  if (rival.falling) return dropSlam();
   now.slam = Math.max(0, now.slam - dt);
-  if (rival.falling) {
-    attacks.cancel(now.mark);
-    now.slam = 0;
-  } else if (!now.slam) slammed({ x: rival.x, y: rival.y, z: rival.z }, REACH);
+  if (!now.slam) slammed(now.at, REACH);
 }
 
 /** Fire trail: it leaves flames where it charges. @param {number} dt */
@@ -77,7 +81,7 @@ export function stepPowers(dt, you, by, doing) {
   if (now.again > 0 && (now.again -= dt) <= 0) CAST[cls](you, by);
   if (now.cooldown > 0 || rival.mind.doing === 'charge' || !isUseful(you)) return;
   now.cooldown = CLS[cls].cd * SLOWER * (has('power') ? 0.7 : 1);
-  if (has('twin') && cls !== 'bruiser') now.again = 0.5;
+  if (has('twin')) now.again = 0.5;
   CAST[cls](you, by);
   doing.used(cls);
 }

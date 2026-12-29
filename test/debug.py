@@ -1,4 +1,4 @@
-"""The debug buttons on the opening page: gold, and wiping what is saved. Players never see them."""
+"""The debug buttons on the opening page: gold, and wiping what is saved. Players never see them. Also the duel, until it has a suite of its own in ci.yml."""
 import subprocess,sys
 from playwright.sync_api import sync_playwright
 from page import serve,ready,ROOT
@@ -38,5 +38,12 @@ with sync_playwright() as p:
     for size in((375,531),(390,844),(744,900)):
         pg.set_viewport_size(dict(zip(('width','height'),size)));T(f'the rival card is out of the way on {size}',ev(CARD),lambda v:v==[])
     pg.set_viewport_size(was)
+    # losing, quitting and both falling at once: ends once, back to the menu, and nothing is won or counted
+    ENDS='''()=>{const P=proto,{S,M}=P,go=n=>{for(let i=0;i<n;i++)P.update(1/60)},R=P.duel.rival,keep=()=>JSON.stringify([P.SAVE.gold,P.SAVE.pts,P.SAVE.stats,P.SAVE.have]),was=keep(),out=[];
+      const start=()=>{P.setMode('duel');P.begin();go(90);S.safe=0;P.duel.rim().forEach((p,i)=>P.duel.breakPiece(i,S.time))},over=(o,x)=>Object.assign(o,{x,z:0,y:o===M?.6:1,vx:x>0?9:-9,vz:0});
+      start();S.hp=1;R.mind.doing='tired';R.mind.left=9;over(M,-16.5);M.fall=0;go(90);out.push([S.on,R.hearts>=5]);
+      start();S.hp=2;R.hearts=2;over(M,-16.5);M.fall=0;over(R,16.5);R.falling=0;go(90);out.push(S.on);
+      start();P.endRun('Run over');out.push(S.on);P.setMode('dungeon');P.begin();go(20);out.push(P.duel.rival.isHere,keep()===was);return out}'''
+    T('duel: losing, both falling and quitting end it, and nothing is counted',ev(ENDS),lambda v:v==[[False,True],False,False,False,True])
     T('duel: hearts for both, lava costs two of them, and winning ends it',ev(DUEL,'duel'),lambda v:v==[v[0],True,True,2,2,True,False,True,True,1] and v[0]>=5)
 print('bad',bad);sys.exit(1 if bad else 0)

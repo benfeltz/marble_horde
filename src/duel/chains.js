@@ -37,16 +37,16 @@ function dropRim({ angle }, time) {
 /**
  * Something hit the rim at `angle`. Null if no chain is there, or it is the last one, which always holds.
  * @param {{angle: number, into: number}} hit @param {number} time
- * @returns {{end: 'cracked' | 'broke', angle: number} | null}
+ * @returns {{end: 'cracked' | 'broke'} | null}
  */
 export function strikeChain({ angle, into }, time) {
   const chain = chainAt(angle);
   if (!chain || into < HARD || (chain.strength === 1 && whole().length === 1)) return null;
   chain.strength--;
-  if (chain.strength > 0) return { end: 'cracked', angle: chain.angle };
+  if (chain.strength > 0) return { end: 'cracked' };
   chain.fell = time;
   dropRim(chain, time);
-  return { end: 'broke', angle: chain.angle };
+  return { end: 'broke' };
 }
 
 /** How the platform leans now: metres up for each metre along x and z. @param {number} dt */
