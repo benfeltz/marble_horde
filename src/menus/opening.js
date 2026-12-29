@@ -9,7 +9,7 @@ const SURE_FOR = 3000; // milliseconds in which a second tap wipes
 
 const MODES = {
   dungeon: { button: 'mDungeon', say: 'Hit them fast, then drop down the hole.' },
-  arena: { button: 'mArena', say: 'One arena, endless waves.' },
+  arena: { button: 'mArena', say: 'How many waves can you last?' },
   daily: { button: 'mDaily', say: 'Combos take time off the clock.' },
   lab: { button: 'mLab', say: 'Try out boosts, vines, webs, mud and ice.' },
   duel: { button: 'mDuel', say: 'Your champion against an evil rival.' },
