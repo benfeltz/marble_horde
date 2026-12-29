@@ -4,8 +4,8 @@ import * as shots from '../classes/shots.js';
 import * as den from '../den/visit.js';
 import * as race from '../downhill/race.js';
 import * as roster from '../enemies/roster.js';
-import { FIRST_FLOOR, HAS_BIOMES, ONLY_DARK, ONLY_MINES } from '../flags.js';
-import { forgetPlan, planBiomes, planOnlyDark, planOnlyMines } from '../run/biomes.js';
+import { DEBUG } from '../flags.js';
+import { forgetPlan, planBiomes } from '../run/biomes.js';
 import * as tilt from '../input/tilt.js';
 import * as boosting from '../marble/boost.js';
 import * as cards from '../menus/cards.js';
@@ -19,6 +19,7 @@ import { hideMessage } from '../screen/message.js';
 import { shakeTo } from '../screen/shake.js';
 import * as skillSteps from '../skills/step.js';
 import { startSound } from '../sound/play.js';
+import { tuning } from '../tuning.js';
 import { startArenaMode } from './arena-mode.js';
 import { startDaily } from './downhill.js';
 import { readyForDuel, resetDuel, startDuel } from './duel.js';
@@ -58,8 +59,8 @@ function stayAwake() {
 }
 
 function startDungeon() {
-  if (HAS_BIOMES) (ONLY_MINES ? planOnlyMines : ONLY_DARK ? planOnlyDark : planBiomes)();
-  if (FIRST_FLOOR > 1) skipTo(FIRST_FLOOR);
+  if (DEBUG) planBiomes(tuning); // players don't get the biomes until they are finished
+  if (tuning.floor > 1) skipTo(tuning.floor);
   descend();
 }
 

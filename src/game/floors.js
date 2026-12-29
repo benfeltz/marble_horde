@@ -4,7 +4,6 @@ import * as race from '../downhill/race.js';
 import { resetPaths, stepPaths } from '../enemies/paths.js';
 import { deepestSideRoom, fillFloor } from '../enemies/placing.js';
 import * as roster from '../enemies/roster.js';
-import { LESSON } from '../flags.js';
 import * as steering from '../input/steering.js';
 import { isWanted } from '../lesson/layout.js';
 import * as boosting from '../marble/boost.js';
@@ -27,6 +26,7 @@ import { dungeonWorld } from '../world/dungeon.js';
 import { mineWorld } from '../world/mine.js';
 import * as level from '../world/level.js';
 import { spawnBoss } from './bosses.js';
+import { tuning } from '../tuning.js';
 import { newEnemy } from './game.js';
 import { clearAttacks, lookAtStart, putDown } from './place.js';
 import { refreshBoard } from './report.js';
@@ -37,7 +37,7 @@ import { offerRelics } from './upgrades.js';
 
 /** A new player's first floor starts with straw dummies to try things on. */
 function teach() {
-  const room = isWanted(run, save, LESSON) && lesson.begin(steering.isTilting());
+  const room = isWanted(run, save, tuning.lesson > 0) && lesson.begin(steering.isTilting());
   if (!room) return;
   const straw = { dummy: true, raised: true, sk: false, sp: 0, hp: 0.5, mhp: 0.5, s: 1.1 };
   for (const [x, z] of room.dummies) Object.assign(newEnemy({ x, z, rm: -1, plain: true }), straw);

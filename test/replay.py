@@ -31,11 +31,11 @@ bad, errors = [], []
 
 with sync_playwright() as p:
     b = p.chromium.launch(channel='chrome', args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'])
-    url = serve() + '?art=off'
+    url = serve()
     for name in names:
         pg = b.new_page(viewport={'width': 390, 'height': 780})
         pg.on('pageerror', lambda e: errors.append(str(e)))
-        pg.add_init_script("window.__manual=true;Date.now=()=>1798000000000;localStorage.setItem('marble-save',JSON.stringify({stats:{runs:5},taught:true}))")
+        pg.add_init_script("window.__manual=window.__noArt=true;Date.now=()=>1798000000000;localStorage.setItem('marble-save',JSON.stringify({stats:{runs:5},taught:true}))")
         pg.goto(url)
         pg.wait_for_function('window.proto')
         pg.evaluate('()=>proto.artReady')

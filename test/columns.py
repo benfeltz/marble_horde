@@ -7,8 +7,8 @@ with sync_playwright() as p:
     b=p.chromium.launch(channel='chrome',args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox']);bad=[];errs=[]
     def T(name,v,ok):
         print(('ok  ' if ok(v) else 'FAIL'),name,v);bad.append(name) if not ok(v) else None
-    def page(path=''):
-        pg=b.new_page(viewport={'width':390,'height':780});pg.on('pageerror',lambda e:errs.append(str(e)));pg.add_init_script('window.__manual=true');pg.goto(serve()+path);ready(pg);return pg
+    def page(js=''):
+        pg=b.new_page(viewport={'width':390,'height':780});pg.on('pageerror',lambda e:errs.append(str(e)));pg.add_init_script('window.__manual=true;'+js);pg.goto(serve());ready(pg);return pg
     pg=page();ev=pg.evaluate
     T('few, and never at the start, the exit, a pit, a ramp or an edge',ev('''()=>{const bad=new Set(),per={};for(let i=0;i<300;i++){const w=proto.dungeonWorld(1+i%12),{rooms,exit}=w.D;for(const m of rooms){const cs=w.PILLARS.filter(c=>Math.abs(c.x-m.cx)<m.hx&&Math.abs(c.z-m.cz)<m.hz);per[cs.length]=(per[cs.length]||0)+1;if(cs.length&&(m===exit||m===rooms[0]))bad.add('start or exit');
         for(const c of cs){if(m.hx-Math.abs(c.x-m.cx)<5||m.hz-Math.abs(c.z-m.cz)<5)bad.add('edge');if(w.PITS.some(p=>c.x>p.x0-3&&c.x<p.x1+3&&c.z>p.z0-3&&c.z<p.z1+3))bad.add('pit');if([[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>w.ramp(c.x+a,c.z+b)))bad.add('ramp')}}}return [Object.keys(per).join(),per[0]>per[2],[...bad]]}'''),lambda v:v==['0,1,2',True,[]])
@@ -28,5 +28,5 @@ with sync_playwright() as p:
     # pictures
     ev('''()=>{const {S,M}=proto;for(const [i,d] of[[0,-1.6]]){const c=col();S.safe=99;put(c.x+d,c.z+d);for(let k=0;k<90;k++)proto.render()}}''');pg.screenshot(path='shots/column.png')
     ev('''()=>{const c=col(),m=proto.D.rooms.find(m=>m.id&&m!==proto.D.exit);put(m.cx-m.hx+4,m.cz-m.hz+6);for(let k=0;k<120;k++)proto.render()}''');pg.screenshot(path='shots/torches.png')
-    g=page('?art=off');T('without pictures: plain columns, no errors',g.evaluate('''()=>{proto.setMode('dungeon');proto.begin();for(let i=0;i<60&&!proto.PILLARS.length;i++){proto.S.floor=3;proto.descend()}proto.render();return [proto.posts.length===proto.PILLARS.length,proto.posts[0].mesh.geometry.type]}'''),lambda v:v==[True,'CylinderGeometry'])
+    g=page('window.__noArt=true');T('without pictures: plain columns, no errors',g.evaluate('''()=>{proto.setMode('dungeon');proto.begin();for(let i=0;i<60&&!proto.PILLARS.length;i++){proto.S.floor=3;proto.descend()}proto.render();return [proto.posts.length===proto.PILLARS.length,proto.posts[0].mesh.geometry.type]}'''),lambda v:v==[True,'CylinderGeometry'])
     T('no errors',errs,lambda v:v==[]);print('bad',bad);b.close();assert not bad

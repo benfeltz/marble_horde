@@ -15,21 +15,21 @@ const pick = list => list[(Math.random() * list.length) | 0];
 /** No plan: the run is over, or it doesn't have one. */
 export const forgetPlan = () => void (parts = []);
 
-/** For a new run: the upper dungeon, then the mines and the lower dungeon in either order, then the deep mines. */
-export function planBiomes() {
+/** Which kinds a run may have, 0 for no. @typedef {{upper: number, mines: number, lower: number, depths: number}} Wanted */
+
+/** For a new run: the upper dungeon, then the mines and the lower dungeon in either order, then the deep mines. What isn't wanted is left out, and the rest moves up. @param {Wanted} wanted */
+export function planBiomes(wanted) {
   const upper = pick(STONES);
   const lower = pick(STONES.filter(stone => stone !== upper));
   /** @type {Part[]} */
-  const middle = [{ kind: 'mine' }, { kind: 'lower dungeon', stone: lower }];
+  const middle = [];
+  if (wanted.mines) middle.push({ kind: 'mine' });
+  if (wanted.lower) middle.push({ kind: 'lower dungeon', stone: lower });
   if (Math.random() < 0.5) middle.reverse();
-  parts = [{ kind: 'dungeon', stone: upper }, ...middle, { kind: 'deep mine' }];
+  parts = middle;
+  if (wanted.upper) parts.unshift({ kind: 'dungeon', stone: upper });
+  if (wanted.depths) parts.push({ kind: 'deep mine' });
 }
-
-/** Mines from the first floor, for trying them out. */
-export const planOnlyMines = () => void (parts = [{ kind: 'mine' }, { kind: 'mine' }, { kind: 'mine' }, { kind: 'deep mine' }]); // prettier-ignore
-
-/** The lower dungeon from the first floor, in each stone in turn, for trying it out. */
-export const planOnlyDark = () => void (parts = STONES.map(stone => ({ kind: 'lower dungeon', stone })));
 
 /** @param {number} floor */
 const partOf = floor => parts[Math.min(parts.length, Math.ceil(bossTier(floor))) - 1];

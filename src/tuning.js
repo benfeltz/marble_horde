@@ -1,4 +1,4 @@
-// The numbers worth playing with, and the Tune panel that changes them. Only the debug build shows the panel and remembers what you changed.
+// The numbers worth playing with, what a new run is made of, and the Tune panel that changes them. Only the debug build shows the panel and remembers what you changed.
 import { keyFor } from './edition.js';
 import { readOnly } from './util.js';
 
@@ -24,8 +24,23 @@ const TUNE = {
   espeed: ['Enemy speed', 1, 7, 0.25, 3, ''],
 };
 
-/** @typedef {import('./input/steering.js').Settings & import('./marble/roll.js').Settings & Record<string, number>} Tuning */
-const START = Object.fromEntries(Object.entries(TUNE).map(([id, row]) => [id, row[4]]));
+/** About the next dungeon run. In the same order as TUNE's. @type {typeof TUNE} */
+const RUN = { floor: ['Start on floor', 1, 15, 1, 1, ''] };
+
+/** On or off, 1 or 0, also about the next dungeon run: what it is called, how it starts. @type {Record<string, [string, number]>} */
+const SWITCHES = {
+  upper: ['Upper dungeon', 1],
+  mines: ['Mines', 1],
+  lower: ['Dark dungeon', 1],
+  depths: ['Depths', 1],
+  lesson: ['Lesson on floor 1', 0],
+};
+
+/** @typedef {import('./input/steering.js').Settings & import('./marble/roll.js').Settings & import('./run/biomes.js').Wanted & Record<string, number>} Tuning */
+const START = Object.fromEntries([
+  ...Object.entries({ ...TUNE, ...RUN }).map(([id, row]) => [id, row[4]]),
+  ...Object.entries(SWITCHES).map(([id, row]) => [id, row[1]]),
+]);
 const values = /** @type {Tuning} */ ({ ...START });
 
 /** Always up to date: they change while you play. */
@@ -57,20 +72,44 @@ export function forgetTuning() {
   }
 }
 
-function drawSliders() {
-  $('sliders').innerHTML = Object.entries(TUNE)
+const inputOf = e => /** @type {HTMLInputElement} */ (e.target);
+
+function drawSwitches() {
+  $('switches').innerHTML = Object.entries(SWITCHES)
+    .map(
+      ([id, [name]]) =>
+        `<label for="t-${id}"><input type="checkbox" id="t-${id}"${values[id] ? ' checked' : ''}>${name}</label>`,
+    ) // prettier-ignore
+    .join('');
+  for (const id in SWITCHES) {
+    $('t-' + id).onchange = e => {
+      values[id] = Number(inputOf(e).checked);
+      remember();
+    };
+  }
+}
+
+/** @param {string} place the id of what they go in @param {typeof TUNE} rows */
+function drawSliders(place, rows) {
+  $(place).innerHTML = Object.entries(rows)
     .map(([id, [name, least, most, step, , unit]]) => {
       const now = values[id];
       return `<label for="t-${id}">${name}<output id="o-${id}">${now}${unit}</output><input type="range" id="t-${id}" min="${least}" max="${most}" step="${step}" value="${now}"></label>`;
     })
     .join('');
-  for (const [id, row] of Object.entries(TUNE)) {
+  for (const [id, row] of Object.entries(rows)) {
     $('t-' + id).oninput = e => {
-      values[id] = Number(/** @type {HTMLInputElement} */ (e.target).value);
+      values[id] = Number(inputOf(e).value);
       $('o-' + id).textContent = values[id] + row[5];
       remember();
     };
   }
+}
+
+function drawPanel() {
+  drawSwitches();
+  drawSliders('runSliders', RUN);
+  drawSliders('sliders', TUNE);
 }
 
 /** The panel is open: nothing can hurt you, so you can try things. */
@@ -84,11 +123,11 @@ export const showSensor = text => void ($('sensor').textContent = text);
 export function connectTuning(isDebug) {
   const old = isDebug ? remembered() : {};
   for (const id in START) if (typeof old[id] === 'number') values[id] = old[id];
-  drawSliders();
+  drawPanel();
   $('reset').onclick = () => {
     Object.assign(values, START);
     forgetTuning();
-    drawSliders();
+    drawPanel();
   };
 }
 
