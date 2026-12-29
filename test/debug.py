@@ -14,7 +14,7 @@ T('the pack check copes with a debug build',subprocess.run(['node','scripts/chec
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chrome',args=['--use-gl=angle','--use-angle=metal' if sys.platform=='darwin' else '--use-angle=swiftshader','--enable-unsafe-swiftshader']);url=serve()
     pg=b.new_page(viewport={'width':430,'height':932});pg.add_init_script('window.__manual=true');pg.goto(url);ready(pg)
-    T('players never see them',pg.is_visible('#dbg') or pg.is_visible('#mDuel'),lambda v:v is False);pg.close()
+    T('players never see them',pg.is_visible('#dbg') or pg.is_visible('#mLab'),lambda v:v is False);pg.close()
     for n,w,h in(('iphone',430,932),('small',375,667),('duo-cover',466,678),('duo-open',669,951),('duo-sideways',951,669)):
         pg=b.new_page(viewport={'width':w,'height':h});pg.add_init_script('window.__manual=true');pg.goto(url+'?debug');ready(pg);pg.wait_for_timeout(250);pg.screenshot(path=f'shots/debug-{n}.png')
         T(n+': both on screen',pg.evaluate("()=>[...document.querySelectorAll('#dbg button')].map(e=>e.getBoundingClientRect()).every(r=>r.width>0&&r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight)"),lambda v:v);pg.close()

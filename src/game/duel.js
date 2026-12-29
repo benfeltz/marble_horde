@@ -1,4 +1,4 @@
-// The duel: you against one marble on a platform over lava. A prototype for the end of the game, behind the debug flag. The rules are in src/duel/.
+// The duel: you against one marble on a platform over lava. A mode of its own. The rules are in src/duel/.
 import * as ability from '../classes/ability.js';
 import * as chains from '../duel/chains.js';
 import { newCharacter } from '../duel/character.js';
