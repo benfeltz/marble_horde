@@ -43,6 +43,12 @@ check: lint build test
 build:
     npm run build
 
+# Build the website and look at it. BLOG_DIR=/path/to/drafts shows posts kept outside the repo
+site:
+    node scripts/web.mjs
+    @echo "http://localhost:8090/blog/ (Ctrl+C stops it)"
+    python3 -m http.server 8090 -b 127.0.0.1 -d _site
+
 # Put a version of the game at marblehorde.app/play: the newest main, or the one you name (just release-web web-3 goes back)
 release-web *version:
     scripts/release-web.sh {{version}}

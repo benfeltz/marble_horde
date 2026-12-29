@@ -69,6 +69,7 @@ models/blender/  scripts that make the 3D models
 vendor/          libraries and fonts, refreshed with `npm run vendor`
 scripts/         lint checks, builds and art tools
 site/            the public website
+blog/            the posts of marblehorde.app/blog, one folder each
 ios/             the iPhone app around the game
 ```
 
