@@ -44,6 +44,8 @@ export interface Enemy {
   /** seconds left */
   stun: number;
   big?: boolean;
+  /** it moves and draws itself: the rival's stand-in, so that your abilities find it */
+  self?: boolean;
   /** nothing can touch it: in the air, or underground */
   gone?: boolean;
   /** what it is doing, and for how many seconds more */

@@ -50,6 +50,7 @@ src/
   pickups/       gems, coins, power-ups, chests, relics
   den/           the arena behind a gate
   downhill/      the race after a boss, and the daily
+  duel/          one rival marble on a platform over lava
   lesson/        a new player's first room
   input/         tilt, finger and keys, all turned into one push
   screen/        what lies over the game: board, bars, map, messages, camera

@@ -131,7 +131,7 @@ export class AttackArt {
   #aim(e) {
     const boss = e.kind === 'boss' && e.st === 'aim';
     if (!boss && !(e.wind > 0 && !e.mode)) return;
-    const ram = e.kind === 'ram';
+    const ram = e.kind === 'ram' || e.self;
     at.position.set(e.x, e.y + 0.12, e.z);
     at.rotation.set(0, boss ? Math.atan2(e.ux, e.uz) : Math.atan2(e.ax, e.az), 0);
     if (boss) at.scale.set(3.2, 1, e.b.move === 'charge' ? 26 : 12);

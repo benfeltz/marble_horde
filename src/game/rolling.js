@@ -19,6 +19,7 @@ import { isBossFloor } from '../world/boss-floors.js';
 import * as sling from '../world/sling.js';
 import { gainLevels } from './collecting.js';
 import { commit, leaveDen } from './den.js';
+import * as duel from './duel.js';
 import { finishRace, startDownhill } from './downhill.js';
 import { runOut } from './ending.js';
 import { descend } from './floors.js';
@@ -40,6 +41,7 @@ function throughExit() {
 
 /** @param {{exit?: boolean, out?: readonly number[]}} pit */
 function fellThrough(pit) {
+  if (duel.isOn()) return duel.fellInLava();
   if (pit.exit) return throughExit();
   if (race.isRacing()) {
     race.hitPit();

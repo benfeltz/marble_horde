@@ -8,7 +8,7 @@ import * as opening from '../menus/opening.js';
 import { openTree } from '../menus/skill-tree.js';
 import { haptic } from '../native.js';
 import { spendSecondWind } from '../pickups/relics.js';
-import { keepSafe, leaveRun, pointsEarned, run, setHearts, stopRun, takeHome } from '../run/run.js';
+import { isDuel, keepSafe, leaveRun, pointsEarned, run, setHearts, stopRun, takeHome } from '../run/run.js';
 import { earnPoints, save, store, tally } from '../save.js';
 import { hideGame } from '../screen/board.js';
 import { hideMessage, say } from '../screen/message.js';
@@ -18,6 +18,7 @@ import { leaveDen } from './den.js';
 import { burst } from './game.js';
 import { gainGold } from './gold.js';
 import { refreshBoard, showMode, showPoints, showPurse } from './report.js';
+import { playAs } from './you.js';
 
 const WORDS_STAY = 9; // seconds, longer than the wait
 const BEAT = 1100; // milliseconds of slow motion on the board before the menu
@@ -29,6 +30,7 @@ export const stopWaiting = () => clearTimeout(waiting);
 
 export function toMenu() {
   leaveRun();
+  playAs(null);
   cards.closeCards();
   race.resetRace();
   hideGame();
@@ -49,7 +51,7 @@ export function runOut() {
     burst(marble, { radius: 9, kill: 3, colour: '#ffc531' });
     return;
   }
-  endRun(run.boss ? 'Flattened!' : 'Swarmed!');
+  endRun(isDuel(run.mode) ? 'Beaten!' : run.boss ? 'Flattened!' : 'Swarmed!');
 }
 
 /** What the run was worth goes into your save. */
@@ -73,18 +75,19 @@ function toTree() {
   openTree({ reached, points: run.points, gold: run.gold, hat: run.hat });
 }
 
-/** Also how you quit. A race you stop counts for nothing, but its coins are yours. @param {string} why @param {number} [wait] milliseconds */
-export function endRun(why, wait = BEAT) {
+/** Also how you quit. A race you stop counts for nothing, but its coins are yours. @param {string} why @param {number} [wait] milliseconds @param {boolean} [isWon] a duel */
+export function endRun(why, wait = BEAT, isWon = false) {
   if (run.dead || !run.on) return;
   stopRun();
   finger.drop();
   haptic('HEAVY');
-  sfx('over', 0.8);
-  const isRace = run.mode === 'daily';
-  if (!isRace) bankRun();
-  say(why, WORDS_STAY, !isRace && why !== 'Run over');
+  if (isWon) sfx('level', 1);
+  else sfx('over', 0.8);
+  const isForFun = run.mode === 'daily' || isDuel(run.mode);
+  if (!isForFun) bankRun();
+  say(why, WORDS_STAY, !isForFun && why !== 'Run over');
   stopWaiting();
   waiting = setTimeout(() => {
-    if (run.dead) (isRace ? toMenu : toTree)();
+    if (run.dead) (isForFun ? toMenu : toTree)();
   }, wait);
 }

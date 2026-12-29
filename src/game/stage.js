@@ -3,6 +3,7 @@ import { AssetManager } from '../assets.js';
 import { Bits } from '../bits.js';
 import { ClassArt } from '../classes/art.js';
 import { CLS } from '../classes/table.js';
+import { DuelArt } from '../duel/art.js';
 import { HordeArt } from '../enemies/art/horde.js';
 import { AttackArt } from '../enemies/attacks/art.js';
 import { BossArt } from '../enemies/boss/art.js';
@@ -34,6 +35,7 @@ import { Wardrobe, gearOf } from '../wardrobe/wardrobe.js';
 import { arenaWorld } from '../world/arena.js';
 import * as level from '../world/level.js';
 import { showPurse } from './report.js';
+import { championNow } from './you.js';
 
 export const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('c'));
 export const view = new View(canvas);
@@ -91,13 +93,14 @@ export const wardrobe = new Wardrobe({
 export const attackArt = new AttackArt({ scene, groundY });
 export const traceArt = new TraceArt({ scene, groundY });
 export const ring = new ShockRing(scene);
+export const duelArt = new DuelArt({ scene, assets, closet });
 export const feel = new Feel({ bits, sfx, thump, haptic, shake, say });
 
 /** What you chose for each slot. */
 const chosen = () => Object.fromEntries(Object.keys(SLOTS).map(slot => [slot, worn(save, slot)]));
 export const wearing = () => Object.values(chosen()).filter(Boolean);
 export function lookNow() {
-  const looks = chosen();
+  const looks = championNow() ?? chosen();
   return { hat: looks.hat, gear: gearOf(looks), cls: save.cls, colour: CLS[save.cls].col };
 }
 

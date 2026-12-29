@@ -1,7 +1,7 @@
 // Everything a level looks like, put together: floor, walls, torches, columns, braziers, the gate, the way down and the view below.
 import * as THREE from 'three';
 import { PadArt } from '../downhill/pad-art.js';
-import { colours, stone } from '../world/level.js';
+import { colours, isBare, stone } from '../world/level.js';
 import { Backdrop } from './backdrop.js';
 import { Braziers } from './braziers.js';
 import { Columns } from './columns.js';
@@ -78,9 +78,10 @@ export class Scenery {
     this.backdrop.tint(background);
     this.#floor = this.#replace(this.#floor, floorShape({ slabs: [slab, otherSlab], ramps: [ramp, otherRamp] }));
     const heights = wallHeights();
-    this.#pieces = tallPieces(heights);
+    this.#pieces = isBare() ? [] : tallPieces(heights);
     this.#walls = this.#replace(this.#walls, wallShape(heights, { side, slab }));
     this.#walls.castShadow = true;
+    this.#floor.visible = this.#walls.visible = !isBare();
     this.gate.hang(wantsGate, this.#pieces);
     this.hatch.place();
     this.pads.place();

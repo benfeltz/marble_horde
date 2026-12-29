@@ -24,6 +24,8 @@ import { howShaken } from '../screen/shake.js';
 import { musicFor, playMusic } from '../sound/play.js';
 import { isTuning, showSensor, tuning } from '../tuning.js';
 import * as sling from '../world/sling.js';
+import { drawRivalBar, hideRivalBar } from '../screen/rival-bar.js';
+import * as duel from './duel.js';
 import * as stage from './stage.js';
 
 const FRAME = 1 / 60; // seconds, for what only fades
@@ -82,6 +84,7 @@ function drawThings() {
   const { time } = run;
   const facing = view.camera.quaternion;
   const enemies = roster.all();
+  stage.duelArt.draw(marble, { time, calm: CALM });
   stage.skillArt.draw(time);
   stage.pickupArt.draw(time, run.on);
   stage.ring.draw(FRAME);
@@ -102,7 +105,11 @@ function drawBoard() {
   drawPowerupBars();
   drawRunGold(FRAME);
   drawAbility(save.cls);
-  if (isOnBoard()) drawBossBar(run.boss);
+  if (isOnBoard() && duel.isOn()) drawRivalBar(duel.rivalNow());
+  else {
+    hideRivalBar();
+    if (isOnBoard()) drawBossBar(run.boss);
+  }
   if (run.on) drawMap(marble);
   const boost = boosting.howFull();
   drawSpeedBar({ speed: speed(), top: tuning.top, smash: tuning.smash, boost, hasBoost: boosting.isReady() });
@@ -110,7 +117,7 @@ function drawBoard() {
 
 /** Called every frame; only a change does anything. */
 function pickMusic() {
-  const isFight = !!run.boss || race.isRacing() || den.isInside();
+  const isFight = !!run.boss || race.isRacing() || den.isInside() || duel.isOn();
   const isQuiet = run.on && (cards.isChoosing() || pause.isResting() || isTuning());
   playMusic(musicFor({ isOver: run.dead, isPlaying: run.on, isFight, view: scenery.backdrop.id }), isQuiet);
 }
@@ -124,9 +131,10 @@ export function draw(fps) {
   drawThings();
   scenery.shadows.end();
   drawBoard();
+  const rival = duel.isOn() && !duel.rivalNow().falling ? duel.rivalNow() : null;
   const under = marble.fall ? marble.pit.y : groundY(marble.x, marble.z);
   const shake = CALM ? 0 : howShaken() * 0.5;
-  view.follow(marble, { ground: under, speed: speed(), isRacing: race.isRacing(), shake });
+  view.follow(marble, { ground: under, speed: speed(), isRacing: race.isRacing(), shake, rival });
   const isShown = boosting.isReady() && run.on && !marble.fall;
   stage.halo.draw(marble, { radius: radiusNow(), time: run.time, isShown, calm: CALM });
   scenery.backdrop.slide(view.camera, view.middle, view.distance);

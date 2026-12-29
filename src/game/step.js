@@ -22,6 +22,7 @@ import { denDoes, stepGate } from './den.js';
 import { keepAlive, stepWaves } from './arena-mode.js';
 import { powerupDoes, stepXp } from './collecting.js';
 import { chestOpened, stepFloor } from './floors.js';
+import * as duel from './duel.js';
 import { game } from './game.js';
 import { stepHazards } from './hazards.js';
 import { rolling } from './rolling.js';
@@ -55,8 +56,9 @@ function stepLevel(dt) {
 /** You, and where you are. True when the rest has to wait. @param {number} dt */
 function stepYou(dt) {
   stepRun(dt);
-  if (!hasRooms() && stepWaves(dt)) return true;
+  if (!hasRooms() && !duel.isOn() && stepWaves(dt)) return true;
   roll(dt);
+  if (duel.isOn()) duel.stepDuel(dt);
   if (cards.isChoosing()) return true;
   return hasRooms() && stepLevel(dt);
 }

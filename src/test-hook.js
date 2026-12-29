@@ -7,6 +7,9 @@ import { prizeAt } from './den/prizes.js';
 import * as den from './den/visit.js';
 import * as daily from './downhill/daily.js';
 import * as race from './downhill/race.js';
+import * as chains from './duel/chains.js';
+import * as rim from './duel/rim.js';
+import * as rivals from './duel/rival.js';
 import * as attacks from './enemies/attacks/attacks.js';
 import * as bombs from './enemies/attacks/bombs.js';
 import { TRAITS, bossName, rollBoss } from './enemies/boss/traits.js';
@@ -151,6 +154,7 @@ const data = {
   minis: minis.forTests,
   fires: fires.forTests,
   paused: pause.forTests,
+  duel: { rival: rivals.forTests, rim: rim.views, chains: chains.views, breakPiece: rim.breakPiece },
   choice: cards.forTests,
   inp: Object.defineProperty(steering.forTests.input, 'keys', {
     get: () => keys.forTests.held,

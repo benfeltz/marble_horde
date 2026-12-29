@@ -11,7 +11,7 @@ import * as opening from '../menus/opening.js';
 import * as pause from '../menus/pause.js';
 import { connectSettings, showSettings } from '../menus/settings.js';
 import { connectTree } from '../menus/skill-tree.js';
-import { chooseMode, keepSafe, run, setBoss } from '../run/run.js';
+import { chooseMode, isDuel, keepSafe, run, setBoss } from '../run/run.js';
 import { bringBack, buySkill, chooseClass, chooseSetting, earnGold, save, store, wipe } from '../save.js';
 import { connectAbility, dressAbility } from '../screen/ability-button.js';
 import { say } from '../screen/message.js';
@@ -64,8 +64,10 @@ async function askForTilt() {
   }
 }
 
+/** Not in a duel: by then you know, and it would hide who you are up against. */
 function hintSteering() {
-  if (run.on && !steering.isTilting()) say(navigator.maxTouchPoints ? 'Drag to steer' : 'Arrow keys to steer', 2);
+  if (run.on && !isDuel(run.mode) && !steering.isTilting())
+    say(navigator.maxTouchPoints ? 'Drag to steer' : 'Arrow keys to steer', 2);
 }
 
 /** One button. We use the sensor if it's there; if not, the game starts anyway and dragging or keys steer. The iPhone wants to be asked straight from the tap. */

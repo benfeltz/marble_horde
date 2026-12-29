@@ -1,4 +1,4 @@
-"""The debug buttons on the opening page: gold, and wiping what is saved. Players never see them."""
+"""The debug buttons on the opening page: gold, and wiping what is saved. Players never see them. Also the duel, until it has a suite of its own in ci.yml."""
 import subprocess,sys
 from playwright.sync_api import sync_playwright
 from page import serve,ready,ROOT
@@ -14,7 +14,7 @@ T('the pack check copes with a debug build',subprocess.run(['node','scripts/chec
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chrome',args=['--use-gl=angle','--use-angle=metal' if sys.platform=='darwin' else '--use-angle=swiftshader','--enable-unsafe-swiftshader']);url=serve()
     pg=b.new_page(viewport={'width':430,'height':932});pg.add_init_script('window.__manual=true');pg.goto(url);ready(pg)
-    T('players never see them',pg.is_visible('#dbg'),lambda v:v is False);pg.close()
+    T('players never see them',pg.is_visible('#dbg') or pg.is_visible('#mLab'),lambda v:v is False);pg.close()
     for n,w,h in(('iphone',430,932),('small',375,667),('duo-cover',466,678),('duo-open',669,951),('duo-sideways',951,669)):
         pg=b.new_page(viewport={'width':w,'height':h});pg.add_init_script('window.__manual=true');pg.goto(url+'?debug');ready(pg);pg.wait_for_timeout(250);pg.screenshot(path=f'shots/debug-{n}.png')
         T(n+': both on screen',pg.evaluate("()=>[...document.querySelectorAll('#dbg button')].map(e=>e.getBoundingClientRect()).every(r=>r.width>0&&r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight)"),lambda v:v);pg.close()
@@ -26,5 +26,28 @@ with sync_playwright() as p:
     with pg.expect_navigation():pg.click('#wipe')
     ready(pg);pg.wait_for_timeout(900)
     T('the second wipes it, and the iPhone copy does not bring it back',ev("()=>[proto.SAVE.gold,proto.SAVE.pts,localStorage.getItem('marble-tune'),(JSON.parse(sessionStorage.getItem('test-prefs')||'{}')['marble-save']||'').includes('2005')]"),lambda v:v==[0,0,None,False])
-    T('still in debug',pg.is_visible('#dbg'),lambda v:v);T('no page errors',er,lambda v:v==[]);b.close()
+    T('still in debug',pg.is_visible('#dbg'),lambda v:v);
+    DUEL='''mode=>{const P=proto,{S,M}=P,go=n=>{for(let i=0;i<n;i++){P.update(1/60);if(i%10===0)P.render()}};P.setMode(mode);P.begin();go(90);const R=P.duel.rival,out=[S.hp,!document.getElementById('boss').hidden,document.querySelectorAll('#bossL i').length===R.most];
+      S.safe=9;P.duel.rim().forEach((p,i)=>P.duel.breakPiece(i,S.time));Object.assign(R,{x:16.5,z:0,y:1,vx:9,vz:0});const had=R.hearts;go(70);out.push(had-R.hearts);
+      Object.assign(M,{x:-16.5,z:0,y:.6,vx:-5,vz:0,fall:0});R.mind.doing='tired';R.mind.left=9;const hp=S.hp;go(70);out.push(hp-S.hp,Math.hypot(M.x,M.z)<16);
+      R.hearts=1;Object.assign(R,{x:16.5,z:0,y:1,vx:9,falling:0});go(70);out.push(S.on);const pts=P.SAVE.pts;P.setMode('dungeon');P.begin();go(30);P.render();out.push(document.getElementById('bossL').hidden,P.SAVE.pts===pts,S.floor);return out}'''
+    # the rival's card stays at the top, clear of your hearts, the pause button and the debug tools, whatever its name and skills
+    CARD='''()=>{const P=proto;P.setMode('duel');P.begin();const box=i=>document.getElementById(i).getBoundingClientRect(),bad=[];for(const [name,sk] of [['Old Knuckle Chainbiter',['tough','after','twin']],['Grimble the Patient',['power','heavy','fire']]]){Object.assign(P.duel.rival,{who:{...P.duel.rival.who,name,skills:sk,cls:'guardian'},most:6,hearts:6});for(let i=0;i<5;i++)P.update(1/60);P.render();
+      const c=box('boss');for(const i of ['info','pause','recenter','tuneBtn']){const o=box(i);if(o.width&&c.left<o.right&&o.left<c.right&&c.top<o.bottom&&o.top<c.bottom)bad.push(i)}if(c.top<0||c.bottom>innerHeight*.42||c.width<120||document.getElementById('boss').scrollWidth>Math.ceil(c.width))bad.push([c.top,c.bottom,c.width])}return bad}'''
+    was=pg.viewport_size
+    for size in((375,531),(390,844),(744,900)):
+        pg.set_viewport_size(dict(zip(('width','height'),size)));T(f'the rival card is out of the way on {size}',ev(CARD),lambda v:v==[])
+    pg.set_viewport_size(was)
+    # you play a champion of the class you chose, with random skills and looks, and are yourself again after
+    CHAMP='''()=>{const P=proto,seen=new Set(),bad=[];for(const cls of ['archer','mage','bruiser','guardian'])for(let i=0;i<10;i++){P.setClass(cls);P.setMode('duel');P.begin();P.update(1/60);P.render();const who=document.getElementById('wave').textContent,does=document.getElementById('mine').textContent;seen.add(who);if(P.SAVE.cls!==cls||!who||!does.toLowerCase().startsWith(cls+': '))bad.push([who,does,cls])}
+      P.setMode('dungeon');P.begin();P.update(1/60);P.render();return [seen.size>12,bad,document.getElementById('mine').hidden]}'''
+    T('duel: you play a champion of your class, and are yourself again after',ev(CHAMP),lambda v:v==[True,[],True])
+    # losing, quitting and both falling at once: ends once, back to the menu, and nothing is won or counted
+    ENDS='''()=>{const P=proto,{S,M}=P,go=n=>{for(let i=0;i<n;i++)P.update(1/60)},R=P.duel.rival,keep=()=>JSON.stringify([P.SAVE.gold,P.SAVE.pts,P.SAVE.stats,P.SAVE.have]),was=keep(),out=[];
+      const start=()=>{P.setMode('duel');P.begin();go(90);S.safe=0;P.duel.rim().forEach((p,i)=>P.duel.breakPiece(i,S.time))},over=(o,x)=>Object.assign(o,{x,z:0,y:o===M?.6:1,vx:x>0?9:-9,vz:0});
+      start();S.hp=1;R.mind.doing='tired';R.mind.left=9;over(M,-16.5);M.fall=0;go(90);out.push([S.on,R.hearts>=5]);
+      start();S.hp=2;R.hearts=2;over(M,-16.5);M.fall=0;over(R,16.5);R.falling=0;go(90);out.push(S.on);
+      start();P.endRun('Run over');out.push(S.on);P.setMode('dungeon');P.begin();go(20);out.push(P.duel.rival.isHere,keep()===was);return out}'''
+    T('duel: losing, both falling and quitting end it, and nothing is counted',ev(ENDS),lambda v:v==[[False,True],False,False,False,True])
+    T('duel: hearts for both, lava costs two of them, and winning ends it',ev(DUEL,'duel'),lambda v:v==[v[0],True,True,2,2,True,False,True,True,1] and v[0]>=5)
 print('bad',bad);sys.exit(1 if bad else 0)

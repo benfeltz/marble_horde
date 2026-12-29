@@ -11,7 +11,7 @@ import * as opening from '../menus/opening.js';
 import * as pause from '../menus/pause.js';
 import { closeTree } from '../menus/skill-tree.js';
 import { resetPickups } from '../pickups/all.js';
-import { run, startRun } from '../run/run.js';
+import { isDuel, run, startRun } from '../run/run.js';
 import { dressBoard, hideRunGold, showGame } from '../screen/board.js';
 import { hideMessage } from '../screen/message.js';
 import { shakeTo } from '../screen/shake.js';
@@ -19,9 +19,11 @@ import * as skillSteps from '../skills/step.js';
 import { startSound } from '../sound/play.js';
 import { startArenaMode } from './arena-mode.js';
 import { startDaily } from './downhill.js';
+import { readyForDuel, resetDuel, startDuel } from './duel.js';
 import { stopWaiting } from './ending.js';
 import { descend } from './floors.js';
 import { clearAttacks } from './place.js';
+import { refreshBoard } from './report.js';
 import { ring } from './stage.js';
 import { applyUpgrades } from './upgrades.js';
 
@@ -31,6 +33,7 @@ function resetAll() {
   pause.resetPause();
   race.resetRace();
   den.resetVisit();
+  resetDuel();
   stopWaiting();
   hideMessage();
   roster.clear();
@@ -57,8 +60,13 @@ export function begin() {
   dressBoard(mode === 'dungeon' || mode === 'daily');
   if (mode === 'dungeon') descend();
   else if (mode === 'daily') startDaily();
+  else if (isDuel(mode)) startDuel();
   else startArenaMode();
   applyUpgrades();
+  if (isDuel(mode)) {
+    readyForDuel();
+    refreshBoard();
+  }
   tilt.recenter();
   opening.close();
   closeTree();
