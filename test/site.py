@@ -1,9 +1,13 @@
 """Builds the public website, checks nothing is missing, then follows Play into the game."""
-import re, subprocess,sys
+import os,re,shutil,subprocess,sys,tempfile
 from urllib.parse import urljoin
 from playwright.sync_api import sync_playwright
 from page import ROOT,serve,ready
-subprocess.run(['node','scripts/web.mjs'],cwd=ROOT,check=True)
+# a released game that isn't the working copy: another title
+with tempfile.TemporaryDirectory() as live:
+    for f in('src','vendor','assets'):shutil.copytree(ROOT/f,live+'/'+f)
+    shutil.copy(ROOT/'package.json',live);open(live+'/index.html','w').write((ROOT/'index.html').read_text().replace('<title>Marble Horde','<title>Released'))
+    subprocess.run(['node','scripts/web.mjs'],cwd=ROOT,check=True,env={**os.environ,'LIVE_DIR':live,'LIVE_TAG':'web-7'})
 bad=[];errs=[]
 def ok(name,v):
     print('ok  ' if v else 'FAIL',name)
@@ -32,8 +36,13 @@ with sync_playwright() as p:
         c.close()
     pg.click('a.go');ready(pg)
     ok('Play opens the game at /play',pg.url==urljoin(url,'play/'))
-    label=pg.text_content('#ver');ok(f'the opening page says which version this is: {label}',re.fullmatch(r'v\d+(\.\d+)+ web \(\d{6,}\)',label))
+    label=pg.text_content('#ver');ok(f'the opening page says which version this is: {label}',re.fullmatch(r'v\d+(\.\d+)+ web 7',label) and pg.title()=='Released')
     old=[u for u in scripts if '?v=' not in u];ok(f'all {len(scripts)} game scripts carry the version, in folders too {old}',len(scripts)>10 and not old)
+    pg.goto(url+'next/');ready(pg);label=pg.text_content('#ver');ok(f'/next is the working copy: {label}',re.fullmatch(r'v\d+(\.\d+)+ next \(\d{6,}\)',label) and pg.title()=='Marble Horde')
+    ok('search engines leave /next alone, and nothing links to it',pg.get_attribute('meta[name=robots]','content')=='noindex' and '"next' not in (ROOT/'site/index.html').read_text() and '/next' not in (ROOT/'site/index.html').read_text())
+    played='{"gold":77}';pg.evaluate("text=>localStorage.setItem('marble-save',text)",played);pg.reload();ready(pg)
+    gold=pg.evaluate("()=>proto.SAVE.gold");pg.evaluate("()=>proto.gain(5)");pg.wait_for_function("localStorage.getItem('marble-save-next')")
+    ok('/next has its own save and leaves the real one alone',gold==0 and pg.evaluate("localStorage.getItem('marble-save')")==played)
     ok(f'nothing is missing {missing}',not missing);ok(f'no page errors {errs}',not errs)
     b.close()
 sys.exit(bool(bad))
