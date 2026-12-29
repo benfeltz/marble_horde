@@ -70,7 +70,7 @@ export const hasRooms = () => D !== null; // the arena and the test room have no
 export const isDen = () => !!D?.den;
 export const isSlope = () => !!D?.slope;
 export const isLab = () => !!WORLD.lab;
-export const colours = () => WORLD.pal; // frozen in shared.js
+export const colours = () => WORLD.pal; // frozen in looks.js
 export const stone = () => WORLD.tex;
 export const isRamp = (x, z) => WORLD.ramp(x, z);
 

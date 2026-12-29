@@ -15,7 +15,7 @@ import { run, startRun } from '../run/run.js';
 import { dressBoard, hideRunGold, showGame } from '../screen/board.js';
 import { hideMessage } from '../screen/message.js';
 import { shakeTo } from '../screen/shake.js';
-import * as effects from '../skills/step.js';
+import * as skillSteps from '../skills/step.js';
 import { startSound } from '../sound/play.js';
 import { startArenaMode } from './arena-mode.js';
 import { startDaily } from './downhill.js';
@@ -37,7 +37,7 @@ function resetAll() {
   resetPickups();
   shots.resetShots();
   clearAttacks();
-  effects.resetSkills();
+  skillSteps.resetSkills();
   ability.resetAbility();
   startRun();
   shakeTo(0);

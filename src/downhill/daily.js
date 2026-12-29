@@ -5,7 +5,7 @@ import { MEDALS, clock, medalOf } from './medals.js';
 const DAY = 864e5; // milliseconds
 const DAYCOINS = 60;
 
-/** `best`: seconds, by class. `paid`: gold for medals. `coins`: how many you picked up. @typedef {{day: number, best: Record<string, number>, paid: number, coins: number}} Book */
+/** @typedef {import('../save.js').Book} Book */
 
 /** The day of the track you are on, unset until you open one; it stays the same if midnight passes while you race. */
 let day;

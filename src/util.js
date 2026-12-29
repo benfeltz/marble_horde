@@ -28,7 +28,10 @@ const lockedDeep = {
 /** Like `readOnly`, and so is everything inside. For plain data. @template {object} T @param {T} o @returns {Readonly<T>} */
 export function readOnlyDeep(o) {
   let view = deepViews.get(o);
-  if (!view) deepViews.set(o, (view = new Proxy(o, lockedDeep)));
+  if (!view) {
+    view = new Proxy(o, lockedDeep);
+    deepViews.set(o, view).set(view, view); // a view of a view is itself, or they would pile up
+  }
   return view;
 }
 

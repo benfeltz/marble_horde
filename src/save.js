@@ -5,11 +5,12 @@ import { readOnlyDeep } from './util.js';
 const KEY = 'marble-save';
 const SOON = 600; // ms
 
+/** A day of the daily downhill. `best`: seconds, by class. `paid`: gold for medals. `coins`: how many you picked up. @typedef {{day: number, best: Record<string, number>, paid: number, coins: number}} Book */
 /**
  * `pts`: points to spend in the skill tree. `own`: skills bought there. `cls`: your class. `have`, `wear`: cosmetics, and which you chose per slot.
  * `hand`: the side of the ability button. `music`, `fx`: on unless false. `taught`: had the first lesson. `daily`: today's downhill. `stats`: for the character sheet.
  * @typedef {{pts: number, gold: number, own: string[], cls: string, have: string[], wear: Record<string, string>, stats: Record<string, number>,
- *   hand?: string, music?: boolean, fx?: boolean, taught?: boolean, daily?: any}} Save
+ *   hand?: string, music?: boolean, fx?: boolean, taught?: boolean, daily?: Book}} Save
  */
 
 /** @type {Save} */
@@ -155,7 +156,9 @@ export function chooseSetting(name, value) {
   store();
 }
 
-/** Today's page of the daily downhill (src/downhill/daily.js). Not written until you call `store`. @param {any} book */
-export const keepDay = book => void (data.daily = book);
+/** The book of the day you race on. Kept as a copy, because what you hand in may hold parts of the read-only save. Not written until you call `store`. @param {Readonly<Book>} book */
+export function keepDay({ day, best, paid, coins }) {
+  data.daily = { day, best: { ...best }, paid, coins };
+}
 
 export const forTests = { data };

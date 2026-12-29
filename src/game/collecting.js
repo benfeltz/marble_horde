@@ -12,7 +12,7 @@ import { addXp, heal, levelUp, run, xpNeed } from '../run/run.js';
 import { keepDay, save } from '../save.js';
 import { showXp } from '../screen/board.js';
 import { say } from '../screen/message.js';
-import * as effects from '../skills/step.js';
+import * as skillSteps from '../skills/step.js';
 import { skill } from '../skills/levels.js';
 import { sfx, thump } from '../sound/play.js';
 import { isSlope } from '../world/level.js';
@@ -36,7 +36,7 @@ function coinCaught(chime) {
 function gemCaught() {
   addXp(relic.greed ? 2 : 1);
   ability.hurry(0.12 * skill.recharge);
-  if (effects.countGem(marble)) {
+  if (skillSteps.countGem(marble)) {
     powerups.rushFor(1.6);
     say('Collapse!');
   }
