@@ -7,6 +7,7 @@ import { brazierSpots } from '../../src/scenery/braziers.js';
 import { beamShape } from '../../src/scenery/beams.js';
 import { cellShape, cellSpots } from '../../src/scenery/cells.js';
 import { isBehind, wearOf } from '../../src/scenery/columns.js';
+import { TerrainArt } from '../../src/scenery/terrain-art.js';
 import { floorShape } from '../../src/scenery/floor.js';
 import { Stone, lightOn } from '../../src/scenery/stone.js';
 import { burning, torchSpots } from '../../src/scenery/torches.js';
@@ -281,4 +282,18 @@ test('the prison has a column for each of its floors, and mushrooms where others
   assert.deepEqual(wear(dungeonWorld(4), true), ['sprite.vinecolumn', null]);
   assert.deepEqual(wear(dungeonWorld(4), false), ['sprite.decor', 1]);
   assert.deepEqual(wear({ ...dungeonWorld(4), ...MINES[0] }, false), ['sprite.beamcolumn', null]);
+});
+
+test('mushrooms take the place of vines in the prison, stems at the foot of every wall', () => {
+  const strip = way => ({ a: 'x', at: way * -5, in: way, from: -3, to: 3, vine: true });
+  const hung = (look, missing = '') => {
+    level.enterWorld({ ...dungeonWorld(4), ...look, strips: [strip(1), strip(-1)] });
+    const assets = { texture: id => (id === missing ? null : id) };
+    const art = new TerrainArt({ scene: new THREE.Scene(), assets, groundY: () => 0 });
+    art.dress();
+    return art.hangings.map(({ mesh }) => [mesh.material.map, mesh.geometry.attributes.uv.getY(0)]);
+  };
+  assert.deepEqual(hung(PRISON[0]), [['sprite.mushrooms', 0], ['sprite.mushrooms', 1]]); // prettier-ignore
+  assert.deepEqual(hung({}), [['sprite.vinewall', 0], ['sprite.vinewall', 0]]); // prettier-ignore
+  assert.equal(hung(PRISON[0], 'sprite.mushrooms')[0][0], 'sprite.vinewall', 'until they have loaded');
 });

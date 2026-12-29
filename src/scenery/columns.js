@@ -68,7 +68,7 @@ function plain(column) {
   const { x, y, z, r, vine } = column;
   const mesh = new THREE.Mesh(
     new THREE.CylinderGeometry(r * 0.85, r, COLUMN_HEIGHT, 14).translate(0, COLUMN_HEIGHT / 2, 0),
-    new THREE.MeshLambertMaterial({ color: vine ? (isDark() ? '#35c9c4' : '#6fc23a') : '#9a94b4', transparent: true }),
+    new THREE.MeshLambertMaterial({ color: vine ? '#6fc23a' : '#9a94b4', transparent: true }),
   );
   mesh.position.set(x, y, z);
   return mesh;

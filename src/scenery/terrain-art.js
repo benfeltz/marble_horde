@@ -115,8 +115,9 @@ export class TerrainArt {
     const art = id => this.assets.texture('sprite.' + id);
     this.hangings = [];
     const web = { map: art('webwall'), tint: '#d4d5e0', plain: '#dfe6f5' };
-    const bouncy = level.isDark()
-      ? { map: art('mushrooms'), tint: '#ffffff', plain: '#35c9c4', grows: true }
+    const mushrooms = level.isDark() && art('mushrooms');
+    const bouncy = mushrooms
+      ? { map: mushrooms, tint: '#ffffff', plain: '', grows: true }
       : { map: art('vinewall'), tint: '#d4d5e0', plain: '#5fae2e' };
     for (const s of level.strips()) {
       const mid = (s.from + s.to) / 2;
