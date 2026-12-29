@@ -17,6 +17,7 @@ with sync_playwright() as p:
     pg.click('#sheetGo');T('it opens with your marble in it',ev("()=>[!document.getElementById('sheet').hidden,document.querySelectorAll('#sheetV canvas').length,document.getElementById('sheetC').textContent]"),lambda v:v==[True,1,'Mage'])
     T('the class hats show from the start, but only as something to earn',ev("()=>[...document.querySelectorAll('#items [data-item]')].map(e=>e.dataset.item+(e.classList.contains('off')?'-':''))"),lambda v:v==['class','none','archer-','mage-','bruiser-','guardian-'])
     tap(pg,'bruiser');T('tapping one says how to earn it',[ev(HAT),ev("()=>document.getElementById('sheetC').textContent")],lambda v:v==[['mage'],'Reach floor 2 as the Bruiser'])
+    T('and goes on saying it when the pictures arrive',ev("()=>{proto.wardrobe.draw();return document.getElementById('sheetC').textContent}"),lambda v:v=='Reach floor 2 as the Bruiser')
     ev("()=>{proto.SAVE.have.push('bruiser','guardian');proto.wardrobe.draw()}")
     tap(pg,'none');T('no hat',ev(HAT),lambda v:v==[])
     tap(pg,'bruiser');T("another class's hat",ev(HAT),lambda v:v==['bruiser'])

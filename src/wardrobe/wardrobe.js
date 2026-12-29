@@ -15,6 +15,7 @@ export class Wardrobe {
   /** @type {import('./packs.js').Closet} */ closet;
   /** @type {typeof import('../save.js').save} */ save;
   /** @type {Record<string, any>} */ classes;
+  /** @type {string} how to earn what you tapped, kept while pictures arrive and the screen is drawn again */ hint = '';
   /** @type {THREE.Texture} */ skin;
   /** @type {Record<string, string>} pictures of items, by class, slot and id */ shots;
   /** @type {(id: string, cost: number) => void} */ buy;
@@ -28,7 +29,7 @@ export class Wardrobe {
     for (const n of ['pointerup', 'pointercancel']) v.addEventListener(n, () => { from = null; });
   }
   open(shop = false) { this.closet.load(Object.keys(ITEMS)).then(() => { if (!$('sheet').hidden) this.draw(); });                   // pictures appear as their meshes arrive
-    this.shop = shop; this.trying = null; this.tab = ''; $('sheet').hidden = false; if (this.ren) return this.draw(); this.#light(); this.draw(); const go = t => { if ($('sheet').hidden) return; this.#turn(t); this.raf = requestAnimationFrame(go); }; this.raf = requestAnimationFrame(go); }
+    this.shop = shop; this.trying = null; this.tab = ''; this.hint = ''; $('sheet').hidden = false; if (this.ren) return this.draw(); this.#light(); this.draw(); const go = t => { if ($('sheet').hidden) return; this.#turn(t); this.raf = requestAnimationFrame(go); }; this.raf = requestAnimationFrame(go); }
   close() {
     $('sheet').hidden = true; cancelAnimationFrame(this.raf); const r = this.ren; this.ren = null;
     if (r) { r.dispose(); r.forceContextLoss(); r.domElement.remove(); }                     // a phone only allows a few of these at once
@@ -65,8 +66,8 @@ export class Wardrobe {
   }
   wear(id) {
     const slot = id === NONE || id === CLASS ? this.slot : ITEMS[id].slot;
-    if (id !== NONE && id !== CLASS && !owns(this.save, id)) { $('sheetC').textContent = FEATS[ITEMS[id].earn] || ''; return; }          // not yours yet: say how to get it
-    this.choose(slot, id === CLASS || (slot !== 'hat' && id === NONE) ? null : id);             // "Class hat" is no choice made, so it follows the class. Any hat you pick stays on
+    if (id !== NONE && id !== CLASS && !owns(this.save, id)) { this.hint = FEATS[ITEMS[id].earn] || ''; this.draw(); return; }          // not yours yet: say how to get it
+    this.hint = ''; this.choose(slot, id === CLASS || (slot !== 'hat' && id === NONE) ? null : id);             // "Class hat" is no choice made, so it follows the class. Any hat you pick stays on
     this.draw();
   }
   /* The big button: to the shop from the sheet; in the shop it buys what you are trying on, or puts it on if it is yours. */
@@ -92,7 +93,7 @@ export class Wardrobe {
     const { save, slot } = this, now = this.look(), st = save.stats;
     $('sheetGold').textContent = save.gold.toLocaleString(); $('sheetH').textContent = this.shop ? 'Shop' : 'Your marble'; for (const n of ['slots', 'stats', 'sheetT']) $(n).hidden = this.shop; $('tabs').hidden = !this.shop;
     if (this.shop) return this.#shelf();
-    $('sheetB').disabled = false; $('sheetB').textContent = 'Visit the shop'; $('sheetC').textContent = this.classes[save.cls].name;
+    $('sheetB').disabled = false; $('sheetB').textContent = 'Visit the shop'; $('sheetC').textContent = this.hint || this.classes[save.cls].name;
     $('slots').innerHTML = Object.keys(SLOTS).map(s => { const on = now[s], pic = this.shot(s, on || Object.keys(ITEMS).find(k => ITEMS[k].slot === s)); return `<button data-slot="${s}" aria-pressed="${s === slot}">${pic ? `<img src="${pic}" alt=""${on ? '' : ' class="none"'}>` : ''}${SLOTS[s][0]}</button>`; }).join('');
     $('sheetT').textContent = SLOTS[slot][1];
     $('items').innerHTML = [...(slot === 'hat' ? [CLASS] : []), NONE, ...Object.keys(ITEMS).filter(k => ITEMS[k].slot === slot && (owns(save, k) || this.classes[k]))].map(k => {
@@ -100,7 +101,7 @@ export class Wardrobe {
       return this.card(k, on ? 'Wearing' : !own ? `Do a run as ${this.classes[k].name}` : k === CLASS ? 'Follows your class' : k === NONE || ITEMS[k].free ? 'Stock' : 'Owned', on, !own);
     }).join('');
     $('stats').innerHTML = [['Deepest floor', st.floor], ['Best combo', st.combo], ['Bosses beaten', st.bosses], ['Smashed', st.ko]].map(([n, v]) => `<div><b>${(v || 0).toLocaleString()}</b>${n}</div>`).join('');
-    for (const b of $('slots').children) b.onclick = () => { this.slot = b.dataset.slot; this.#face(this.slot); this.draw(); };
+    for (const b of $('slots').children) b.onclick = () => { this.hint = ''; this.slot = b.dataset.slot; this.#face(this.slot); this.draw(); };
     for (const b of $('items').children) b.onclick = () => this.wear(b.dataset.item);
   }
 }
