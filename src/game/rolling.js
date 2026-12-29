@@ -75,13 +75,14 @@ export const rolling = {
 
 /** A flick. Caught in a web it launches you, like a tap, and costs nothing. @param {number} sx @param {number} sy */
 export function boost(sx, sy) {
-  if (sling.letFly()) return false;
-  if (!run.on || cards.isChoosing() || pause.isResting() || marble.fall) return false;
+  if (pause.isResting() || sling.letFly()) return false;
+  if (!run.on || cards.isChoosing() || marble.fall) return false;
   return boosting.fire(marble, sx, sy, rolling);
 }
 
 /** A tap. */
 export function useAbility() {
+  if (pause.isResting()) return false;
   if (sling.letFly()) return false;
   if (!run.on || cards.isChoosing() || marble.fall || !ability.charges()) return false;
   if (relic.clock) slowOthers(2);

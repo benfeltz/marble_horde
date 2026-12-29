@@ -145,6 +145,8 @@ test('Escape and P pause and go on, but Escape closes the settings first', () =>
   press('KeyP', true);
   assert.ok(pause.isResting(), 'a key held down counts once');
   $('set').hidden = false;
+  press('KeyP');
+  assert.ok(pause.isResting(), 'not behind the open settings');
   press('Escape');
   assert.deepEqual([pause.isResting(), $('set').hidden], [true, true]);
   press('KeyP');

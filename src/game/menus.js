@@ -180,7 +180,7 @@ async function restoreSave() {
 
 /** Once, at the start. */
 export function connectMenus() {
-  connectAbility({ use: useAbility, isPlaying: () => run.on });
+  connectAbility({ use: useAbility, isPlaying: () => run.on && !pause.isResting() });
   connectOpeningPage();
   setMode(run.mode);
   connectPauseMenu();

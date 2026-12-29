@@ -75,6 +75,7 @@ function onKey(e) {
     settings.close();
     return;
   }
+  if (settings.isOpen()) return; // they lie over the pause menu: going on would play behind them
   if ((e.code === 'Escape' || e.code === 'KeyP') && doing.isPlaying() && !e.repeat) {
     e.preventDefault();
     rest(!state.resting);
