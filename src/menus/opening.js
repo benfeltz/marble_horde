@@ -12,6 +12,7 @@ const MODES = {
   arena: { button: 'mArena', say: 'How many waves can you last?' },
   daily: { button: 'mDaily', say: 'Combos take time off the clock.' },
   lab: { button: 'mLab', say: 'Try out boosts, vines, webs, mud and ice.' },
+  mine: { button: 'mMine', say: 'Ride the rails, ram the carts.' },
   duel: { button: 'mDuel', say: 'Your champion against an evil rival.' },
 };
 
@@ -64,7 +65,7 @@ export function showPortrait(cls, picture) {
 /** Once, at the start. `hasLab`: whether the test room has its button. @param {{setMode: (mode: string) => void, setClass: (cls: string) => void, hasLab: boolean}} doing */
 export function connectOpening({ setMode, setClass, hasLab }) {
   for (const [k, { button }] of Object.entries(MODES)) $(button).onclick = () => setMode(k);
-  $('mLab').hidden = !hasLab;
+  $('mLab').hidden = $('mMine').hidden = !hasLab;
   $('classes').innerHTML = Object.keys(CLS)
     .map(k => `<button id="c-${k}"><span>${classIcon(k)}</span>${CLS[k].name}</button>`)
     .join('');

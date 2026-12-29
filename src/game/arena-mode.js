@@ -8,12 +8,16 @@ import { say } from '../screen/message.js';
 import { tuning } from '../tuning.js';
 import { arenaWorld } from '../world/arena.js';
 import { isLab } from '../world/level.js';
+import { mineRoom } from '../world/mine-room.js';
 import { labWorld } from '../world/test-room.js';
 import { newEnemy } from './game.js';
 import { putDown } from './place.js';
 import { refreshBoard } from './report.js';
 import { assets, enterLevel, scenery } from './stage.js';
 import { offerSkills } from './upgrades.js';
+
+/** The test rooms, by mode. */
+const ROOMS = { lab: labWorld, mine: mineRoom };
 
 export function nextWave() {
   startWave(tuning.horde, FULL);
@@ -39,16 +43,16 @@ export function stepWaves(dt) {
 }
 
 export function startArenaMode() {
-  enterLevel(run.mode === 'lab' ? labWorld() : arenaWorld());
+  enterLevel((ROOMS[run.mode] ?? arenaWorld)());
   putDown();
   nextWave();
   if (!isLab()) return;
-  assets.preload(['floor.mossy', 'back.ruins']).then(() => {
+  assets.preload(['floor.mossy', 'back.ruins', 'floor.flagstone', 'back.forge']).then(() => {
     if (isLab()) scenery.dressFloor();
   });
 }
 
-/** The test room never ends a run. */
+/** A test room never ends a run. */
 export function keepAlive() {
   if (!isLab() || run.hp >= 3) return;
   healAll();

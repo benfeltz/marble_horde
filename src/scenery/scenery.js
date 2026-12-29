@@ -1,6 +1,7 @@
 // Everything a level looks like, put together: floor, walls, torches, columns, braziers, the gate, the way down and the view below.
 import * as THREE from 'three';
 import { PadArt } from '../downhill/pad-art.js';
+import { RailArt } from '../rails/art.js';
 import { colours, isBare, stone } from '../world/level.js';
 import { Backdrop } from './backdrop.js';
 import { Braziers } from './braziers.js';
@@ -47,6 +48,7 @@ export class Scenery {
     this.columns = new Columns({ scene, assets, shadow: (x, z, r) => this.shadows.add(x, z, r) });
     this.torches = new Torches({ scene, assets });
     this.braziers = new Braziers({ scene, assets });
+    this.rails = new RailArt({ scene, groundY });
   }
 
   /** The id of this level's stone. */
@@ -85,6 +87,7 @@ export class Scenery {
     this.gate.hang(wantsGate, this.#pieces);
     this.hatch.place();
     this.pads.place();
+    this.rails.place();
     this.#stoneId = stone();
     this.dress();
   }
@@ -124,6 +127,7 @@ export class Scenery {
     this.columns.draw(time, marble);
     this.terrain.draw(time, marble, marble.radius, push);
     this.pads.draw(time);
+    this.rails.draw(time);
     this.gate.draw(calm ? 0 : time);
     this.hatch.draw(calm ? 0 : time, isExitLit);
   }

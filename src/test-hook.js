@@ -62,10 +62,12 @@ import { worn } from './wardrobe/owning.js';
 import { award } from './game/award.js';
 import { KEEP, arenaWorld, denWorld } from './world/arena.js';
 import { dungeonWorld } from './world/dungeon.js';
+import { isRiding } from './rails/ride.js';
 import * as level from './world/level.js';
 import * as sling from './world/sling.js';
 import { along, slopeWorld } from './world/slope.js';
 import { iceAt, mudAt } from './world/surfaces.js';
+import { mineRoom } from './world/mine-room.js';
 import { labWorld } from './world/test-room.js';
 
 const { scenery, hordeArt, pickupArt, chestArt, bossArt, attackArt, outfit, lesson, view } = stage;
@@ -167,7 +169,7 @@ const data = {
 /** Tables and questions. */
 const facts = {
   DEBUG, CLS, BR, UP, SPECIALS, KEEP, BT: TRAITS, RELIC: relics.RELIC, seeded, worn, award, along, mudAt, iceAt, prizeAt, pickSpecials, rollBoss, bossName,
-  arenaWorld, labWorld, denWorld, dungeonWorld, slopeWorld,
+  arenaWorld, labWorld, mineRoom, isRiding, denWorld, dungeonWorld, slopeWorld,
   isFloor: level.isFloor, ground: level.ground, roomAt: level.roomAt, nearPit: level.nearPit, doorOpen: level.isDoorOpen,
   medalTimes: race.medalTimes, xpNeed: running.xpNeed, avail: skillsLeft, dayNow: daily.dayNow, artReady,
   dayBook: n => daily.bookOf(saving.save, n),

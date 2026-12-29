@@ -62,6 +62,8 @@ function layoutOf({ D: plan, PITS: holes, ...w }) {
     strips: list(w.strips, copy),
     muds: list(w.muds, copy),
     ices: list(w.ices, copy),
+    tracks: list(w.tracks, track => track), // frozen in rails/track.js
+    carts: list(w.carts, copy),
     halls: list(plan?.halls, h => Object.freeze({ ...h, a: rooms[h.a.id], b: rooms[h.b.id] })),
     stretches: list(plan?.segs, copy),
     pads: list(plan?.pads, ({ x, z, ax }) => Object.freeze({ x, z, ax })),
@@ -149,6 +151,8 @@ export const columns = () => shown.columns;
 export const strips = () => shown.strips; // stretches of edge without a bank: vines, a web, or bare flat stone
 export const muds = () => shown.muds;
 export const ices = () => shown.ices;
+export const tracks = () => shown.tracks; // for minecarts, and for you to ride
+export const carts = () => shown.carts; // where they start
 
 /* ---------- Rooms ---------- */
 

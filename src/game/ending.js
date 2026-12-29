@@ -8,7 +8,7 @@ import * as opening from '../menus/opening.js';
 import { openTree } from '../menus/skill-tree.js';
 import { haptic } from '../native.js';
 import { spendSecondWind } from '../pickups/relics.js';
-import { isDuel, keepSafe, leaveRun, pointsEarned, run, setHearts, stopRun, takeHome } from '../run/run.js';
+import { isDuel, isTest, keepSafe, leaveRun, pointsEarned, run, setHearts, stopRun, takeHome } from '../run/run.js';
 import { earnPoints, save, store, tally } from '../save.js';
 import { hideGame } from '../screen/board.js';
 import { hideMessage, say } from '../screen/message.js';
@@ -63,7 +63,7 @@ function bankRun() {
   const isDungeon = run.mode === 'dungeon';
   const hat = isDungeon && run.floor > 1 ? award('run_' + save.cls).join() : ''; // a real run earns your class's hat, to wear with any class
   takeHome({ points, hat });
-  if (run.mode !== 'lab') tally({ ko: run.ko, combo: run.best, bosses: run.bosses, floor: isDungeon ? run.floor : 0 });
+  if (!isTest(run.mode)) tally({ ko: run.ko, combo: run.best, bosses: run.bosses, floor: isDungeon ? run.floor : 0 });
   store();
 }
 

@@ -29,6 +29,11 @@ export interface Column { x: number; z: number; r: number; y?: number; rm?: numb
 export interface Strip { a: string; at: number; in: number; from: number; to: number; rm?: number; vine?: boolean; web?: boolean; r?: undefined }
 export interface Patch { x: number; z: number; r: number; rm?: number }
 
+/** A mine track, see src/rails/track.js. `points`: x and z, evenly spaced, `length`: metres. */
+export interface Track { points: readonly (readonly number[])[]; length: number; isLoop: boolean }
+/** A minecart. `track`: which one it stands on, `s`: how far along, metres. */
+export interface LaidCart { track: number; s: number }
+
 export interface Door { x: number; z: number; left: boolean; id: number; look?: number }
 export interface LiveDoor extends Door { used?: boolean }
 
@@ -39,7 +44,7 @@ export interface Dungeon {
 
 export interface World {
   N: number; F: Uint8Array; H: Float32Array; RID: Int8Array;
-  PITS: LivePit[]; PILLARS?: Column[]; strips?: Strip[]; muds?: Patch[]; ices?: Patch[];
+  PITS: LivePit[]; PILLARS?: Column[]; strips?: Strip[]; muds?: Patch[]; ices?: Patch[]; tracks?: Track[]; carts?: LaidCart[];
   pal: readonly string[]; tex: string; D: Dungeon | null; lab?: boolean;
   /** draws itself */
   bare?: boolean;

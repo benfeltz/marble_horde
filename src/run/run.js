@@ -28,7 +28,7 @@ export const run = readOnly(data);
 
 /* ---------- Starting and ending ---------- */
 
-/** @param {string} mode `dungeon`, `arena`, `daily`, `duel`, or `lab`, the test room */
+/** @param {string} mode `dungeon`, `arena`, `daily`, `duel`, or the test rooms `lab` and `mine` */
 export const chooseMode = mode => void (data.mode = mode);
 
 /** Everything back to the start, except the mode, where you stand and how long you are safe. */
@@ -49,9 +49,12 @@ export const passTime = dt => void (data.time += dt);
 /** Against one rival, on a platform over lava. @param {string} mode */
 export const isDuel = mode => mode === 'duel';
 
+/** A test room: no points, gold or records. @param {string} mode */
+export const isTest = mode => mode === 'lab' || mode === 'mine';
+
 /** The points a run earns for the skill tree. None in the test room, a duel or the daily downhill. */
 export function pointsEarned() {
-  if (data.mode === 'lab' || data.mode === 'daily' || isDuel(data.mode)) return 0;
+  if (isTest(data.mode) || data.mode === 'daily' || isDuel(data.mode)) return 0;
   const far = data.mode === 'dungeon' ? (data.floor - 1) * 2 : data.wave - 1;
   return far + Math.floor(data.ko / 40) + 3 * data.bosses;
 }
