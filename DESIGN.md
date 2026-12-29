@@ -62,13 +62,17 @@ Vines and webs never go in rooms with a pit, so a throw can't drop you in one. C
 
 ## Don't narrate the game
 
-Resist the urge to tell the player what just happened with text on screen. They should see it and hear it. The rule is not "no words": it is no commentary.
+Resist the urge to tell the player what they can already see. The rule is not "no words": it depends on what the words are for.
 
-| Fine | Narrating |
-|---|---|
-| A name: the boss or rival you are about to fight, a relic you found | "The edge gives way!": let it crumble, with the sound of falling rock |
-| A number: floor, wave, combo, time, gold | "Over the edge!": let the lava sizzle |
-| Choices and what they do, in menus and on cards | Explaining how something works, or pointing at a secret |
+| Text for | | Examples |
+|---|---|---|
+| **Names, floors and numbers** | Yes, it's world building | A boss or rival, a relic you found, "Floor 3", a wave, a combo |
+| **Something happening on screen** | No: show it and give it a sound | The edge crumbles with the sound of falling rock, not "The edge gives way!" |
+| **Something happening off screen** | Grey area: a short text is fine if the player would miss it | An exit that opens in another part of the floor |
+
+Off screen, say that it happened, not where to go or what to do. A sound of its own should come with it.
+
+This is for new things. Older texts that break it can stay until we work on that part of the game.
 
 - **Change the thing itself first** (a crack, a gap, a glow), then give it a sound of its own, then a shake or a buzz.
 - **If it isn't clear without a commentary, fix the picture or the sound.**
