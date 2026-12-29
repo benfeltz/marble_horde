@@ -79,8 +79,10 @@ export function descend() {
       ...(isMineFloor(run.floor + 1) ? assets.group('mine') : next.dark ? assets.group('dark') : []),
     ]);
   const look = lookOf(run.floor);
-  const world = { ...(isMineFloor(run.floor) ? mineWorld : dungeonWorld)(run.floor), ...look };
-  enterLevel(look?.dark ? withSewers(world) : world, run.floor > 1 && !isBossFloor(run.floor) && Math.random() < 0.5);
+  const isSewer = !!look?.dark;
+  const plan = isMineFloor(run.floor) ? mineWorld(run.floor) : dungeonWorld(run.floor, { hasPipes: isSewer });
+  const world = { ...plan, ...look };
+  enterLevel(isSewer ? withSewers(world) : world, run.floor > 1 && !isBossFloor(run.floor) && Math.random() < 0.5);
   roster.clear();
   fires.resetFires();
   clearPickups();

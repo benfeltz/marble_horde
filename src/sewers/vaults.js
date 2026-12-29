@@ -1,15 +1,16 @@
-// The brick vaults over the tunnels. You see them from outside; they fade as soon as you are near, so they never hide you or what comes at you.
+// The brick vaults over the tunnels. You see them from outside; they fade as soon as you are near, or when something that hunts you is inside, so they never hide either.
 import * as THREE from 'three';
+import * as roster from '../enemies/roster.js';
 import { tunnels } from '../world/level.js';
 
-const RISE = 3.6; // metres, the inside of the vault at its middle
-const WIDE = 5.2; // metres from the middle to where it stands: with its ribs, inside the wall's outer face
+const [FOOT, RISE] = [1.3, 2.9]; // metres above the water where the vault starts, and from there to its top
+const OUT = 0.15; // metres it stands outside the corridor's edge
 const THICK = 0.5;
 const STEPS = 12; // flat faces round the arch
 const RIBS = 4; // metres from one to the next
-const NEAR = 3.5; // metres from the tunnel where it starts to open
-const FADED = 0.1; // how solid it is when you are in it
-const QUICK = 0.2; // of the way there, each frame
+const NEAR = 5; // metres from the tunnel where it starts to open
+const FADED = 0.05; // how solid it is when you are in it
+const QUICK = 13; // how fast it opens and closes, a second
 const PICTURE = 3.6; // metres one copy of the bricks covers
 const STEPS_A_PICTURE = 3; // and round the arch, in steps
 const [BRICK, RIB, INSIDE] = ['#a9b8dc', '#dfe8ff', '#2a3350'].map(c => new THREE.Color(c));
@@ -25,13 +26,14 @@ export const distanceTo = ({ x0, x1, z0, z1 }, { x, z }) =>
 export function vaultShape({ x0, x1, z0, z1, flat }, groundY) {
   const [from, to] = flat ? [x0, x1] : [z0, z1];
   const across = flat ? (z0 + z1) / 2 : (x0 + x1) / 2;
+  const wide = (flat ? z1 - z0 : x1 - x0) / 2 + OUT;
   const [points, uv, colours] = [[], [], []];
   /** `out`: metres outside the inner face. */
   const at = (along, k, out) => {
     const a = (k / STEPS) * Math.PI;
-    const side = across - Math.cos(a) * (WIDE + out);
+    const side = across - Math.cos(a) * (wide + out);
     const near = Math.min(Math.max(along, from + 0.1), to - 0.1);
-    const y = (flat ? groundY(near, across) : groundY(across, near)) + Math.sin(a) * (RISE + out);
+    const y = (flat ? groundY(near, across) : groundY(across, near)) + FOOT + Math.sin(a) * (RISE + out);
     return flat ? [along, y, side] : [side, y, along];
   };
   const quad = (corners, colour, wrap) => {
@@ -71,6 +73,7 @@ export class Vaults {
   #shown;
   /** @type {Vault[]} */
   #vaults = [];
+  #drawnAt = 0; // seconds
 
   /** @param {{scene: THREE.Scene, assets: any, groundY: (x: number, z: number) => number}} shown */
   constructor(shown) {
@@ -82,30 +85,35 @@ export class Vaults {
     return this.#vaults.map(vault => vault.seen);
   }
 
-  /** Put up this level's, or take the last level's down. */
+  /** Put up this level's, or take the last level's down. Again when pictures arrive: those that stand stay as open as they are. */
   build() {
     const { scene, assets, groundY } = this.#shown;
-    for (const { mesh } of this.#vaults) {
+    const old = this.#vaults;
+    for (const { mesh } of old) {
       scene.remove(mesh);
       mesh.geometry.dispose();
       mesh.material.dispose();
     }
-    this.#vaults = tunnels().map(tunnel => {
+    this.#vaults = tunnels().map((tunnel, k) => {
       const map = assets.texture('sprite.bricks');
       if (map) map.wrapS = map.wrapT = THREE.RepeatWrapping;
-      const look = { map, emissive: '#1a2238', vertexColors: true, transparent: true, side: THREE.DoubleSide };
+      const look = { map, emissive: '#1a2238', vertexColors: true, transparent: true, side: THREE.DoubleSide, forceSinglePass: true }; // prettier-ignore
       const mesh = new THREE.Mesh(vaultShape(tunnel, groundY), new THREE.MeshLambertMaterial(look));
       mesh.renderOrder = 3;
       scene.add(mesh);
-      return { tunnel, mesh, seen: 1 };
+      return { tunnel, mesh, seen: old[k]?.tunnel === tunnel ? old[k].seen : 1 };
     });
   }
 
-  /** @param {{x: number, z: number}} marble */
-  draw(marble) {
+  /** @param {number} time @param {{x: number, z: number}} marble */
+  draw(time, marble) {
+    const dt = Math.min(0.1, Math.max(0, time - this.#drawnAt));
+    this.#drawnAt = time;
+    if (!this.#vaults.length) return;
+    const awake = roster.all().filter(e => e.awake && !e.gone);
     for (const vault of this.#vaults) {
-      const want = distanceTo(vault.tunnel, marble) < NEAR ? FADED : 1;
-      vault.seen += (want - vault.seen) * QUICK;
+      const isOpen = distanceTo(vault.tunnel, marble) < NEAR || awake.some(e => distanceTo(vault.tunnel, e) === 0);
+      vault.seen += ((isOpen ? FADED : 1) - vault.seen) * (1 - Math.exp(-QUICK * dt));
       const { material } = vault.mesh;
       material.opacity = vault.seen;
       material.depthWrite = vault.seen > 0.95; // or it would cut off what is inside

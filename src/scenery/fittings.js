@@ -1,41 +1,23 @@
 // What is on the sewers' tall walls: drains, hatches and pipes, between the torches. Pictures flat on the wall; nothing without them.
 import * as THREE from 'three';
-import { corner, door, gutters, mood, size } from '../world/level.js';
-import { TALL, neighbours } from '../world/walls.js';
+import { corner, door, mood, size, sources } from '../world/level.js';
+import { TALL, middleOf, neighbours } from '../world/walls.js';
 import { torchSpots } from './torches.js';
 
-const KINDS = 4; // in the sheet, side by side: barred drain, open pipe, hatch, two pipes with a valve
-const PIPE = 1;
+const KINDS = 3; // in the sheet, side by side: barred drain, hatch, two pipes with a valve
 const WIDE = 1.42; // metres; as tall as the wall
 /** Which comes next along a wall. */
-const TURN = [0, 3, 2, 0, 3];
+const TURN = [0, 2, 1, 0, 2];
 const EVERY = 4; // metres
 const PROUD = 0.05; // metres it stands out from the wall
+const OUTLET = 3; // metres either side of where the water comes out
 const GATE = 4; // metres either side of the arena's gate without any
 
-/** Where a piece of tall wall is, metres. @param {import('../world/walls.js').Piece} piece */
-function middleOf({ i, j, left }) {
-  const half = size() / 2;
-  return left ? [i + 1 - half, j + 0.5 - half] : [i + 0.5 - half, j + 1 - half];
-}
-
-/** The pipe the water in a room comes out of is on this piece. @param {import('../world/walls.js').Piece} piece */
-const isOverWater = piece => {
-  const [x, z] = middleOf(piece);
-  return gutters().some(g => {
-    if (!g.pipe || !!g.dx !== piece.left) return false;
-    return (
-      Math.abs(g.dx ? x - g.x0 : z - g.z0) < 0.1 && Math.abs(g.dx ? z - (g.z0 + g.z1) / 2 : x - (g.x0 + g.x1) / 2) < 0.1
-    );
-  });
-};
-
-/** A pipe where water comes from, and something every few metres where the wall is straight and has no torch. `kind`: its place in the sheet. @param {import('../world/walls.js').Piece[]} pieces of tall wall */
+/** Something every few metres, where the wall is straight and has no torch, gate or outlet. `kind`: its place in the sheet. @param {import('../world/walls.js').Piece[]} pieces of tall wall */
 export function fittingSpots(pieces) {
   const has = neighbours(pieces);
   const torches = torchSpots(pieces).map(spot => spot.at);
-  const pipes = pieces.filter(isOverWater);
-  const taken = [...torches.map(({ x, z }) => [x, z, 1]), ...pipes.map(pipe => [...middleOf(pipe), 2])];
+  const taken = [...torches.map(({ x, z }) => [x, z, 1]), ...sources().map(({ x, z }) => [x, z, OUTLET])];
   const gate = door();
   if (gate) taken.push([gate.x, gate.z, GATE]);
   const others = pieces.filter(piece => {
@@ -44,10 +26,7 @@ export function fittingSpots(pieces) {
     const [x, z] = middleOf(piece);
     return !taken.some(([a, b, metres]) => Math.hypot(x - a, z - b) < metres);
   });
-  return [
-    ...pipes.map(piece => ({ ...piece, kind: PIPE })),
-    ...others.map((piece, k) => ({ ...piece, kind: TURN[k % TURN.length] })),
-  ];
+  return others.map((piece, k) => ({ ...piece, kind: TURN[k % TURN.length] }));
 }
 
 /** @param {ReturnType<typeof fittingSpots>} spots */
@@ -90,7 +69,7 @@ export class Fittings {
     return this.#mesh;
   }
 
-  /** Put them up for this level, or take the last level's down. @param {import('../world/walls.js').Piece[]} pieces of tall wall, none for a level without cells */
+  /** Put them up for this level, or take the last level's down. @param {import('../world/walls.js').Piece[]} pieces of tall wall, none for a level without any */
   build(pieces) {
     const { scene, assets } = this.#shown;
     if (this.#mesh) {

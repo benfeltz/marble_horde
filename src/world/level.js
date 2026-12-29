@@ -66,7 +66,9 @@ function layoutOf({ D: plan, PITS: holes, ...w }) {
     tracks: list(w.tracks, track => track), // frozen in rails/track.js
     carts: list(w.carts, copy),
     bowls: list(w.bowls, copy),
-    gutters: list(w.gutters, copy),
+    streams: list(w.streams, stream => stream), // frozen in sewers/placing.js
+    sources: list(w.sources, copy),
+    drains: list(w.drains, copy),
     tunnels: list(w.tunnels, copy),
     halls: list(plan?.halls, h => Object.freeze({ ...h, a: rooms[h.a.id], b: rooms[h.b.id] })),
     stretches: list(plan?.segs, copy),
@@ -164,7 +166,12 @@ export const ices = () => shown.ices;
 export const tracks = () => shown.tracks; // for minecarts, and for you to ride
 export const carts = () => shown.carts; // where they start
 export const bowls = () => shown.bowls; // to set alight, in the sewers
-export const gutters = () => shown.gutters; // running water, there too
+export const streams = () => shown.streams; // running water, there too
+export const sources = () => shown.sources; // the pipes it comes out of
+export const drains = () => shown.drains; // where it goes
+/** Is there water within `r` metres? For placing things. @param {number} x @param {number} z @param {number} r */
+export const nearWater = (x, z, r) =>
+  shown.streams.some(({ points, reach }) => points.some(p => Math.hypot(p[0] - x, p[1] - z) < reach + r));
 export const tunnels = () => shown.tunnels; // corridors with a vault over them
 /** @param {number} x @param {number} z @param {number} r metres from its edge */
 export const nearBowl = (x, z, r) => shown.bowls.some(bowl => Math.hypot(bowl.x - x, bowl.z - z) < bowl.r + r);

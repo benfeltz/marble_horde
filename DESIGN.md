@@ -33,8 +33,8 @@ Each kind of terrain always does the same thing, so a player learns it once and 
 | **Track bridges** (mine) | The only way over a corridor without a floor. Head for one and it catches you; it holds you until you are over, whatever hits you | Can't cross: they wait, or get thrown in |
 | **Minecarts** (mine) | Ram one and it shoots along its track; it never hurts you | Bowled over, all of them |
 | **Fire bowls** (sewers) | Roll over one at speed and it flares up and lights its part of the room for good; slowly, nothing happens. It never blocks or slows you | Thrown and burned by the flare. Away from the light they are hard to see, but what they are about to do is always marked brightly |
-| **Running water** (sewers) | Sweeps you along, past top speed; you can always roll up against it, or take the bank | Drift with it |
-| **Tunnels** (sewers) | A vault over a corridor. It opens as you come near, so nothing in it is hidden from you | Nothing |
+| **Running water** (sewers) | Sweeps you along, past top speed and round its bends, from an outlet in the wall to a drain; push against it and it gives way | Drift with it |
+| **Tunnels** (sewers) | A vault over a corridor. Narrow and round. It opens when you come near or an enemy is in it, so nothing is hidden from you | Nothing |
 | **Flat walls** (brass edging) | Give most of your speed back | Hurt when thrown into them |
 | **Banked edges** | Carry your speed round a corner | Hurt when thrown into them |
 

@@ -33,11 +33,13 @@ export interface Column { x: number; z: number; r: number; y?: number; rm?: numb
 export interface Strip { a: string; at: number; in: number; from: number; to: number; rm?: number; vine?: boolean; web?: boolean; r?: undefined }
 export interface Patch { x: number; z: number; r: number; rm?: number }
 
-/** A fire bowl of the dark dungeon. */
+/** A fire bowl of the sewers. */
 export interface Bowl { x: number; z: number; r: number; rm: number }
 
-/** Running water in the sewers, along x or z. `dx`, `dz`: which way it runs. `pipe`: it comes out of one in the wall. */
-export interface Gutter extends Box { dx: number; dz: number; pipe?: boolean }
+/** Running water in the sewers, from the first of its points to the last. The box is all of it, `reach` metres either side included. */
+export interface Stream extends Track, Box {}
+/** Where water comes out of a pipe in a tall wall. `left`: the wall faces along x. */
+export interface Source { x: number; z: number; left: boolean }
 /** A corridor with a vault over it. `flat`: it runs along x. */
 export interface Tunnel extends Box { flat: boolean }
 
@@ -56,9 +58,9 @@ export interface Dungeon {
 
 export interface World {
   N: number; F: Uint8Array; H: Float32Array; RID: Int8Array;
-  PITS: LivePit[]; PILLARS?: Column[]; strips?: Strip[]; muds?: Patch[]; ices?: Patch[]; tracks?: Track[]; carts?: LaidCart[]; bowls?: Bowl[]; gutters?: Gutter[]; tunnels?: Tunnel[];
+  PITS: LivePit[]; PILLARS?: Column[]; strips?: Strip[]; muds?: Patch[]; ices?: Patch[]; tracks?: Track[]; carts?: LaidCart[]; bowls?: Bowl[]; streams?: Stream[]; sources?: Source[]; drains?: { x: number; z: number }[]; tunnels?: Tunnel[];
   pal: readonly string[]; tex: string; D: Dungeon | null; lab?: boolean;
-  /** lit like the dark dungeon; a mine has its own light all the same */
+  /** lit like the sewers; a mine has its own light all the same */
   dark?: boolean;
   /** draws itself */
   bare?: boolean;

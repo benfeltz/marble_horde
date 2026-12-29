@@ -179,7 +179,7 @@ export class Scenery {
     this.terrain.draw(time, marble, marble.radius, push);
     this.mushrooms.draw(time, camera.quaternion);
     this.water.draw(calm ? 0 : time);
-    this.vaults.draw(marble);
+    this.vaults.draw(time, marble);
     this.pads.draw(time);
     this.rails.draw(time);
     this.bowls.draw(time, camera.quaternion, calm);

@@ -16,7 +16,9 @@
 | `sprite.chests` | chests | 4 cells: wood shut, wood open, gold shut, gold open |
 | `sprite.sewercolumns` | the sewers' columns | 2048x512, laid out like `sprite.decor`: one for each of its floors, the last place empty |
 | `sprite.mushrooms` | its bouncy walls and columns (`src/scenery/mushrooms.js`) | four clumps in a row, 256px each, seen from above at 45 degrees, standing on the lower edge. Without them: vines |
-| `sprite.sewerwalls` | what is on the sewers' walls (`src/scenery/fittings.js`) | four side by side, 256x307 each, reaching from the bottom to the top: barred drain, open pipe, hatch, two pipes with a valve. The pipe goes where water runs into a room |
+| `sprite.sewerwalls` | what is on the sewers' walls (`src/scenery/fittings.js`) | three side by side, 256x307 each, reaching from the bottom to the top: barred drain, hatch, two pipes with a valve. No water in them |
+| `sprite.outlet` | where the water comes out of the wall (`src/sewers/outlet.js`) | 2:1, an arch with an empty black opening. The game pours the stream's own water out of it; the opening is `OPENING` of its width |
+| `sprite.drain` | where the water goes | from straight above like the fire bowl, 320px, transparent round it. Without it: a dark disc |
 | `sprite.water` | running water (`src/sewers/water-art.js`) | 256px, must tile both ways, streaks running up the picture. Without it: plain blue |
 | `sprite.bricks` | the vaults over the tunnels (`src/sewers/vaults.js`) | 256px, must tile, four bricks across and eight down, pale: the game tints it |
 | `sprite.firebowl`, `sprite.flames` | the sewers' fire bowls | the bowl from straight above, 320px, transparent round it; four pictures of the flames in a row, 256px each, bottoms on one line. Without them: a dark square, and only the glow |

@@ -102,8 +102,8 @@ function walkOf(e, way, dt, game) {
 function drift(e, walk) {
   const water = waterAt(e.x, e.z);
   if (!water) return;
-  walk.mx += water.dx * DRIFT;
-  walk.mz += water.dz * DRIFT;
+  walk.mx += water.tx * DRIFT;
+  walk.mz += water.tz * DRIFT;
 }
 
 /** Every pair, every frame: fine up to about 150. @param {Enemy} e @param {Walk} walk */

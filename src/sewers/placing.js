@@ -1,98 +1,206 @@
-// Where water runs on a sewer floor: down every corridor, which becomes a tunnel, and across some rooms, from a pipe in the wall to a drain.
-import { nearBox } from '../world/plan.js';
-import { feature } from '../world/rooms.js';
+// Where the water runs on a sewer floor: out of a pipe in the first room's wall, down through the rooms and tunnels, into a drain wherever there is no way on.
+import { layTrack } from '../rails/track.js';
+import { HALF, WAYS, cheapest, costsIn, explore, heightIn, isClear, wayTo } from './route.js';
 
 /** @typedef {import('../../types/world').World} World */
 /** @typedef {import('../../types/world').Room} Room */
-/** @typedef {import('../../types/world').Box} Box */
-/** @typedef {import('../../types/world').Gutter} Gutter */
+/** @typedef {import('../../types/world').Hall} Hall */
+/** @typedef {import('../../types/world').Stream} Stream */
+/** @typedef {import('../../types/world').Source} Source */
+/** @typedef {import('./route.js').Spot} Spot */
+/** @typedef {import('./route.js').Reached} Reached */
 
-export const HALF = 1.5; // metres from the middle of the water to its edge
-const RUN_OUT = 6; // metres it goes on into the room below, at most
-const RIM = 3; // metres of bank along a room's edge
-const CLEAR = 1.2; // metres to anything else
-const TRIES = 40;
-const SHORTEST = 9; // metres from the wall to the drain
-const UPHILL = 0.12; // metres in one, at most: water doesn't climb
-const PATCHY = 0.7; // of the rooms have some of their own
+export const DRAIN = 1.6; // metres, its radius with the stones round it
+const ROUND = 3; // metres of straight water a bend takes up on either side
+const FAR = 6; // metres from the tunnel to the drain, at least
+const AHEAD = 8; // metres past a drain without a hole, or the water would throw you in
+const CORNER = 4; // metres from the pipe to the room's corners, at least
+const BESIDE = [4, 2.5, 1.5]; // metres from the pipe to a tunnel, and if there is no such place
+const FLAT = 0.35; // metres from a drain's lowest to its highest edge
+const TRIES = 8; // pipes to choose from
 
-/** Along x or along z, from one end to the other. @param {boolean} flat @param {number} across @param {number} from @param {number} to @returns {Gutter} */
-function gutter(flat, across, from, to) {
-  const [lo, hi] = [Math.min(from, to), Math.max(from, to)];
-  const way = Math.sign(to - from);
-  return flat
-    ? { x0: lo, x1: hi, z0: across - HALF, z1: across + HALF, dx: way, dz: 0 }
-    : { x0: across - HALF, x1: across + HALF, z0: lo, z1: hi, dx: 0, dz: way };
+/** @param {number[][]} corners @returns {Stream} */
+function streamOf(corners) {
+  const track = layTrack(corners, { radius: ROUND, reach: HALF });
+  const [xs, zs] = [0, 1].map(k => track.points.map(point => point[k]));
+  const box = { x0: Math.min(...xs) - HALF, x1: Math.max(...xs) + HALF, z0: Math.min(...zs) - HALF, z1: Math.max(...zs) + HALF }; // prettier-ignore
+  return Object.freeze({ ...track, ...box });
 }
 
-/** Nothing stands or gapes there. @param {World} world @param {Box} box */
-function isFree({ PITS, PILLARS = [], muds = [], ices = [], tracks = [] }, box) {
-  const overlaps = (o, gap) => o.x0 < box.x1 + gap && o.x1 > box.x0 - gap && o.z0 < box.z1 + gap && o.z1 > box.z0 - gap;
-  if (tracks.length || PITS.some(pit => overlaps(pit, CLEAR))) return false;
-  return ![...PILLARS, ...muds, ...ices].some(o => nearBox(box, o.x, o.z, o.r + CLEAR));
+/** Where a way bends, and its ends. @param {Spot[]} way */
+const cornersOf = way =>
+  way.filter((at, i) => !i || i === way.length - 1 || way[i + 1].way !== at.way).map(({ x, z }) => [x, z]);
+
+/** Water runs from the higher room to the lower. @param {Hall} hall */
+const isDownFrom = ({ a, b }) => a.y > b.y || (a.y === b.y && a.id < b.id);
+
+/** Where a corridor opens into one of its rooms, headed into the room. @param {Hall} hall @param {Room} room @returns {Spot} */
+function mouthOf({ x0, x1, z0, z1, flat, a }, room) {
+  const isLow = room === a; // the room before the corridor
+  if (flat) return { x: isLow ? x0 : x1, z: (z0 + z1) / 2, way: isLow ? 2 : 0 };
+  return { x: (x0 + x1) / 2, z: isLow ? z0 : z1, way: isLow ? 3 : 1 };
 }
 
-/** Whether water would run that way over what the room is built round. @param {Room} room @param {Gutter} g */
-function runsDown(room, g) {
-  const [x, z] = [(g.x0 + g.x1) / 2, (g.z0 + g.z1) / 2];
-  const long = g.dx ? g.x1 - g.x0 : g.z1 - g.z0;
-  const height = (t, side) => {
-    const along = (t - 0.5) * long;
-    return feature(room, x + g.dx * along + g.dz * side - room.cx, z + g.dz * along + g.dx * side - room.cz);
-  };
-  const steps = Math.ceil(long);
-  for (let i = 0; i < steps; i++) {
-    const [a, b] = [height(i / steps, 0), height((i + 1) / steps, 0)];
-    if (b - a > UPHILL || Math.abs(height(i / steps, HALF) - height(i / steps, -HALF)) > 0.3) return false;
+/** Places for the pipe: on a tall wall, `beside` metres from tunnels. @param {World} world @param {Room} room @param {number} beside @returns {Spot[]} */
+function pipesIn({ D, strips = [] }, { id, cx, cz, hx, hz }, beside) {
+  const spots = [];
+  for (let t = CORNER - hz; t <= hz - CORNER; t++) spots.push({ x: cx - hx, z: cz + t, way: 0 });
+  for (let t = CORNER - hx; t <= hx - CORNER; t++) spots.push({ x: cx + t, z: cz - hz, way: 1 });
+  const isTaken = ({ x, z, way }) =>
+    D.halls.some(h => x > h.x0 - beside && x < h.x1 + beside && z > h.z0 - beside && z < h.z1 + beside) ||
+    strips.some(s => {
+      const along = way ? x : z;
+      return s.rm === id && s.in === 1 && (s.a === 'x') === !way && along > s.from - 2 && along < s.to + 2;
+    });
+  return spots.filter(spot => !isTaken(spot));
+}
+
+/** One room's water while it is being laid. */
+class RoomWater {
+  /** @type {Reached[]} */
+  #wet = [];
+  /** Where another stream can meet it neatly. @type {Reached[]} */
+  #straight = [];
+  #world;
+  #room;
+  #costOf;
+  /** @type {Stream[]} */
+  streams = [];
+
+  /** @param {World} world @param {Room} room @param {Spot[]} doors */
+  constructor(world, room, doors) {
+    this.#world = world;
+    this.#room = room;
+    this.#costOf = costsIn(world, room, doors);
   }
-  return height(1, 0) <= height(0, 0) + UPHILL;
-}
 
-/** Down a corridor and on into the lower room, as far as there is space. @param {World} world @param {import('../../types/world').Hall} hall @returns {Gutter} */
-function downHall(world, { x0, x1, z0, z1, flat, a, b }) {
-  const isForward = a.y > b.y || (a.y === b.y && a.id < b.id);
-  const across = flat ? (z0 + z1) / 2 : (x0 + x1) / 2;
-  const [lo, hi] = flat ? [x0, x1] : [z0, z1];
-  const [from, mouth, way] = isForward ? [lo, hi, 1] : [hi, lo, -1];
-  const room = isForward ? b : a;
-  let to = mouth;
-  for (let out = 1; out <= RUN_OUT; out++) {
-    const more = gutter(flat, across, mouth, mouth + way * out);
-    if (!isFree(world, more) || !runsDown(room, more)) break;
-    to = mouth + way * out;
+  /** @param {Reached | undefined} end @returns {boolean} whether there was a way */
+  #lay(end) {
+    const way = wayTo(end ?? null);
+    if (way.length < 2) return false;
+    this.streams.push(streamOf(cornersOf(way)));
+    this.#wet.push(...way);
+    const isStraight = (_, i) =>
+      i > 1 && i < way.length - 2 && way.slice(i - 1, i + 3).every(at => at.way === way[i].way);
+    this.#straight.push(...way.filter(isStraight));
+    return true;
   }
-  return gutter(flat, across, from, to);
+
+  /** @param {Spot} from @param {Spot} out a mouth, headed into the room */
+  through(from, out) {
+    return this.#lay(cheapest(explore([from], this.#costOf), ({ x, z }) => x === out.x && z === out.z));
+  }
+
+  /** What the way from there would cost. @param {Spot} from @param {Spot} out */
+  priceOf(from, out) {
+    return cheapest(explore([from], this.#costOf), ({ x, z }) => x === out.x && z === out.z)?.cost ?? Infinity;
+  }
+
+  /** Into the water that is there already. @param {Spot} from */
+  join(from) {
+    const spots = explore([from], this.#costOf);
+    const meets = wet => cheapest(spots, ({ x, z }) => wet.some(at => at.x === x && at.z === z));
+    return this.#lay(meets(this.#straight) ?? meets(this.#wet));
+  }
+
+  /** Out of the water that is there already. @param {Spot} out */
+  branch(out) {
+    const leaves = wet =>
+      cheapest(
+        explore(wet.map(({ x, z, way }) => ({ x, z, way })), this.#costOf),
+        ({ x, z }) => x === out.x && z === out.z,
+      ); // prettier-ignore
+    return this.#lay(leaves(this.#straight) ?? leaves(this.#wet));
+  }
+
+  /** To a drain. @param {Spot} from @returns {{x: number, z: number} | null} */
+  drain(from) {
+    const spots = explore([from], this.#costOf);
+    const isFar = ({ x, z }) => Math.hypot(x - from.x, z - from.z) >= FAR;
+    const end =
+      cheapest(spots, spot => isFar(spot) && this.#isGood(spot, FLAT)) ??
+      cheapest(spots, spot => isFar(spot) && this.#isGood(spot, 4 * FLAT)) ??
+      cheapest(spots, isFar);
+    return end && this.#lay(end) ? { x: end.x, z: end.z } : null;
+  }
+
+  /** Level, and with no hole behind it. @param {Spot} spot @param {number} uneven metres */
+  #isGood({ x, z, way }, uneven) {
+    if (!isClear(this.#world, x, z, DRAIN + 0.6)) return false;
+    const heights = WAYS.map(([dx, dz]) => heightIn(this.#room, x + dx * DRAIN, z + dz * DRAIN));
+    if (Math.max(...heights) - Math.min(...heights) > uneven) return false;
+    const [dx, dz] = WAYS[way];
+    const { PITS } = this.#world;
+    for (let far = 1; far <= AHEAD; far++)
+      if (!isClear({ .../** @type {World} */ (this.#world), PITS, PILLARS: [], muds: [], ices: [] }, x + dx * far, z + dz * far, 1)) return false; // prettier-ignore
+    return true;
+  }
 }
 
-/** From a pipe in one of the tall walls to a drain: right across if it can, or as far as there is space. @param {World} world @param {Room} room @param {Gutter[]} others @returns {Gutter | null} */
-function acrossRoom(world, room, others) {
-  const { D, strips = [] } = world;
-  const taken = [...others, ...D.halls];
-  const isCrossed = g => taken.some(o => o.x0 < g.x1 + 2 && o.x1 > g.x0 - 2 && o.z0 < g.z1 + 2 && o.z1 > g.z0 - 2);
-  for (let i = 0; i < TRIES; i++) {
-    const flat = Math.random() < 0.5;
-    const [middle, half, at, reach] = flat
-      ? [room.cz, room.hz, room.cx, room.hx]
-      : [room.cx, room.hx, room.cz, room.hz];
-    const across = Math.round(middle + (Math.random() * 2 - 1) * (half - RIM - 3)) + 0.5; // the middle of a piece of wall
-    if (strips.some(s => s.rm === room.id && s.in === 1 && (s.a === 'x') === flat)) continue; // something hangs there
-    const wall = at - reach;
-    for (let end = at + reach - RIM - 1; end >= wall + SHORTEST; end--) {
-      const g = { ...gutter(flat, across, wall, end), pipe: true };
-      if (!isCrossed(g) && isFree(world, g) && runsDown(room, gutter(flat, across, wall + RIM, end))) return g;
+/** @template T @param {T[]} list @param {number} count @returns {T[]} */
+const some = (list, count) =>
+  list
+    .map(item => ({ item, at: Math.random() }))
+    .sort((a, b) => a.at - b.at)
+    .slice(0, count)
+    .map(({ item }) => item);
+
+/** The first room: from the best of a few pipes to every way out. @param {World} world @param {Room} room @param {Spot[]} outs */
+function fromPipe(world, room, outs) {
+  const free = BESIDE.map(beside => pipesIn(world, room, beside)).find(list => list.length) ?? [];
+  const pipes = some(free, TRIES);
+  const water = new RoomWater(world, room, [...pipes, ...outs]);
+  const [first, ...others] = outs;
+  const pipe = pipes
+    .map(spot => ({ spot, price: water.priceOf(spot, first) }))
+    .reduce((a, b) => (b.price < a.price ? b : a), { spot: pipes[0], price: Infinity }).spot;
+  if (!pipe || !water.through(pipe, first)) return { streams: [], source: null };
+  for (const out of others) water.branch(out);
+  return { streams: water.streams, source: { x: pipe.x, z: pipe.z, left: pipe.way === 0 } };
+}
+
+/** Any other room: what comes in goes out again, or down a drain. @param {World} world @param {Room} room @param {Spot[]} ins @param {Spot[]} outs */
+function onward(world, room, ins, outs) {
+  const water = new RoomWater(world, room, [...ins, ...outs]);
+  const [first, ...otherIns] = ins;
+  const drain = outs.length && water.through(first, outs[0]) ? null : water.drain(first);
+  for (const more of otherIns) water.join(more);
+  for (const out of outs.slice(1)) water.branch(out);
+  return { streams: water.streams, drain };
+}
+
+/** @param {World} world a floor with rooms @returns {{streams: Stream[], sources: Source[], drains: {x: number, z: number}[], tunnels: import('../../types/world').Tunnel[], muds: import('../../types/world').Patch[], ices: import('../../types/world').Patch[]}} */
+export function digSewers(world) {
+  const { rooms, halls } = world.D;
+  const [streams, sources, drains] = [[], [], []];
+  for (const room of rooms) {
+    const mine = halls.filter(hall => hall.a === room || hall.b === room);
+    const isOut = hall => isDownFrom(hall) === (hall.a === room);
+    const [ins, outs] = [mine.filter(hall => !isOut(hall)), mine.filter(isOut)].map(list =>
+      list.map(hall => mouthOf(hall, room)),
+    );
+    if (ins.length) {
+      const water = onward(world, room, ins, outs);
+      streams.push(...water.streams);
+      if (water.drain) drains.push(water.drain);
+    } else {
+      const water = fromPipe(world, room, outs);
+      streams.push(...water.streams);
+      if (water.source) sources.push(water.source);
     }
   }
-  return null;
-}
-
-/** @param {World} world a floor with rooms @returns {{gutters: Gutter[], tunnels: import('../../types/world').Tunnel[]}} */
-export function digSewers(world) {
-  const { rooms, halls, exit } = world.D;
-  const gutters = halls.map(hall => downHall(world, hall));
-  for (const room of rooms) {
-    if (!room.id || room === exit || Math.random() > PATCHY) continue;
-    const own = acrossRoom(world, room, gutters);
-    if (own) gutters.push(own);
+  for (const hall of halls) {
+    const [top, bottom] = isDownFrom(hall) ? [hall.a, hall.b] : [hall.b, hall.a];
+    streams.push(streamOf([mouthOf(hall, top), mouthOf(hall, bottom)].map(({ x, z }) => [x, z])));
   }
-  return { gutters, tunnels: halls.map(({ x0, x1, z0, z1, flat }) => ({ x0, x1, z0, z1, flat })) };
+  const isDry = o => !streams.some(({ points }) => points.some(p => Math.hypot(p[0] - o.x, p[1] - o.z) < o.r + HALF));
+  const [muds, ices] = [world.muds ?? [], world.ices ?? []].map(list => list.filter(isDry)); // the rest is washed away
+  return {
+    streams,
+    sources,
+    drains,
+    muds,
+    ices,
+    tunnels: halls.map(({ x0, x1, z0, z1, flat }) => ({ x0, x1, z0, z1, flat })),
+  };
 }
