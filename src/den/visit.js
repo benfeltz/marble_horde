@@ -122,3 +122,10 @@ export const forTests = {
     return visit;
   },
 };
+
+/** You have to roll into the gate on purpose: a bounce off the wall isn't enough. `push`: which way you push, in the level's own directions. @param {{x: number, y: number, z: number, left?: boolean}} gate @param {{x: number, y: number, z: number}} marble @param {{radius: number, push: {x: number, z: number}}} you */
+export function isGoingIn(gate, marble, { radius, push }) {
+  const [into, along] = gate.left ? ['x', 'z'] : ['z', 'x'];
+  const isAtIt = marble[into] - gate[into] < radius + 0.35 && Math.abs(marble[along] - gate[along]) < 1.6;
+  return isAtIt && -push[into] > 0.35 && marble.y < gate.y + 3;
+}

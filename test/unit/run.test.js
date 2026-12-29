@@ -166,3 +166,12 @@ test('shaking adds up to a limit, never gets less from a smaller hit, and settle
   shaking.stepShake(1);
   assert.equal(shaking.howShaken(), 0);
 });
+
+test('XP for some levels at once is just what those levels take', () => {
+  for (const levels of [0, 1, 4]) {
+    running.startRun();
+    running.addXp(running.xpFor(levels));
+    times(levels, () => assert.equal(running.levelUp(), true));
+    assert.deepEqual([run.lvl, run.xp], [1 + levels, 0]);
+  }
+});

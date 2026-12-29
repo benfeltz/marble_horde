@@ -1,0 +1,40 @@
+// What the cards say at the end of a downhill run.
+import { clock, medalOf } from './medals.js';
+
+/**
+ * `place`: the medal, -1 for none. `times`: the slowest time for each medal. `pits`, `combos`: seconds they added and took off.
+ * @typedef {{time: number, place: number, times: readonly number[], smashed: number, count: number, pits: number, combos: number}} Run
+ */
+
+/** @param {Run} run */
+function nextGoal({ place, times }) {
+  if (place === 0) return 'Best medal there is!';
+  const better = place < 0 ? times.length - 1 : place - 1;
+  return `${medalOf(better).name} was ${clock(times[better])}.`;
+}
+
+/** What made up the time, and what to beat. @param {Run} run */
+function story(run) {
+  const parts = [`${run.smashed} of ${run.count} smashed`];
+  if (run.combos) parts.push(`Combos: -${run.combos}s`);
+  if (run.pits) parts.push(`Pits: +${run.pits}s`);
+  return `${parts.join('. ')}. ${nextGoal(run)}`;
+}
+
+/** @param {Run} run */
+export const titleOf = ({ place, time }) => `${medalOf(place).name} run! ${clock(time)}`;
+
+/** Between two floors: your prize, and on you go. @param {Run} run */
+export function prizeCard(run) {
+  const { prize, gold } = medalOf(run.place);
+  return { name: run.place < 0 ? 'On to the next floor' : `Claim ${prize}`, say: `+${gold} gold. ${story(run)}` };
+}
+
+/** The daily: once more, or back to the menu. @param {Run} run @param {{pay: number, best: string, gold: string, hoursLeft: number}} day */
+export function dailyCards(run, { pay, best, gold, hoursLeft }) {
+  const paid = pay ? ` +${pay} gold.` : '';
+  return {
+    again: { name: 'Go again', say: `${best} ${story(run)}${paid}` },
+    menu: { name: 'Menu', say: `A new track in ${hoursLeft} hour${hoursLeft === 1 ? '' : 's'}. ${gold}` },
+  };
+}
