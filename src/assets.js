@@ -41,6 +41,7 @@ export class AssetManager {
   group(name) { return this.manifest.groups[name] || []; }
 
   /** Load ids (or do nothing for ones already loaded). Always resolves. onProgress gets 0..1. */
+  /** @param {string[]} ids @param {(share: number) => void} [onProgress] */
   async preload(ids, onProgress = () => {}) {
     let n = 0; const list = [...new Set(ids)]; if (!list.length) onProgress(1);
     await Promise.all(list.map(id => this.load(id).then(() => onProgress(++n / list.length))));

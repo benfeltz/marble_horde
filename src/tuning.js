@@ -72,6 +72,13 @@ function drawSliders() {
   }
 }
 
+/** The panel is open: nothing can hurt you, so you can try things. */
+export const isTuning = () => !$('tune').hidden;
+/** @param {boolean} isOpen */
+export const openTuning = isOpen => void ($('tune').hidden = !isOpen);
+/** What the tilt sensor says, at the bottom of the panel. @param {string} text */
+export const showSensor = text => void ($('sensor').textContent = text);
+
 /** Once, at the start. @param {boolean} isDebug */
 export function connectTuning(isDebug) {
   const old = isDebug ? remembered() : {};

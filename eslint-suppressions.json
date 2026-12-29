@@ -17,14 +17,6 @@
       "count": 2
     }
   },
-  "src/main.js": {
-    "complexity": {
-      "count": 3
-    },
-    "max-params": {
-      "count": 3
-    }
-  },
   "src/packs.js": {
     "complexity": {
       "count": 1

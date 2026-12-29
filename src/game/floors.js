@@ -1,0 +1,138 @@
+// Playing a floor of the dungeon: going down, rooms that wake and are cleared, the way out, and chests.
+import * as den from '../den/visit.js';
+import * as race from '../downhill/race.js';
+import { resetPaths, stepPaths } from '../enemies/paths.js';
+import { deepestSideRoom, fillFloor } from '../enemies/placing.js';
+import * as roster from '../enemies/roster.js';
+import { LESSON } from '../flags.js';
+import * as steering from '../input/steering.js';
+import { isWanted } from '../lesson/layout.js';
+import * as boosting from '../marble/boost.js';
+import { marble } from '../marble/marble.js';
+import { haptic } from '../native.js';
+import * as chests from '../pickups/chests.js';
+import * as coins from '../pickups/coins.js';
+import { clearPickups } from '../pickups/floor.js';
+import * as gems from '../pickups/gems.js';
+import * as powerups from '../pickups/powerups.js';
+import { clearTimers, heal, nextFloor, run, setStart } from '../run/run.js';
+import { save } from '../save.js';
+import { say } from '../screen/message.js';
+import { shakeTo } from '../screen/shake.js';
+import * as fires from '../skills/fires.js';
+import { sfx, thump } from '../sound/play.js';
+import { dungeonWorld } from '../world/dungeon.js';
+import * as level from '../world/level.js';
+import { spawnBoss } from './bosses.js';
+import { newEnemy } from './game.js';
+import { clearAttacks, lookAtStart, putDown } from './place.js';
+import { refreshBoard } from './report.js';
+import { assets, enterLevel, lesson, scenery } from './stage.js';
+import { offerRelics } from './upgrades.js';
+
+/** @typedef {import('../../types/world').Room} Room */
+
+/** A new player's first floor starts with straw dummies to try things on. */
+function teach() {
+  const room = isWanted(run, save, LESSON) && lesson.begin(steering.isTilting());
+  if (!room) return;
+  const straw = { dummy: true, raised: true, sk: false, sp: 0, hp: 0.5, mhp: 0.5, s: 1.1 };
+  for (const [x, z] of room.dummies) Object.assign(newEnemy({ x, z, rm: -1, plain: true }), straw);
+  setStart(room.start[0], room.start[1]);
+  putDown();
+}
+
+function fill() {
+  fillFloor(run.floor, {
+    boss: room => void spawnBoss(room),
+    enemy(x, z, room, more) {
+      newEnemy({ x, z, rm: room.id, ...more });
+      level.enemyJoined(room.id);
+    },
+  });
+  const side = deepestSideRoom();
+  if (side) chests.addChest(side, false, marble);
+}
+
+export function descend() {
+  boosting.refill();
+  nextFloor();
+  race.resetRace();
+  den.resetVisit();
+  for (const floor of [run.floor, run.floor + 1]) assets.preload(assets.group('floor.' + floor)); // the next one's art loads while you play this one
+  const world = dungeonWorld(run.floor);
+  enterLevel(world, run.floor > 1 && run.floor % 3 > 0 && Math.random() < 0.5);
+  roster.clear();
+  fires.resetFires();
+  clearPickups();
+  clearAttacks();
+  clearTimers();
+  powerups.waitForNext(12);
+  resetPaths();
+  const [first] = level.rooms();
+  setStart(first.cx, first.cz);
+  putDown();
+  teach();
+  lookAtStart();
+  fill();
+  say('Floor ' + run.floor, 1.4);
+  refreshBoard();
+}
+
+export function openExit() {
+  level.openExit();
+  scenery.hatch.open();
+  say('The way down is open', 1.8);
+  sfx('hatch', 0.9, 1, 0.25) || thump(330, 0.35, 0.5); // a beat after the smash that did it, so you hear it
+}
+
+/** On boss floors the relic in the chest opens the hole. @param {Room} room */
+function exitCleared(room) {
+  if (run.floor % 3) return openExit();
+  chests.addChest(room, true, marble);
+  say('Take the chest', 1.8);
+  sfx('pickup', 0.5, 0.8) || thump(330, 0.35, 0.5);
+}
+
+/** @param {Room} room */
+export function roomCleared(room) {
+  const isExit = room.id === level.exitRoom().id;
+  if (isExit) heal();
+  refreshBoard();
+  chests.unlock(room.id);
+  if (isExit) return exitCleared(room);
+  const hasGate = level.door()?.id === room.id && !level.isDoorUsed();
+  say(hasGate ? 'A door opens' : 'Room cleared', 1.4);
+  if (hasGate) sfx('gate', 0.9, 1, 0.25) || thump(220, 0.5, 0.4);
+  powerups.rewardRoom(room, run.hp < run.max);
+}
+
+/** For `connectGame`: the last enemy of a room is gone. @param {number} id */
+export function roomEmpty(id) {
+  if (!race.isRacing() && !den.isInside()) roomCleared(level.rooms()[id]);
+}
+
+/** @param {{x: number, y: number, z: number, gold?: boolean}} chest */
+export function chestOpened(chest) {
+  shakeTo(0.4);
+  haptic('MEDIUM');
+  sfx('chest', 0.6) || thump(560, 0.35, 0.3);
+  if (chest.gold) return offerRelics('Boss chest! Take one relic.', openExit);
+  const at = { x: chest.x, y: chest.y + 1.2, z: chest.z };
+  say('Treasure!');
+  coins.spill(at, 8, 6);
+  gems.burstOfGems(at, { count: 10 + run.floor * 2, out: [2, 6], up: [6, 11] });
+  heal();
+  refreshBoard();
+}
+
+/** Wakes the room you roll into, and remembers where you last stood firmly. @param {number} dt */
+export function stepFloor(dt) {
+  const { x, z, air, fall } = marble;
+  const id = level.roomAt(x, z);
+  if (id >= 0 && level.wakeRoom(id) && !race.isRacing()) {
+    for (const e of roster.all()) if (e.rm === id) e.awake = true;
+  }
+  if (!air && !fall && !level.nearPit(x, z, 3) && level.isFloor(x, z)) setStart(x, z);
+  stepPaths(dt, x, z);
+}
