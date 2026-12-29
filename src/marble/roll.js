@@ -11,6 +11,7 @@ import { mudAt, resetSurfaces, splashes, wade } from '../world/surfaces.js';
 import { bounceOffColumn, bounceOffEdges, stepWeb } from './bumps.js';
 import * as grip from './grip.js';
 import * as afterBounce from './after-bounce.js';
+import { overFloor } from './over-floor.js';
 
 /** @typedef {import('../../types/run').Marble} Marble */
 /**
@@ -40,9 +41,6 @@ export function resetRoll() {
   resetRide();
   resetSurfaces();
 }
-
-/** From the screen to the floor: the camera looks at it from 45 degrees. */
-export const overFloor = (sx, sy) => ({ x: (sx - sy) * Math.SQRT1_2, z: (-sx - sy) * Math.SQRT1_2 });
 
 /** @param {Marble} M @param {number} dt @param {Rolling} now */
 export function stepRoll(M, dt, now) {

@@ -1,7 +1,7 @@
 // Minecarts. They stand on their track until something rams them, then shoot along it and bowl over every enemy in the way.
 // They shove you, but never hurt you.
 import { onTrack, placeAt } from './track.js';
-import { carts as laid, tracks } from '../world/level.js';
+import { carts as laid, isFloor, tracks } from '../world/level.js';
 
 /** @typedef {import('../../types/world').Track} Track */
 /** `s`: metres along its track, `v`: metres a second that way, `rest`: seconds until you can ram it again. @typedef {{track: Track, s: number, v: number, rest: number, hits: Map<object, number>}} Cart */
@@ -14,10 +14,11 @@ import { carts as laid, tracks } from '../world/level.js';
 
 export const HALF = 1; // metres from its middle to its side
 const HIGH = 1.7; // metres: jump higher and you clear it
-const [RAMMED, SOLID] = [1.3, 1.6]; // times your speed: what it takes on, and how hard you bounce off its side
+const [RAMMED, OFF_ITS_SIDE] = [1.3, 1.6]; // times your speed: what it takes on, and how hard its side throws you back
 const MOST = 1.7; // of your top speed
 const DRAG = 2; // metres a second, every second
-const [HURTS, AGAIN] = [5, 0.5]; // metres a second, and seconds before it hits the same enemy again
+const RAMS = 5; // metres a second: slower, you just bump into it
+const [BOWLS, AGAIN] = [5, 0.5]; // metres a second at which it knocks enemies over, and seconds before it hits the same enemy again
 const BACK = 0.4; // of its speed, off the end of the track
 const REST = 0.2;
 
@@ -43,6 +44,26 @@ function roll(cart, dt, { stopped }) {
   cart.v *= -BACK;
 }
 
+/** You ram it when you are the faster one, going its way or head on. Otherwise it is the cart that hits you. @param {Cart} cart @param {number} toCart 1 if the cart is further along the track than you, or -1 @param {number} along your speed along the track */
+function isRam({ v, rest }, toCart, along) {
+  const [yours, its] = [along * toCart, v * toCart];
+  return rest <= 0 && yours > RAMS && yours > Math.abs(its);
+}
+
+/** What it rolls at after you rammed it: at least as fast as you, less what it had coming at you. @param {number} yours @param {number} its both towards the cart's far side @param {number} topSpeed */
+const rammedTo = (yours, its, topSpeed) =>
+  Math.min(topSpeed * MOST, Math.max(its, yours * RAMMED + Math.min(0, its) / 2));
+
+/** Out of the cart, but never off the floor: then the cart stops instead. @param {Cart} cart @param {{x: number, z: number}} M @param {number} x @param {number} z */
+function pushOut(cart, M, x, z) {
+  if (!isFloor(x, z)) {
+    cart.v = 0;
+    return;
+  }
+  M.x = x;
+  M.z = z;
+}
+
 /** @param {Cart} cart @param {Around} around */
 function meetMarble(cart, { marble: M, radius, topSpeed, groundY, ram }) {
   const { x, z, tx, tz } = placeAt(cart.track, cart.s);
@@ -50,29 +71,35 @@ function meetMarble(cart, { marble: M, radius, topSpeed, groundY, ram }) {
   const d = Math.hypot(dx, dz) || 0.01;
   if (d >= HALF + radius || M.fall || M.y - radius > groundY(x, z) + HIGH) return;
   const [nx, nz] = [dx / d, dz / d];
-  M.x = x + nx * (HALF + radius);
-  M.z = z + nz * (HALF + radius);
+  pushOut(cart, M, x + nx * (HALF + radius), z + nz * (HALF + radius));
   const into = (M.vx - tx * cart.v) * nx + (M.vz - tz * cart.v) * nz; // below 0: closing in
   if (into >= 0) return;
   const along = M.vx * tx + M.vz * tz;
-  const isBehind = Math.abs(nx * tx + nz * tz) > 0.6;
-  if (isBehind && Math.abs(along) > HURTS && cart.rest <= 0) {
+  const facing = nx * tx + nz * tz;
+  const isAtEnd = Math.abs(facing) > 0.6;
+  const toCart = -Math.sign(facing);
+  if (isAtEnd && isRam(cart, toCart, along)) {
     cart.rest = REST;
-    cart.v = Math.sign(along) * Math.min(topSpeed * MOST, Math.max(Math.abs(cart.v), Math.abs(along) * RAMMED));
+    cart.v = toCart * rammedTo(along * toCart, cart.v * toCart, topSpeed);
     M.vx -= tx * along * 0.25;
     M.vz -= tz * along * 0.25;
     ram({ x, z }, Math.abs(along));
     return;
   }
-  const back = isBehind ? 1 : SOLID;
+  const back = isAtEnd ? 1 : OFF_ITS_SIDE;
   M.vx -= back * into * nx;
   M.vz -= back * into * nz;
+}
+
+/** An enemy walks round it. A boss just goes through. @param {import('../../types/enemies').Enemy} e @param {number} x @param {number} z */
+function standInTheWay(e, x, z) {
+  if (e.kind !== 'boss' && isFloor(x, z)) Object.assign(e, { x, z });
 }
 
 /** Fast, it bowls them over; standing, they walk round it. @param {Cart} cart @param {number} time @param {Around} around */
 function meetEnemies(cart, time, { enemies, bowl }) {
   const { x, z, tx, tz } = placeAt(cart.track, cart.s);
-  const isFast = Math.abs(cart.v) > HURTS;
+  const isFast = Math.abs(cart.v) > BOWLS;
   for (const e of [...enemies()]) {
     if (e.mode || e.gone) continue;
     const [dx, dz] = [e.x - x, e.z - z];
@@ -80,8 +107,7 @@ function meetEnemies(cart, time, { enemies, bowl }) {
     const reach = HALF + 0.46 * e.s;
     if (d >= reach) continue;
     if (!isFast) {
-      e.x = x + (dx / d) * reach;
-      e.z = z + (dz / d) * reach;
+      standInTheWay(e, x + (dx / d) * reach, z + (dz / d) * reach);
     } else if (!(time - cart.hits.get(e) < AGAIN)) {
       cart.hits.set(e, time);
       const side = Math.sign(-dx * tz + dz * tx) || 1;

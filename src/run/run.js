@@ -16,7 +16,7 @@ const fresh = () => ({
   floor: 0, wave: 0, startX: 0, startZ: 0,
   hp: 5, max: 5, xp: 0, level: 1,
   ko: 0, bosses: 0, boss: null, combo: 0, best: 0, comboLeft: 0,
-  gold: 0, points: 0,
+  gold: 0, points: 0, skipped: false,
   safe: 0, slow: 0, doubleLeft: 0, quakeLeft: 0, stillLeft: 0,
   queue: 0, toNext: 0, quiet: 0,
 }); // prettier-ignore
@@ -49,12 +49,15 @@ export const passTime = dt => void (data.time += dt);
 /** Against one rival, on a platform over lava. @param {string} mode */
 export const isDuel = mode => mode === 'duel';
 
-/** A test room: no points, gold or records. @param {string} mode */
-export const isTest = mode => mode === 'lab' || mode === 'mine';
+/** A test room. @param {string} mode */
+const isTest = mode => mode === 'lab' || mode === 'mine';
+
+/** Is this a run to remember: for points, gold, records and hats? Not a test room, nor one that skipped floors. */
+export const isCounted = () => !isTest(data.mode) && !data.skipped;
 
 /** The points a run earns for the skill tree. None in the test room, a duel or the daily downhill. */
 export function pointsEarned() {
-  if (isTest(data.mode) || data.mode === 'daily' || isDuel(data.mode)) return 0;
+  if (!isCounted() || data.mode === 'daily' || isDuel(data.mode)) return 0;
   const far = data.mode === 'dungeon' ? (data.floor - 1) * 2 : data.wave - 1;
   return far + Math.floor(data.ko / 40) + 3 * data.bosses;
 }
@@ -161,6 +164,9 @@ export const nextFloor = () => ++data.floor;
 
 /** @param {number} floor */
 export const setFloor = floor => void (data.floor = floor);
+
+/** The next floor will be this one, without playing those above it. @param {number} floor */
+export const startAt = floor => void Object.assign(data, { floor: floor - 1, skipped: true });
 
 /** Where you come back after a fall. @param {number} x @param {number} z */
 export const setStart = (x, z) => void Object.assign(data, { startX: x, startZ: z });

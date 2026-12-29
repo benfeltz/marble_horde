@@ -1,6 +1,7 @@
 // Tracks, riding them, and minecarts, without a browser. `just unit`.
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
+import * as afterBounce from '../../src/marble/after-bounce.js';
 import * as carts from '../../src/rails/carts.js';
 import { isRiding, resetRide, stepRide } from '../../src/rails/ride.js';
 import { layTrack, nearest, onTrack, placeAt } from '../../src/rails/track.js';
@@ -145,4 +146,61 @@ test('jump high enough and you clear it', () => {
   const M = { ...marbleAt(cart.x, cart.z, 10, 0), y: 3 };
   carts.stepCarts(DT, 0, around(M).doing);
   assert.equal(M.vx, 10);
+});
+
+/** Cart 1 stands on a straight stretch along x. Set it rolling. */
+const roll = v => Object.assign(carts.forTests.carts[1], { v });
+
+test('a faster cart that catches you shoves you on: that is no ram, and it gains nothing', () => {
+  const [, cart] = carts.views();
+  roll(24);
+  const M = marbleAt(cart.x + 1.4, cart.z, 10, 0);
+  const { did, doing } = around(M);
+  carts.stepCarts(DT, 0, doing);
+  assert.equal(did.rams, 0);
+  assert.ok(M.vx > 23 && carts.views()[1].v <= 24);
+});
+
+test('head on, the slower one loses', () => {
+  const [, cart] = carts.views();
+  roll(24);
+  let M = marbleAt(cart.x + 1.4, cart.z, -6, 0);
+  carts.stepCarts(DT, 0, around(M).doing);
+  assert.ok(M.vx > 0 && carts.views()[1].v > 0, 'you are thrown back');
+  roll(6);
+  M = marbleAt(carts.views()[1].x + 1.4, cart.z, -16, 0);
+  carts.stepCarts(DT, 1, around(M).doing);
+  assert.ok(M.vx < 0 && carts.views()[1].v < -10, 'the cart is');
+});
+
+test('a cart never pushes anyone off the floor, and stops against you instead', () => {
+  const world = mineRoom();
+  world.tracks = [layTrack([[10, 0], [23.4, 0]])]; // prettier-ignore
+  world.carts = [{ track: 0, s: 11 }];
+  world.PILLARS = [];
+  level.enterWorld(world);
+  carts.resetCarts();
+  carts.forTests.carts[0].v = 20;
+  const M = marbleAt(23.3, 0, 0, 0);
+  const e = { id: 'a', x: 23.4, z: 0.4, s: 1 };
+  const { doing } = around(M, [e]);
+  for (let i = 0; i < 120; i++) {
+    carts.stepCarts(DT, i * DT, doing);
+    assert.ok(level.isFloor(M.x, M.z) && level.isFloor(e.x, e.z));
+  }
+});
+
+test('thrown up, you leave the rails', () => {
+  const M = marbleAt(-9, 7.5, 12, 0);
+  ride(M, 0.1);
+  M.vy = 9;
+  assert.equal(stepRide(M, DT, now), false);
+});
+
+test('a bounce from before you got on is over', () => {
+  afterBounce.thrown({ nx: 0, nz: 1 });
+  afterBounce.bounced(1);
+  ride(marbleAt(-9, 7.5, 12, 0), 0.1);
+  assert.equal(afterBounce.isBank(1.1), false);
+  assert.equal(afterBounce.flickAway(DT, { x: 0, z: 1 }), null);
 });

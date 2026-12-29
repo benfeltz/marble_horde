@@ -1,5 +1,7 @@
 // Riding the rails: roll onto them at speed and they carry you along, faster than you could roll, round bends and over holes.
-// Lean across them, brake or flick to get off. Nothing holds you: a knock from the side throws you off too.
+// Lean across them, brake or flick to get off. Nothing holds you: a knock from the side or from below throws you off too.
+import { forget } from '../marble/after-bounce.js';
+import { overFloor } from '../marble/over-floor.js';
 import { isInBend } from './bend.js';
 import { nearest, onTrack, placeAt } from './track.js';
 import { ground, tracks } from '../world/level.js';
@@ -16,7 +18,7 @@ const EASE = 5; // the same, when you came on faster
 const BRAKE = 30;
 const LEAN = 0.6; // of full push, across the rails
 const HOP_AFTER = 0.22; // seconds of leaning
-const KNOCK = 3; // metres a second sideways
+const KNOCK = 3; // metres a second, sideways or up
 const SLOWEST = 2.5; // metres a second: below this you roll off
 const REST = 0.45; // seconds before rails catch you again
 
@@ -52,6 +54,8 @@ function climbOn(M, { radius, groundY, feel }) {
     ride = { track, s, way, v, leaning: 0 };
     M.vx = tx * way * v; // all your speed goes along the rails, or the rest would count as a knock
     M.vz = tz * way * v;
+    M.vy = 0;
+    forget(); // a bounce from before you got on is over
     feel.ontoRail(M);
     return;
   }
@@ -59,8 +63,7 @@ function climbOn(M, { radius, groundY, feel }) {
 
 /** Your push along the rails and across them, 1 for full. @param {Rolling} now */
 function pushOver({ push: { sx, sy } }, { tx, tz }, way) {
-  const x = (sx - sy) * Math.SQRT1_2;
-  const z = (-sx - sy) * Math.SQRT1_2;
+  const { x, z } = overFloor(sx, sy);
   return { along: (x * tx + z * tz) * way, x, z, across: Math.abs(-x * tz + z * tx) };
 }
 
@@ -69,7 +72,7 @@ function isKnockedOff(M, { x, z, tx, tz }) {
   const along = (M.vx * tx + M.vz * tz) * ride.way;
   const aside = Math.abs(-M.vx * tz + M.vz * tx);
   ride.v = along; // a boost along the rails, or what a smash cost you
-  return aside > KNOCK || along < SLOWEST || Math.hypot(M.x - x, M.z - z) > 1.5;
+  return aside > KNOCK || M.vy > KNOCK || along < SLOWEST || Math.hypot(M.x - x, M.z - z) > 1.5;
 }
 
 /** Off sideways, keeping your speed. @param {Marble} M */

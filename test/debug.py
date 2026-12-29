@@ -26,6 +26,8 @@ with sync_playwright() as p:
     AT="()=>{const P=proto;P.setMode('dungeon');P.begin();for(let i=0;i<30;i++)P.update(1/60);P.render();return [P.S.floor,P.S.level,Object.keys(P.RL).length,P.S.on]}"
     for q,want in (('?debug&floor=7',[7,13,2,True]),('?debug&floor=nonsense',[1,1,0,True]),('?floor=7',[1,1,0,True])):
         p2=b.new_page();p2.on('pageerror',lambda e:er.append(str(e)));p2.add_init_script('window.__manual=true');p2.goto(url+q);ready(p2);T(f'{q} starts where it should',p2.evaluate(AT),lambda v:v==want);p2.close()
+    p2=b.new_page();p2.add_init_script('window.__manual=true');p2.goto(url+'?debug&floor=9');ready(p2)
+    T('a run that skipped floors leaves no record, points, gold or hat',p2.evaluate("()=>{const P=proto,V=()=>JSON.stringify([P.SAVE.pts,P.SAVE.gold,P.SAVE.stats,P.SAVE.have]),a=V();P.setMode('dungeon');P.begin();P.gain(50);P.endRun('x');return V()===a}"),lambda v:v);p2.close()
     pg.click('#wipe');T('one tap only asks',ev(f"()=>[{SV}.gold>=2000,document.getElementById('wipe').textContent]"),lambda v:v==[True,'Tap again to wipe'])
     with pg.expect_navigation():pg.click('#wipe')
     ready(pg);pg.wait_for_timeout(900)
