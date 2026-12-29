@@ -15,7 +15,7 @@ const SHAPES = {
     [turned([[0, 0], [0.46, 0], [0.5, 0.14], [0.46, 0.42], [0.32, 0.72], [0.14, 0.86], [0, 0.9]]), 1],
     ...eyes(0.095, 0.16, 0.55, 0.38),
   ], // prettier-ignore
-  spit: () => [
+  toad: () => [
     [turned([[0, 0], [0.42, 0], [0.5, 0.25], [0.34, 0.55], [0.24, 0.75], [0.4, 1.02], [0.3, 1.02], [0.12, 0.8]]), 1],
     ...eyes(0.09, 0.17, 0.38, 0.42),
   ], // prettier-ignore
@@ -78,5 +78,5 @@ export class Bodies {
 /** The three kinds that have a shape of their own; the others borrow the grunt's. @param {THREE.Scene} scene */
 export function newPlainBodies(scene) {
   const make = (kind, most) => new Bodies(scene, merged(SHAPES[kind]()), most);
-  return { grunt: make('grunt', MOST), spit: make('spit', 60), turret: make('turret', 60) };
+  return { grunt: make('grunt', MOST), toad: make('toad', 60), turret: make('turret', 60) };
 }

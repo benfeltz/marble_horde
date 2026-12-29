@@ -21,7 +21,7 @@ function eliteOf({ kind, big, plain }, depth) {
 
 /** @param {Wish} wish */
 function armorOf({ kind, plain }, el, depth) {
-  if (plain || kind in SPECIALS || el || kind === 'spit' || depth < TOUGH_FROM) return 0;
+  if (plain || kind in SPECIALS || el || kind === 'toad' || depth < TOUGH_FROM) return 0;
   return Math.random() < Math.min(0.5, 0.12 * (depth - 3)) ? Math.min(1.3, 0.4 + 0.12 * (depth - 4)) : 0;
 }
 

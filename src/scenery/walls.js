@@ -1,61 +1,10 @@
-// Stone walls round every edge, so you can see what you bounce off. They stand outside the floor and change no physics.
-// Tall on the two far sides; low wherever they would stand between the camera and the floor.
+// Draws the stone walls round every edge, so you can see what you bounce off. Where they stand is in ../world/walls.js.
 import * as THREE from 'three';
-import { corner, isFloor, size } from '../world/level.js';
-import { stripAt } from '../world/surfaces.js';
+import { corner, size } from '../world/level.js';
+import { AROUND, isFloorCell } from '../world/walls.js';
 import { Triangles } from './triangles.js';
 
-const LOW = 0.55; // metres
-export const TALL = 1.7;
-const INTO_THE_VOID = -6;
-const AROUND = [-1, 0, 1].flatMap(b => [-1, 0, 1].map(a => [a, b])).filter(([a, b]) => a || b);
-
-/** A cell-wide piece of tall wall by the floor, where something can hang. `left`: it faces along x, so it is the wall on the left of the screen. @typedef {{i: number, j: number, left: boolean}} Piece */
-
-const isFloorCell = (i, j) => isFloor(i - size() / 2 + 0.5, j - size() / 2 + 0.5);
-
-/** How tall the wall is on each cell that has one. @returns {Map<string, number>} by 'i,j' */
-export function wallHeights() {
-  const N = size();
-  const heights = new Map();
-  for (let j = -1; j <= N; j++) {
-    for (let i = -1; i <= N; i++) {
-      if (isFloorCell(i, j)) continue;
-      const beside = AROUND.filter(([a, b]) => isFloorCell(i + a, j + b));
-      if (!beside.length) continue;
-      const hides =
-        beside.some(([a, b]) => a < 1 && b < 1) ||
-        isFloorCell(i - 2, j) ||
-        isFloorCell(i, j - 2) ||
-        isFloorCell(i - 2, j - 2);
-      heights.set(i + ',' + j, hides ? LOW : TALL);
-    }
-  }
-  return heights;
-}
-
-/** The pieces of tall wall where a torch or a gate can hang: straight, and not behind vines or a web. @param {Map<string, number>} heights */
-export function tallPieces(heights) {
-  const HALF = size() / 2;
-  /** @type {Piece[]} */
-  const pieces = [];
-  for (const [key, height] of heights) {
-    if (height !== TALL) continue;
-    const [i, j] = key.split(',').map(Number);
-    const left = isFloorCell(i + 1, j);
-    if (left === isFloorCell(i, j + 1)) continue; // a corner, or not by the floor
-    const strip = left ? stripAt('x', i + 1 - HALF, j - HALF + 0.5) : stripAt('z', j + 1 - HALF, i - HALF + 0.5);
-    if (!strip?.vine && !strip?.web) pieces.push({ i, j, left });
-  }
-  return pieces;
-}
-
-/** Whether a piece has others this many cells along the same wall. @param {Piece[]} pieces @returns {(piece: Piece, steps: number[]) => boolean} */
-export function neighbours(pieces) {
-  const key = (i, j, left) => `${i},${j},${left}`;
-  const all = new Set(pieces.map(p => key(p.i, p.j, p.left)));
-  return ({ i, j, left }, steps) => steps.every(k => all.has(left ? key(i, j + k, left) : key(i + k, j, left)));
-}
+const INTO_THE_VOID = -6; // metres
 
 /** The height the wall stands on: the floor beside it, or beside its neighbour. */
 function footAt(i, j) {

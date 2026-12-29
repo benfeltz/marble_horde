@@ -46,7 +46,7 @@ test('every third floor a boss has the exit room to itself', () => {
 test('shooters start on their own floors, and never more than there is room for', () => {
   const kinds = floor => new Set([1, 2, 3, 4].flatMap(seed => fill(floor, seed).all.map(e => e.kind)));
   assert.deepEqual([...kinds(1)], ['grunt']);
-  assert.ok(kinds(2).has('spit') && !kinds(2).has('turret'));
+  assert.ok(kinds(2).has('toad') && !kinds(2).has('turret'));
   assert.ok(kinds(5).has('turret'));
   assert.ok(fill(30).all.length <= roster.MOST);
   assert.ok(FULL < roster.MOST);

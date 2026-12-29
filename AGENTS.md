@@ -37,7 +37,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
   a palette and, for dungeons, `D` (rooms, halls, exit). Mesh and physics share the same data. Off the mask is void: the
   marble bounces at the edge, and `ground()` is only meaningful where `isFloor()`; use `groundY()` for drawing.
 - **Scenery:** what a level looks like is in `src/scenery/`, one file per thing you see: `floor.js`, `walls.js`, `torches.js`, `columns.js`, `braziers.js`, `gate.js`, `hatch.js` (the way down), `terrain-art.js` (vines, webs, mud, ice), `shadows.js`, `backdrop.js`, and `stone.js`, what floor and walls are made of. Helpers: `gate-parts.js`, `triangles.js`, `gradients.js`. `scenery.js` puts them together: `build` for a new level, `dress` when pictures arrive, `draw` every frame.
-- **Walls:** stone round every edge, outside the floor: `TALL` on the far sides, `LOW` wherever it could hide the marble. `tallPieces` are where torches and the gate can hang.
+- **Walls:** stone round every edge, outside the floor: `TALL` on the far sides, `LOW` wherever it could hide the marble. Where they stand and what can hang on them (`tallPieces`, `gateSpots`) is in `src/world/walls.js`, how they look in `src/scenery/walls.js`.
   Looks only; the bounce is in `src/marble/bumps.js`.
 - **Light:** the scene is dim and cool. Torches hang on the tall walls (by the plate, mirrored for the other wall; drawn right after the walls, so they stay behind whatever is in the room) and `stone.js` stores their
   light in the floor and wall vertices once per floor (`glow`), so it is free while playing. A small real lamp follows the marble.
@@ -108,7 +108,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
 - **Damage:** everything goes through `hit` in `src/enemies/damage.js`, which calls `smash` when health runs out. What a smash gives you (`reward`, `score`) is in `src/game/smashing.js`. Contact damage is
   speed / `tuning.smash`, so speed stays the weapon. Armor is a flat cut per hit; fire ignores it; pits ignore everything.
   Health, armor and elites scale by floor in `newcomers.js`. You scale by level (`power()`). A survivor bounces you off.
-- **Enemy kinds:** `grunt`, `spit` (`toad.js`, floor 2+, lobs at a marked circle), `turret` (floor 3+, marked line then three bolts), and the specials below.
+- **Enemy kinds:** `grunt`, `toad` (floor 2+, lobs at a marked circle), `turret` (floor 3+, marked line then three bolts), and the specials below.
   Elites (`el`, floor 4+): quick, bomb, split. Every attack must be marked on the ground first. What they throw is in `src/enemies/attacks/attacks.js` (`lob`, `bolts`, `fire`, `ring`, `mark`) and `bombs.js`, drawn by `art.js` there; `target` in `src/game/hazards.js` says what an attack may ask about you and do to you.
   Shield reflects bolts, Knockback and Blast clear shots, and shoving into the floor's edge hurts.
 - **Specials:** the six kinds from floor 4 on that think for themselves (`SPECIALS`). Each file has `stats` (floor it starts on, size, health, picture row) and `think`; `shared.js` is what they share (`quit` drops whatever one was doing), `slime.js` and `graves.js` what the snake and the caller leave, `poses.js` how every kind moves, `traces.js` what lies on the floor. `src/game/game.js` says what enemies may ask and do.

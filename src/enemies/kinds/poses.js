@@ -58,10 +58,10 @@ const POSE = {
     const a = (Math.PI / 2) * (e.wk - 0.5);
     return [frame, Math.abs(Math.sin(a)) * 0.1, Math.cos(a) * (e.big ? 0.09 : 0.07)];
   },
-  spit(e, { dt, frozen, marble }) {
+  toad(e, { dt, frozen, marble }) {
     if (e.mode) return [2, 0, 0];
     stride(e, dt, 2.1 * e.s);
-    const near = Math.hypot(e.x - marble.x, e.z - marble.z) < SHOOTERS.spit.stats.range;
+    const near = Math.hypot(e.x - marble.x, e.z - marble.z) < SHOOTERS.toad.stats.range;
     if (e.awake && e.atk < 0.4 && !frozen && near) return [1, 0, 0]; // cheeks fill before it spits
     if (isIdle(e, frozen) || e.still >= 0.1) return [0, 0, 0];
     const [frame, up] = hop(e.wk);

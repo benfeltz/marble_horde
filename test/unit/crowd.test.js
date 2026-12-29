@@ -294,7 +294,7 @@ test('when a touch ends the run nobody after it moves', () => {
 });
 
 test('a toad lobs and a turret warns before it fires', () => {
-  Object.assign(add(0, 0, { kind: 'spit' }), { atk: 0 });
+  Object.assign(add(0, 0, { kind: 'toad' }), { atk: 0 });
   step();
   assert.equal(attacks.views().filter(a => a.k === 'lob').length, 1);
   attacks.resetAttacks();
@@ -459,7 +459,7 @@ test('slowed or in mud it walks slower, on ice a shove carries it further', () =
 
 test('a toad backs away when you are close', () => {
   game.marble.x = 4;
-  const e = add(0, 0, { kind: 'spit' });
+  const e = add(0, 0, { kind: 'toad' });
   step(0.4);
   assert.ok(e.x < -0.3);
 });

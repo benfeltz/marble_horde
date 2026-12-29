@@ -87,7 +87,7 @@ function walkOf(e, way, dt, game) {
     if (!game.isOn()) return null;
   }
   if (v && mudAt(e.x, e.z)) v *= 0.4;
-  if (e.kind === 'spit') keepAway(e, way.d, dir);
+  if (e.kind === 'toad') keepAway(e, way.d, dir);
   const walk = { mx: dir[0] * v, mz: dir[1] * v, v };
   pushApart(e, walk);
   return walk;

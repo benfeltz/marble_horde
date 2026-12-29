@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { corner, door, size } from '../world/level.js';
 import { radial } from './gradients.js';
-import { TALL, neighbours } from './walls.js';
+import { TALL, neighbours } from '../world/walls.js';
 
 /** @typedef {import('./stone.js').Lamp} Lamp */
 
@@ -18,7 +18,7 @@ export const FACING = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.
 const RIGHT = new THREE.Vector3(Math.SQRT1_2, 0, -Math.SQRT1_2);
 const UP = new THREE.Vector3(0, 1, 0).applyQuaternion(FACING);
 
-/** Where the plates go: every eight metres, away from corners and from the arena's gate. @param {import('./walls.js').Piece[]} pieces of tall wall */
+/** Where the plates go: every eight metres, away from corners and from the arena's gate. @param {import('../world/walls.js').Piece[]} pieces of tall wall */
 export function torchSpots(pieces) {
   const HALF = size() / 2;
   const has = neighbours(pieces);
@@ -110,7 +110,7 @@ export class Torches {
     return this.#cards;
   }
 
-  /** Hang them for this level. @param {import('./walls.js').Piece[]} pieces of tall wall @returns {Lamp[]} */
+  /** Hang them for this level. @param {import('../world/walls.js').Piece[]} pieces of tall wall @returns {Lamp[]} */
   hang(pieces) {
     const spots = torchSpots(pieces);
     const picture = this.#assets.texture('sprite.decor');

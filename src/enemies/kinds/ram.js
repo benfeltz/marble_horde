@@ -7,7 +7,8 @@ import { orbit, quit, turnTo } from './shared.js';
 
 /** See `Stats` in index.js. */
 export const stats = Object.freeze({ from: 5, row: 1, s: 1.35, hp: 1.5, sp: 0.8, h: 1.5 });
-const CHARGE = { warning: 0.85, run: 1.25, speed: 17, slowed: 8, line: 21 }; // seconds, metres a second, metres
+const CHARGE = { warning: 0.85, run: 1.25, speed: 17, slowed: 8 }; // seconds, metres a second
+export const LINE = 21; // metres it charges at most
 
 /** @param {Enemy} e @param {Look} look */
 export function think(e, look) {
@@ -52,5 +53,5 @@ function markCharge(e, { dx, dz, game: { marble } }) {
   const isOpen = () =>
     isFloor(e.x + e.ax * (e.len + 0.5), e.z + e.az * (e.len + 0.5)) &&
     !inCol(e.x + e.ax * e.len, e.z + e.az * e.len, 0.4);
-  while (e.len < CHARGE.line && isOpen()) e.len += 0.5;
+  while (e.len < LINE && isOpen()) e.len += 0.5;
 }
