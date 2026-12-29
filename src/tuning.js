@@ -1,7 +1,8 @@
 // The numbers worth playing with, and the Tune panel that changes them. Only the debug build shows the panel and remembers what you changed.
+import { keyFor } from './edition.js';
 import { readOnly } from './util.js';
 
-const KEY = 'marble-tune';
+const KEY = keyFor('marble-tune');
 
 /** What it is called, least, most, step, how it starts, unit. @type {Record<string, [string, number, number, number, number, string]>} */
 const TUNE = {

@@ -1,8 +1,9 @@
 // Your save: what lasts between runs. It lives in the browser, with a copy in the iPhone app, because iOS may clear a web view's storage.
+import { keyFor } from './edition.js';
 import { dropSave, mirrorSave, restoreSave } from './native.js';
 import { readOnlyDeep } from './util.js';
 
-const KEY = 'marble-save';
+const KEY = keyFor('marble-save');
 const SOON = 600; // ms
 
 /** A day of the daily downhill. `best`: seconds, by class. `paid`: gold for medals. `coins`: how many you picked up. @typedef {{day: number, best: Record<string, number>, paid: number, coins: number}} Book */
