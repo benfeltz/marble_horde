@@ -70,7 +70,7 @@ function toTree() {
   hideGame();
   hideMessage();
   const reached = run.mode === 'dungeon' ? 'Floor ' + run.floor : 'Wave ' + run.wave;
-  openTree({ reached, points: run.won, gold: run.gold, hat: run.hat });
+  openTree({ reached, points: run.points, gold: run.gold, hat: run.hat });
 }
 
 /** Also how you quit. A race you stop counts for nothing, but its coins are yours. @param {string} why @param {number} [wait] milliseconds */

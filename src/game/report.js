@@ -14,7 +14,7 @@ export function refreshBoard() {
   const place = {
     hasFloors: run.mode === 'dungeon',
     floor: run.floor,
-    level: run.lvl,
+    level: run.level,
     wave: run.wave,
     race: raced ? { time: race.timeNow() } : undefined,
     arenaWave: den.isInside() ? den.waveNow() : undefined,

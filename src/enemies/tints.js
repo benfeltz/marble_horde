@@ -12,7 +12,7 @@ export const TINT = {
   mole: new THREE.Color('#f5b81f'),
   snake: new THREE.Color('#e9e6f2'),
   caller: new THREE.Color('#d81b7a'),
-  spit: new THREE.Color('#0f9d8f'),
+  toad: new THREE.Color('#0f9d8f'),
   turret: new THREE.Color('#4a4f9c'),
   quick: new THREE.Color('#19b5d8'),
   bomb: new THREE.Color('#ff9d00'),

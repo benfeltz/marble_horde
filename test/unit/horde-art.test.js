@@ -54,7 +54,7 @@ test('walking shows every step, and standing shows none', () => {
 });
 
 test('asleep, stunned or frozen it does not step, even when shoved', () => {
-  for (const kind of ['grunt', 'spit']) {
+  for (const kind of ['grunt', 'toad']) {
     for (const more of [{ awake: false }, { stun: 1 }])
       assert.ok(walk(foe({ kind, ...more })).every(p => p.join() === '0,0,0'));
     assert.ok(walk(foe({ kind }), { frozen: true }).every(p => p.join() === '0,0,0'));
@@ -62,8 +62,8 @@ test('asleep, stunned or frozen it does not step, even when shoved', () => {
 });
 
 test('a toad hops, and fills its cheeks just before it spits at you', () => {
-  assert.ok(walk(foe({ kind: 'spit' })).some(p => p[0] === 2 && p[1] > 0.4));
-  const spits = (more, at = now) => poseOf(foe({ kind: 'spit', atk: 0.3, ...more }), at)[0] === 1;
+  assert.ok(walk(foe({ kind: 'toad' })).some(p => p[0] === 2 && p[1] > 0.4));
+  const spits = (more, at = now) => poseOf(foe({ kind: 'toad', atk: 0.3, ...more }), at)[0] === 1;
   assert.equal(spits({}), true);
   assert.equal(spits({ atk: 0.5 }), false);
   assert.equal(spits({ awake: false }), false);
@@ -141,7 +141,7 @@ test('with pictures: one each, a helmet for armour, a shadow, and a bar for the 
 
 test('without pictures: shapes, and a steel cap', () => {
   const { art, scene, spat } = newArt(() => false);
-  art.draw([foe(), foe({ kind: 'knight', arm: 1 }), foe({ kind: 'spit' }), foe({ kind: 'turret', arm: 2 })], now);
+  art.draw([foe(), foe({ kind: 'knight', arm: 1 }), foe({ kind: 'toad' }), foe({ kind: 'turret', arm: 2 })], now);
   assert.deepEqual(shapes(scene), [2, 1, 1, 2, 0, 0]);
   assert.deepEqual(spat, []);
 });

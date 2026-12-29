@@ -12,7 +12,8 @@ import { Shadows } from './shadows.js';
 import { Stone } from './stone.js';
 import { TerrainArt } from './terrain-art.js';
 import { Torches, burning } from './torches.js';
-import { tallPieces, wallHeights, wallShape } from './walls.js';
+import { wallShape } from './walls.js';
+import { tallPieces, wallHeights } from '../world/walls.js';
 
 const PLAIN = 'floor.tile'; // stands in until a floor's own stone has loaded, or for good if it can't
 
@@ -27,7 +28,7 @@ export class Scenery {
   #floor = null;
   /** @type {THREE.Mesh | null} */
   #walls = null;
-  /** @type {import('./walls.js').Piece[]} */
+  /** @type {import('../world/walls.js').Piece[]} */
   #pieces = [];
   /** @type {import('./stone.js').Lamp[]} */
   #lamps = [];

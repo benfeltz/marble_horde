@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { SpriteSheet, viewOf } from '../../sprites.js';
 import { clamp } from '../../util.js';
-import { SPECIALS, isShooter, isSpecial } from '../kinds/index.js';
+import { SHOOTERS, SPECIALS, isShooter, isSpecial } from '../kinds/index.js';
 import { hopOf, poseOf } from '../kinds/poses.js';
 import { MOST } from '../roster.js';
 import { HIT, ICE } from '../tints.js';
@@ -18,7 +18,7 @@ const SHEETS = {
   extras: { id: 'sprite.extras', grid: [4, 2, 300] }, // helmets, and what toads spit
   dummies: { id: 'sprite.dummy', grid: [1, 1, 12] },
   horde: { id: 'sprite.horde', grid: [12, 4, MOST] },
-  shooters: { id: 'sprite.ranged', grid: [12, 2, 120] },
+  shooters: { id: 'sprite.ranged', grid: [12, Object.keys(SHOOTERS).length, 120] },
   specials: { id: 'sprite.deep', grid: [12, Object.keys(SPECIALS).length, 90] },
   crows: { id: 'sprite.scarecrows', grid: [4, 1, MOST] },
 };
@@ -27,8 +27,10 @@ const SHEETS = {
 /** Which picture an enemy has, and how tall it is, metres for one of size 1. @param {Pick<Enemy, 'kind' | 'big' | 'sk'>} e @returns {{name: SheetName, row: number, tall: number}} */
 export function pictureOf(e) {
   if (isSpecial(e)) return { name: 'specials', row: SPECIALS[e.kind].row, tall: SPECIALS[e.kind].h };
-  if (isShooter(e))
-    return { name: 'shooters', row: e.kind === 'turret' ? 1 : 0, tall: e.kind === 'spit' ? 1.55 : 1.75 };
+  if (isShooter(e)) {
+    const { row, h } = SHOOTERS[e.kind].stats;
+    return { name: 'shooters', row, tall: h };
+  }
   return { name: 'horde', row: (e.big ? 2 : 0) + (e.sk ? 1 : 0), tall: e.big ? 1.62 : 1.75 };
 }
 

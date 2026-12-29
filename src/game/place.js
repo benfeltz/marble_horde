@@ -17,7 +17,7 @@ import { hotStone, outfit, view } from './stage.js';
 /** Drop it in where this level starts, or where you last stood firmly. */
 export function putDown() {
   outfit.moved();
-  const [x, z] = hasRooms() ? [run.sx, run.sz] : [0, 0];
+  const [x, z] = hasRooms() ? [run.startX, run.startZ] : [0, 0];
   const y = (hasRooms() ? ground(x, z).h : 0) + 6;
   Object.assign(marble, { x, y, z, vx: 0, vy: 0, vz: 0, fall: 0, air: true });
   minis.moveTo(x, z);

@@ -44,9 +44,9 @@ function putSpecials(floor, room, enemy) {
     const isPair = kind === 'spider' || (kind === 'knight' && floor > 6);
     putInCorners(room, kind, isPair ? 2 : 1, enemy);
   }
-  const { spit, turret } = SHOOTERS;
-  if (floor >= spit.stats.from) {
-    putInCorners(room, 'spit', 1 + ((Math.random() * Math.min(3, (floor - 1) / 2)) | 0), enemy);
+  const { toad, turret } = SHOOTERS;
+  if (floor >= toad.stats.from) {
+    putInCorners(room, 'toad', 1 + ((Math.random() * Math.min(3, (floor - 1) / 2)) | 0), enemy);
   }
   if (floor >= turret.stats.from) {
     putInCorners(room, 'turret', (Math.random() * Math.min(3.5, 1 + floor / 3)) | 0, enemy);

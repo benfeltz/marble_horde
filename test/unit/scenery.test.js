@@ -6,14 +6,14 @@ import { pictureFor } from '../../src/scenery/backdrop.js';
 import { brazierSpots } from '../../src/scenery/braziers.js';
 import { isBehind } from '../../src/scenery/columns.js';
 import { floorShape } from '../../src/scenery/floor.js';
-import { gateSpots } from '../../src/scenery/gate.js';
 import { Stone, lightOn } from '../../src/scenery/stone.js';
 import { burning, torchSpots } from '../../src/scenery/torches.js';
-import { TALL, neighbours, tallPieces, wallHeights, wallShape } from '../../src/scenery/walls.js';
+import { wallShape } from '../../src/scenery/walls.js';
 import { arenaWorld } from '../../src/world/arena.js';
 import { dungeonWorld } from '../../src/world/dungeon.js';
 import * as level from '../../src/world/level.js';
 import { slopeWorld } from '../../src/world/slope.js';
+import { TALL, gateSpots, neighbours, tallPieces, wallHeights } from '../../src/world/walls.js';
 
 const near = (a, b, by = 1e-6) => assert.ok(Math.abs(a - b) < by, `${a} is not ${b}`);
 const COLOURS = { slabs: ['#ff0000', '#00ff00'], ramps: ['#0000ff', '#ffffff'] };

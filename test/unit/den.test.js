@@ -33,7 +33,7 @@ beforeEach(() => {
   level.enterWorld(denWorld(2));
   roster.clear();
   said = [];
-  plan = { kinds: ['spit', 'ram'], count: 5, boss: false };
+  plan = { kinds: ['toad', 'ram'], count: 5, boss: false };
   den.enter(home);
   doing = {
     openWayOut: () => den.setWayOut(true) && said.push('open'),
@@ -99,7 +99,7 @@ test('a rest, then everyone lands one after another, grunts last', () => {
   step(0.1);
   assert.ok(said.length > 1 && said.length < 6, 'not all at once');
   step(0.3);
-  assert.deepEqual(said.slice(1, 6), ['ram', 'spit', 'grunt', 'grunt', 'grunt']);
+  assert.deepEqual(said.slice(1, 6), ['ram', 'toad', 'grunt', 'grunt', 'grunt']);
 });
 
 test('a wave is done when nobody is left standing, and the next comes after a rest', () => {
@@ -141,7 +141,7 @@ test('how many come: more each wave and floor, a hundred at most, and eight with
 test('what comes: toads from wave two, specials by depth, twice as many from wave five', () => {
   const kinds = (wave, depth) => {
     const all = planWave({ wave, floor: 2, depth }).kinds;
-    return [all.filter(k => k === 'spit').length, all.filter(k => k in SPECIALS).length];
+    return [all.filter(k => k === 'toad').length, all.filter(k => k in SPECIALS).length];
   };
   assert.deepEqual(kinds(1, 9), [0, 0]);
   assert.deepEqual(kinds(2, 3), [1, 0]);

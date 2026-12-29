@@ -10,10 +10,10 @@ const APART = 0.05; // seconds between two enemies landing
 const ROOM = 4.5; // metres from the middle, where the hole is
 
 /**
- * `queue`: how many of this wave are still to land, `kinds`: those that aren't grunts, `spawnT`: seconds to the next.
+ * `queue`: how many of this wave are still to land, `kinds`: those that aren't grunts, `toNext`: seconds to the next.
  * `rest`: seconds to the next wave. `willOpen`: the way out opens as soon as you are off it. `done`: waves cleared.
  * `bank`: prizes won, `keep`: those you got out with, `trophy`: something to wear. `back`: the floor you came from, for whoever put you here.
- * @typedef {{wave: number, done: number, boss: boolean, queue: number, kinds: string[], spawnT: number, rest: number, open: boolean, willOpen: boolean, bank: string[], keep: string[], trophy: string, back: Back}} Visit
+ * @typedef {{wave: number, done: number, boss: boolean, queue: number, kinds: string[], toNext: number, rest: number, open: boolean, willOpen: boolean, bank: string[], keep: string[], trophy: string, back: Back}} Visit
  */
 
 /** The floor you came from: your health there, the level, and everything that was on it. @typedef {{hp: number, world: object, enemies: any[], pickups: import('../../types/pickups').Kept, graves: any[], slime: any[]}} Back */
@@ -31,7 +31,7 @@ export function isGoingIn(gate, marble, { radius, push }) {
 /** @param {Back} back what you need to put the floor back, handed to you again by `leave` */
 export function enter(back) {
   const empty = { bank: [], keep: [], kinds: [], trophy: '' };
-  visit = { ...empty, wave: 0, done: 0, boss: false, queue: 0, spawnT: 0, rest: FIRST_REST, open: false, willOpen: false, back }; // prettier-ignore
+  visit = { ...empty, wave: 0, done: 0, boss: false, queue: 0, toNext: 0, rest: FIRST_REST, open: false, willOpen: false, back }; // prettier-ignore
 }
 
 /** For a new run, a new floor, or giving up. */
@@ -86,11 +86,11 @@ function nextWave(doing) {
 }
 
 function landMore(dt, doing) {
-  visit.spawnT -= dt;
-  while (visit.spawnT <= 0 && visit.queue > 0) {
+  visit.toNext -= dt;
+  while (visit.toNext <= 0 && visit.queue > 0) {
     doing.land(() => visit.kinds.pop() || 'grunt');
     visit.queue--;
-    visit.spawnT += APART;
+    visit.toNext += APART;
   }
 }
 

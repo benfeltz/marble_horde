@@ -1,4 +1,4 @@
-// The toad (`spit`): keeps its distance and lobs at a marked circle.
+// The toad: keeps its distance and lobs at a marked circle.
 import { rnd } from '../../util.js';
 import { isFloor } from '../../world/level.js';
 import * as attacks from '../attacks/attacks.js';
@@ -6,8 +6,8 @@ import * as attacks from '../attacks/attacks.js';
 /** @typedef {import('../../../types/enemies').Enemy} Enemy */
 /** @typedef {import('../../../types/enemies').Game} Game */
 
-/** `from`: the floor it starts on. `s`: size. `range`: how far it shoots, metres. */
-export const stats = Object.freeze({ from: 2, s: 1.2, range: 15 });
+/** See `ShooterStats` in index.js. */
+export const stats = Object.freeze({ from: 2, s: 1.2, range: 15, row: 0, h: 1.55 });
 const AIR = 1.15; // seconds a lob is in the air, which is your warning
 
 /** Somewhere ahead of you, so rolling straight on isn't always safe. @param {Enemy} e @param {object} _way @param {number} dt @param {Game} game */
