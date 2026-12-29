@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { BowlArt, lampOf } from '../bowls/art.js';
 import { PadArt } from '../downhill/pad-art.js';
 import { RailArt } from '../rails/art.js';
-import { colours, isBare, isDark, mood, pits, stone } from '../world/level.js';
+import { bowls, colours, isBare, isDark, mood, pits, stone } from '../world/level.js';
 import { Backdrop, pictureFor } from './backdrop.js';
 import { Bats } from './bats.js';
 import { Beams } from './beams.js';
@@ -127,9 +127,10 @@ export class Scenery {
     this.vaults.build();
     if (isMine(this.#stoneId)) this.#fetch('mine');
     if (isDark()) this.#fetch('dark');
+    if (bowls().length) this.#fetch('depths');
   }
 
-  /** What only some parts of the dungeon have isn't in the first download. @param {'mine' | 'dark'} group */
+  /** What only some parts of the dungeon have isn't in the first download. @param {'mine' | 'dark' | 'depths'} group */
   #fetch(group) {
     const level = this.#floor;
     const missing = this.#assets.group(group).filter(id => !this.#assets.has(id));

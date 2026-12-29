@@ -16,7 +16,7 @@ import * as coins from '../pickups/coins.js';
 import { clearPickups } from '../pickups/all.js';
 import * as gems from '../pickups/gems.js';
 import * as powerups from '../pickups/powerups.js';
-import { isMineFloor, lookOf } from '../run/biomes.js';
+import { isDepthsFloor, isMineFloor, lookOf } from '../run/biomes.js';
 import { clearTimers, heal, nextFloor, run, setStart } from '../run/run.js';
 import { rememberLesson, save } from '../save.js';
 import { say } from '../screen/message.js';
@@ -60,10 +60,22 @@ function fill() {
   if (side) chests.addChest(side, false, marble);
 }
 
-/** Water first: the bowls keep clear of it. @param {import('../../types/world').World} dry */
-function withSewers(dry) {
-  const wet = { ...dry, ...digSewers(dry) };
-  return { ...wet, bowls: placeBowls(wet) };
+/** A new floor as this part of the dungeon has it. @returns {import('../../types/world').World} */
+function layFloor() {
+  const look = lookOf(run.floor);
+  const isSewer = !!look?.dark;
+  const plan = isMineFloor(run.floor) ? mineWorld(run.floor) : dungeonWorld(run.floor, { hasPipes: isSewer });
+  const world = { ...plan, ...look };
+  if (isSewer) return { ...world, ...digSewers(world) };
+  return isDepthsFloor(run.floor) ? { ...world, bowls: placeBowls(world) } : world;
+}
+
+/** Load what only that part of the dungeon has. @param {number} floor */
+function preloadPart(floor) {
+  const look = lookOf(floor);
+  if (!look) return;
+  const groups = [look.dark && 'dark', isMineFloor(floor) && 'mine', isDepthsFloor(floor) && 'depths'];
+  assets.preload([look.tex, ...groups.filter(Boolean).flatMap(group => assets.group(group))]);
 }
 
 export function descend() {
@@ -72,17 +84,8 @@ export function descend() {
   race.resetRace();
   den.resetVisit();
   for (const floor of [run.floor, run.floor + 1]) assets.preload(assets.group('floor.' + floor)); // the next one's art loads while you play this one
-  const next = lookOf(run.floor + 1);
-  if (next)
-    assets.preload([
-      next.tex,
-      ...(isMineFloor(run.floor + 1) ? assets.group('mine') : next.dark ? assets.group('dark') : []),
-    ]);
-  const look = lookOf(run.floor);
-  const isSewer = !!look?.dark;
-  const plan = isMineFloor(run.floor) ? mineWorld(run.floor) : dungeonWorld(run.floor, { hasPipes: isSewer });
-  const world = { ...plan, ...look };
-  enterLevel(isSewer ? withSewers(world) : world, run.floor > 1 && !isBossFloor(run.floor) && Math.random() < 0.5);
+  preloadPart(run.floor + 1);
+  enterLevel(layFloor(), run.floor > 1 && !isBossFloor(run.floor) && Math.random() < 0.5);
   roster.clear();
   fires.resetFires();
   clearPickups();

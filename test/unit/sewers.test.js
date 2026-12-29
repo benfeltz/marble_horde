@@ -1,7 +1,6 @@
 // The sewers' running water and tunnels: where they go, how water carries you, and the vaults. `just unit`.
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import { placeBowls } from '../../src/bowls/placing.js';
 import { fittingSpots } from '../../src/scenery/fittings.js';
 import { torchSpots } from '../../src/scenery/torches.js';
 import { layTrack } from '../../src/rails/track.js';
@@ -25,7 +24,7 @@ function enter(floor, seed = 1) {
 function dig(floor) {
   const dry = { ...dungeonWorld(floor, { hasPipes: true }), dark: true };
   const wet = { ...dry, ...digSewers(dry) };
-  level.enterWorld({ ...wet, bowls: placeBowls(wet) });
+  level.enterWorld(wet);
 }
 const beside = (box, o, r) => o.x > box.x0 - r && o.x < box.x1 + r && o.z > box.z0 - r && o.z < box.z1 + r;
 const isAt = (o, [x, z]) => Math.hypot(o.x - x, o.z - z) < 0.1;
@@ -59,10 +58,10 @@ test('through a tunnel it runs down to the lower room', () => {
   }
 });
 
-test('it keeps clear of holes, columns, mud and bowls, and no drain has a hole just behind it', () => {
+test('it keeps clear of holes, columns, mud and ice, and no drain has a hole just behind it', () => {
   for (const [k, floor] of FLOORS.entries()) {
     enter(floor, k);
-    const things = [...level.columns(), ...level.muds(), ...level.ices(), ...level.bowls()];
+    const things = [...level.columns(), ...level.muds(), ...level.ices()];
     for (const { points } of level.streams())
       for (const [x, z] of points) {
         assert.ok(level.isFloor(x + 0.01, z + 0.01) || level.isFloor(x - 0.01, z - 0.01));

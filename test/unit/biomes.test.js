@@ -1,7 +1,7 @@
 // The parts of the dungeon a run goes through. `just unit`.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { forgetPlan, isMineFloor, lookOf, planBiomes } from '../../src/run/biomes.js';
+import { isDepthsFloor, forgetPlan, isMineFloor, lookOf, planBiomes } from '../../src/run/biomes.js';
 import { SEWERS, STONES, isMine } from '../../src/world/looks.js';
 
 const ALL = { upper: 1, mines: 1, dark: 1, depths: 1 };
@@ -55,4 +55,14 @@ test('what you switch off is left out, and the rest moves up', () => {
     floors(1, 14).every(f => lookOf(f) === null && !isMineFloor(f)),
     'the game as players have it',
   );
+});
+
+test('only the depths have fire bowls: from floor 10, or from the first when nothing else is wanted', () => {
+  planBiomes(ALL);
+  assert.deepEqual(floors(1, 14).filter(isDepthsFloor), [10, 11, 12, 13, 14]);
+  planBiomes({ ...NONE, depths: 1 });
+  assert.ok(floors(1, 14).every(isDepthsFloor));
+  planBiomes({ ...NONE, dark: 1 });
+  assert.ok(!floors(1, 14).some(isDepthsFloor));
+  forgetPlan();
 });

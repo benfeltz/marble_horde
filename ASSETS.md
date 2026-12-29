@@ -21,7 +21,7 @@
 | `sprite.drain` | the stones round a drain, under the water | from straight above like the fire bowl, 320px, transparent round it. Without it: a dark disc |
 | `sprite.grate` | the iron over a drain | `sprite.drain` again, the same size, with only the iron left: water shows between the bars. Without it there is no grate |
 | `sprite.bricks` | the vaults over the tunnels (`src/sewers/vaults.js`) | 256px, must tile, four bricks across and eight down, pale: the game tints it |
-| `sprite.firebowl`, `sprite.flames` | the sewers' fire bowls | the bowl from straight above, 320px, transparent round it; four pictures of the flames in a row, 256px each, bottoms on one line. Without them: a dark square, and only the glow |
+| `sprite.firebowl`, `sprite.flames` | the depths' fire bowls | the bowl from straight above, 320px, transparent round it; four pictures of the flames in a row, 256px each, bottoms on one line. Without them: a dark square, and only the glow |
 | `sprite.lesson` | the first room's floor carvings | 3x2 grid of 256px cells, gold on transparent. Top: phone, pair of arrows, hand. Bottom: tap rings, swipe arrow, empty. The game draws the dark groove and the glow. Without it there is no lesson |
 | `sprite.extras` | armor helmets and toad spit | 4x2 grid of 256px cells. Top: the helmet from the front, facing right, back, facing left, spike in the middle of the cell. Bottom: spit round, squashed, stretched, drips on the right. `FIT` in `src/enemies/art/helmets.js` says how each body wears the helmet |
 | `prop.hatch` | the shut exit | 384px square, seen from straight above |

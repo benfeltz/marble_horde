@@ -1,4 +1,4 @@
-// Where the fire bowls of a dark floor go: in every room but the first, on level ground, where you can roll over them at speed.
+// Where the fire bowls of the depths go: in every room but the first, on level ground, where you can roll over them at speed.
 import { nearBox } from '../world/plan.js';
 import { feature } from '../world/rooms.js';
 
@@ -20,11 +20,10 @@ function steepness(room, x, z) {
   return Math.max(...heights) - Math.min(...heights);
 }
 
-/** Clear of holes, columns, corridors, mud and ice, and with room to get up to speed. @param {World} world @param {Room} room @param {number} x @param {number} z */
-function isFree({ PITS, PILLARS = [], muds = [], ices = [], streams = [], drains = [], D }, room, x, z) {
+/** Clear of holes, columns, corridors, tracks, mud and ice, and with room to get up to speed. @param {World} world @param {Room} room @param {number} x @param {number} z */
+function isFree({ PITS, PILLARS = [], muds = [], ices = [], tracks = [], D }, room, x, z) {
   if (PITS.some(pit => nearBox(pit, x, z, RADIUS + 1.5))) return false;
-  if (streams.some(({ points, reach }) => points.some(p => Math.hypot(p[0] - x, p[1] - z) < reach + RADIUS + 0.6))) return false; // prettier-ignore
-  if (drains.some(o => Math.hypot(o.x - x, o.z - z) < 2 * RADIUS + 1)) return false;
+  if (tracks.some(({ points, reach }) => points.some(p => Math.hypot(p[0] - x, p[1] - z) < reach + RADIUS + 0.6))) return false; // prettier-ignore
   if (D.halls.some(hall => nearBox(hall, x, z, RADIUS + 1.5))) return false;
   return ![...PILLARS, ...muds, ...ices].some(o => Math.hypot(o.x - x, o.z - z) < o.r + RADIUS + 1.2);
 }

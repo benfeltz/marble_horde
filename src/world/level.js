@@ -165,7 +165,7 @@ export const muds = () => shown.muds;
 export const ices = () => shown.ices;
 export const tracks = () => shown.tracks; // for minecarts, and for you to ride
 export const carts = () => shown.carts; // where they start
-export const bowls = () => shown.bowls; // to set alight, in the sewers
+export const bowls = () => shown.bowls; // to set alight, in the depths
 export const streams = () => shown.streams; // running water, there too
 export const sources = () => shown.sources; // the pipes it comes out of
 export const drains = () => shown.drains; // where it goes

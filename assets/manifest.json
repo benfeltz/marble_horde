@@ -98,7 +98,8 @@
     "core": ["sprite.horde", "sprite.extras", "prop.hatch", "sprite.lesson", "sprite.dummy", "sprite.ranged", "sprite.chests", "sprite.pickups", "sprite.bits", "sprite.vinecolumn", "sprite.gates", "sprite.swirl", "sprite.vinewall", "sprite.webwall", "sprite.mud", "sprite.ice", "sprite.brazier", "sprite.decor", "back.crystal", "floor.tile", "floor.cracked", "sfx.slam", "sfx.chest",
       "sfx.hit", "sfx.bones", "sfx.big", "sfx.hurt", "sfx.wall", "sfx.boing", "sfx.coin", "sfx.twang", "sfx.arrow", "sfx.fire", "sfx.boom", "sfx.pound", "sfx.shield", "sfx.spit", "sfx.shots", "sfx.roar", "sfx.orb", "sfx.level", "sfx.pickup", "sfx.hatch", "sfx.hatchshut", "sfx.gate", "sfx.crumble", "sfx.snap", "sfx.rail", "sfx.cart", "sfx.sizzle", "sfx.flare", "sfx.alllit", "sfx.splash", "sfx.tap", "sfx.over"],
     "floor.3": ["sprite.scarecrows", "sprite.bosses", "sprite.traits", "music.boss"],
-    "dark": ["sprite.firebowl", "sprite.flames", "sprite.sewerwalls", "sprite.grate", "sprite.drain", "sprite.outlet", "sprite.bricks", "sprite.sewercolumns", "sprite.mushrooms", "back.sewers"],
+    "depths": ["sprite.firebowl", "sprite.flames"],
+    "dark": ["sprite.sewerwalls", "sprite.grate", "sprite.drain", "sprite.outlet", "sprite.bricks", "sprite.sewercolumns", "sprite.mushrooms", "back.sewers"],
     "mine": ["sprite.beamcolumn", "sprite.beams", "sprite.bats", "back.mine"],
     "floor.4": ["sprite.deep", "floor.flagstone", "back.forge", "music.forge"],
     "floor.7": ["floor.mossy", "back.ruins", "music.ruins"]

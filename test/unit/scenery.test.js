@@ -178,7 +178,7 @@ test('braziers stand off the floor: three a room, one a stretch downhill', () =>
   assert.equal(brazierSpots().length, 0, 'they would hang in the air');
 });
 
-test('the sewers has a third of the torches, no fire that burns by itself, less light and dim enemies', () => {
+test('the sewers has half of the torches, no fire that burns by itself, less light and dim enemies', () => {
   const worlds = [...DUNGEONS.map(floor => dungeonWorld(floor)), arenaWorld(false)];
   for (const world of worlds) {
     level.enterWorld(world);
@@ -187,7 +187,7 @@ test('the sewers has a third of the torches, no fire that burns by itself, less 
     assert.equal(bright.figures, 1, 'enemies are dim in the sewers only');
     level.enterWorld({ ...world, dark: true });
     assert.ok(level.mood().air < bright.air && level.mood().below < bright.below && level.mood().columns < 1);
-    assert.equal(torchSpots(tallPieces(wallHeights())).length, Math.ceil(torches / 3));
+    assert.equal(torchSpots(tallPieces(wallHeights())).length, Math.ceil(torches / 2));
     assert.equal(brazierSpots().length, 0);
     assert.ok(level.mood().figures < 1);
   }

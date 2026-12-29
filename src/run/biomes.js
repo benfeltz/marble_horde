@@ -37,6 +37,9 @@ const partOf = floor => parts[Math.min(parts.length, Math.ceil(bossTier(floor)))
 /** Mines have tracks. @param {number} floor */
 export const isMineFloor = floor => ['mine', 'depths'].includes(partOf(floor)?.kind);
 
+/** The depths have fire bowls. @param {number} floor */
+export const isDepthsFloor = floor => partOf(floor)?.kind === 'depths';
+
 /** What to change on a floor's level, its arena and its downhill, if anything. @param {number} floor @returns {Look | null} */
 export function lookOf(floor) {
   const part = partOf(floor);

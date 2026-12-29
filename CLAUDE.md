@@ -50,7 +50,7 @@ src/
   pickups/       gems, coins, power-ups, chests, relics
   den/           the arena behind a gate
   downhill/      the race after a boss, and the daily
-  bowls/         the sewers' fire bowls
+  bowls/         the depths' fire bowls
   sewers/        running water and the vaults over the tunnels there
   duel/          one rival marble on a platform over lava
   lesson/        a new player's first room

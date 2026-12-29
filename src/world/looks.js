@@ -55,7 +55,7 @@ const MINE = Object.freeze({
   torchOf: 1,
   braziers: 0,
 });
-/** You bring the light: few torches, and no fire that burns before you light it. The view below is painted dark already. @type {Readonly<Mood>} */
+/** Few torches, and enemies you hardly see between them. The view below is painted dark already. @type {Readonly<Mood>} */
 const DARK = Object.freeze({
   air: 0.28,
   below: 0.4,
@@ -63,7 +63,7 @@ const DARK = Object.freeze({
   fittings: 0.5,
   columns: 0.45,
   figures: 0.35,
-  torchOf: 3,
+  torchOf: 2,
   braziers: 0,
 });
 

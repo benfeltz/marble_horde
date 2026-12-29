@@ -1,4 +1,4 @@
-// The sewers' fire bowls: where they go, when one lights, and the light they give. `just unit`.
+// The depths' fire bowls: where they go, when one lights, and the light they give. `just unit`.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
@@ -8,12 +8,12 @@ import { RADIUS, placeBowls } from '../../src/bowls/placing.js';
 import { brightnessAt } from '../../src/scenery/figure-light.js';
 import { Stone } from '../../src/scenery/stone.js';
 import { flatMesh } from '../../src/enemies/flat-mesh.js';
-import { dungeonWorld } from '../../src/world/dungeon.js';
+import { mineWorld } from '../../src/world/mine.js';
 import * as level from '../../src/world/level.js';
 import * as chests from '../../src/pickups/chests.js';
 
 const enter = floor => {
-  const world = dungeonWorld(floor);
+  const world = mineWorld(floor);
   world.bowls = placeBowls(world);
   level.enterWorld(world);
   return world;
@@ -29,6 +29,11 @@ test('every room but the first has bowls, on clear floor and apart from each oth
       assert.ok(!level.nearPit(x, z, RADIUS + 1), `floor ${floor}: by a pit or a column`);
       assert.notEqual(rm, start.id, 'the first room is plain');
       assert.ok(![...level.muds(), ...level.ices()].some(o => Math.hypot(o.x - x, o.z - z) < o.r + RADIUS));
+      for (const { points, reach } of level.tracks())
+        assert.ok(
+          points.every(p => Math.hypot(p[0] - x, p[1] - z) > reach + RADIUS),
+          'on the rails',
+        );
       const near = level.bowls().filter(o => Math.hypot(o.x - x, o.z - z) < 8.9);
       assert.equal(near.length, 1, 'two bowls light the same spot');
     }

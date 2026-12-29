@@ -33,7 +33,7 @@ export interface Column { x: number; z: number; r: number; y?: number; rm?: numb
 export interface Strip { a: string; at: number; in: number; from: number; to: number; rm?: number; vine?: boolean; web?: boolean; r?: undefined }
 export interface Patch { x: number; z: number; r: number; rm?: number }
 
-/** A fire bowl of the sewers. */
+/** A fire bowl of the depths. */
 export interface Bowl { x: number; z: number; r: number; rm: number }
 
 /** Running water in the sewers, from the first of its points to the last. The box is all of it, `reach` metres either side included. */
