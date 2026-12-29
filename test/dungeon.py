@@ -30,7 +30,7 @@ with sync_playwright() as p:
         print('rolled',[(n['floor'],'downhill' if n['down'] else n['rooms'],n['sec'],n['falls']) for n in nav]);assert all(n['ok'] for n in nav) and any(n['down'] for n in nav),nav
     # real play: hunt the nearest enemy along open floor, then take the exit
     PLAY='(o)=>{'+LIB+'''const {S,M,inp}=proto;proto.setMode('dungeon');proto.begin();inp.tilt=true;let run0=false,ms=0,n=0,worst=0,hits=0,d,tk=0,i=0,peak=0,tgt=null,ko0=0,koT=0,wig=0,wx=0,wy=0,px=1e9,pz=0;const log=[],stall=[];
-      let fl=S.floor;for(;i<60*o.sec&&S.on&&S.floor<=o.floors;i++){if(S.floor!==fl){log.push({done:fl,sec:+S.time.toFixed(0),ko:S.ko,lvl:S.lvl});fl=S.floor}if(o.god){if(S.hp<5)hits+=5-S.hp;S.hp=5}const N=proto.N,h=N/2;
+      let fl=S.floor;for(;i<60*o.sec&&S.on&&S.floor<=o.floors;i++){if(S.floor!==fl){log.push({done:fl,sec:+S.time.toFixed(0),ko:S.ko,lvl:S.level});fl=S.floor}if(o.god){if(S.hp<5)hits+=5-S.hp;S.hp=5}const N=proto.N,h=N/2;
         if(tk--<=0){tk=20;let e=null,bd=1e9;for(const q of proto.E)if(!q.mode){const l=Math.hypot(q.x-M.x,q.z-M.z)+(q.awake?0:15);if(l<bd){bd=l;e=q}}const ex=proto.D.exit;const ch=proto.chests.find(c=>c.gold&&!c.open);if(ch)e=ch;const out=proto.PITS.find(p=>p.exit);if(!out.shut)e={x:(out.x0+out.x1)/2,z:(out.z0+out.z1)/2};tgt=e;d=path(N,proto.F,proto.PITS,e?e.x:ex.cx,e?e.z:ex.cz,.5)}
         let x=M.x,z=M.z;for(let s=0;s<4;s++){const k=Math.floor(z+h)*N+Math.floor(x+h);let bk=k,b0=d[k]<0?1e9:d[k];for(const a of[-1,0,1])for(const b of[-1,0,1]){const q=k+b*N+a;if(proto.F[q]&&d[q]>=0&&d[q]<b0){b0=d[q];bk=q}}x=bk%N-h+.5;z=Math.floor(bk/N)-h+.5}
         if(x===M.x&&z===M.z&&tgt){x=tgt.x;z=tgt.z}
@@ -39,7 +39,7 @@ with sync_playwright() as p:
         if(wig>0){wig--;inp.tx=wx;inp.ty=wy}else if(i%240===0&&Math.hypot(M.x-px,M.z-pz)<2){wig=50;const a=Math.random()*7;wx=Math.cos(a);wy=Math.sin(a)}if(i%240===0){px=M.x;pz=M.z}
         const t=performance.now();if(o.abil&&i%30===0)proto.useAbility();proto.update(1/60);const q=performance.now()-t;ms+=q;n++;if(q>worst)worst=q;peak=Math.max(peak,proto.E.length);if(o.shots&&i>o.shots-60)proto.render();if(o.shots===i)break;
         if(proto.race&&!run0)o.runs=(o.runs||0)+1;run0=!!proto.race;if(proto.choice.open){proto.autoPick()}}
-      return {stall,downhill:o.runs,floorsDone:log,ko:S.ko,gold:S.gold,died:!S.on,floor:S.floor,lvl:S.lvl,bosses:S.bosses,relics:Object.keys(proto.RL).length,sec:+S.time.toFixed(0),hits,peak,ms:+(ms/n).toFixed(2),worst:+worst.toFixed(1)}}'''
+      return {stall,downhill:o.runs,floorsDone:log,ko:S.ko,gold:S.gold,died:!S.on,floor:S.floor,lvl:S.level,bosses:S.bosses,relics:Object.keys(proto.RL).length,sec:+S.time.toFixed(0),hits,peak,ms:+(ms/n).toFixed(2),worst:+worst.toFixed(1)}}'''
     if PART in('','floors'):
         # The bot steers badly round pits and now and then never finds the way, where a player just rolls out. So it gets three tries.
         for _ in range(3):
@@ -54,7 +54,7 @@ with sync_playwright() as p:
             rs=[ev(PLAY,{'sec':420,'floors':9,'abil':True}) for _ in range(5)];print(c,'all skills' if full else 'starter',[(q['floor'],q['ko'],'died' if q['died'] else 'alive') for q in rs],'gold',[q['gold'] for q in rs],'ms',max(q['ms'] for q in rs))
     if PART in('','floors'):
         ev(PLAY,{'sec':60,'floors':9,'god':True,'shots':900});pg.screenshot(path='shots/d2.png')
-        ev('()=>{proto.descend();proto.descend();const {S,M}=proto,m=proto.D.rooms.find(m=>m.kind==="jump")||proto.D.rooms[2];S.sx=m.cx-7;S.sz=m.cz-7;M.x=S.sx;M.z=S.sz;M.y=m.y+1;M.fall=0;proto.inp.tx=proto.inp.ty=0;for(let i=0;i<50;i++){S.hp=5;proto.update(1/60);proto.render()}}');pg.screenshot(path='shots/d3.png')
+        ev('()=>{proto.descend();proto.descend();const {S,M}=proto,m=proto.D.rooms.find(m=>m.kind==="jump")||proto.D.rooms[2];S.startX=m.cx-7;S.startZ=m.cz-7;M.x=S.startX;M.z=S.startZ;M.y=m.y+1;M.fall=0;proto.inp.tx=proto.inp.ty=0;for(let i=0;i<50;i++){S.hp=5;proto.update(1/60);proto.render()}}');pg.screenshot(path='shots/d3.png')
         ev('()=>{const {S,M}=proto,m=proto.D.exit;proto.D.rooms.forEach(r=>r.seen=true);for(const e of [...proto.E])if(e.rm===m.id)e.mode||(e.dead=true);const q=proto.PITS.find(p=>p.exit);M.x=m.cx+6;M.z=m.cz+6;M.y=m.y+1;M.vx=M.vz=0;for(let i=0;i<50;i++){S.hp=5;S.safe=9;M.x=m.cx+6;M.z=m.cz+6;proto.update(1/60);proto.render()}}');pg.screenshot(path='shots/d4.png');pg.locator('#map').screenshot(path='shots/map.png')
         # an orb in range flies to a marble that is rolling away; one out of range stays put
         m=ev('''()=>{const {S,M,orbs}=proto;proto.begin();proto.E.length=0;const st=proto.D.rooms[0],mk=dx=>({x:st.cx+dx,y:st.y+.4,z:st.cz,vx:0,vy:0,vz:0,t:1,go:0});Object.assign(M,{x:st.cx,y:st.y+.6,z:st.cz,vx:0,vy:0,vz:0});orbs.push(mk(4),mk(8));proto.inp.tx=proto.inp.ty=0;for(let i=0;i<40;i++)proto.update(1/60);return [S.xp,orbs.length]}''')

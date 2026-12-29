@@ -30,7 +30,7 @@ const EFFECTS = { ...enemyFeel(looks), ...abilityFeel(looks), ...trackFeel(looks
 
 /** How tough new enemies are: the floor, and in the arena behind a gate its waves on top. */
 export const depth = () => (level.hasRooms() ? run.floor + den.floorsDeeper() : 1);
-const power = () => (level.hasRooms() ? 1 + 0.04 * (run.lvl - 1) : 1) * (relic.glass ? 1.6 : 1);
+const power = () => (level.hasRooms() ? 1 + 0.04 * (run.level - 1) : 1) * (relic.glass ? 1.6 : 1);
 const stage = () => (level.hasRooms() ? run.floor : run.wave);
 
 /** Which way you push, in the level's own directions. */

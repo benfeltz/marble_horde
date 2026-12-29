@@ -13,12 +13,12 @@ const WAVE_REST = 1; // seconds between the last one falling and your prize
 /** @returns {Run} */
 const fresh = () => ({
   mode: 'dungeon', on: false, dead: false, time: 0,
-  floor: 0, wave: 0, sx: 0, sz: 0,
-  hp: 5, max: 5, xp: 0, lvl: 1,
-  ko: 0, bosses: 0, boss: null, combo: 0, best: 0, comboT: 0,
-  gold: 0, won: 0,
-  safe: 0, slow: 0, dbl: 0, quakeT: 0, stop: 0,
-  queue: 0, spawnT: 0, gap: 0,
+  floor: 0, wave: 0, startX: 0, startZ: 0,
+  hp: 5, max: 5, xp: 0, level: 1,
+  ko: 0, bosses: 0, boss: null, combo: 0, best: 0, comboLeft: 0,
+  gold: 0, points: 0,
+  safe: 0, slow: 0, doubleLeft: 0, quakeLeft: 0, stillLeft: 0,
+  queue: 0, toNext: 0, quiet: 0,
 }); // prettier-ignore
 
 const data = fresh();
@@ -33,8 +33,8 @@ export const chooseMode = mode => void (data.mode = mode);
 
 /** Everything back to the start, except the mode, where you stand and how long you are safe. */
 export function startRun() {
-  const { mode, sx, sz, safe } = data;
-  Object.assign(data, fresh(), { mode, sx, sz, safe, hat: '', on: true });
+  const { mode, startX, startZ, safe } = data;
+  Object.assign(data, fresh(), { mode, startX, startZ, safe, hat: '', on: true });
 }
 
 /** It has just ended: the game goes on in slow motion behind the last words. */
@@ -54,7 +54,7 @@ export function pointsEarned() {
 }
 
 /** What you take home, for the screen after the run. @param {{points: number, hat: string}} prize */
-export const takeHome = ({ points, hat }) => void Object.assign(data, { won: points, hat });
+export const takeHome = ({ points, hat }) => void Object.assign(data, { points, hat });
 
 /** @param {number} n */
 export const countGold = n => void (data.gold += n);
@@ -93,12 +93,12 @@ export const keepSafe = seconds => void (data.safe = Math.max(data.safe, seconds
 export function countSmash() {
   data.ko++;
   data.combo++;
-  data.comboT = COMBO_LASTS;
+  data.comboLeft = COMBO_LASTS;
   data.best = Math.max(data.best, data.combo);
 }
 
 /** As if you had just smashed one. */
-export const stretchCombo = () => void (data.comboT > 0 && (data.comboT = COMBO_LASTS));
+export const stretchCombo = () => void (data.comboLeft > 0 && (data.comboLeft = COMBO_LASTS));
 export const endCombo = () => void (data.combo = 0);
 
 /** The one with its name on the screen. @param {Run['boss']} boss */
@@ -110,26 +110,26 @@ export function countBoss() {
 }
 
 /** Your next hit counts double. */
-export const readyDouble = () => void (data.dbl = DOUBLE_LASTS);
+export const readyDouble = () => void (data.doubleLeft = DOUBLE_LASTS);
 
 /** Was it ready? Asking uses it up. */
 export function useDouble() {
-  const wasReady = data.dbl > 0;
-  data.dbl = 0;
+  const wasReady = data.doubleLeft > 0;
+  data.doubleLeft = 0;
   return wasReady;
 }
 
 /** False if the last quake was only just now. */
 export function startQuake() {
-  if (data.quakeT > 0) return false;
-  data.quakeT = QUAKE_REST;
+  if (data.quakeLeft > 0) return false;
+  data.quakeLeft = QUAKE_REST;
   return true;
 }
 
 /* ---------- XP and levels ---------- */
 
 /** What the next level takes. */
-export const xpNeed = () => 15 + 7 * (data.lvl - 1);
+export const xpNeed = () => 15 + 7 * (data.level - 1);
 
 /** What this many levels take from here, each more than the last. @param {number} levels */
 export const xpFor = levels => levels * xpNeed() + (7 * levels * (levels - 1)) / 2;
@@ -141,13 +141,13 @@ export const addXp = n => void (data.xp += n);
 export function levelUp() {
   if (data.xp < xpNeed()) return false;
   data.xp -= xpNeed();
-  data.lvl++;
-  if (data.lvl % 2 === 0 || data.floor < 4) heal();
+  data.level++;
+  if (data.level % 2 === 0 || data.floor < 4) heal();
   return true;
 }
 
 /** A level as a prize. */
-export const giveLevel = () => void data.lvl++;
+export const giveLevel = () => void data.level++;
 
 /* ---------- Where you are ---------- */
 
@@ -157,21 +157,21 @@ export const nextFloor = () => ++data.floor;
 export const setFloor = floor => void (data.floor = floor);
 
 /** Where you come back after a fall. @param {number} x @param {number} z */
-export const setStart = (x, z) => void Object.assign(data, { sx: x, sz: z });
+export const setStart = (x, z) => void Object.assign(data, { startX: x, startZ: z });
 
 /** Slow motion and a double hit don't carry over to a new floor. The combo does, unless you `endCombo`. */
-export const clearTimers = () => void (data.slow = data.dbl = 0);
+export const clearTimers = () => void (data.slow = data.doubleLeft = 0);
 
 /** Slow motion for everyone but you. @param {number} seconds */
 export const slowOthers = seconds => void (data.slow = seconds);
 
 /** A moment of standstill, after a big hit. @param {number} seconds */
-export const standStill = seconds => void (data.stop = seconds);
+export const standStill = seconds => void (data.stillLeft = seconds);
 
 /** True while the game stands still. @param {number} dt */
 export function stepStandstill(dt) {
-  if (data.stop <= 0) return false;
-  data.stop -= dt;
+  if (data.stillLeft <= 0) return false;
+  data.stillLeft -= dt;
   return true;
 }
 
@@ -179,14 +179,14 @@ export function stepStandstill(dt) {
 export function stepRun(dt) {
   data.time += dt;
   data.safe = Math.max(0, data.safe - dt);
-  if (data.comboT > 0 && (data.comboT -= dt) <= 0) endCombo();
+  if (data.comboLeft > 0 && (data.comboLeft -= dt) <= 0) endCombo();
 }
 
 /** Slow motion, the double hit and the quake. After the marble has rolled: a bounce or a quake in this step counts from here. @param {number} dt */
 export function stepTimers(dt) {
-  data.quakeT -= dt;
+  data.quakeLeft -= dt;
   data.slow = Math.max(0, data.slow - dt);
-  data.dbl = Math.max(0, data.dbl - dt);
+  data.doubleLeft = Math.max(0, data.doubleLeft - dt);
 }
 
 /* ---------- The waves of the arena mode ---------- */
@@ -195,7 +195,7 @@ export function stepTimers(dt) {
 export function startWave(first, most) {
   data.wave++;
   data.queue = Math.min(most, Math.round(first + (data.wave - 1) * 12));
-  data.spawnT = 0;
+  data.toNext = 0;
 }
 
 /**
@@ -205,18 +205,18 @@ export function startWave(first, most) {
  */
 export function stepWave(dt, { letIn, isEmpty }) {
   if (data.queue > 0) {
-    data.spawnT -= dt;
-    while (data.spawnT <= 0 && data.queue > 0) {
+    data.toNext -= dt;
+    while (data.toNext <= 0 && data.queue > 0) {
       letIn();
       data.queue--;
-      data.spawnT += SPAWN_EVERY;
+      data.toNext += SPAWN_EVERY;
     }
     return false;
   }
   if (!isEmpty()) return false;
-  data.gap += dt;
-  if (data.gap <= WAVE_REST) return false;
-  data.gap = 0;
+  data.quiet += dt;
+  if (data.quiet <= WAVE_REST) return false;
+  data.quiet = 0;
   return true;
 }
 

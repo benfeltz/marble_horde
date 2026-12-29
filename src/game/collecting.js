@@ -56,7 +56,7 @@ export function stepXp(dt) {
   refreshBoard();
   sfx('level', 0.6) || thump(700, 0.3, 0.4);
   if (skillsLeft().length) offerSkills(afterLevel);
-  else say('Level ' + run.lvl);
+  else say('Level ' + run.level);
 }
 
 /** @param {string} [kind] any, if you don't say */

@@ -62,7 +62,7 @@ test('being safe wears off, and is never cut short', () => {
 
 test('a combo lasts 1.3 seconds from the last smash; a flick off vines counts as one, but not without a combo', () => {
   running.stretchCombo();
-  assert.equal(run.comboT, 0);
+  assert.equal(run.comboLeft, 0);
   running.countSmash();
   running.stepRun(1.2);
   running.countSmash();
@@ -92,7 +92,7 @@ test('levels take 7 XP more each time, and what is left over counts', () => {
   assert.equal(running.levelUp(), false);
   running.addXp(17);
   assert.equal(running.levelUp(), true);
-  assert.deepEqual([run.lvl, run.xp, running.xpNeed()], [2, 2, 22]);
+  assert.deepEqual([run.level, run.xp, running.xpNeed()], [2, 2, 22]);
 });
 
 test('a level gives a heart; from floor 4 only every other one does', () => {
@@ -172,7 +172,7 @@ test('XP for some levels at once is just what those levels take', () => {
     running.startRun();
     running.addXp(running.xpFor(levels));
     times(levels, () => assert.equal(running.levelUp(), true));
-    assert.deepEqual([run.lvl, run.xp], [1 + levels, 0]);
+    assert.deepEqual([run.level, run.xp], [1 + levels, 0]);
   }
 });
 
@@ -181,8 +181,8 @@ test('a new run keeps where you were put down and how long you are safe, but not
   running.keepSafe(2);
   running.takeHome({ points: 12, hat: 'mage' });
   running.startRun();
-  assert.deepEqual([run.sx, run.sz, run.safe], [4, -7, 2]);
-  assert.deepEqual([run.won, run.hat], [0, '']);
+  assert.deepEqual([run.startX, run.startZ, run.safe], [4, -7, 2]);
+  assert.deepEqual([run.points, run.hat], [0, '']);
 });
 
 test('back in the menus a run is neither going on nor just over', () => {
@@ -193,7 +193,7 @@ test('back in the menus a run is neither going on nor just over', () => {
 
 test('what you take home is kept for the screen after the run', () => {
   running.takeHome({ points: 9, hat: 'archer' });
-  assert.deepEqual([run.won, run.hat], [9, 'archer']);
+  assert.deepEqual([run.points, run.hat], [9, 'archer']);
 });
 
 test('the daily downhill earns no points', () => {
@@ -239,7 +239,7 @@ test('slow motion wears off, and neither it nor a double hit goes to the next fl
 test('a level as a prize costs no XP', () => {
   running.addXp(5);
   running.giveLevel();
-  assert.deepEqual([run.lvl, run.xp], [2, 5]);
+  assert.deepEqual([run.level, run.xp], [2, 5]);
 });
 
 test('a new wave starts coming at once, whatever was left of the last', () => {

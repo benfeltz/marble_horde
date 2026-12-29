@@ -9,25 +9,25 @@ export interface Run {
   time: number;
   floor: number; wave: number;
   hp: number; max: number;
-  xp: number; lvl: number;
+  xp: number; level: number;
   /** smashed, and how many bosses */
   ko: number; bosses: number;
   /** the boss you are fighting */
   boss: Enemy | null;
   /** smashes in a row, the most this run, and the time left to add one */
-  combo: number; best: number; comboT: number;
+  combo: number; best: number; comboLeft: number;
   /** gold this run, points it earned, and the class hat it won */
-  gold: number; won: number; hat?: string;
+  gold: number; points: number; hat?: string;
   /** time left: can't be hurt, slow motion, double damage */
-  safe: number; slow: number; dbl: number;
+  safe: number; slow: number; doubleLeft: number;
   /** until the next quake */
-  quakeT: number;
+  quakeLeft: number;
   /** where you start on this floor */
-  sx: number; sz: number;
+  startX: number; startZ: number;
   /** a moment of standstill after a big hit */
-  stop: number;
+  stillLeft: number;
   /** the arena's waves: how many are still to come, until the next one, and since the last fell */
-  queue: number; spawnT: number; gap: number;
+  queue: number; toNext: number; quiet: number;
 }
 
 export interface Marble {
