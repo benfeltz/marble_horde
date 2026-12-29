@@ -1,7 +1,7 @@
 // The columns: a picture that fades when you are behind it, or plain stone without the picture.
 import * as THREE from 'three';
 import { columns, hasRooms } from '../world/level.js';
-import { STONES } from '../world/looks.js';
+import { STONES, isMine } from '../world/looks.js';
 import { COLUMN_HEIGHT } from '../world/physics.js';
 import { swing } from '../world/surfaces.js';
 
@@ -63,8 +63,9 @@ export class Columns {
   build(stone) {
     const { scene, assets } = this.#shown;
     for (const p of this.#posts) scene.remove(p.mesh);
-    const picture = assets.texture('sprite.decor');
-    const style = hasRooms() ? Math.max(0, STONES.indexOf(stone)) : 0;
+    const timber = isMine(stone) ? assets.texture('sprite.beamcolumn') : null;
+    const picture = timber || assets.texture('sprite.decor');
+    const style = timber ? null : hasRooms() ? Math.max(0, STONES.indexOf(stone)) : 0;
     this.#posts = columns().map(column => {
       const vines = column.vine && assets.texture('sprite.vinecolumn');
       const mesh = !picture ? plain(column) : vines ? painted(column, vines, null) : painted(column, picture, style);

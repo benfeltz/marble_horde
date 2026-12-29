@@ -7,6 +7,7 @@ import * as carts from '../../src/rails/carts.js';
 import { isRiding, resetRide, stepRide } from '../../src/rails/ride.js';
 import { layTrack, nearest, onTrack, placeAt } from '../../src/rails/track.js';
 import * as level from '../../src/world/level.js';
+import { trackShape } from '../../src/rails/shapes.js';
 import { mineRoom } from '../../src/world/mine-room.js';
 import { mineWorld } from '../../src/world/mine.js';
 
@@ -252,6 +253,7 @@ test('tracks keep clear of columns, and carts stand on loops', () => {
         assert.ok(level.isFloor(x, z));
         assert.ok(!level.inCol(x, z, 1));
       }
+    assert.ok(world.PILLARS.every(column => !column.vine));
     assert.ok(world.carts.every(c => world.tracks[c.track].isLoop));
   }
 });
@@ -264,4 +266,16 @@ test('enemies beyond a gap know there is no way, and the rest still find you', (
   stepPaths(1, start.cx, start.cz);
   assert.ok(canReach(start.cx + 3, start.cz));
   assert.equal(canReach(level.exitRoom().cx + 6, level.exitRoom().cz), false);
+});
+
+test('rails lie on the ground everywhere, also over bumps and slopes', () => {
+  for (const kind of [mineRoom(), mineWorld(5), mineWorld(8)]) {
+    level.enterWorld(kind);
+    const groundY = (x, z) => level.ground(x, z).h;
+    const { position } = trackShape(level.tracks(), { groundY, isHole: () => false }).attributes;
+    for (let i = 0; i < position.count; i++) {
+      const up = position.getY(i) - groundY(position.getX(i), position.getZ(i));
+      assert.ok(up > -0.06 && up < 0.2, 'never sunk in, never floating');
+    }
+  }
 });

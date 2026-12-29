@@ -20,6 +20,6 @@ export const speed = () => Math.hypot(marble.vx, marble.vy, marble.vz);
 /** Height to draw things at: the rim of a pit counts as solid, and the void is as deep as the marble. @param {number} x @param {number} z */
 export function groundY(x, z) {
   const pit = inPit(x, z);
-  if (pit) return pit.y;
+  if (pit && !pit.gap) return pit.y; // over a gap, as high as the track across it
   return isFloor(x, z) ? ground(x, z).h : marble.y - radius;
 }

@@ -32,6 +32,12 @@ with sync_playwright() as p:
       const put=(x,z,vx,vz)=>Object.assign(M,{x,z,y:P.ground(x,z).h+.6,vx,vz,vy:0,air:false,fall:0}),run=n=>{let was=false,fell=0;for(let i=0;i<n;i++){P.update(1/60);was=was||over();if(M.fall)fell=1}return [was,fell]};
       S.hp=5;h.flat?put(h.x0-2,(h.z0+h.z1)/2,11,0):put((h.x0+h.x1)/2,h.z0-2,0,11);const [was,fell]=run(70),there=h.flat?M.x>g.x1:M.z>g.z1,hp=S.hp;S.safe=0;S.hp=5;put(g.x0+1,g.z0+1,0,0);const down=run(120);P.render();return {floor:P.floorId,was,fell,there,hp,down,left:S.hp}}''')
     print('mine floor',mine,m.errs);assert mine=={'floor':'floor.earth','was':True,'fell':0,'there':True,'hp':5,'down':[True,1],'left':4} and not m.errs,mine
+    # a debug run goes through the parts of the dungeon; a player's doesn't yet
+    LOOK='''()=>{const P=proto,out=[];P.setMode('dungeon');P.begin();for(let f=1;f<=10;f++){for(let i=0;i<9&&P.choice.open;i++)P.autoPick();P.render();out.push([P.floorId,P.PITS.some(p=>p.gap),!!P.scenery?.beams?.mesh]);P.descend()}return out}'''
+    for q in ('?debug',''):
+        m.goto(url+q);ready(m);f=m.evaluate(LOOK);mines=[i+1 for i,x in enumerate(f) if x[1]];print('mines',q,mines)
+        assert (mines in([4,5,6,10],[7,8,9,10]) and all((x[0] in('floor.planks','floor.earth','floor.basalt'))==x[1] for x in f)) if q else ([x[0] for x in f]==['floor.cracked']*3+['floor.flagstone']*3+['floor.mossy']*3+['floor.cracked'] and not mines),f
+    assert not m.errs,m.errs
     p2=b.new_page();p2.add_init_script('window.__manual=true');p2.goto(url+'?debug&floor=9');ready(p2)
     T('a run that skipped floors leaves no record, points, gold or hat',p2.evaluate("()=>{const P=proto,V=()=>JSON.stringify([P.SAVE.pts,P.SAVE.gold,P.SAVE.stats,P.SAVE.have]),a=V();P.setMode('dungeon');P.begin();P.gain(50);P.endRun('x');return V()===a}"),lambda v:v);p2.close()
     pg.click('#wipe');T('one tap only asks',ev(f"()=>[{SV}.gold>=2000,document.getElementById('wipe').textContent]"),lambda v:v==[True,'Tap again to wipe'])

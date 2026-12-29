@@ -8,7 +8,9 @@ const asked = new URLSearchParams(location.search);
 export const DEBUG = asked.has('debug') || 'debug' in document.documentElement.dataset;
 /** `?debug&floor=7` starts a dungeon run there. 1 without the debug flag, or for anything that isn't a floor. */
 export const FIRST_FLOOR = DEBUG ? firstFloor(asked.get('floor')) : 1;
-/** `?debug&mine` makes every floor a mine, until they have their place in a run. */
+/** Runs go through the mines and the lower dungeon. With the debug flag only, until they are finished; `?debug&old` is the game as players have it. */
+export const HAS_BIOMES = DEBUG && !asked.has('old');
+/** `?debug&mine` makes every floor a mine. */
 export const ONLY_MINES = DEBUG && asked.has('mine');
 /** `?lesson` shows the first lesson every run, for trying it out. */
 export const LESSON = asked.has('lesson');

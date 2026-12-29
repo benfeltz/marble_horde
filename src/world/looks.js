@@ -17,3 +17,6 @@ export const MINES = Object.freeze(
     { tex: 'floor.basalt', pal: ['#3a1410', '#a79fb5', '#a39bb1', '#3d3148', '#ffab2e', '#ffc661'] },
   ].map(({ tex, pal }) => Object.freeze({ tex, pal: Object.freeze(pal) })),
 );
+
+/** Whether a floor of this stone is a mine, with timber on its walls. @param {string} stone */
+export const isMine = stone => MINES.some(look => look.tex === stone);

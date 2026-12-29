@@ -1,7 +1,6 @@
 // A floor of the mines: the dungeon's rooms, with track bridges where corridors have lost their floor, and rooms with a loop of track and a cart.
 import { layTrack } from '../rails/track.js';
 import { dungeonWorld } from './dungeon.js';
-import { MINES } from './looks.js';
 import { nearBox } from './plan.js';
 
 /** @typedef {import('../../types/world').World} World */
@@ -17,10 +16,6 @@ const APART = 3; // metres between two bridges' tracks
 const EXTRA = 0.7; // chance of a second bridge
 const INSET = 5.5; // metres from a room's edge to its loop
 const CLEAR = 2.4; // metres round a track without columns, mud or ice
-const DEEP = 10; // from this floor on the mines are black rock over lava
-
-/** Which of the mines' looks a floor has: a new one after each boss. @param {number} floor */
-const lookOf = floor => (floor >= DEEP ? MINES[2] : MINES[Math.floor((floor - 1) / 3) % 2]);
 
 /** Where a track ends that comes into a room at `x`,`z` going `dx`,`dz`: over any hole in its way, and past it. @param {World['PITS']} pits @returns {[number, number]} */
 function endOf(pits, x, z, dx, dz) {
@@ -78,9 +73,8 @@ export function mineWorld(floor) {
   const isClear = isClearOf(tracks);
   return {
     ...world,
-    ...lookOf(floor),
     PITS: [...world.PITS, ...bridges.map(b => b.pit)],
-    PILLARS: world.PILLARS.filter(isClear),
+    PILLARS: world.PILLARS.filter(isClear).map(column => ({ ...column, vine: false })), // timber: nothing grows down here
     muds: world.muds.filter(isClear),
     ices: world.ices.filter(isClear),
     tracks,

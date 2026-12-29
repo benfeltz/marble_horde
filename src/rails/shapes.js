@@ -15,12 +15,12 @@ export const GAUGE = 0.62; // metres from the middle to each rail
 const SLEEPERS = 0.95; // metres apart
 const PIECE = 0.5; // metres of rail in one box
 
-/** Metres along the track, to its side, and up. @param {Place} at @returns {(along: number, side: number, up: number) => Point} */
-const frameAt = (at, y) => (along, side, up) => [
-  at.x + at.tx * along - at.tz * side,
-  y + up,
-  at.z + at.tz * along + at.tx * side,
-];
+/** Metres along the track, to its side, and up from the ground right there, so it follows every bump. @param {Place} at @param {(x: number, z: number) => number} groundY @returns {(along: number, side: number, up: number) => Point} */
+const frameAt = (at, groundY) => (along, side, up) => {
+  const x = at.x + at.tx * along - at.tz * side;
+  const z = at.z + at.tz * along + at.tx * side;
+  return [x, groundY(x, z) + up, z];
+};
 
 /** A box without a bottom. `p(along, side, up)` places its corners. */
 function box(faces, p, { a0, a1, s0, s1, low, high }, top, side) {
@@ -37,11 +37,11 @@ export function trackShape(tracks, { groundY, isHole }) {
   for (const track of tracks) {
     for (let s = 0.3; s < track.length; s += SLEEPERS) {
       const at = placeAt(track, s);
-      box(faces, frameAt(at, groundY(at.x, at.z)), { a0: -0.2, a1: 0.2, s0: -1.05, s1: 1.05, low: -0.05, high: 0.07 }, WOOD, WOOD_SIDE); // prettier-ignore
+      box(faces, frameAt(at, groundY), { a0: -0.2, a1: 0.2, s0: -1.05, s1: 1.05, low: -0.05, high: 0.07 }, WOOD, WOOD_SIDE); // prettier-ignore
     }
     for (let s = 0; s < track.length - 0.01; s += PIECE) {
       const at = placeAt(track, s + PIECE / 2);
-      const p = frameAt(at, groundY(at.x, at.z));
+      const p = frameAt(at, groundY);
       for (const side of [-GAUGE, GAUGE])
         box(faces, p, { a0: -PIECE / 2 - 0.04, a1: PIECE / 2 + 0.04, s0: side - 0.085, s1: side + 0.085, low: 0.05, high: 0.19 }, STEEL, STEEL_SIDE); // prettier-ignore
       if (!isHole(at.x, at.z)) continue;

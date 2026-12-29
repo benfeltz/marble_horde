@@ -4,6 +4,7 @@ import { PadArt } from '../downhill/pad-art.js';
 import { RailArt } from '../rails/art.js';
 import { colours, isBare, stone } from '../world/level.js';
 import { Backdrop } from './backdrop.js';
+import { Beams } from './beams.js';
 import { Braziers } from './braziers.js';
 import { Columns } from './columns.js';
 import { floorShape } from './floor.js';
@@ -14,6 +15,7 @@ import { Stone } from './stone.js';
 import { TerrainArt } from './terrain-art.js';
 import { Torches, burning } from './torches.js';
 import { wallShape } from './walls.js';
+import { isMine } from '../world/looks.js';
 import { tallPieces, wallHeights } from '../world/walls.js';
 
 const PLAIN = 'floor.tile'; // stands in until a floor's own stone has loaded, or for good if it can't
@@ -47,6 +49,7 @@ export class Scenery {
     this.shadows = new Shadows(scene);
     this.columns = new Columns({ scene, assets, shadow: (x, z, r) => this.shadows.add(x, z, r) });
     this.torches = new Torches({ scene, assets });
+    this.beams = new Beams({ scene, assets });
     this.braziers = new Braziers({ scene, assets });
     this.rails = new RailArt({ scene, groundY });
   }
@@ -90,17 +93,28 @@ export class Scenery {
     this.rails.place();
     this.#stoneId = stone();
     this.dress();
+    if (isMine(this.#stoneId)) this.#fetchTimber();
   }
 
   /** Put on every picture there is: for a new level, and again when they arrive. */
   dress() {
     this.dressFloor();
+    this.beams.build(isMine(this.#stoneId) ? this.#pieces : []);
     this.columns.build(this.#stoneId);
     const fires = this.braziers.place();
     this.#lamps = [...this.torches.hang(this.#pieces), ...fires];
     this.#stone.light(this.#floor, this.#lamps);
     this.#stone.light(this.#walls, this.#lamps);
     this.terrain.dress();
+  }
+
+  /** The mines' own pictures aren't in the first download. */
+  #fetchTimber() {
+    const missing = this.#assets.group('mine').filter(id => !this.#assets.has(id));
+    if (!missing.length || !this.#assets.ready) return;
+    this.#assets.preload(missing).then(() => {
+      if (isMine(this.#stoneId) && missing.some(id => this.#assets.has(id))) this.dress();
+    });
   }
 
   /** The stone and the view below that go with this floor, now or when they have loaded. */

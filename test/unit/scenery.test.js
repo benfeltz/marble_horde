@@ -4,6 +4,7 @@ import { beforeEach, test } from 'node:test';
 import * as THREE from 'three';
 import { pictureFor } from '../../src/scenery/backdrop.js';
 import { brazierSpots } from '../../src/scenery/braziers.js';
+import { beamShape } from '../../src/scenery/beams.js';
 import { isBehind } from '../../src/scenery/columns.js';
 import { floorShape } from '../../src/scenery/floor.js';
 import { Stone, lightOn } from '../../src/scenery/stone.js';
@@ -12,6 +13,7 @@ import { wallShape } from '../../src/scenery/walls.js';
 import { arenaWorld } from '../../src/world/arena.js';
 import { dungeonWorld } from '../../src/world/dungeon.js';
 import * as level from '../../src/world/level.js';
+import { mineWorld } from '../../src/world/mine.js';
 import { slopeWorld } from '../../src/world/slope.js';
 import { TALL, gateSpots, neighbours, tallPieces, wallHeights } from '../../src/world/walls.js';
 
@@ -209,4 +211,19 @@ test('each stone has its own view below', () => {
   assert.deepEqual(['floor.flagstone', 'floor.mossy', 'floor.cracked', 'floor.tile'].map(pictureFor), [
     'back.forge', 'back.ruins', 'back.crystal', 'back.crystal',
   ]); // prettier-ignore
+});
+
+test('beams cover the tall walls from the floor up, with a post every four metres and room for the gate', () => {
+  level.enterWorld(mineWorld(4));
+  const pieces = tallPieces(wallHeights());
+  const { position, uv } = beamShape(pieces).attributes;
+  assert.equal(position.count, pieces.length * 6);
+  const half = level.size() / 2;
+  for (let i = 0; i < position.count; i++) {
+    const up =
+      position.getY(i) - level.corner(Math.floor(position.getX(i) + half), Math.floor(position.getZ(i) + half));
+    assert.ok(Math.abs(up) < 0.01 || Math.abs(up - TALL) < 0.01, 'at the foot or the top of the wall');
+  }
+  const steps = new Set(Array.from(uv.array).filter((_, i) => i % 2 === 0).map(u => u * 4 === Math.round(u * 4))); // prettier-ignore
+  assert.deepEqual([...steps], [true]);
 });
