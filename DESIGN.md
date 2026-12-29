@@ -72,7 +72,7 @@ Resist the urge to tell the player what they can already see. The rule is not "n
 
 Off screen, say that it happened, not where to go or what to do. A sound of its own should come with it.
 
-This is for new things. Older texts that break it can stay until we work on that part of the game.
+Follow this for new things. The older texts aren't settled, just not being changed right now: any of them can be rethought later.
 
 - **Change the thing itself first** (a crack, a gap, a glow), then give it a sound of its own, then a shake or a buzz.
 - **If it isn't clear without a commentary, fix the picture or the sound.**
