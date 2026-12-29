@@ -24,7 +24,7 @@ test('the Markdown a post needs', () => {
     html('[**Play** it](https://x.app/a_b_c/) or [`this`](#that)'),
     '<p><a href="https://x.app/a_b_c/"><strong>Play</strong> it</a> or <a href="#that"><code>this</code></a></p>',
   );
-  assert.equal(html('- a\n- b\n  still b\n\n1. c'), '<ul><li>a</li><li>b\n  still b</li></ul>\n<ol><li>c</li></ol>');
+  assert.equal(html('- a\n- b\n  still b\n\n1. c'), '<ul><li>a</li><li>b\nstill b</li></ul>\n<ol><li>c</li></ol>');
   assert.equal(html('> a\n> b\n\n---'), '<blockquote><p>a\nb</p></blockquote>\n<hr>');
   assert.equal(html('```js\nif (a < b) {\n\n## no\n}\n```'), '<pre><code>if (a &lt; b) {\n\n## no\n}</code></pre>');
 });
