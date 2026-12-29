@@ -21,20 +21,26 @@ let waiting;
 
 /** Old or damaged saves: make sure the lists are there and hold nothing odd. */
 function tidy() {
+  if (!Array.isArray(data.own)) data.own = [];
   if (!Array.isArray(data.have)) data.have = [];
   if (!data.wear || typeof data.wear !== 'object' || Array.isArray(data.wear)) data.wear = {};
   if (!data.stats || typeof data.stats !== 'object') data.stats = {};
+  if (!(data.pts >= 0)) data.pts = 0;
   if (!(data.gold >= 0)) data.gold = 0;
 }
 
-/** @param {string | null} text */
+/** False if there was nothing in it to use: start afresh, then. @param {string | null} text */
 function read(text) {
+  let old = null;
   try {
-    Object.assign(data, JSON.parse(text || '{}'));
+    old = JSON.parse(text || 'null');
   } catch {
-    // damaged: start afresh
+    // damaged
   }
+  const isSave = !!old && typeof old === 'object' && !Array.isArray(old);
+  if (isSave) Object.assign(data, old);
   tidy();
+  return isSave;
 }
 
 function stored() {
@@ -45,15 +51,15 @@ function stored() {
   }
 }
 
-const found = stored();
-read(found);
+/** Without a save in the browser, the app may still have a copy. Until `bringBack` has looked, writing would put a blank save over it. */
+let mayWrite = read(stored());
 
 /** The save, to read. */
 export const save = readOnlyDeep(data);
 
 export function store() {
   clearTimeout(waiting);
-  if (isWiped) return;
+  if (isWiped || !mayWrite) return;
   const text = JSON.stringify(data);
   try {
     localStorage.setItem(KEY, text);
@@ -63,13 +69,13 @@ export function store() {
   mirrorSave(KEY, text);
 }
 
-/** Nothing in the browser: look for the app's own copy. True if there was one. */
+/** Once, at the start. Nothing readable in the browser: look for the app's own copy. True if it brought one back. */
 export async function bringBack() {
-  if (found) return false;
-  const copy = await restoreSave(KEY);
-  if (!copy) return false;
-  read(copy);
-  return true;
+  if (mayWrite) return false;
+  const isBack = read(await restoreSave(KEY));
+  mayWrite = true;
+  store();
+  return isBack;
 }
 
 /** Forget everything, here and in the app. Nothing is saved again until the page has loaded anew. */

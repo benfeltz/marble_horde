@@ -12,7 +12,7 @@ const storage = {
 Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true });
 
 let times = 0;
-/** The game starting, with this in the browser. */
+/** The game starting, with this in the browser. Without it nothing is written until `bringBack` has looked in the app. */
 async function start(text) {
   drawer.clear();
   if (text !== undefined) drawer.set('marble-save', text);
@@ -45,8 +45,8 @@ test('a new player starts with nothing, as an archer', async () => {
 
 test('a damaged save never stops the game', async () => {
   for (const text of ['{oops', 'null', '[]', '""']) assert.equal((await start(text)).save.cls, 'archer', text);
-  const { save } = await start('{"pts":4,"have":"hat","wear":[],"stats":3,"gold":-5}');
-  assert.deepEqual([save.pts, save.have, save.wear, save.stats, save.gold], [4, [], {}, {}, 0]);
+  const { save } = await start('{"pts":"many","own":null,"have":"hat","wear":[],"stats":3,"gold":-5}');
+  assert.deepEqual([save.pts, save.own, save.have, save.wear, save.stats, save.gold], [0, [], [], {}, {}, 0]);
 });
 
 test('what a newer version wrote is kept', async () => {
@@ -62,7 +62,9 @@ test('others can read the save but not write to it', async () => {
 
 test('gold is yours at once and written a moment later', async t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
-  const { save, earnGold } = await start();
+  const { save, earnGold, bringBack } = await start();
+  await bringBack();
+  drawer.clear();
   earnGold(2);
   t.mock.timers.tick(500);
   earnGold(3);
@@ -83,7 +85,8 @@ test('a run adds to the sheet and keeps the bests; a race is no run', async () =
 });
 
 test('points, class and the lesson', async () => {
-  const { earnPoints, chooseClass, rememberLesson } = await start();
+  const { earnPoints, chooseClass, rememberLesson, bringBack } = await start();
+  await bringBack();
   earnPoints(4);
   chooseClass('mage');
   assert.deepEqual([written().pts, written().cls, written().taught], [4, 'mage', undefined]);
@@ -101,6 +104,42 @@ test('the app brings a lost save back, but never over one that is there', async 
     assert.equal(kept.save.pts, 1);
   });
   assert.equal(await (await start()).bringBack(), false, 'a browser has no copy');
+});
+
+test('a blank save at the start never overwrites the copy in the app before it is read', async () => {
+  await inTheApp('{"pts":7,"gold":900}', async app => {
+    const { save, store, bringBack } = await start();
+    store();
+    assert.deepEqual([JSON.parse(app.copy).pts, written()], [7, null], 'nothing is written until the copy is read');
+    assert.equal(await bringBack(), true);
+    assert.deepEqual([save.pts, save.gold, written().gold], [7, 900, 900]);
+  });
+});
+
+test('a damaged save in the browser does not cost you the good copy in the app', async () => {
+  await inTheApp('{"pts":7}', async app => {
+    const { save, store, bringBack } = await start('{"pts":');
+    store();
+    assert.equal(await bringBack(), true);
+    assert.deepEqual([save.pts, JSON.parse(app.copy).pts], [7, 7]);
+  });
+});
+
+test('a damaged copy is no copy', async () => {
+  await inTheApp('{oops', async () => {
+    const { save, bringBack } = await start();
+    assert.equal(await bringBack(), false);
+    assert.deepEqual([save.cls, written().cls], ['archer', 'archer']);
+  });
+});
+
+test('without a copy anywhere, what was saved at the start is written after all', async () => {
+  await inTheApp(null, async app => {
+    const { chooseClass, bringBack } = await start();
+    chooseClass('mage');
+    await bringBack();
+    assert.deepEqual([written().cls, JSON.parse(app.copy).cls], ['mage', 'mage']);
+  });
 });
 
 test('wiping forgets both copies, and nothing is written on the way out', async () => {
@@ -161,7 +200,7 @@ test('what you win costs nothing', async () => {
 });
 
 test('what you wear and choose is kept, and no choice leaves nothing behind', async () => {
-  const { wearItem, chooseSetting } = await start();
+  const { wearItem, chooseSetting } = await start('{}');
   wearItem('hat', 'cap');
   wearItem('back', 'cape_red');
   wearItem('hat', null);
@@ -172,17 +211,17 @@ test('what you wear and choose is kept, and no choice leaves nothing behind', as
 });
 
 test("the day's book is written with the next save", async () => {
-  const { keepDay, save, store } = await start();
+  const { keepDay, save, store } = await start('{}');
   keepDay({ day: 3, best: {}, paid: 0, coins: 1 });
   assert.equal(save.daily.coins, 1);
-  assert.equal(written(), null);
+  assert.equal(written().daily, undefined);
   store();
   assert.equal(written().daily.day, 3);
 });
 
 test('a day of many races and coins is still a plain save', async () => {
   const daily = await import('../../src/downhill/daily.js');
-  const { save, store, keepDay } = await start();
+  const { save, store, keepDay } = await start('{}');
   daily.openDay();
   daily.writeDown(save, { cls: 'mage', time: 20, place: -1 }, keepDay);
   for (let i = 0; i < 8000; i++) daily.countCoin(save, keepDay);
