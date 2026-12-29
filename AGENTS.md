@@ -7,7 +7,7 @@ Read what you need before you change it:
 | File | Read it before you |
 |---|---|
 | `HOW-IT-WORKS.md` | change a system: how each part works, why, and which suite tests it. Find its paragraph, don't read it all |
-| `DESIGN.md` | add or change terrain, enemies, skills or rooms, or anything the player sees, hears or reads. Show it, don't narrate it with text |
+| `DESIGN.md` | add or change terrain, enemies, skills or rooms, or anything the player sees, hears or reads. Don't narrate the game with text |
 | `ASSETS.md`, `PACKS.md` | add pictures, sounds or models; add things to wear |
 | `LICENSING.md` | add anything made by others or by AI |
 

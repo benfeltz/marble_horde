@@ -13,6 +13,7 @@ import { haptic } from '../native.js';
 import * as powerups from '../pickups/powerups.js';
 import { healAll, isDuel, keepSafe, loseHeart, makeSafe, run } from '../run/run.js';
 import { save } from '../save.js';
+import { say } from '../screen/message.js';
 import { shake, shakeTo } from '../screen/shake.js';
 import { pickThree, raise, skill } from '../skills/levels.js';
 import { sfx, thump } from '../sound/play.js';
@@ -61,6 +62,7 @@ export function startDuel() {
   for (let i = 0; i < YOUR_SKILLS; i++) pickThree(save).slice(0, 1).forEach(raise);
   if (skill.twin) ability.addCharge();
   powerups.waitForNext(Infinity);
+  say(who.name, 2.2);
 }
 
 /** After your skills are counted, which may give you more hearts. */

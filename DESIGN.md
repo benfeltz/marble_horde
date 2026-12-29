@@ -60,18 +60,21 @@ New things arrive a few floors apart, so each one is learned before the next. Th
 
 Vines and webs never go in rooms with a pit, so a throw can't drop you in one. Corridors, corners and the downhill keep their banks.
 
-## Show it, don't say it
+## Don't narrate the game
 
-Resist the urge to narrate the game with text on screen. When something happens, the player should see it and hear it, not read about it.
+Resist the urge to tell the player what just happened with text on screen. They should see it and hear it. The rule is not "no words": it is no commentary.
 
-- **Reach for these first, in this order:** the thing itself changes (a crack, a gap, a glow), then a sound of its own, then a shake or a buzz. Words come last.
-- **Never put words on what is already plain to see.** The edge crumbles with the sound of falling rock, not "The edge gives way!". Lava sizzles, instead of "Over the edge!".
-- **If it isn't clear without words, fix the picture or the sound.** A text that explains is a sign that one of them isn't doing its job.
-- **Let players find things out.** Noticing is part of the fun, so don't point at secrets or explain how something works.
-- **One sound, one meaning,** like terrain: a sound that tells you something is used for nothing else, and is never lost in a crowd's noise (`ALWAYS` in `src/sound/mixer.js`).
+| Fine | Narrating |
+|---|---|
+| A name: the boss or rival you are about to fight, a relic you found | "The edge gives way!": let it crumble, with the sound of falling rock |
+| A number: floor, wave, combo, time, gold | "Over the edge!": let the lava sizzle |
+| Choices and what they do, in menus and on cards | Explaining how something works, or pointing at a secret |
+
+- **Change the thing itself first** (a crack, a gap, a glow), then give it a sound of its own, then a shake or a buzz.
+- **If it isn't clear without a commentary, fix the picture or the sound.**
+- **Let players find things out.** Noticing is part of the fun.
+- **A sound that tells you something is used for nothing else,** and is never lost in a crowd's noise (`ALWAYS` in `src/sound/mixer.js`).
 - **People play with the sound off,** so whatever matters must also be visible.
-
-Words are for what a picture can't say: names (a boss, a rival, a relic you picked up), numbers (floor, wave, time, gold), and choices in menus and on cards. Keep those to a few words.
 
 ## Pictures for the crowd, models for the hero
 
