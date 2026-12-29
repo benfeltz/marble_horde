@@ -1,6 +1,6 @@
-# Design philosophy
+# Design and style
 
-What Marble Horde is trying to feel like. Check new ideas against this before building them, and change it when playing proves it wrong.
+What Marble Horde is trying to feel like, and how it looks and sounds. Check new ideas against this before building them, and change it when playing proves it wrong.
 
 ## Speed is the reward. Slowing down is the price of a mistake.
 
@@ -60,6 +60,26 @@ New things arrive a few floors apart, so each one is learned before the next. Th
 
 Vines and webs never go in rooms with a pit, so a throw can't drop you in one. Corridors, corners and the downhill keep their banks.
 
+## Don't narrate the game
+
+Resist the urge to tell the player what they can already see. The rule is not "no words": it depends on what the words are for.
+
+| Text for | | Examples |
+|---|---|---|
+| **Names, floors and numbers** | Yes, it's world building | A boss or rival, a relic you found, "Floor 3", a wave, a combo |
+| **Something happening on screen** | No: show it and give it a sound | The edge crumbles with the sound of falling rock, not "The edge gives way!" |
+| **Something happening off screen** | Grey area: a short text is fine if the player would miss it | An exit that opens in another part of the floor |
+
+Off screen, say that it happened, not where to go or what to do. A sound of its own should come with it.
+
+Follow this for new things. The older texts aren't settled, just not being changed right now: any of them can be rethought later.
+
+- **Change the thing itself first** (a crack, a gap, a glow), then give it a sound of its own, then a shake or a buzz.
+- **If it isn't clear without a commentary, fix the picture or the sound.**
+- **Let players find things out.** Noticing is part of the fun.
+- **A sound that tells you something is used for nothing else,** and is never lost in a crowd's noise (`ALWAYS` in `src/sound/mixer.js`).
+- **People play with the sound off,** so whatever matters must also be visible.
+
 ## Pictures for the crowd, models for the hero
 
 The marble is the one thing always on screen, always turning, and the thing players dress up. Detail goes there first.
@@ -72,6 +92,8 @@ The marble is the one thing always on screen, always turning, and the thing play
 | **The marble and what it wears** | High quality 3D models, whenever possible | They turn, tip and stream behind you, which a flat picture can't do |
 
 - **One style.** Sprites and models should look painted by the same hand: chunky shapes, bright clean colours, dark only for depth.
+- **A dim, cool world lit by warm things.** Stone is blue and purple; torches, lava, gold and your own speed are the warm lights in it, so the eye goes to them.
+- **Colours mean something.** Red on the ground is an attack about to land. Orange is your speed. Gold is what you should press or pick up. Scenery stays darker than all three, so it can't be taken for a warning.
 - **High quality means how it looks on a phone,** not how many triangles it has. `PACKS.md` has the limits.
 - **Use a model for a monster or prop only if a sprite can't do the job,** such as something that has to turn freely. Try it with a full room on a phone first.
 
