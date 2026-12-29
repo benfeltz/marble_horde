@@ -176,7 +176,11 @@ test('the button side and the sound switches follow the save, and are kept', () 
   const save = {};
   const heard = [];
   let kept = 0;
-  settings.connectSettings(save, { store: () => kept++, setSound: (...on) => heard.push(on) });
+  const choose = (name, value) => {
+    save[name] = value;
+    kept++;
+  };
+  settings.connectSettings(save, { choose, setSound: (...on) => heard.push(on) });
   assert.deepEqual([left.ariaPressed, right.ariaPressed, heard, kept], ['true', 'false', [[true, true]], 0]);
   right.onclick();
   assert.deepEqual([left.ariaPressed, right.ariaPressed, save, kept], ['false', 'true', { hand: 'right' }, 1]);
@@ -249,15 +253,20 @@ test('buying costs points once, is kept, and playing again starts from the tree'
   const save = { own: [], pts: 99 };
   const did = [];
   const note = name => () => did.push(name);
-  tree.connectTree(save, { store: note('store'), bought: note('bought'), play: note('play'), closed: note('closed') });
+  const buy = (id, cost) => {
+    save.own.push(id);
+    save.pts -= cost;
+    did.push('buy');
+  };
+  tree.connectTree(save, { buy, play: note('play'), closed: note('closed') });
   tree.openTree();
   assert.deepEqual([$('treeT').textContent, $('treeGo').hidden, $('treeX').textContent], ['Skill tree', true, 'Done']);
   const k = tree.firstChoice(save);
   $('buy').onclick();
-  assert.deepEqual([save, did], [{ own: [k], pts: 99 - UP[k].cost }, ['store', 'bought']]);
+  assert.deepEqual([save, did], [{ own: [k], pts: 99 - UP[k].cost }, ['buy']]);
   assert.deepEqual([$('buy').hidden, $('selO').textContent], [true, 'Unlocked! Now in your runs']);
   $('buy').onclick();
-  assert.deepEqual([save.own, did.length], [[k], 2]);
+  assert.deepEqual([save.own, did.length], [[k], 1]);
   tree.openTree({ reached: 'Floor 4', points: 2, gold: 0, hat: '' });
   assert.deepEqual([$('treeT').textContent, $('treeGo').hidden, $('treeX').textContent], ['Floor 4', false, 'Menu']);
   assert.ok($('tree').classList.has('wait'), 'taps left over from the run do nothing');
@@ -269,13 +278,13 @@ test('buying costs points once, is kept, and playing again starts from the tree'
   assert.ok(!$('tree').classList.has('wait'));
   $('treeGo').onclick();
   $('treeX').onclick();
-  assert.deepEqual([did.slice(2), $('tree').hidden], [['play', 'closed'], true]);
+  assert.deepEqual([did.slice(1), $('tree').hidden], [['play', 'closed'], true]);
 });
 
 test('tapping a skill selects it, and you can only buy what you can pay for', () => {
   const save = { own: ['embers'], pts: 0 };
   const nothing = () => {};
-  tree.connectTree(save, { store: nothing, bought: nothing, play: nothing, closed: nothing });
+  tree.connectTree(save, { buy: nothing, play: nothing, closed: nothing });
   const buttons = ['embers', 'loop', 'tough'].map(k => ({ ...element(''), dataset: { k } }));
   /** @type {any} */ ($('branches')).querySelectorAll = () => buttons;
   tree.openTree();

@@ -5,11 +5,12 @@ import { readOnlyDeep } from './util.js';
 const KEY = 'marble-save';
 const SOON = 600; // ms
 
+/** A day of the daily downhill. `best`: seconds, by class. `paid`: gold for medals. `coins`: how many you picked up. @typedef {{day: number, best: Record<string, number>, paid: number, coins: number}} Book */
 /**
  * `pts`: points to spend in the skill tree. `own`: skills bought there. `cls`: your class. `have`, `wear`: cosmetics, and which you chose per slot.
  * `hand`: the side of the ability button. `music`, `fx`: on unless false. `taught`: had the first lesson. `daily`: today's downhill. `stats`: for the character sheet.
  * @typedef {{pts: number, gold: number, own: string[], cls: string, have: string[], wear: Record<string, string>, stats: Record<string, number>,
- *   hand?: string, music?: boolean, fx?: boolean, taught?: boolean, daily?: any}} Save
+ *   hand?: string, music?: boolean, fx?: boolean, taught?: boolean, daily?: Book}} Save
  */
 
 /** @type {Save} */
@@ -49,11 +50,6 @@ read(found);
 
 /** The save, to read. */
 export const save = readOnlyDeep(data);
-/**
- * The same, to write. For now only for the wardrobe (`have`, `wear`, `gold`), the skill tree (`own`, `pts`), the settings (`hand`, `music`, `fx`)
- * and the daily downhill (`daily`), which call `store` after. Everyone else uses the functions below; so should these, once they are split up.
- */
-export const writableSave = data;
 
 export function store() {
   clearTimeout(waiting);
@@ -124,3 +120,45 @@ export function rememberLesson() {
   data.taught = true;
   store();
 }
+
+/* ---------- What you buy and choose ---------- */
+
+/** A skill in the tree. The tree says whether you may. @param {string} id @param {number} cost points */
+export function buySkill(id, cost) {
+  data.pts -= cost;
+  data.own.push(id);
+  store();
+}
+
+/** Something to wear. The shop says whether you may. @param {string} id @param {number} cost gold */
+export function buyItem(id, cost) {
+  data.gold -= cost;
+  data.have.push(id);
+  store();
+}
+
+/** Things to wear that you won. @param {string[]} ids */
+export function winItems(ids) {
+  data.have.push(...ids);
+  store();
+}
+
+/** `id`: null for no choice made, which gives the default. @param {string} slot @param {string | null} id */
+export function wearItem(slot, id) {
+  if (id === null) delete data.wear[slot];
+  else data.wear[slot] = id;
+  store();
+}
+
+/** @template {'hand' | 'music' | 'fx'} K @param {K} name @param {Save[K]} value */
+export function chooseSetting(name, value) {
+  data[name] = value;
+  store();
+}
+
+/** The book of the day you race on. Kept as a copy, because what you hand in may hold parts of the read-only save. Not written until you call `store`. @param {Readonly<Book>} book */
+export function keepDay({ day, best, paid, coins }) {
+  data.daily = { day, best: { ...best }, paid, coins };
+}
+
+export const forTests = { data };

@@ -5,7 +5,7 @@ import * as race from '../downhill/race.js';
 import { DEBUG } from '../flags.js';
 import * as opening from '../menus/opening.js';
 import { run } from '../run/run.js';
-import { save, writableSave } from '../save.js';
+import { save } from '../save.js';
 import { showBoard } from '../screen/board.js';
 import { canSpend } from '../skills/levels.js';
 
@@ -25,5 +25,4 @@ export function refreshBoard() {
 
 export const showPoints = () => opening.showPoints(save.pts, canSpend(save));
 export const showPurse = () => opening.showGold(save.gold, DEBUG);
-export const showMode = () =>
-  opening.showMode(run.mode, run.mode === 'daily' ? daily.bookOf(writableSave).best[save.cls] : 0);
+export const showMode = () => opening.showMode(run.mode, run.mode === 'daily' ? daily.bookOf(save).best[save.cls] : 0);

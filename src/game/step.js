@@ -15,7 +15,7 @@ import { run, stepRun, stepStandstill, stepTimers } from '../run/run.js';
 import { save } from '../save.js';
 import { stepMessage } from '../screen/message.js';
 import { stepShake } from '../screen/shake.js';
-import * as effects from '../skills/step.js';
+import * as skillSteps from '../skills/step.js';
 import { tuning } from '../tuning.js';
 import { hasRooms } from '../world/level.js';
 import { denDoes, stepGate } from './den.js';
@@ -63,7 +63,7 @@ function stepYou(dt) {
 
 /** Skills, abilities, what enemies threw and power-ups. @param {number} dt */
 function stepEffects(dt) {
-  effects.stepSkills(dt, game);
+  skillSteps.stepSkills(dt, game);
   stepTimers(dt);
   classes.stepClass(dt, save.cls, game);
   stepHazards(dt);

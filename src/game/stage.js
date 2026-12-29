@@ -20,7 +20,7 @@ import { haptic } from '../native.js';
 import { Closet, SLOTS } from '../wardrobe/packs.js';
 import { PickupArt } from '../pickups/art.js';
 import { ChestArt } from '../pickups/chest-art.js';
-import { save, store, writableSave } from '../save.js';
+import { buyItem, save, wearItem, winItems } from '../save.js';
 import { Scenery } from '../scenery/scenery.js';
 import { hintAbility } from '../screen/ability-button.js';
 import { say } from '../screen/message.js';
@@ -76,12 +76,13 @@ export const bossArt = new BossArt({ scene, assets, shadow });
 export const classArt = new ClassArt(scene);
 export const wardrobe = new Wardrobe({
   closet,
-  save: writableSave,
-  store,
+  save,
   classes: CLS,
   skin: ball.skin,
-  changed() {},
-  bought() {
+  win: winItems,
+  choose: wearItem,
+  buy(id, cost) {
+    buyItem(id, cost);
     showPurse();
     sfx('level', 0.6) || thump(620, 0.3, 0.3);
     haptic('MEDIUM');

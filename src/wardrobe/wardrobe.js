@@ -16,10 +16,18 @@ export const gearOf = look => Object.keys(SLOTS).filter(s => s !== 'hat' && look
 
 const COIN = '<i class="coin" aria-hidden="true"></i>';
 const $ = id => document.getElementById(id);
-/** The screen. `closet` holds the packs, `classes` is the game's class table, `skin` the marble's own striped picture, `changed` is called after every choice. */
+/** The screen. `closet` holds the packs, `classes` is the game's class table, `skin` the marble's own striped picture. It only reads `save`; `buy`, `win` and `choose` change it. */
 export class Wardrobe {
-  constructor({ closet, save, store, classes, skin, changed, bought }) {
-    Object.assign(this, { closet, save, store, classes, skin, changed, bought, slot: 'hat', shop: false, tab: '', trying: null, shots: {}, yaw: .45, spin: 0 });
+  /** @type {import('./packs.js').Closet} */ closet;
+  /** @type {typeof import('../save.js').save} */ save;
+  /** @type {Record<string, any>} */ classes;
+  /** @type {THREE.Texture} */ skin;
+  /** @type {Record<string, string>} pictures of items, by class, slot and id */ shots;
+  /** @type {(id: string, cost: number) => void} */ buy;
+  /** @type {(ids: string[]) => void} */ win;
+  /** @type {(slot: string, id: string | null) => void} */ choose;
+  constructor({ closet, save, classes, skin, buy, win, choose }) {
+    Object.assign(this, { closet, save, classes, skin, buy, win, choose, slot: 'hat', shop: false, tab: '', trying: null, shots: {}, yaw: .45, spin: 0 });
     loadEmblems(classes); $('sheetX').onclick = () => this.close(); $('sheetB').onclick = () => this.#press();
     const v = $('sheetV'); let from = null;                                                  // drag to turn the marble round
     v.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; from = e.clientX; v.setPointerCapture(e.pointerId); });
@@ -63,18 +71,18 @@ export class Wardrobe {
     this.far = (this.far || 0) + (back - (this.far || 0)) * Math.min(1, dt * 6); this.ren.setPixelRatio(px); this.ren.setSize(w, h, false); this.#pose(look, this.yaw, 5.1 + 1.2 * this.far, .16 + .14 * this.far, { t: t / 1000, dt, wide: w / h });      // step back for a cape or banner
   }
   /** Something won by playing: everything that is earned with this feat. Gives back the names of what is new. */
-  award(feat) { const won = Object.keys(ITEMS).filter(k => ITEMS[k].earn === feat && !owns(this.save, k)); if (won.length) { this.save.have.push(...won); this.store(); } return won.map(k => ITEMS[k].name); }
+  award(feat) { const won = Object.keys(ITEMS).filter(k => ITEMS[k].earn === feat && !owns(this.save, k)); if (won.length) this.win(won); return won.map(k => ITEMS[k].name); }
   wear(id) {
-    const w = this.save.wear, slot = id === NONE || id === CLASS ? this.slot : ITEMS[id].slot;
+    const slot = id === NONE || id === CLASS ? this.slot : ITEMS[id].slot;
     if (id !== NONE && id !== CLASS && !owns(this.save, id)) { $('sheetC').textContent = FEATS[ITEMS[id].earn] || ''; return; }          // not yours yet: say how to get it
-    if (id === CLASS) delete w.hat; else if (slot !== 'hat' && id === NONE) delete w[slot]; else w[slot] = id;             // "Class hat" is no choice made, so it follows the class. Any hat you pick stays on
-    this.store(); this.changed(); this.draw();
+    this.choose(slot, id === CLASS || (slot !== 'hat' && id === NONE) ? null : id);             // "Class hat" is no choice made, so it follows the class. Any hat you pick stays on
+    this.draw();
   }
   /* The big button: to the shop from the sheet; in the shop it buys what you are trying on, or puts it on if it is yours. */
   #press() {
     if (!this.shop) return this.open(true);
     const id = this.trying, it = ITEMS[id]; if (!it) return;
-    if (!owns(this.save, id)) { if (!it.cost || this.save.gold < it.cost) return; this.save.gold -= it.cost; this.save.have.push(id); this.bought(id); }
+    if (!owns(this.save, id)) { if (!it.cost || this.save.gold < it.cost) return; this.buy(id, it.cost); }
     this.slot = it.slot; this.wear(id);
   }
   #shelf() {

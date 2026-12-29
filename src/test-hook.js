@@ -46,8 +46,8 @@ import * as gems from './pickups/gems.js';
 import * as powerups from './pickups/powerups.js';
 import * as relics from './pickups/relics.js';
 import * as running from './run/run.js';
-import { writableSave } from './save.js';
-import * as effects from './skills/step.js';
+import * as saving from './save.js';
+import * as skillSteps from './skills/step.js';
 import * as fires from './skills/fires.js';
 import * as skills from './skills/levels.js';
 import * as minis from './skills/minis.js';
@@ -131,7 +131,7 @@ const data = {
   M: marble,
   S: running.forTests.data,
   T: tuningPanel.forTests.values,
-  SAVE: writableSave,
+  SAVE: saving.forTests.data,
   LV: skills.forTests,
   RL: relics.forTests,
   tank: boosting.forTests.tank,
@@ -146,7 +146,7 @@ const data = {
   ...graves.forTests,
   shots: shots.forTests,
   ability: ability.forTests,
-  collapse: effects.forTests,
+  collapse: skillSteps.forTests,
   minis: minis.forTests,
   fires: fires.forTests,
   paused: pause.forTests,
@@ -165,9 +165,9 @@ const facts = {
   arenaWorld, labWorld, denWorld, dungeonWorld, slopeWorld,
   isFloor: level.isFloor, ground: level.ground, roomAt: level.roomAt, nearPit: level.nearPit, doorOpen: level.isDoorOpen,
   medalTimes: race.medalTimes, xpNeed: running.xpNeed, avail: skillsLeft, dayNow: daily.dayNow, artReady,
-  dayBook: n => daily.bookOf(writableSave, n),
-  owned: k => skills.isOwned(writableSave, k),
-  canBuy: k => skills.canBuy(writableSave, k),
+  dayBook: n => daily.bookOf(saving.save, n),
+  owned: k => skills.isOwned(saving.save, k),
+  canBuy: k => skills.canBuy(saving.save, k),
 }; // prettier-ignore
 
 /** Things to make happen. */

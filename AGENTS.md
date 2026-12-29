@@ -85,7 +85,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
 - **Debug flag:** `DEBUG` shows Tune, Recenter and the tilt level: `?debug` on the web, `npm run ios:debug` for the phone. Without it, saved tuning is ignored.
 - **Steering:** `steer` swings velocity toward the push without losing speed (`tuning.turn`, 0 = pure momentum).
 - **Skills:** in `src/skills/`. `table.js` has them all (`UP`: branch, max level, cost, text, icon). `levels.js` keeps this run's levels (read `skill.heavy`, change with `raise`) and `offers` is the pool a
-  level-up draws three cards from (`pickThree`): a branch core first, then side skills, then the capstone (core at 2). `buy` unlocks one in the tree. `fires.js` is flames and Ring of fire, `minis.js` the small marbles, `step.js` the step (Afterburner, Undertow) and Collapse (`countGem`), `art.js` draws.
+  level-up draws three cards from (`pickThree`): a branch core first, then side skills, then the capstone (core at 2). `canAfford` says what you may unlock in the tree. `fires.js` is flames and Ring of fire, `minis.js` the small marbles, `step.js` the step (Afterburner, Undertow) and Collapse (`countGem`), `art.js` draws.
   The rest sit where they act: `src/game/smashing.js` (Plow, Embers), `rolling.js` (Quake) and `collecting.js` (Recharge), `src/marble/grip.js` (Heavy also turns less easily). Magnet is in `src/pickups/`.
   Each should change how you want to roll, not just add damage.
 - **Menus:** dark stone panels, gold for what you should press, cream text. Colours are variables on `:root`; icons go through `medal()`.
@@ -148,7 +148,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
 - **Floor stone:** `STONES` (`src/world/looks.js`) changes the floor texture after each boss (`w.tex`, `dressFloor`). Later ones load during the floor before.
 - **Native:** `npm run build` collects `www/` for Capacitor and fails if anything points at another site.
 - **Tuning:** `src/tuning.js`. The `TUNE` table drives the sliders and is saved in localStorage; read the numbers from `tuning`.
-- **Save:** `src/save.js` owns it. Read it from `save`, change it with what happened (`earnGold`, `tally`, `chooseClass`), then call `store()`; gold is written by itself. Only the wardrobe, skill tree, settings and daily downhill write their own part, through `writableSave`. Never rename a field, or old saves break. `test/save.py`.
+- **Save:** `src/save.js` owns it. Read it from `save`, change it with what happened (`earnGold`, `tally`, `buySkill`, `wearItem`). What you buy, win or choose is written at once and gold a moment later; after the rest (`earnPoints`, `tally`, `keepDay`) call `store()`. Menus get `save` to read and functions for what they may change. Never rename a field, or old saves break. `test/save.py`.
 - **Testing hook:** `window.proto`, all of it in `src/test-hook.js`, the only file that may use `forTests`; set `window.__manual = true` before load to step frames yourself.
 - **`main` is locked:** changes arrive by pull request, once the `all tests` check has passed. A new suite must be added to the list in `ci.yml`. The iPhone build (`app.yml`) isn't required, because GitHub sometimes has no Mac free.
 

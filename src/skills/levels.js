@@ -20,31 +20,23 @@ export function resetLevels() {
 
 export const inBranch = b => Object.keys(UP).filter(k => UP[k].b === b);
 
-/** @param {{own: string[]}} save @param {string} k */
+/** @param {{own: readonly string[]}} save @param {string} k */
 export const isOwned = (save, k) => !UP[k].cost || save.own.includes(k);
 
-/** The big one needs another skill of its branch first. @param {{own: string[]}} save @param {string} k */
+/** The big one needs another skill of its branch first. @param {{own: readonly string[]}} save @param {string} k */
 export function canBuy(save, k) {
   const { b, cap } = UP[k];
   if (isOwned(save, k)) return false;
   return !cap || b === 'cls' || inBranch(b).some(j => UP[j].cost && !UP[j].cap && isOwned(save, j));
 }
 
-/** Whether you can unlock it right now. @param {{own: string[], pts: number}} save @param {string} k */
+/** Whether you can unlock it right now. @param {{own: readonly string[], pts: number}} save @param {string} k */
 export const canAfford = (save, k) => canBuy(save, k) && save.pts >= UP[k].cost;
 
-/** Whether there is anything to spend points on. @param {{own: string[], pts: number}} save */
+/** Whether there is anything to spend points on. @param {{own: readonly string[], pts: number}} save */
 export const canSpend = save => Object.keys(UP).some(k => canAfford(save, k));
 
-/** Unlock it for points. Returns whether it worked. @param {{own: string[], pts: number}} save @param {string} k */
-export function buy(save, k) {
-  if (!canAfford(save, k)) return false;
-  save.pts -= UP[k].cost;
-  save.own.push(k);
-  return true;
-}
-
-/** What a level-up may offer: a branch's core first, then its side skills, and the big one once the core is at 2. @param {{own: string[]}} save */
+/** What a level-up may offer: a branch's core first, then its side skills, and the big one once the core is at 2. @param {{own: readonly string[]}} save */
 export function offers(save) {
   return Object.keys(UP).filter(k => {
     const { b, cap, max } = UP[k];
@@ -54,7 +46,7 @@ export function offers(save) {
   });
 }
 
-/** Up to three of those, at random. @param {{own: string[]}} save */
+/** Up to three of those, at random. @param {{own: readonly string[]}} save */
 export function pickThree(save) {
   const left = offers(save);
   const picked = [];
