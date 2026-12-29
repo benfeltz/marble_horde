@@ -20,6 +20,9 @@ with sync_playwright() as p:
     pg.click('#rest [data-snd=music]');T('music switch',ev("()=>[proto.SAVE.music,document.querySelector('#rest [data-snd=music]').textContent]"),lambda v:v==[False,'Music off'])
     pg.click('#resume');T('resume carries on',ev("()=>{const t=proto.S.time;proto.update(1/60);return [proto.paused.resting,proto.S.time>t]}"),lambda v:v==[False,True])
     pg.keyboard.press('Escape');a=ev('()=>proto.paused.resting');pg.keyboard.press('Escape');T('Escape pauses and resumes',[a,ev('()=>proto.paused.resting')],lambda v:v==[True,False])
+    ev("()=>{proto.setClass('archer');proto.begin();for(let i=0;i<60;i++)proto.update(1/60);proto.rest(true)}")
+    T('no ability while paused',ev("()=>proto.useAbility()"),lambda v:v is False)
+    pg.keyboard.press('Space');T('Space presses Resume and nothing else',ev("()=>[proto.paused.resting,proto.useAbility()]"),lambda v:v==[False,True])
     ev("()=>{proto.inp.tilt=false;proto.rest(true)}");T('no recentring without tilt',pg.is_visible('#center'),lambda v:not v);ev("()=>proto.rest(false)")
     T('a card on screen keeps the pause menu away',ev("()=>{const {S}=proto;proto.choice.open=true;proto.rest(true);const r=proto.paused.resting;proto.choice.open=false;return r}"),lambda v:not v)
     for where in('the dungeon','the arena','downhill'):

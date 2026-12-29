@@ -73,17 +73,20 @@ export const rolling = {
   doing: { fellThrough, lost: putDown, landedHard, flickedAway: stretchCombo, readyDouble },
 };
 
+/** Paused, or choosing a card: then nothing you press may play the game. */
+const standsStill = () => cards.isChoosing() || pause.isResting();
+
 /** A flick. Caught in a web it launches you, like a tap, and costs nothing. @param {number} sx @param {number} sy */
 export function boost(sx, sy) {
-  if (sling.letFly()) return false;
-  if (!run.on || cards.isChoosing() || pause.isResting() || marble.fall) return false;
+  if (standsStill() || sling.letFly()) return false;
+  if (!run.on || marble.fall) return false;
   return boosting.fire(marble, sx, sy, rolling);
 }
 
 /** A tap. */
 export function useAbility() {
-  if (sling.letFly()) return false;
-  if (!run.on || cards.isChoosing() || marble.fall || !ability.charges()) return false;
+  if (standsStill() || sling.letFly()) return false;
+  if (!run.on || marble.fall || !ability.charges()) return false;
   if (relic.clock) slowOthers(2);
   return classes.useAbility(save.cls, !!relic.echo, game);
 }
