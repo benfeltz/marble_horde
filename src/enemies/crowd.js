@@ -28,6 +28,7 @@ export function stepCrowd(dt, game) {
   for (let i = 0; i < list.length; i++) {
     const e = list[i]; // it can grow on the way: halves of a split one, a boss's helpers
     e.t += dt;
+    if (e.self) continue;
     if (e.mode) fly(e, dt, game);
     else if (e.t >= APPEAR && !stepOne(e, speed, dt, game)) return;
   }

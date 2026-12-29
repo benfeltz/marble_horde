@@ -36,11 +36,18 @@ export function steer(M, push, dt, { accel, turn }) {
   const a = Math.hypot(push.x, push.z);
   const v = Math.hypot(M.vx, M.vz);
   if (M.air || onIce || looseFor > 0 || a < 0.5 || v < 0.5 || !turn) return;
+  swing(M, push, turn * (1 - 0.13 * skill.heavy) * Math.min(1, a / accel) * dt);
+}
+
+/** `much`: 0 changes nothing, 3 is all the way. Neither the push nor the speed may be 0. @param {{vx: number, vz: number}} M @param {{x: number, z: number}} push @param {number} much */
+export function swing(M, push, much) {
+  const a = Math.hypot(push.x, push.z);
+  const v = Math.hypot(M.vx, M.vz);
   const ux = push.x / a;
   const uz = push.z / a;
   let along = M.vx * ux + M.vz * uz;
   let aside = -M.vx * uz + M.vz * ux;
-  aside *= Math.exp(-turn * (1 - 0.13 * skill.heavy) * Math.min(1, a / accel) * dt);
+  aside *= Math.exp(-much);
   if (along >= 0) along = Math.sqrt(Math.max(0, v * v - aside * aside));
   M.vx = along * ux - aside * uz;
   M.vz = along * uz + aside * ux;

@@ -4,7 +4,7 @@ import * as daily from '../downhill/daily.js';
 import * as race from '../downhill/race.js';
 import { DEBUG } from '../flags.js';
 import * as opening from '../menus/opening.js';
-import { run } from '../run/run.js';
+import { isDuel, run } from '../run/run.js';
 import { save } from '../save.js';
 import { showBoard } from '../screen/board.js';
 import { canSpend } from '../skills/levels.js';
@@ -15,6 +15,7 @@ export function refreshBoard() {
     hasFloors: run.mode === 'dungeon',
     floor: run.floor,
     level: run.level,
+    isDuel: isDuel(run.mode),
     wave: run.wave,
     race: raced ? { time: race.timeNow() } : undefined,
     arenaWave: den.isInside() ? den.waveNow() : undefined,

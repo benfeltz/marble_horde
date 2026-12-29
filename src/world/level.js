@@ -20,6 +20,9 @@ let WORLD = null; // as built by dungeon.js, arena.js or slope.js
 const layouts = new WeakMap();
 const kept = new WeakMap();
 
+/** How the whole level leans: metres up for each metre along x and z. Only the duel's platform does. */
+const lean = { x: 0, z: 0 };
+
 /* ---------- Coming and going ---------- */
 
 /** Make `w` the level you are on: a freshly built one, or what `bookmark` gave you. */
@@ -30,6 +33,7 @@ export function enterWorld(w) {
   HALF = N / 2;
   if (!layouts.has(WORLD)) layouts.set(WORLD, layoutOf(WORLD));
   shown = layouts.get(WORLD);
+  tip(0, 0);
 }
 
 /** Something to give `enterWorld` later, to come back to this level. Not a copy: it stays as you left it because nobody is there. */
@@ -69,6 +73,8 @@ function layoutOf({ D: plan, PITS: holes, ...w }) {
 export const hasRooms = () => D !== null; // the arena and the test room have none
 export const isDen = () => !!D?.den;
 export const isSlope = () => !!D?.slope;
+/** It draws itself, so it has no floor or walls of the usual kind. */
+export const isBare = () => !!WORLD.bare;
 export const isLab = () => !!WORLD.lab;
 export const colours = () => WORLD.pal; // frozen in looks.js
 export const stone = () => WORLD.tex;
@@ -91,6 +97,15 @@ export function isFloor(x, z) {
 /** Which room a point is in, or -1. */
 export const roomAt = (x, z) => (isFloor(x, z) ? RID[cellIndex(x, z)] : -1);
 
+/** Lean the level about its middle. @param {number} x metres up for each metre along x @param {number} z */
+export function tip(x, z) {
+  lean.x = x;
+  lean.z = z;
+}
+
+/** How it leans now. */
+export const slant = () => ({ ...lean });
+
 const gs = { h: 0, gx: 0, gz: 0 };
 /** Height `h` and slope `gx`, `gz` at a point. Always the same object, so use it before asking again. */
 export function ground(x, z) {
@@ -105,9 +120,9 @@ export function ground(x, z) {
   const q = H[k + 1];
   const r = H[k + N + 1];
   const s = H[k + N + 2];
-  gs.h = (p * (1 - a) + q * a) * (1 - b) + (r * (1 - a) + s * a) * b;
-  gs.gx = (q - p) * (1 - b) + (s - r) * b;
-  gs.gz = (r - p) * (1 - a) + (s - q) * a;
+  gs.h = (p * (1 - a) + q * a) * (1 - b) + (r * (1 - a) + s * a) * b + lean.x * x + lean.z * z;
+  gs.gx = (q - p) * (1 - b) + (s - r) * b + lean.x;
+  gs.gz = (r - p) * (1 - a) + (s - q) * a + lean.z;
   return gs;
 }
 

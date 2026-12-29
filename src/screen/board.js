@@ -8,11 +8,12 @@ let goldLeft = 0;
 
 /**
  * What the board needs to know. `race`: only while racing. `arenaWave`: only in the arena behind a gate, 0 before the first wave.
- * @typedef {{hasFloors: boolean, floor: number, level: number, wave: number, race?: {time: number}, arenaWave?: number}} Place
+ * @typedef {{hasFloors: boolean, floor: number, level: number, wave: number, isDuel?: boolean, race?: {time: number}, arenaWave?: number}} Place
  */
 
 /** Where you are, in words. @param {Place} place */
-export function placeName({ hasFloors, floor, level, wave, race, arenaWave }) {
+export function placeName({ hasFloors, floor, level, wave, race, arenaWave, isDuel }) {
+  if (isDuel) return 'Duel';
   if (race) return clock(race.time);
   if (arenaWave !== undefined) return arenaWave ? 'Wave ' + arenaWave : 'Arena';
   return hasFloors ? `Floor ${floor}, level ${level}` : 'Wave ' + wave;

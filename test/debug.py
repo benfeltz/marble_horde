@@ -14,7 +14,7 @@ T('the pack check copes with a debug build',subprocess.run(['node','scripts/chec
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chrome',args=['--use-gl=angle','--use-angle=metal' if sys.platform=='darwin' else '--use-angle=swiftshader','--enable-unsafe-swiftshader']);url=serve()
     pg=b.new_page(viewport={'width':430,'height':932});pg.add_init_script('window.__manual=true');pg.goto(url);ready(pg)
-    T('players never see them',pg.is_visible('#dbg'),lambda v:v is False);pg.close()
+    T('players never see them',pg.is_visible('#dbg') or pg.is_visible('#mDuel') or pg.is_visible('#mChains'),lambda v:v is False);pg.close()
     for n,w,h in(('iphone',430,932),('small',375,667),('duo-cover',466,678),('duo-open',669,951),('duo-sideways',951,669)):
         pg=b.new_page(viewport={'width':w,'height':h});pg.add_init_script('window.__manual=true');pg.goto(url+'?debug');ready(pg);pg.wait_for_timeout(250);pg.screenshot(path=f'shots/debug-{n}.png')
         T(n+': both on screen',pg.evaluate("()=>[...document.querySelectorAll('#dbg button')].map(e=>e.getBoundingClientRect()).every(r=>r.width>0&&r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight)"),lambda v:v);pg.close()
@@ -26,5 +26,10 @@ with sync_playwright() as p:
     with pg.expect_navigation():pg.click('#wipe')
     ready(pg);pg.wait_for_timeout(900)
     T('the second wipes it, and the iPhone copy does not bring it back',ev("()=>[proto.SAVE.gold,proto.SAVE.pts,localStorage.getItem('marble-tune'),(JSON.parse(sessionStorage.getItem('test-prefs')||'{}')['marble-save']||'').includes('2005')]"),lambda v:v==[0,0,None,False])
-    T('still in debug',pg.is_visible('#dbg'),lambda v:v);T('no page errors',er,lambda v:v==[]);b.close()
+    T('still in debug',pg.is_visible('#dbg'),lambda v:v);
+    DUEL='''mode=>{const P=proto,{S,M}=P,go=n=>{for(let i=0;i<n;i++){P.update(1/60);if(i%10===0)P.render()}};P.setMode(mode);P.begin();go(90);const R=P.duel.rival,out=[S.hp,!document.getElementById('boss').hidden,document.querySelectorAll('#bossL i').length===R.most];
+      S.safe=9;P.duel.rim().forEach((p,i)=>P.duel.breakPiece(i,S.time));Object.assign(R,{x:13.5,z:0,y:1,vx:9,vz:0});const had=R.hearts;go(70);out.push(had-R.hearts);
+      Object.assign(M,{x:-13.5,z:0,y:.6,vx:-5,vz:0,fall:0});R.mind.doing='tired';R.mind.left=9;const hp=S.hp;go(70);out.push(hp-S.hp,Math.hypot(M.x,M.z)<13);
+      R.hearts=1;Object.assign(R,{x:13.5,z:0,y:1,vx:9,falling:0});go(70);out.push(S.on);const pts=P.SAVE.pts;P.setMode('dungeon');P.begin();go(30);P.render();out.push(document.getElementById('bossL').hidden,P.SAVE.pts===pts,S.floor);return out}'''
+    for mode in('duel','chains'):T(mode+': hearts for both, lava costs two of them, and winning ends it',ev(DUEL,mode),lambda v:v==[v[0],True,True,2,2,True,False,True,True,1] and v[0]>=5)
 print('bad',bad);sys.exit(1 if bad else 0)

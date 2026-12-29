@@ -28,7 +28,7 @@ export const run = readOnly(data);
 
 /* ---------- Starting and ending ---------- */
 
-/** @param {string} mode `dungeon`, `arena`, `daily` or `lab`, the test room */
+/** @param {string} mode `dungeon`, `arena`, `daily` `lab`, the test room, or `duel` and `chains`, the two kinds of duel */
 export const chooseMode = mode => void (data.mode = mode);
 
 /** Everything back to the start, except the mode, where you stand and how long you are safe. */
@@ -46,9 +46,12 @@ export const leaveRun = () => void Object.assign(data, { on: false, dead: false 
 /** In the menus time still passes, for the crowd behind the title. @param {number} dt */
 export const passTime = dt => void (data.time += dt);
 
-/** The points a run earns for the skill tree. None in the test room or the daily downhill. */
+/** Against one rival: on a platform with a rim that breaks, or one that hangs from chains. @param {string} mode */
+export const isDuel = mode => mode === 'duel' || mode === 'chains';
+
+/** The points a run earns for the skill tree. None in the test room, a duel or the daily downhill. */
 export function pointsEarned() {
-  if (data.mode === 'lab' || data.mode === 'daily') return 0;
+  if (data.mode === 'lab' || data.mode === 'daily' || isDuel(data.mode)) return 0;
   const far = data.mode === 'dungeon' ? (data.floor - 1) * 2 : data.wave - 1;
   return far + Math.floor(data.ko / 40) + 3 * data.bosses;
 }

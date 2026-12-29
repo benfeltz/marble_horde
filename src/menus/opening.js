@@ -12,6 +12,8 @@ const MODES = {
   arena: { button: 'mArena', say: 'One arena, endless waves.' },
   daily: { button: 'mDaily', say: 'Combos take time off the clock.' },
   lab: { button: 'mLab', say: 'Try out boosts, vines, webs, mud and ice.' },
+  duel: { button: 'mDuel', say: 'One rival. Break the edge, knock them into the lava.' },
+  chains: { button: 'mChains', say: 'One rival. Break a chain and the platform tips.' },
 };
 
 /** `best`: your best time on today's track, seconds, if you have one. */
@@ -60,10 +62,10 @@ export function showPortrait(cls, picture) {
   $('c-' + cls).firstChild.replaceChildren(picture);
 }
 
-/** Once, at the start. `hasLab`: whether the test room has its button. @param {{setMode: (mode: string) => void, setClass: (cls: string) => void, hasLab: boolean}} doing */
+/** Once, at the start. `hasLab`: whether what we are trying out has its buttons. @param {{setMode: (mode: string) => void, setClass: (cls: string) => void, hasLab: boolean}} doing */
 export function connectOpening({ setMode, setClass, hasLab }) {
   for (const [k, { button }] of Object.entries(MODES)) $(button).onclick = () => setMode(k);
-  $('mLab').hidden = !hasLab;
+  for (const id of ['mLab', 'mDuel', 'mChains']) $(id).hidden = !hasLab;
   $('classes').innerHTML = Object.keys(CLS)
     .map(k => `<button id="c-${k}"><span>${classIcon(k)}</span>${CLS[k].name}</button>`)
     .join('');

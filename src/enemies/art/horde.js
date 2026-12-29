@@ -101,7 +101,7 @@ export class HordeArt {
     for (const drawn of all) drawn.begin();
     if (this.sheets.extras) this.#shown.drawSpit(this.sheets.extras, now.time, now.facing);
     for (const e of enemies) {
-      if (e.kind === 'boss' || (e.gone && e.kind === 'mole')) continue;
+      if (e.self || e.kind === 'boss' || (e.gone && e.kind === 'mole')) continue;
       const straw = e.dummy && this.sheets[e.look >= 0 ? 'crows' : 'dummies'];
       if (straw) this.#addStraw(straw, e, now);
       else this.#addEnemy(e, { ...now, dt });

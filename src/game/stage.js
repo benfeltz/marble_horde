@@ -3,6 +3,7 @@ import { AssetManager } from '../assets.js';
 import { Bits } from '../bits.js';
 import { ClassArt } from '../classes/art.js';
 import { CLS } from '../classes/table.js';
+import { DuelArt } from '../duel/art.js';
 import { HordeArt } from '../enemies/art/horde.js';
 import { AttackArt } from '../enemies/attacks/art.js';
 import { BossArt } from '../enemies/boss/art.js';
@@ -91,6 +92,7 @@ export const wardrobe = new Wardrobe({
 export const attackArt = new AttackArt({ scene, groundY });
 export const traceArt = new TraceArt({ scene, groundY });
 export const ring = new ShockRing(scene);
+export const duelArt = new DuelArt({ scene, assets, closet });
 export const feel = new Feel({ bits, sfx, thump, haptic, shake, say });
 
 /** What you chose for each slot. */

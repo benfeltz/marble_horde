@@ -8,7 +8,7 @@ import * as opening from '../menus/opening.js';
 import { openTree } from '../menus/skill-tree.js';
 import { haptic } from '../native.js';
 import { spendSecondWind } from '../pickups/relics.js';
-import { keepSafe, leaveRun, pointsEarned, run, setHearts, stopRun, takeHome } from '../run/run.js';
+import { isDuel, keepSafe, leaveRun, pointsEarned, run, setHearts, stopRun, takeHome } from '../run/run.js';
 import { earnPoints, save, store, tally } from '../save.js';
 import { hideGame } from '../screen/board.js';
 import { hideMessage, say } from '../screen/message.js';
@@ -49,7 +49,7 @@ export function runOut() {
     burst(marble, { radius: 9, kill: 3, colour: '#ffc531' });
     return;
   }
-  endRun(run.boss ? 'Flattened!' : 'Swarmed!');
+  endRun(isDuel(run.mode) ? 'Beaten!' : run.boss ? 'Flattened!' : 'Swarmed!');
 }
 
 /** What the run was worth goes into your save. */
@@ -80,11 +80,11 @@ export function endRun(why, wait = BEAT) {
   finger.drop();
   haptic('HEAVY');
   sfx('over', 0.8);
-  const isRace = run.mode === 'daily';
-  if (!isRace) bankRun();
-  say(why, WORDS_STAY, !isRace && why !== 'Run over');
+  const isForFun = run.mode === 'daily' || isDuel(run.mode);
+  if (!isForFun) bankRun();
+  say(why, WORDS_STAY, !isForFun && why !== 'Run over');
   stopWaiting();
   waiting = setTimeout(() => {
-    if (run.dead) (isRace ? toMenu : toTree)();
+    if (run.dead) (isForFun ? toMenu : toTree)();
   }, wait);
 }

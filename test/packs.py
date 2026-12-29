@@ -26,7 +26,7 @@ with sync_playwright() as p:
     def page(save,routes=()):
         pg=b.new_context(viewport={'width':390,'height':780}).new_page();pg.er=[];pg.on('pageerror',lambda e:pg.er.append(str(e)))
         for pat,f in routes:pg.route(pat,f)
-        pg.add_init_script("window.__manual=true;localStorage.setItem('marble-save',%s)"%json.dumps(json.dumps(save)));pg.goto(url);ready(pg);return pg
+        pg.add_init_script("performance.setResourceTimingBufferSize(2000);window.__manual=true;localStorage.setItem('marble-save',%s)"%json.dumps(json.dumps(save)));pg.goto(url);ready(pg);return pg
     js=lambda o:(lambda r:r.fulfill(body=json.dumps(o),content_type='application/json'));glb=lambda f:(lambda r:r.fulfill(body=open(f,'rb').read()))
     SEE='''async ids=>{const P=proto;await P.closet.load(ids);P.render();const size=o=>{if(!o)return null;o.updateWorldMatrix(true,true);let lo=[9,9,9],hi=[-9,-9,-9],n=0;o.traverse(m=>{if(!m.isMesh)return;n++;const a=m.geometry.attributes.position,v=m.position.clone();for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i).applyMatrix4(m.matrixWorld);v.applyMatrix4(P.hats.group.matrixWorld.clone().invert()).toArray().forEach((x,k)=>{lo[k]=Math.min(lo[k],x);hi[k]=Math.max(hi[k],x)})}});return {parts:n,low:+lo[1].toFixed(2),high:+(hi[1]-lo[1]).toFixed(2)}};return [P.hats.on,size(P.hats.part)]}'''
     # a mesh is only fetched when something needs it

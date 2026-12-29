@@ -6,6 +6,9 @@ const SLOPE = 0.7071;
 /** How far ahead of the marble it looks, in seconds of rolling, how much further down the track, and how far away it stays. */
 const ROLLING = { ahead: 0.22, down: 0, width: 15, farthest: 50 };
 const RACING = { ahead: 0.38, down: 1, width: 17.5, farthest: 56 };
+/** Further away, and looking between you and the rival. */
+const DUELLING = { ahead: 0.12, down: 0, width: 19, farthest: 62 };
+const BETWEEN = 0.35; // of the way to the rival
 const NEAREST = 30;
 
 /** Dim and cool. Warmth comes from the torches (stored in the stone, see scenery/stone.js) and from the small lamp on the marble. */
@@ -65,11 +68,12 @@ export class View {
     this.#lamp.position.set(x + 0.8, y + 3, z + 0.8);
   }
 
-  /** `ground`: height of the floor under the marble. `shake`: metres. The shaking draws from the run's own random numbers. @param {import('../../types/run').Marble} marble @param {{ground: number, speed: number, isRacing: boolean, shake: number}} now */
-  follow(marble, { ground, speed, isRacing, shake }) {
-    const { ahead, down, width, farthest } = isRacing ? RACING : ROLLING;
+  /** `ground`: height of the floor under the marble. `shake`: metres. The shaking draws from the run's own random numbers. @param {import('../../types/run').Marble} marble @param {{ground: number, speed: number, isRacing: boolean, shake: number, rival?: {x: number, z: number} | null}} now */
+  follow(marble, { ground, speed, isRacing, shake, rival }) {
+    const { ahead, down, width, farthest } = rival ? DUELLING : isRacing ? RACING : ROLLING;
     const height = ground + clamp(marble.y - ground, 0, 5) * 0.5;
     this.#want.set(marble.x + marble.vx * ahead + 2.6 * down, height - 1.2 * down, marble.z + marble.vz * ahead + 2.6 * down); // prettier-ignore
+    if (rival) this.#want.lerp(new THREE.Vector3(rival.x, height, rival.z), BETWEEN);
     const look = this.#look.lerp(this.#want, 0.09);
     const back = clamp(width / (0.63 * this.camera.aspect), NEAREST, farthest) * (1 + Math.min(speed, 20) * 0.006);
     this.#distance += (back - this.#distance) * 0.05;
