@@ -93,7 +93,7 @@ The marble is the one thing always on screen, always turning, and the thing play
 
 - **One style.** Sprites and models should look painted by the same hand: chunky shapes, bright clean colours, dark only for depth.
 - **A dim, cool world lit by warm things.** Stone is blue and purple; torches, lava, gold and your own speed are the warm lights in it, so the eye goes to them.
-- **Colours mean something.** Red on the ground is an attack about to land. Orange is your speed. Gold is what you should press or pick up. Scenery stays darker than all three: the duel's lava is deep red so it can't be taken for a warning.
+- **Colours mean something.** Red on the ground is an attack about to land. Orange is your speed. Gold is what you should press or pick up. Scenery stays darker than all three, so it can't be taken for a warning.
 - **High quality means how it looks on a phone,** not how many triangles it has. `PACKS.md` has the limits.
 - **Use a model for a monster or prop only if a sprite can't do the job,** such as something that has to turn freely. Try it with a full room on a phone first.
 
