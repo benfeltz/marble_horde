@@ -31,5 +31,12 @@ with sync_playwright() as p:
       S.safe=9;P.duel.rim().forEach((p,i)=>P.duel.breakPiece(i,S.time));Object.assign(R,{x:16.5,z:0,y:1,vx:9,vz:0});const had=R.hearts;go(70);out.push(had-R.hearts);
       Object.assign(M,{x:-16.5,z:0,y:.6,vx:-5,vz:0,fall:0});R.mind.doing='tired';R.mind.left=9;const hp=S.hp;go(70);out.push(hp-S.hp,Math.hypot(M.x,M.z)<16);
       R.hearts=1;Object.assign(R,{x:16.5,z:0,y:1,vx:9,falling:0});go(70);out.push(S.on);const pts=P.SAVE.pts;P.setMode('dungeon');P.begin();go(30);P.render();out.push(document.getElementById('bossL').hidden,P.SAVE.pts===pts,S.floor);return out}'''
+    # the rival's card stays at the top, clear of your hearts, the pause button and the debug tools, whatever its name and skills
+    CARD='''()=>{const P=proto;P.setMode('duel');P.begin();const box=i=>document.getElementById(i).getBoundingClientRect(),bad=[];for(const [name,sk] of [['Old Knuckle Chainbiter',['tough','after','twin']],['Grimble the Patient',['power','heavy','fire']]]){Object.assign(P.duel.rival,{who:{...P.duel.rival.who,name,skills:sk,cls:'guardian'},most:6,hearts:6});for(let i=0;i<5;i++)P.update(1/60);P.render();
+      const c=box('boss');for(const i of ['info','pause','recenter','tuneBtn']){const o=box(i);if(o.width&&c.left<o.right&&o.left<c.right&&c.top<o.bottom&&o.top<c.bottom)bad.push(i)}if(c.top<0||c.bottom>innerHeight*.42||c.width<120||document.getElementById('boss').scrollWidth>Math.ceil(c.width))bad.push([c.top,c.bottom,c.width])}return bad}'''
+    was=pg.viewport_size
+    for size in((375,531),(390,844),(744,900)):
+        pg.set_viewport_size(dict(zip(('width','height'),size)));T(f'the rival card is out of the way on {size}',ev(CARD),lambda v:v==[])
+    pg.set_viewport_size(was)
     for mode in('duel','chains'):T(mode+': hearts for both, lava costs two of them, and winning ends it',ev(DUEL,mode),lambda v:v==[v[0],True,True,2,2,True,False,True,True,1] and v[0]>=5)
 print('bad',bad);sys.exit(1 if bad else 0)

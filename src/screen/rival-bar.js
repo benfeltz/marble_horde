@@ -1,4 +1,4 @@
-// The rival's name, its hearts and what it can do, in the place of a boss's health bar.
+// The rival's name, its hearts and what it can do, at the top right, across from yours. It borrows the box of a boss's health bar.
 import { CLS } from '../classes/table.js';
 import { UP } from '../skills/table.js';
 
@@ -8,6 +8,7 @@ let shown = '';
 /** @param {{who: Readonly<import('../../types/duel').Character>, hearts: number, most: number}} rival */
 export function drawRivalBar({ who, hearts, most }) {
   $('boss').hidden = false;
+  $('boss').classList.add('rival');
   const now = [who.name, hearts, most].join();
   if (now === shown && !$('bossL').hidden) return;
   shown = now;
@@ -22,5 +23,6 @@ export function drawRivalBar({ who, hearts, most }) {
 export function hideRivalBar() {
   if ($('bossL').hidden) return;
   $('bossL').hidden = true;
+  $('boss').classList.remove('rival');
   $('bossH').parentElement.hidden = false;
 }
