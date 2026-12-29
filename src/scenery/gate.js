@@ -1,7 +1,7 @@
 // The arena's gate, on a tall wall of a side room: dark until the room is clear, a heap of rubble once used. Three painted ones take turns.
 import * as THREE from 'three';
-import { door, hangDoor, isDoorOpen, isDoorUsed } from '../world/level.js';
-import { gateSpots } from '../world/walls.js';
+import { door, isDoorOpen, isDoorUsed } from '../world/level.js';
+import { placeGate } from '../world/walls.js';
 import { paintedParts, plainParts, turnTo } from './gate-parts.js';
 
 const LOOKS = 3;
@@ -25,10 +25,7 @@ export class Gate {
 
   /** `wanted`: look for a place, if this level has no gate yet. @param {boolean} wanted @param {import('../world/walls.js').Piece[]} pieces of tall wall */
   hang(wanted, pieces) {
-    if (wanted && !door()) {
-      const spots = gateSpots(pieces);
-      if (spots.length) hangDoor(spots[(Math.random() * spots.length) | 0], this.#next++ % LOOKS);
-    }
+    if (wanted && !door() && placeGate(pieces, this.#next % LOOKS)) this.#next++;
     const at = door();
     this.#group.visible = !!at;
     if (!at) return;

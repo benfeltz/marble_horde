@@ -31,7 +31,7 @@ const EFFECTS = { ...enemyFeel(looks), ...abilityFeel(looks), ...trackFeel(looks
 /** How tough new enemies are: the floor, and in the arena behind a gate its waves on top. */
 export const depth = () => (level.hasRooms() ? run.floor + den.floorsDeeper() : 1);
 const power = () => (level.hasRooms() ? 1 + 0.04 * (run.level - 1) : 1) * (relic.glass ? 1.6 : 1);
-const stage = () => (level.hasRooms() ? run.floor : run.wave);
+const floorOrWave = () => (level.hasRooms() ? run.floor : run.wave);
 
 /** Which way you push, in the level's own directions. */
 export const pushed = () => ({ x: stick.sx - stick.sy, z: -stick.sx - stick.sy });
@@ -65,7 +65,7 @@ const known = {
   speed,
   depth,
   power,
-  stage,
+  floorOrWave,
   push: pushed,
   time: () => run.time,
   isOn: () => run.on,
@@ -83,7 +83,7 @@ const known = {
   effect: name => void EFFECTS[name](),
   useDoubles: () => (useDouble() ? 2 : 1) * (relic.feather && marble.air ? 2 : 1),
   trample: (e, other) => void hit(other, 2.5, { vx: e.ax * 13, vy: 6, vz: e.az * 13 }, 2),
-  dropHeart: (x, z) => void powerups.putDown('heart', { x, y: groundY(x, z), z }, 20),
+  dropHeart: (x, z) => void powerups.layPowerup('heart', { x, y: groundY(x, z), z }, 20),
   burst,
   pull(vx, vz) {
     if (marble.fall || ability.isShielded()) return;
@@ -102,7 +102,7 @@ export const game = /** @type {Game} */ (known);
 export const connectGame = events => void Object.assign(game, events);
 
 /** @param {import('../enemies/newcomers.js').Wish} wish */
-export const newEnemy = wish => addEnemy(wish, { depth: depth(), stage: stage() });
+export const newEnemy = wish => addEnemy(wish, { depth: depth(), floorOrWave: floorOrWave() });
 
 /** @param {Enemy} e @param {number} much @param {{vx: number, vy: number, vz: number}} push @param {number} gen */
 export const hit = (e, much, push, gen) => damage.hit(e, much, push, gen, game);

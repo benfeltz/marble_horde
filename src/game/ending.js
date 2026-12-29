@@ -13,11 +13,11 @@ import { earnPoints, save, store, tally } from '../save.js';
 import { hideGame } from '../screen/board.js';
 import { hideMessage, say } from '../screen/message.js';
 import { sfx } from '../sound/play.js';
+import { award } from './award.js';
 import { leaveDen } from './den.js';
 import { burst } from './game.js';
 import { gainGold } from './gold.js';
 import { refreshBoard, showMode, showPoints, showPurse } from './report.js';
-import { wardrobe } from './stage.js';
 
 const WORDS_STAY = 9; // seconds, longer than the wait
 const BEAT = 1100; // milliseconds of slow motion on the board before the menu
@@ -59,7 +59,7 @@ function bankRun() {
   showPoints();
   if (run.mode === 'arena') gainGold(5 * Math.max(0, run.wave - 1));
   const isDungeon = run.mode === 'dungeon';
-  const hat = isDungeon && run.floor > 1 ? wardrobe.award('run_' + save.cls).join() : ''; // a real run earns your class's hat, to wear with any class
+  const hat = isDungeon && run.floor > 1 ? award('run_' + save.cls).join() : ''; // a real run earns your class's hat, to wear with any class
   takeHome({ points, hat });
   if (run.mode !== 'lab') tally({ ko: run.ko, combo: run.best, bosses: run.bosses, floor: isDungeon ? run.floor : 0 });
   store();

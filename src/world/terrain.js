@@ -1,5 +1,6 @@
 // Vines, webs, mud, ice and flat walls in the dungeon. The reasons behind the rules are in DESIGN.md.
 import { clamp } from '../util.js';
+import { isBossFloor } from './boss-floors.js';
 import { nearBox } from './plan.js';
 import { feature } from './rooms.js';
 
@@ -73,7 +74,7 @@ function hangWebs(site, side) {
     return s;
   };
   if (floor >= FROM.web) inRooms(side.filter(isSafe), floor >= 7 ? 2 : 1, hang);
-  if (floor % 3 === 0 && floor >= FROM.bossWeb && Math.random() < 0.5) hang(exit);
+  if (isBossFloor(floor) && floor >= FROM.bossWeb && Math.random() < 0.5) hang(exit);
 }
 
 /** Two vine walls face to face. */

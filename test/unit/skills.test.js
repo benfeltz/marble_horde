@@ -19,7 +19,11 @@ let now;
 
 /** @returns {any} */
 const add = (x, z, more = {}) =>
-  Object.assign(addEnemy({ x, z, rm: -1, plain: true }, { depth: 1, stage: 1 }), { t: 1, s: 1, hp: 50, y: 0 }, more);
+  Object.assign(
+    addEnemy({ x, z, rm: -1, plain: true }, { depth: 1, floorOrWave: 1 }),
+    { t: 1, s: 1, hp: 50, y: 0 },
+    more,
+  );
 const learn = wish => {
   for (const [k, n] of Object.entries(wish)) for (let i = 0; i < n; i++) levels.raise(k);
 };
@@ -46,7 +50,7 @@ beforeEach(() => {
     time: () => now,
     speed: () => Math.hypot(game.marble.vx, game.marble.vz),
     power: () => 1,
-    stage: () => 1,
+    floorOrWave: () => 1,
     groundY: () => 0,
     effect: name => effects.push(name),
     clang: nothing, breakUp: nothing, reward: nothing, score: nothing, roomEmpty: nothing,

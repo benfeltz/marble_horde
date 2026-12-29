@@ -15,7 +15,7 @@ import * as cards from '../menus/cards.js';
 import * as pause from '../menus/pause.js';
 import * as powerups from '../pickups/powerups.js';
 import { run } from '../run/run.js';
-import { rememberLesson, save } from '../save.js';
+import { save } from '../save.js';
 import { drawAbility } from '../screen/ability-button.js';
 import { drawBossBar, drawSpeedBar, drawPowerupBars } from '../screen/bars.js';
 import { drawRunGold, showClock } from '../screen/board.js';
@@ -48,7 +48,6 @@ function drawLesson() {
   if (!lesson.isOn) return;
   const { time } = run;
   lesson.draw({ time, marble, isTilting: steering.isTilting(), hasFired: !ability.isFull(), calm: CALM });
-  if (lesson.hasLeft()) rememberLesson();
 }
 
 function drawMarble() {
@@ -104,7 +103,7 @@ function drawBoard() {
   drawRunGold(FRAME);
   drawAbility(save.cls);
   if (isOnBoard()) drawBossBar(run.boss);
-  if (run.on) drawMap(marble, scenery.hatch.isShut);
+  if (run.on) drawMap(marble);
   const boost = boosting.howFull();
   drawSpeedBar({ speed: speed(), top: tuning.top, smash: tuning.smash, boost, hasBoost: boosting.isReady() });
 }

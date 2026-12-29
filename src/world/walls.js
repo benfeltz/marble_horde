@@ -1,6 +1,6 @@
 // Where walls stand round the floor, how tall each is, and what can hang on them. They stand outside the floor and change no physics.
 // Tall on the two far sides; low wherever they would stand between the camera and the floor.
-import { exitRoom, isFloor, nearPit, roomAt, rooms, size } from './level.js';
+import { exitRoom, hangDoor, isFloor, nearPit, roomAt, rooms, size } from './level.js';
 import { stripAt } from './surfaces.js';
 
 export const LOW = 0.55; // metres
@@ -72,4 +72,11 @@ export function gateSpots(pieces) {
     if (has(piece, BESIDE_GATE) && !nearPit(x + 3 * inX, z + 3 * inZ, 1.5)) spots.push({ x, z, left, id: room.id });
   }
   return spots;
+}
+
+/** Hangs the arena's gate on one of them, if there is a place. @param {Piece[]} pieces @param {number} look which picture. True if it hangs. */
+export function placeGate(pieces, look) {
+  const spots = gateSpots(pieces);
+  if (spots.length) hangDoor(spots[(Math.random() * spots.length) | 0], look);
+  return spots.length > 0;
 }

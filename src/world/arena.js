@@ -1,6 +1,7 @@
 // The arena: a level of its own in the arena mode, and as a floor with one room behind the gates (the den).
 import { clamp } from '../util.js';
-import { PALETTES, STONES } from './looks.js';
+import { stoneOf } from './boss-floors.js';
+import { PALETTES } from './looks.js';
 import { bankLeft, hill } from './shapes.js';
 
 /* The arena's ground is always the same. What stands on it is new each visit, by the rules in DESIGN.md: pits to throw enemies in, or vines and a web to bounce off, never both; and two or three columns.
@@ -90,7 +91,7 @@ export function denWorld(floor) {
   w.PITS.push({ x0: -2, x1: 2, z0: -2, z1: 2, y: 2.6, exit: true, shut: true });
   return Object.assign(w, {
     pal: PALETTES[floor % PALETTES.length],
-    tex: STONES[Math.floor((floor - 1) / 3) % STONES.length],
+    tex: stoneOf(floor),
     D: { rooms: [m], halls: [], exit: m, den: true },
   });
 }

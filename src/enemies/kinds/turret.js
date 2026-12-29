@@ -5,7 +5,7 @@ import * as attacks from '../attacks/attacks.js';
 /** @typedef {import('../../../types/enemies').Game} Game */
 
 /** See `ShooterStats` in index.js. */
-export const stats = Object.freeze({ from: 3, s: 1.35, range: 19, row: 1, h: 1.75 });
+export const stats = Object.freeze({ from: 3, s: 1.35, range: 19, row: 1, h: 1.75, fixed: true, armored: true });
 export const AIM = 0.85; // seconds its line shows
 
 /** Against a grunt's 1 on the first floors. */

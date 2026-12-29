@@ -206,7 +206,7 @@ test('gems count once each, and those you leave are gone after 11 seconds', () =
 test('what others get to see cannot be changed', () => {
   gems.forTests.push(loose(9, 9));
   coins.forTests.push(loose(9, 9));
-  powerups.putDown('rush', { x: 9, y: 0, z: 9 }, 5);
+  powerups.layPowerup('rush', { x: 9, y: 0, z: 9 }, 5);
   chests.addChest(/** @type {any} */ ({ id: 0, cx: 0, cz: 0, hx: 9, hz: 9 }), false, game.marble);
   for (const { views } of [gems, coins, powerups, chests]) {
     const [seen] = /** @type {any[]} */ (views());
@@ -220,7 +220,7 @@ test('what others get to see cannot be changed', () => {
 /* ---------- Collapse ---------- */
 
 test('every 25th gem pulls in those within 10 metres, awake or not', () => {
-  const add = (x, z) => addEnemy({ x, z, rm: -1, plain: true }, { depth: 1, stage: 1 });
+  const add = (x, z) => addEnemy({ x, z, rm: -1, plain: true }, { depth: 1, floorOrWave: 1 });
   const [close, far, thrown] = [add(6, 2), add(3, 9), add(4, -2)];
   const nearly = add(3 + 9.5, -2);
   Object.assign(nearly, { kx: 0, kz: 0 });
@@ -343,12 +343,12 @@ test('one comes after 6 seconds, then every 7 to 11, but not a third, and none d
   steps(40, step);
   near(at[0], 6, 0.05);
   assert.ok(at.length >= 4 && at.slice(1).every((t, i) => t - at[i] >= 6.95 && t - at[i] <= 11.05));
-  powerups.putDown('rush', { x: -15, y: 0, z: 0 }, 99);
+  powerups.layPowerup('rush', { x: -15, y: 0, z: 0 }, 99);
   const before = at.length;
   steps(12, step);
   assert.ok(at.length > before, 'a second one does come');
   const count = at.length;
-  powerups.putDown('blast', { x: -15, y: 0, z: 0 }, 99);
+  powerups.layPowerup('blast', { x: -15, y: 0, z: 0 }, 99);
   steps(20, step);
   assert.equal(at.length, count);
   powerups.clearPowerups();
@@ -361,8 +361,8 @@ test('one comes after 6 seconds, then every 7 to 11, but not a third, and none d
 test('you take it by rolling over it, once', () => {
   const taken = [];
   const step = () => powerups.stepPowerups(DT, game, { ...doing, take: k => taken.push(k) });
-  powerups.putDown('blast', { x: 3 + 1.5, y: 0, z: -2 }, 9);
-  powerups.putDown('rush', { x: 3 + 1.7, y: 0, z: -2 }, 9);
+  powerups.layPowerup('blast', { x: 3 + 1.5, y: 0, z: -2 }, 9);
+  powerups.layPowerup('rush', { x: 3 + 1.7, y: 0, z: -2 }, 9);
   game.marble.fall = 1;
   step();
   assert.deepEqual(taken, []);
@@ -379,7 +379,7 @@ test('you take it by rolling over it, once', () => {
 });
 
 test('one you leave is gone when its time is up', () => {
-  powerups.putDown('rush', { x: -15, y: 0, z: 0 }, 2);
+  powerups.layPowerup('rush', { x: -15, y: 0, z: 0 }, 2);
   steps(1.9, stepPowerups);
   assert.equal(lying.length, 1);
   steps(0.2, stepPowerups);
@@ -389,7 +389,7 @@ test('one you leave is gone when its time is up', () => {
 test('Magnet slides it to you, over floor only', () => {
   const place = d => {
     lying.length = 0;
-    powerups.putDown('rush', { x: 3 + d, y: 7, z: -2 }, 9);
+    powerups.layPowerup('rush', { x: 3 + d, y: 7, z: -2 }, 9);
     stepPowerups();
     return lying[0];
   };
@@ -403,7 +403,7 @@ test('Magnet slides it to you, over floor only', () => {
   const edge = level.size() / 2;
   Object.assign(game.marble, { x: edge + 3, z: 0 }); // out over the void
   lying.length = 0;
-  powerups.putDown('rush', { x: edge - 0.2, y: 0, z: 0 }, 9);
+  powerups.layPowerup('rush', { x: edge - 0.2, y: 0, z: 0 }, 9);
   stepPowerups();
   assert.equal(lying[0].x, edge - 0.2);
 });
@@ -427,7 +427,7 @@ test('a heart only when you are low, never two of a kind, or just what was asked
     const seen = new Set();
     for (let i = 0; i < 300; i++) {
       lying.length = 0;
-      powerups.putDown('rush', { x: 0, y: 0, z: 0 }, 9);
+      powerups.layPowerup('rush', { x: 0, y: 0, z: 0 }, 9);
       if (powerups.appear(game.marble, { isLow })) seen.add(lying[1].kind);
     }
     return [...seen].sort();
@@ -559,7 +559,7 @@ test('a golden chest holds up any other in the same step', () => {
 const leaveOneOfEach = () => {
   gems.forTests.push(loose(1, 1));
   coins.forTests.push(loose(2, 2));
-  powerups.putDown('rush', { x: 3, y: 0, z: 3 }, 9);
+  powerups.layPowerup('rush', { x: 3, y: 0, z: 3 }, 9);
   chestAt(4, 4);
 };
 const counts = () => [gems, coins, powerups, chests].map(k => k.views().length);

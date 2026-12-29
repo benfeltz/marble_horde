@@ -15,7 +15,7 @@ import * as level from '../../src/world/level.js';
 import { slopeWorld } from '../../src/world/slope.js';
 
 const fast = { vx: 9, vz: 0, air: false };
-const add = (x, z, big, rm) => addEnemy({ x, z, big, rm, plain: true }, { depth: 9, stage: 9 });
+const add = (x, z, big, rm) => addEnemy({ x, z, big, rm, plain: true }, { depth: 9, floorOrWave: 9 });
 
 beforeEach(() => {
   roster.clear();

@@ -2,7 +2,6 @@
 import { rnd } from '../util.js';
 import { ground } from '../world/level.js';
 import { SHOOTERS, SPECIALS } from './kinds/index.js';
-import { healthAt } from './kinds/turret.js';
 import * as roster from './roster.js';
 import { BIG, GRUNTS, TINT } from './tints.js';
 
@@ -21,7 +20,7 @@ function eliteOf({ kind, big, plain }, depth) {
 
 /** @param {Wish} wish */
 function armorOf({ kind, plain }, el, depth) {
-  if (plain || kind in SPECIALS || el || kind === 'toad' || depth < TOUGH_FROM) return 0;
+  if (plain || kind in SPECIALS || el || SHOOTERS[kind]?.stats.armored === false || depth < TOUGH_FROM) return 0;
   return Math.random() < Math.min(0.5, 0.12 * (depth - 3)) ? Math.min(1.3, 0.4 + 0.12 * (depth - 4)) : 0;
 }
 
@@ -30,7 +29,7 @@ function healthOf({ kind, big }, depth) {
   const grown = 1 + 0.28 * Math.max(0, depth - 2);
   if (kind in SPECIALS) return SPECIALS[kind].hp * grown;
   if (big) return 2 + 0.5 * (depth - 1);
-  return kind === 'turret' ? healthAt(depth) : grown;
+  return SHOOTERS[kind]?.healthAt?.(depth) ?? grown;
 }
 
 /** @param {Wish} wish */
@@ -47,12 +46,12 @@ function colourOf({ kind, big }, el) {
 }
 
 /**
- * Puts one on the level. `depth` sets how tough it is, `stage` (the floor, or the wave) when skeletons turn up.
+ * Puts one on the level. `depth` sets how tough it is, `floorOrWave` when skeletons turn up.
  * The order of the random draws matters to the recorded runs.
- * @param {Wish} wish @param {{depth: number, stage: number}} where
+ * @param {Wish} wish @param {{depth: number, floorOrWave: number}} where
  * @returns {Enemy}
  */
-export function addEnemy(wish, { depth, stage }) {
+export function addEnemy(wish, { depth, floorOrWave }) {
   const { x, z, rm, big = false, kind = 'grunt', plain = false } = wish;
   const like = { x, z, rm, big, kind, plain };
   const el = eliteOf(like, depth);
@@ -66,6 +65,6 @@ export function addEnemy(wish, { depth, stage }) {
   }; // prettier-ignore
   const special = SPECIALS[kind];
   if (special) Object.assign(e, { st: null, tm: rnd(0.5, 2), yo: 0, sp: special.sp * rnd(0.92, 1.08), gone: kind === 'mole', guard: 3 }); // prettier-ignore
-  e.sk = !special && stage >= TOUGH_FROM && Math.random() < 0.5; // a skeleton; looks only
+  e.sk = !special && floorOrWave >= TOUGH_FROM && Math.random() < 0.5; // a skeleton; looks only
   return roster.add(e);
 }

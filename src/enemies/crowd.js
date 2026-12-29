@@ -5,9 +5,8 @@ import { stepBoss } from './boss/boss.js';
 import { touch } from './contact.js';
 import { ALONE, hit, smash } from './damage.js';
 import { fly } from './flying.js';
-import { isShooter, isSpecial, shoot, think } from './kinds/index.js';
+import { SHOOTERS, isFixed, isShooter, isSpecial, shoot, think } from './kinds/index.js';
 import { quit } from './kinds/shared.js';
-import { keepAway } from './kinds/toad.js';
 import { pointToMarble } from './paths.js';
 import * as roster from './roster.js';
 
@@ -80,14 +79,14 @@ function paceOf(e, game) {
 function walkOf(e, way, dt, game) {
   const still = game.isFrozen() || !e.awake || e.stun > 0;
   if (!still && isShooter(e)) shoot(e, way, dt, game);
-  let v = still || e.kind === 'turret' ? 0 : paceOf(e, game);
+  let v = still || isFixed(e) ? 0 : paceOf(e, game);
   follow(e, way, game);
   if (isSpecial(e) && !still) {
     v = think(e, { ...way, dir, speed: v }, dt, game);
     if (!game.isOn()) return null;
   }
   if (v && mudAt(e.x, e.z)) v *= 0.4;
-  if (e.kind === 'toad') keepAway(e, way.d, dir);
+  SHOOTERS[e.kind]?.steer?.(e, way.d, dir);
   const walk = { mx: dir[0] * v, mz: dir[1] * v, v };
   pushApart(e, walk);
   return walk;

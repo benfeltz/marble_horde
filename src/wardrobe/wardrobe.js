@@ -1,22 +1,16 @@
 /** What the marble can wear, the character sheet where you choose, and the shop where you buy with gold you earned. Looks only: nothing here may change how the marble plays. */
 import * as THREE from 'three';
 import { ITEMS, SLOTS, FEATS } from './packs.js';
+import { NONE, owns, worn } from './owning.js';
 import { Gear, Rack, frame, loadEmblems } from './gear.js';
 
-const NONE = 'none', CLASS = 'class', FACE = { back: 2.6, wrap: 2.2 };                                                       // FACE: which way to turn the marble to show a slot off
-const owns = (save, id) => !!ITEMS[id] && (!!ITEMS[id].free || save.have.includes(id));
-/** What is really on in a slot: an id, or null for nothing. With no choice made you wear the hat of your class, and it changes with the class. */
-export function worn(save, slot) {
-  const w = save.wear[slot];
-  if (w && w !== NONE && owns(save, w) && ITEMS[w].slot === slot) return w;
-  return slot === 'hat' && w !== NONE ? save.cls : null;
-}
+const CLASS = 'class', FACE = { back: 2.6, wrap: 2.2 };                                                       // FACE: which way to turn the marble to show a slot off
 /** The things worn besides the hat, for Gear. */
 export const gearOf = look => Object.keys(SLOTS).filter(s => s !== 'hat' && look[s]).map(s => look[s]);
 
 const COIN = '<i class="coin" aria-hidden="true"></i>';
 const $ = id => document.getElementById(id);
-/** The screen. `closet` holds the packs, `classes` is the game's class table, `skin` the marble's own striped picture. It only reads `save`; `buy`, `win` and `choose` change it. */
+/** The screen. `closet` holds the packs, `classes` is the game's class table, `skin` the marble's own striped picture. It only reads `save`; `buy` and `choose` change it. */
 export class Wardrobe {
   /** @type {import('./packs.js').Closet} */ closet;
   /** @type {typeof import('../save.js').save} */ save;
@@ -24,10 +18,9 @@ export class Wardrobe {
   /** @type {THREE.Texture} */ skin;
   /** @type {Record<string, string>} pictures of items, by class, slot and id */ shots;
   /** @type {(id: string, cost: number) => void} */ buy;
-  /** @type {(ids: string[]) => void} */ win;
   /** @type {(slot: string, id: string | null) => void} */ choose;
-  constructor({ closet, save, classes, skin, buy, win, choose }) {
-    Object.assign(this, { closet, save, classes, skin, buy, win, choose, slot: 'hat', shop: false, tab: '', trying: null, shots: {}, yaw: .45, spin: 0 });
+  constructor({ closet, save, classes, skin, buy, choose }) {
+    Object.assign(this, { closet, save, classes, skin, buy, choose, slot: 'hat', shop: false, tab: '', trying: null, shots: {}, yaw: .45, spin: 0 });
     loadEmblems(classes); $('sheetX').onclick = () => this.close(); $('sheetB').onclick = () => this.#press();
     const v = $('sheetV'); let from = null;                                                  // drag to turn the marble round
     v.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; from = e.clientX; v.setPointerCapture(e.pointerId); });
@@ -70,8 +63,6 @@ export class Wardrobe {
     const px = Math.min(2, devicePixelRatio || 1), w = $('sheetV').clientWidth, h = $('sheetV').clientHeight, look = this.look(), back = look.back || look.wrap ? 1 : 0; if (!h) return;
     this.far = (this.far || 0) + (back - (this.far || 0)) * Math.min(1, dt * 6); this.ren.setPixelRatio(px); this.ren.setSize(w, h, false); this.#pose(look, this.yaw, 5.1 + 1.2 * this.far, .16 + .14 * this.far, { t: t / 1000, dt, wide: w / h });      // step back for a cape or banner
   }
-  /** Something won by playing: everything that is earned with this feat. Gives back the names of what is new. */
-  award(feat) { const won = Object.keys(ITEMS).filter(k => ITEMS[k].earn === feat && !owns(this.save, k)); if (won.length) this.win(won); return won.map(k => ITEMS[k].name); }
   wear(id) {
     const slot = id === NONE || id === CLASS ? this.slot : ITEMS[id].slot;
     if (id !== NONE && id !== CLASS && !owns(this.save, id)) { $('sheetC').textContent = FEATS[ITEMS[id].earn] || ''; return; }          // not yours yet: say how to get it

@@ -132,15 +132,16 @@ test('the map shows rooms you have seen and those next to them, and no others', 
 
 test('the exit is on the map once you have seen its room, dark while it is shut', () => {
   level.enterWorld(dungeonWorld(2));
-  const colours = isShut => {
+  const colours = () => {
     drawn = [];
-    for (let i = 0; i < 5; i++) drawMap({ x: 0, z: 0 }, isShut); // it draws once every few frames
+    for (let i = 0; i < 5; i++) drawMap({ x: 0, z: 0 }); // it draws once every few frames
     return drawn.filter(d => d[0] === 'dot').map(d => d[1]);
   };
-  assert.deepEqual(colours(true), [map.COLOURS.you]);
+  assert.deepEqual(colours(), [map.COLOURS.you]);
   level.wakeRoom(level.exitRoom().id);
-  assert.ok(colours(true).includes(map.COLOURS.exitShut));
-  assert.ok(colours(false).includes(map.COLOURS.exit));
+  assert.ok(colours().includes(map.COLOURS.exitShut));
+  level.openExit();
+  assert.ok(colours().includes(map.COLOURS.exit));
 });
 
 test('the whole downhill track fits on the map', () => {

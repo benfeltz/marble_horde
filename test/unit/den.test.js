@@ -27,7 +27,8 @@ let plan;
 const step = (seconds, marble = away) => {
   for (let i = 0; i < Math.round(seconds / DT); i++) den.stepVisit(DT, marble, doing);
 };
-const add = (more = {}) => Object.assign(addEnemy({ x: 5, z: 5, rm: 0, plain: true }, { depth: 1, stage: 1 }), more);
+const add = (more = {}) =>
+  Object.assign(addEnemy({ x: 5, z: 5, rm: 0, plain: true }, { depth: 1, floorOrWave: 1 }), more);
 
 beforeEach(() => {
   level.enterWorld(denWorld(2));
