@@ -1,7 +1,7 @@
 // Vines, webs and mud: the rules, without a browser. `just unit`.
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import { labWorld } from '../../src/world/arena.js';
+import { labWorld } from '../../src/world/test-room.js';
 import * as level from '../../src/world/level.js';
 import * as sling from '../../src/world/sling.js';
 import * as surfaces from '../../src/world/surfaces.js';

@@ -19,7 +19,7 @@ import { sfx, thump } from '../sound/play.js';
 import { tuning } from '../tuning.js';
 import { rnd } from '../util.js';
 import * as level from '../world/level.js';
-import { commit } from './arena.js';
+import { commit } from './den.js';
 import { runOut } from './ending.js';
 import { canBeHit, game, isImmune } from './game.js';
 import { refreshBoard } from './report.js';

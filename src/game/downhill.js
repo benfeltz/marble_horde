@@ -4,7 +4,7 @@ import { medalOf } from '../downhill/medals.js';
 import { resetPads } from '../downhill/pads.js';
 import * as race from '../downhill/race.js';
 import { dailyCards, prizeCard, prizeFor, titleOf } from '../downhill/result.js';
-import { standScarecrows } from '../downhill/track.js';
+import { standScarecrows } from '../downhill/layout.js';
 import * as roster from '../enemies/roster.js';
 import * as boosting from '../marble/boost.js';
 import { groundY } from '../marble/marble.js';

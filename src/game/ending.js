@@ -13,7 +13,7 @@ import { earnPoints, save, store, tally } from '../save.js';
 import { hideGame } from '../screen/board.js';
 import { hideMessage, say } from '../screen/message.js';
 import { sfx } from '../sound/play.js';
-import { leaveArena } from './arena.js';
+import { leaveDen } from './den.js';
 import { burst } from './game.js';
 import { gainGold } from './gold.js';
 import { refreshBoard, showMode, showPoints, showPurse } from './report.js';
@@ -40,7 +40,7 @@ export function toMenu() {
 
 /** Your last heart is gone. */
 export function runOut() {
-  if (den.isInside()) return leaveArena(false);
+  if (den.isInside()) return leaveDen(false);
   if (spendSecondWind()) {
     setHearts(3);
     keepSafe(3);

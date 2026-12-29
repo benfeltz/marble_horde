@@ -7,7 +7,7 @@ import { MEDALS, clock, medalOf, placeFor, timesFrom } from '../../src/downhill/
 import { resetPads, stepPads } from '../../src/downhill/pads.js';
 import * as race from '../../src/downhill/race.js';
 import { dailyCards, prizeCard, prizeFor, titleOf } from '../../src/downhill/result.js';
-import { coinSpots, standScarecrows } from '../../src/downhill/track.js';
+import { coinSpots, standScarecrows } from '../../src/downhill/layout.js';
 import { addEnemy } from '../../src/enemies/newcomers.js';
 import * as roster from '../../src/enemies/roster.js';
 import { seeded } from '../../src/util.js';

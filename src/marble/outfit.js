@@ -1,6 +1,6 @@
 // What the marble wears, carried along: the hat rides on top without rolling, turns the way you go, leans into speed and lifts off in a fall; capes and banners hang from the middle. What there is to wear is in gear.js and the packs.
 import * as THREE from 'three';
-import { Gear, Rack } from '../gear.js';
+import { Gear, Rack } from '../wardrobe/gear.js';
 import { clamp } from '../util.js';
 import { ground, inPit, isFloor } from '../world/level.js';
 

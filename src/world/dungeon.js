@@ -2,7 +2,8 @@
 // Every room is built round something to roll on. The last room is a funnel with the hole to the next floor.
 import { blankPlan, fill, nearBox, raise } from './plan.js';
 import { KINDS, feature } from './rooms.js';
-import { PAL, STONE, bankLeft, spin } from './shared.js';
+import { PALETTES, STONES } from './looks.js';
+import { bankLeft, spin } from './shapes.js';
 import { growTerrain } from './terrain.js';
 
 const CELL = 38;
@@ -147,8 +148,8 @@ export function dungeonWorld(floor) {
     ...plan,
     PITS,
     PILLARS,
-    pal: PAL[floor % PAL.length],
-    tex: STONE[Math.floor((floor - 1) / 3) % STONE.length],
+    pal: PALETTES[floor % PALETTES.length],
+    tex: STONES[Math.floor((floor - 1) / 3) % STONES.length],
     ...terrain,
     D: { rooms, halls, exit },
     ramp: (x, z) => onRamp(rooms, x, z),

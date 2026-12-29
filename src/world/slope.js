@@ -1,6 +1,6 @@
 // The downhill race after a boss. Nothing here can hurt you: you race the clock.
 import { blankPlan, fill, raise } from './plan.js';
-import { PAL, STONE } from './shared.js';
+import { PALETTES, STONES } from './looks.js';
 
 /* Stretches run +x and +z in turn, so on screen the track zigzags down towards you.
    `t` is metres along a stretch, `l` metres to the side. A new kind of stretch needs a line in DROP_AT and in LONG. */
@@ -124,8 +124,8 @@ export function slopeWorld(floor) {
     ...plan,
     PITS: built.PITS,
     PILLARS: built.PILLARS,
-    pal: PAL[floor % PAL.length],
-    tex: STONE[Math.floor((floor - 1) / 3) % STONE.length],
+    pal: PALETTES[floor % PALETTES.length],
+    tex: STONES[Math.floor((floor - 1) / 3) % STONES.length],
     D: { rooms, halls: [], exit: rooms[rooms.length - 1], slope: true, segs, pads: built.pads },
     ramp: (X, Z) => onRamp(segs, X, Z),
   };

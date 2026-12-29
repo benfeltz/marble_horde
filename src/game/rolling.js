@@ -16,7 +16,7 @@ import { shakeTo } from '../screen/shake.js';
 import { skill } from '../skills/levels.js';
 import { isTuning, tuning } from '../tuning.js';
 import * as sling from '../world/sling.js';
-import { commit, leaveArena } from './arena.js';
+import { commit, leaveDen } from './den.js';
 import { finishRace, startDownhill } from './downhill.js';
 import { runOut } from './ending.js';
 import { descend } from './floors.js';
@@ -29,7 +29,7 @@ import { feel } from './stage.js';
 /** The way down. */
 function throughExit() {
   if (race.isRacing()) return finishRace(begin);
-  if (den.isInside()) return leaveArena(true);
+  if (den.isInside()) return leaveDen(true);
   heal();
   refreshBoard();
   if (run.floor % 3) descend();

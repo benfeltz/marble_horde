@@ -10,7 +10,7 @@ import * as roster from '../enemies/roster.js';
 import { marble, radiusNow } from '../marble/marble.js';
 import * as cards from '../menus/cards.js';
 import { haptic } from '../native.js';
-import { keepPickups, restorePickups } from '../pickups/floor.js';
+import { keepPickups, restorePickups } from '../pickups/all.js';
 import { waitForNext } from '../pickups/powerups.js';
 import { unowned } from '../pickups/relics.js';
 import { addXp, endCombo, healAll, run, setBoss, setHearts, setStart, xpFor } from '../run/run.js';
@@ -39,7 +39,7 @@ const packUp = () => ({
   slime: slime.keepSlime(),
 });
 
-export function enterArena() {
+export function enterDen() {
   assets.preload(['sprite.deep', 'sprite.bosses', 'sprite.traits']);
   den.enter(packUp());
   roster.clear();
@@ -59,7 +59,7 @@ export function enterArena() {
 /** Roll into its gate to go in. */
 export function stepGate() {
   if (!level.isDoorOpen() || marble.fall) return;
-  if (den.isGoingIn(level.door(), marble, { radius: radiusNow(), push: pushed() })) enterArena();
+  if (den.isGoingIn(level.door(), marble, { radius: radiusNow(), push: pushed() })) enterDen();
 }
 
 /* ---------- Waves ---------- */
@@ -118,12 +118,12 @@ function clearWave() {
 }
 
 /** What `den.stepVisit` makes happen. */
-export const arenaDoes = { openWayOut: () => setWayOut(true), startWave, land, clearWave };
+export const denDoes = { openWayOut: () => setWayOut(true), startWave, land, clearWave };
 
 /* ---------- Out again ---------- */
 
 /** @param {boolean} isAlive you rolled out, or you dropped */
-export function leaveArena(isAlive) {
+export function leaveDen(isAlive) {
   const { title, button, say: words } = cardFor(den.endVisit(!!isAlive));
   endCombo();
   setBoss(null);

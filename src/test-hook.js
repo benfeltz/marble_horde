@@ -16,7 +16,7 @@ import * as slime from './enemies/kinds/slime.js';
 import * as roster from './enemies/roster.js';
 import { DEBUG } from './flags.js';
 import { nextWave } from './game/arena-mode.js';
-import { backToFloor, commit, enterArena, leaveArena, setWayOut } from './game/arena.js';
+import { backToFloor, commit, enterDen, leaveDen, setWayOut } from './game/den.js';
 import { spawnBoss } from './game/bosses.js';
 import { bringPowerup, takePowerup } from './game/collecting.js';
 import { finishRace, startDownhill } from './game/downhill.js';
@@ -47,7 +47,7 @@ import * as powerups from './pickups/powerups.js';
 import * as relics from './pickups/relics.js';
 import * as running from './run/run.js';
 import { writableSave } from './save.js';
-import * as effects from './skills/effects.js';
+import * as effects from './skills/step.js';
 import * as fires from './skills/fires.js';
 import * as skills from './skills/levels.js';
 import * as minis from './skills/minis.js';
@@ -55,13 +55,14 @@ import { BR, UP } from './skills/table.js';
 import * as playing from './sound/play.js';
 import * as tuningPanel from './tuning.js';
 import { seeded } from './util.js';
-import { worn } from './wardrobe.js';
-import { KEEP, arenaWorld, denWorld, labWorld } from './world/arena.js';
+import { worn } from './wardrobe/wardrobe.js';
+import { KEEP, arenaWorld, denWorld } from './world/arena.js';
 import { dungeonWorld } from './world/dungeon.js';
 import * as level from './world/level.js';
 import * as sling from './world/sling.js';
 import { along, slopeWorld } from './world/slope.js';
 import { iceAt, mudAt } from './world/surfaces.js';
+import { labWorld } from './world/test-room.js';
 
 const { scenery, hordeArt, pickupArt, chestArt, bossArt, attackArt, outfit, lesson, view } = stage;
 
@@ -173,7 +174,7 @@ const facts = {
 const doing = {
   begin, endRun, descend, roomCleared, boost, useAbility, setClass, setMode, commit, spawnBoss, takeRelic,
   over: runOut, hurt: hits.hurt, setWorld: stage.enterLevel, useArt: stage.dressAll, applyUps: applyUpgrades, choose: takeSkill, gain: gainGold,
-  enterDen: enterArena, leaveDen: leaveArena, denDone: backToFloor, denHole: setWayOut, nextWave, bonus: startDownhill, finish: () => finishRace(begin),
+  enterDen, leaveDen, denDone: backToFloor, denHole: setWayOut, nextWave, bonus: startDownhill, finish: () => finishRace(begin),
   take: takePowerup, addDrop: bringPowerup, flame: fires.light, rest: pause.rest, onTilt: steering.tilted, recenter: tilt.recenter,
   update: step, render: () => draw(60),
   closeLoop: () => fires.closeLoop(game),

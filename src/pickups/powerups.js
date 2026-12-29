@@ -2,7 +2,7 @@
 import { skill } from '../skills/levels.js';
 import { readOnly, rnd } from '../util.js';
 import { ground, hasRooms, isFloor, nearPit } from '../world/level.js';
-import { clearAway } from './loose.js';
+import { clearAway } from './flight.js';
 
 /** @typedef {import('../../types/pickups').PowerUp} PowerUp */
 /** @typedef {import('../../types/enemies').Game} Game */

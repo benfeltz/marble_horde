@@ -6,7 +6,7 @@ import * as graves from '../enemies/kinds/graves.js';
 import * as slime from '../enemies/kinds/slime.js';
 import { resetPaths } from '../enemies/paths.js';
 import { marble } from '../marble/marble.js';
-import { clearPickups } from '../pickups/floor.js';
+import { clearPickups } from '../pickups/all.js';
 import { stopEffects } from '../pickups/powerups.js';
 import { clearTimers, endCombo, makeSafe, run } from '../run/run.js';
 import * as fires from '../skills/fires.js';

@@ -12,7 +12,7 @@ import { addXp, heal, levelUp, run, xpNeed } from '../run/run.js';
 import { writableSave } from '../save.js';
 import { showXp } from '../screen/board.js';
 import { say } from '../screen/message.js';
-import * as effects from '../skills/effects.js';
+import * as effects from '../skills/step.js';
 import { skill } from '../skills/levels.js';
 import { sfx, thump } from '../sound/play.js';
 import { isSlope } from '../world/level.js';

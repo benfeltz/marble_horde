@@ -1,7 +1,7 @@
 // The marble against walls and columns: stone gives some speed back, flat walls most of it, vines throw it, webs catch it.
 import { relic } from '../pickups/relics.js';
 import { inCol, isFloor, size } from '../world/level.js';
-import { COLUMN_HEIGHT } from '../world/shared.js';
+import { COLUMN_HEIGHT } from '../world/physics.js';
 import * as sling from '../world/sling.js';
 import { springSpeed, strike, stripAt, tryThrow } from '../world/surfaces.js';
 import { loosen } from './grip.js';

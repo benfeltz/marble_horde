@@ -2,7 +2,7 @@
 import { skill } from '../skills/levels.js';
 import { rnd } from '../util.js';
 import { isFloor, nearPit } from '../world/level.js';
-import { GRAVITY } from '../world/shared.js';
+import { GRAVITY } from '../world/physics.js';
 
 /** @typedef {import('../../types/pickups').Loose} Loose */
 /** @typedef {import('../../types/pickups').Spot} Spot */
