@@ -21,8 +21,8 @@ export const MINES = Object.freeze(
 /** Whether a floor of this stone is a mine, with timber on its walls. @param {string} stone */
 export const isMine = stone => MINES.some(look => look.tex === stone);
 
-/** The lower dungeon wears the same stones as the upper one, in cold colours and with few fires. In the same order as PALETTES. */
-export const LOWER = Object.freeze(['#10182b', '#b4c3e6', '#a3b3da', '#3a4668', '#ffab2e', '#ffc661']);
+/** The dark dungeon wears the same stones as the upper one, in cold colours and with few fires. In the same order as PALETTES. */
+export const COLD = Object.freeze(['#10182b', '#b4c3e6', '#a3b3da', '#3a4668', '#ffab2e', '#ffc661']);
 
 /** How a level is lit. Without its fires, 1 for the upper dungeon: `air` lights everything solid, `below` the view into the void, `timber` the wood on the walls, `columns` the painted columns. Its fires: one of every `torchOf` places for a torch has one, and at most `braziers` a room. `view`: the picture far below, if it isn't the one that goes with the stone.
  * @typedef {{air: number, below: number, timber: number, columns: number, torchOf: number, braziers: number, view?: string}} Mood */
@@ -42,5 +42,5 @@ const DARK = Object.freeze({
   view: 'back.crystal',
 });
 
-/** @param {string} stone @param {boolean} [isDark] the lower dungeon */
+/** @param {string} stone @param {boolean} [isDark] the dark dungeon */
 export const moodOf = (stone, isDark = false) => (isMine(stone) ? MINE : isDark ? DARK : BRIGHT);

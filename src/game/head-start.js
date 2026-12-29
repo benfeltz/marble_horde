@@ -1,4 +1,4 @@
-// Starts a run deeper down, for trying out later floors: `?debug&floor=7`. You get about what you'd have won on the way, and the run isn't counted.
+// Starts a run deeper down, for trying out later floors: `Start on floor` in Tune. You get about what you'd have won on the way, and the run isn't counted.
 import { addRelic, pickThree } from '../pickups/relics.js';
 import { giveLevel, startAt } from '../run/run.js';
 import { isBossFloor } from '../world/boss-floors.js';

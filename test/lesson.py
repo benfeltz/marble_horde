@@ -25,7 +25,7 @@ with sync_playwright() as p:
     T('not on floor 2',page().evaluate("()=>{const P=proto;P.begin();P.descend();return !!P.les}"),lambda v:v is False)
     T('not for someone who has played before',page(save='{"stats":{"runs":3}}').evaluate(GO),lambda v:v==[False,0])
     T('not in the arena',page().evaluate("()=>{proto.setMode('arena');proto.begin();proto.render();return !!proto.les}"),lambda v:v is False)
-    T('?lesson brings it back',page('?lesson','{"taught":true}').evaluate(GO),lambda v:v[0])
+    c=page('?debug','{"taught":true}');c.evaluate("localStorage.setItem('marble-tune','{\"lesson\":1}')");c.reload();ready(c);T('Tune brings it back',c.evaluate(GO),lambda v:v[0])
     pg=page();T('without tilt a hand shows the way',pg.evaluate("()=>{const P=proto;P.inp.tilt=false;P.begin();P.update(1/60);P.render();return !!P.les}"),lambda v:v);pg.screenshot(path='shots/lesson-touch.png')
     T('no page errors',er,lambda v:v==[]);b.close()
 print('bad',bad);sys.exit(1 if bad else 0)

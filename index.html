@@ -68,7 +68,7 @@ h1{font-size:clamp(54px,17.5vw,84px);line-height:.86;margin:0 0 auto;text-align:
 #start #modes{grid-auto-flow:row;grid-template-columns:repeat(3,1fr)}#start #modes button{line-height:1.1;font-size:15px;padding:0 2px}#start #modes #mDungeon{grid-column:1/-1;font-size:21px}#start #modes #mLab,#start #modes #mMine{min-height:34px}#note{font-weight:700}:is(#modes,#hand){display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;border-radius:15px;background:#0f0a2c}:is(#modes,#hand) button{background:none;box-shadow:none;color:var(--dim)}:is(#modes,#hand) button[aria-pressed=true]{background:var(--raise);color:#fff;box-shadow:inset 0 2px 0 #ffffff30}
 #tune{position:fixed;left:0;right:0;bottom:0;max-height:56%;overflow:auto;background:var(--panel);border-top:4px solid var(--sun);border-radius:22px 22px 0 0;padding:14px 18px 20px}
 #tune>div{max-width:520px;margin:auto}#tune label{display:grid;grid-template-columns:1fr auto;font-weight:700;margin-top:8px}
-#tune input{grid-column:1/-1;width:100%;height:34px;margin:0;accent-color:var(--sun)}#tune small{font-size:13px}
+#tune input{grid-column:1/-1;width:100%;height:34px;margin:0;accent-color:var(--sun)}#tune small{font-size:13px}#tune h2{font-size:22px;margin:12px 0 0}#tune #tuneT{margin:0}#switches{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}#tune #switches label{display:flex;align-items:center;gap:10px;min-height:44px;margin:0}#tune #switches input{width:24px;height:24px}
 </style>
 <div class="over" id="start"><div>
  <div id="snds"><button data-snd="music" aria-label="Music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V5l10-2v12" fill="none"/><circle cx="6.500" cy="17" r="2.500"/><circle cx="16.500" cy="15" r="2.500"/></svg></button><button data-snd="fx" aria-label="Sound effects"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z"/><path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11" fill="none"/></svg></button></div>
@@ -82,12 +82,12 @@ h1{font-size:clamp(54px,17.5vw,84px);line-height:.86;margin:0 0 auto;text-align:
  <div id="loading" aria-label="Loading art"><i id="load"></i></div>
  <button class="go" id="play">Play</button>
  <div class="two"><button id="sheetGo">Your marble</button><button id="shopGo">Shop</button><button id="treeA">Skill tree</button><button class="setGo">Settings</button></div>
- <div class="two" id="dbg" hidden><button id="moreGold">+1,000 gold</button><button id="wipe">Wipe data</button></div>
+ <div class="two" id="dbg" hidden><button id="moreGold">+1,000 gold</button><button id="wipe">Wipe data</button><button id="tuneGo">Tune</button></div>
  <small id="ver">dev</small>
  </div></div>
 <style>
 #pause{position:absolute;right:calc(10px + var(--r));top:136px;width:44px;height:44px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--plate);border:2px solid #ffffff2b;box-shadow:none}#pause svg{width:22px;height:22px;stroke:var(--cream);stroke-width:4;stroke-linecap:round}#map[hidden]~#pause{top:8px}body.debug #pause{top:194px}body.debug #map[hidden]~#pause{top:66px}
-:is(#rest,#set){position:fixed;inset:0;display:grid;place-items:center;background:#0f0a2cb3;padding:20px}:is(#rest,#set)>div{width:min(100%,330px);display:grid;gap:12px;background:var(--panel);border:3px solid var(--sun);border-radius:22px;padding:20px 18px;text-align:center}:is(#rest,#set) h2{font-size:36px;line-height:1;margin:0}:is(#rest,#set) p{margin:-6px 0 2px;font-size:14px;color:var(--dim)}:is(#rest,#set) .two button{padding:0 6px}#dbg button{min-height:36px;font-size:14px}#quitRun.sure,#wipe.sure{background:linear-gradient(#ff5a70,#d3283f)}
+:is(#rest,#set){position:fixed;inset:0;display:grid;place-items:center;background:#0f0a2cb3;padding:20px}:is(#rest,#set)>div{width:min(100%,330px);display:grid;gap:12px;background:var(--panel);border:3px solid var(--sun);border-radius:22px;padding:20px 18px;text-align:center}:is(#rest,#set) h2{font-size:36px;line-height:1;margin:0}:is(#rest,#set) p{margin:-6px 0 2px;font-size:14px;color:var(--dim)}:is(#rest,#set) .two button{padding:0 6px}#dbg button{min-height:36px;font-size:14px;padding:0 6px}#dbg{grid-template-columns:1.2fr 1.2fr 1fr}#dbg #tuneGo{grid-column:auto}#quitRun.sure,#wipe.sure{background:linear-gradient(#ff5a70,#d3283f)}
 #pick{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:4px solid var(--sun);border-radius:22px 22px 0 0;padding:18px 18px 24px;max-height:80%;overflow:auto}
 #pick>div{max-width:520px;margin:auto;display:grid;gap:10px}#pick h2{font-size:31px;line-height:1.05;margin:0 0 2px}
 #cards{display:grid;gap:10px}#cards button{display:grid;grid-template-columns:52px minmax(0,1fr);gap:2px 14px;align-items:center;text-align:left;padding:12px 14px;background:var(--raise);min-height:84px}
@@ -168,7 +168,10 @@ h1{font-size:clamp(54px,17.5vw,84px);line-height:.86;margin:0 0 auto;text-align:
  <div id="sel"><div><b id="selT"></b><p id="selS"></p></div><button class="go" id="buy"></button><span id="selO"></span></div>
  <button class="go" id="treeGo" hidden>Play again</button></div>
 <div id="tune" hidden><div>
- <div class="row" style="align-items:center"><small>Changes apply live. You can't be hurt while this is open.</small><button id="tuneX">Done</button></div>
+ <div class="row" style="align-items:center"><h2 id="tuneT">Next dungeon run</h2><button id="tuneX">Done</button></div>
+ <small id="tuneS">Untick all four places for the game as players have it.</small>
+ <div id="switches" role="group" aria-labelledby="tuneT" aria-describedby="tuneS"></div><div id="runSliders"></div>
+ <h2>Feel</h2><small>Changes apply live. You can't be hurt while this is open.</small>
  <div id="sliders"></div>
  <small id="sensor" style="display:block;margin-top:10px;user-select:text;-webkit-user-select:text"></small>
  <div class="row" style="margin-top:12px;justify-content:flex-start"><button id="reset">Reset</button><button data-snd="music"><span></span></button><button data-snd="fx"><span></span></button></div>

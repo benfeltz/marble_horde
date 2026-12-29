@@ -36,6 +36,9 @@ test('what you tuned only counts when debugging', async () => {
 test('damaged or unknown numbers are left out', async () => {
   const tuning = await start('{"top":"fast","gone":3}', true);
   assert.deepEqual([tuning.top, tuning.gone], [16, undefined]);
+  const odd = await start('{"floor":1e9,"mines":7,"top":-4,"smash":5.3}', true);
+  assert.deepEqual([odd.floor, odd.mines, odd.top, odd.smash], [15, 1, 8, 5.5], 'only what the panel could set');
+  assert.equal((await start('{"floor":7.4}', true)).floor, 7);
   for (const text of ['{oops', 'null']) assert.equal((await start(text, true)).smash, 5.5);
 });
 
@@ -54,4 +57,17 @@ test('the panel opens and closes, and says whether it is open', async () => {
   assert.equal(panel.isTuning(), true);
   panel.openTuning(false);
   assert.equal(panel.isTuning(), false);
+});
+
+test('what a run is made of: all biomes from floor 1 unless you say so when debugging, and reset puts it back', async () => {
+  const run = ({ upper, mines, dark, depths, lesson, floor }) => [upper, mines, dark, depths, lesson, floor];
+  assert.deepEqual(run(await start('{"mines":0,"floor":7,"lesson":1}', false)), [1, 1, 1, 1, 0, 1]);
+  const tuning = await start('{"mines":0,"floor":7,"lesson":1}', true);
+  assert.deepEqual(run(tuning), [1, 0, 1, 1, 1, 7]);
+  assert.match(page.get('switches').innerHTML, /id="t-upper" checked>Upper dungeon/);
+  assert.match(page.get('switches').innerHTML, /id="t-mines">Mines/);
+  page.get('t-dark').onchange({ target: { checked: false } });
+  assert.deepEqual([tuning.dark, JSON.parse(kept).dark], [0, 0]);
+  page.get('reset').onclick();
+  assert.deepEqual(run(tuning), [1, 1, 1, 1, 0, 1]);
 });

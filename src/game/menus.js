@@ -148,7 +148,7 @@ function connectDebugTools() {
     tilt.recenter();
     say('Centered', 0.6);
   };
-  $('tuneBtn').onclick = () => tune(!isTuning());
+  $('tuneBtn').onclick = $('tuneGo').onclick = () => tune(!isTuning());
   $('tuneX').onclick = () => tune(false);
   if (!DEBUG) return;
   opening.connectDebug({

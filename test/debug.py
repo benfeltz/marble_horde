@@ -1,5 +1,5 @@
-"""The debug buttons on the opening page: gold, and wiping what is saved. Players never see them. Also the duel, until it has a suite of its own in ci.yml."""
-import subprocess,sys
+"""The debug buttons on the opening page: gold, wiping what is saved, and Tune, which says what a run is made of. Players never see them. Also the duel, until it has a suite of its own in ci.yml."""
+import json,subprocess,sys
 from playwright.sync_api import sync_playwright
 from page import serve,ready,ROOT
 bad=[]
@@ -17,17 +17,18 @@ with sync_playwright() as p:
     T('players never see them',pg.is_visible('#dbg') or pg.is_visible('#mLab'),lambda v:v is False);pg.close()
     for n,w,h in(('iphone',430,932),('small',375,667),('duo-cover',466,678),('duo-open',669,951),('duo-sideways',951,669)):
         pg=b.new_page(viewport={'width':w,'height':h});pg.add_init_script('window.__manual=true');pg.goto(url+'?debug');ready(pg);pg.wait_for_timeout(250);pg.screenshot(path=f'shots/debug-{n}.png')
-        T(n+': both on screen',pg.evaluate("()=>[...document.querySelectorAll('#dbg button')].map(e=>e.getBoundingClientRect()).every(r=>r.width>0&&r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight)"),lambda v:v);pg.close()
+        T(n+': all three on screen, in one row',pg.evaluate("()=>[...document.querySelectorAll('#dbg button')].map(e=>e.getBoundingClientRect()).every((r,i,all)=>all.length===3&&r.top===all[0].top&&r.width>0&&r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight)"),lambda v:v);pg.close()
     pg=b.new_page(viewport={'width':430,'height':932});er=[];pg.on('pageerror',lambda e:er.append(str(e)));pg.add_init_script(APP);pg.goto(url+'?debug');ready(pg);ev=pg.evaluate
     pg.click('#moreGold');pg.click('#moreGold')
     T('two taps, 2,000 gold, saved and shown',ev(f"()=>[proto.SAVE.gold,{SV}.gold,document.getElementById('purseN').textContent]"),lambda v:v==[2000,2000,'2,000'])
     ev("()=>{localStorage.setItem('marble-tune','{}');proto.gain(5)}") # leaves a save waiting to happen
-    # ?debug&floor=7 starts there, strong enough to play it; without debug the address changes nothing
+    # what a run is made of is set in Tune, and players' runs don't look at it
+    TUNED=lambda **k:"window.__manual=true;if(!localStorage.getItem('marble-tune'))localStorage.setItem('marble-tune','%s')"%json.dumps(k)
     AT="()=>{const P=proto;P.setMode('dungeon');P.begin();for(let i=0;i<30;i++)P.update(1/60);P.render();return [P.S.floor,P.S.level,Object.keys(P.RL).length,P.S.on]}"
-    for q,want in (('?debug&floor=7',[7,13,2,True]),('?debug&floor=nonsense',[1,1,0,True]),('?floor=7',[1,1,0,True])):
-        p2=b.new_page();p2.on('pageerror',lambda e:er.append(str(e)));p2.add_init_script('window.__manual=true');p2.goto(url+q);ready(p2);T(f'{q} starts where it should',p2.evaluate(AT),lambda v:v==want);p2.close()
-    # ?debug&mine: every floor is a mine. Its bridge carries you over (the longest takes 123 frames), and standing still over the gap costs one heart
-    m=b.new_page();m.errs=[];m.on('pageerror',lambda e:m.errs.append(str(e)));m.add_init_script('window.__manual=true');m.goto(url+'?debug&mine&floor=5');ready(m)
+    for q,want in (('?debug',[7,13,2,True]),('',[1,1,0,True])):
+        p2=b.new_page();p2.on('pageerror',lambda e:er.append(str(e)));p2.add_init_script(TUNED(floor=7));p2.goto(url+q);ready(p2);T(f'{q or "a player"} starts where it should',p2.evaluate(AT),lambda v:v==want);p2.close()
+    # only mines: every floor is one. Its bridge carries you over (the longest takes 123 frames), and standing still over the gap costs one heart
+    m=b.new_page();m.errs=[];m.on('pageerror',lambda e:m.errs.append(str(e)));m.add_init_script(TUNED(upper=0,dark=0,depths=0,floor=5));m.goto(url+'?debug');ready(m)
     mine=m.evaluate('''()=>{const P=proto,{M,S}=P;P.setMode('dungeon');P.begin();for(let i=0;i<99&&P.choice.open;i++)P.autoPick();P.E.length=0;const g=P.PITS.find(p=>p.gap),h=P.D.halls.find(h=>g.x0>=h.x0&&g.x1<=h.x1&&g.z0>=h.z0&&g.z1<=h.z1),over=()=>M.x>g.x0&&M.x<g.x1&&M.z>g.z0&&M.z<g.z1;
       const put=(x,z,vx,vz)=>Object.assign(M,{x,z,y:P.ground(x,z).h+.6,vx,vz,vy:0,air:false,fall:0}),run=n=>{let was=false,fell=0;for(let i=0;i<n;i++){P.update(1/60);was=was||over();if(M.fall)fell=1}return [was,fell]};
       S.hp=5;h.flat?put(h.x0-2,(h.z0+h.z1)/2,11,0):put((h.x0+h.x1)/2,h.z0-2,0,11);const [was,fell]=run(140),there=!over()&&P.roomAt(M.x,M.z)>=0,hp=S.hp;S.safe=0;S.hp=5;put((g.x0+g.x1)/2,(g.z0+g.z1)/2,0,0);const down=run(120);P.render();return {floor:P.floorId,was,fell,there,hp,down,left:S.hp}}''')
@@ -35,11 +36,19 @@ with sync_playwright() as p:
     # a debug run goes through the parts of the dungeon; a player's doesn't yet
     LOOK='''async()=>{await proto.assets.preload(proto.assets.group('mine'));const P=proto,out=[];P.setMode('dungeon');P.begin();for(let f=1;f<=10;f++){for(let i=0;i<9&&P.choice.open;i++)P.autoPick();P.render();out.push([P.floorId,P.PITS.some(p=>p.gap),!!P.beams,!!P.bats?.count]);P.descend()}return out}'''
     for q in ('?debug',''):
-        m.goto(url+q);ready(m);f=m.evaluate(LOOK);mines=[i+1 for i,x in enumerate(f) if x[1]];print('mines',q,mines)
+        m.evaluate("localStorage.setItem('marble-tune','{}')");m.goto(url+q);ready(m);f=m.evaluate(LOOK);mines=[i+1 for i,x in enumerate(f) if x[1]];print('mines',q,mines)
         assert (mines in([4,5,6,10],[7,8,9,10]) and all((x[0] in('floor.planks','floor.earth','floor.basalt'))==x[1]==x[2]==x[3] for x in f)) if q else ([x[0] for x in f]==['floor.cracked']*3+['floor.flagstone']*3+['floor.mossy']*3+['floor.cracked'] and not mines and not any(x[2] or x[3] for x in f)),f
     assert not m.errs,m.errs
-    p2=b.new_page();p2.add_init_script('window.__manual=true');p2.goto(url+'?debug&floor=9');ready(p2)
+    p2=b.new_page();p2.add_init_script(TUNED(floor=9));p2.goto(url+'?debug');ready(p2)
     T('a run that skipped floors leaves no record, points, gold or hat',p2.evaluate("()=>{const P=proto,V=()=>JSON.stringify([P.SAVE.pts,P.SAVE.gold,P.SAVE.stats,P.SAVE.have]),a=V();P.setMode('dungeon');P.begin();P.gain(50);P.endRun('x');return V()===a}"),lambda v:v);p2.close()
+    # Tune opens from the opening page too; only the dark dungeon, from floor 4
+    pg.click('#tuneGo');pg.wait_for_timeout(200);pg.screenshot(path='shots/tune.png')
+    for k in('upper','mines','depths'):pg.click(f'label[for=t-{k}]')
+    pg.fill('#t-floor','4');pg.click('#tuneX')
+    T('Tune on the opening page says what the next run is made of',ev("()=>{const P=proto;P.setMode('dungeon');P.begin();P.update(1/60);P.render();const r=[P.S.floor,!!P.WORLD.dark,document.getElementById('tune').hidden];P.endRun('x');return r}"),lambda v:v==[4,True,True])
+    ev("()=>{proto.begin();while(proto.choice.open)proto.autoPick()}");pg.click('#tuneBtn');pg.focus('#t-mines');pg.keyboard.press('Space');now=ev("()=>document.getElementById('t-mines').checked");pg.keyboard.press('Space');pg.click('#tuneX')
+    T('Space ticks a box during a run too',[now,ev("()=>{proto.endRun('x');return document.getElementById('t-mines').checked}")],lambda v:v==[True,False])
+    pg.reload();ready(pg);T('and remembers it',ev("()=>['upper','mines','dark','depths','lesson'].map(k=>document.getElementById('t-'+k).checked)"),lambda v:v==[False,False,True,False,False])
     pg.click('#wipe');T('one tap only asks',ev(f"()=>[{SV}.gold>=2000,document.getElementById('wipe').textContent]"),lambda v:v==[True,'Tap again to wipe'])
     with pg.expect_navigation():pg.click('#wipe')
     ready(pg);pg.wait_for_timeout(900)

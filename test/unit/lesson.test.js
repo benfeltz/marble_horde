@@ -29,7 +29,7 @@ test('only a new player gets it, on the first floor of the dungeon', () => {
   assert.equal(isWanted(first, { stats: { runs: 0 } }, false), true);
   assert.equal(isWanted(first, { taught: true }, false), false);
   assert.equal(isWanted(first, { stats: { runs: 1 } }, false), false);
-  assert.equal(isWanted(first, { taught: true, stats: { runs: 9 } }, true), true, 'asked for in the address');
+  assert.equal(isWanted(first, { taught: true, stats: { runs: 9 } }, true), true, 'asked for in Tune');
   assert.equal(isWanted({ mode: 'dungeon', floor: 2 }, {}, true), false);
   assert.equal(isWanted({ mode: 'arena', floor: 1 }, {}, true), false);
 });

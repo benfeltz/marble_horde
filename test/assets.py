@@ -8,10 +8,10 @@ with sync_playwright() as p:
     b=p.chromium.launch(channel='chrome',args=ARGS);bad=[];U=serve()
     def T(name,v,ok):
         print(('ok  ' if ok(v) else 'FAIL'),name,v);bad.append(name) if not ok(v) else None
-    def page(url,routes=()):
+    def page(url,routes=(),js=''):
         pg=b.new_page(viewport={'width':390,'height':780});pg.errs=[];pg.urls=[];pg.on('pageerror',lambda e:pg.errs.append(str(e)));pg.on('request',lambda q:pg.urls.append(q.url))
         for pat,f in routes:pg.route(pat,f)
-        pg.add_init_script('window.__manual=true');pg.goto(url);ready(pg);return pg
+        pg.add_init_script('window.__manual=true;'+js);pg.goto(url);ready(pg);return pg
     PLAY='()=>{const {S,M}=proto;proto.setMode("dungeon");proto.begin();S.floor=3;proto.descend();const m=proto.D.rooms.find(r=>r.id&&r!==proto.D.exit);Object.assign(M,{x:m.cx+4,z:m.cz+4,y:m.y+2,fall:0});for(let i=0;i<70;i++){S.hp=5;S.safe=9;proto.update(1/60);proto.render()}return S.on}'
     pg=page(U)
     T('shipped art all loads',pg.evaluate('()=>[proto.assets.problems,proto.assets.group("core").filter(k=>!proto.assets.has(k))]'),lambda v:v==[[],[]])
@@ -33,8 +33,8 @@ with sync_playwright() as p:
     T('missing and broken files return null',pg.evaluate(L,{'gone':{'src':'models/nope.glb'},'junk':{'src':'manifest.json','type':'model'}}),lambda v:v==[{'gone':None,'junk':None},1])
     T('no page errors',pg.errs,lambda v:v==[])
     g=page(U,[('**/horde.webp',lambda r:r.fulfill(status=404)),('**/chests.webp',lambda r:r.fulfill(status=404)),('**/brazier.webp',lambda r:r.fulfill(status=404))]);T('missing pictures fall back to built-in shapes',[g.evaluate(PLAY),g.evaluate('()=>[proto.hordeS,proto.chestS,proto.crowd.count>0]'),g.errs],lambda v:v==[True,[None,None,True],[]]);g.close()
-    for name,routes,q in [('art switched off',[],'?art=off'),('no manifest',[('**/manifest.json',lambda r:r.abort())],''),('every model corrupt',[('**/*.glb',lambda r:r.fulfill(body='not a model'))],''),('textures and sounds 404',[('**/*.webp',lambda r:r.fulfill(status=404)),('**/*.m4a',lambda r:r.fulfill(status=404))],'')]:
-        g=page(U+q,routes);T('still plays: '+name,[g.evaluate(PLAY),g.errs],lambda v:v==[True,[]]);g.screenshot(path='shots/a2.png') if q else None;g.close()
+    for name,routes,q in [('art switched off',[],'window.__noArt=true'),('no manifest',[('**/manifest.json',lambda r:r.abort())],''),('every model corrupt',[('**/*.glb',lambda r:r.fulfill(body='not a model'))],''),('textures and sounds 404',[('**/*.webp',lambda r:r.fulfill(status=404)),('**/*.m4a',lambda r:r.fulfill(status=404))],'')]:
+        g=page(U,routes,q);T('still plays: '+name,[g.evaluate(PLAY),g.errs],lambda v:v==[True,[]]);g.screenshot(path='shots/a2.png') if q else None;g.close()
     subprocess.run(['node','scripts/build.mjs'],check=True)
     g=page(serve(ROOT/'www').replace('/marble_horde/','/'));T('the packaged app folder plays on its own',[g.evaluate(PLAY),g.errs,g.evaluate('()=>proto.assets.problems')],lambda v:v==[True,[],[]])
     c=b.new_context();g=c.new_page();g.add_init_script("""window.__log=[];window.Capacitor={isNativePlatform:()=>true,Plugins:{Haptics:{impact:async o=>{__log.push(o.style)}},Preferences:{get:async()=>({value:JSON.stringify({pts:42,own:['quake'],cls:'mage'})}),set:async o=>{__log.push(o.key)}}}}""")

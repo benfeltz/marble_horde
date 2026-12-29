@@ -2,7 +2,7 @@
 
 1. Drop the file in `assets/models`, `assets/textures` or `assets/sounds`.
 2. Point an id at it in `assets/manifest.json` and add the id to the `core` group (or `floor.4` to load it just before floor 4).
-3. Reload. If the file is missing or broken, the game draws its built-in shape and logs why. `?art=off` shows only built-in shapes.
+3. Reload. If the file is missing or broken, the game draws its built-in shape and logs why. To see only built-in shapes, set `window.__noArt` before the page loads, as `test/assets.py` does.
 
 | Id | What | Notes |
 | --- | --- | --- |
