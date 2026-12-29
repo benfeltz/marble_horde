@@ -24,8 +24,8 @@ export interface Run {
   quakeT: number;
   /** where you start on this floor */
   sx: number; sz: number;
-  /** a moment of standstill after a big hit, and how much the view shakes */
-  stop: number; shake: number;
+  /** a moment of standstill after a big hit */
+  stop: number;
   /** the arena's waves: how many are still to come, until the next one, and since the last fell */
   queue: number; spawnT: number; gap: number;
 }
