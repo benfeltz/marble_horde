@@ -131,6 +131,9 @@ export function startQuake() {
 /** What the next level takes. */
 export const xpNeed = () => 15 + 7 * (data.lvl - 1);
 
+/** What this many levels take from here, each more than the last. @param {number} levels */
+export const xpFor = levels => levels * xpNeed() + (7 * levels * (levels - 1)) / 2;
+
 /** @param {number} n */
 export const addXp = n => void (data.xp += n);
 

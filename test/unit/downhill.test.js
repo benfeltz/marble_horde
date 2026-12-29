@@ -6,6 +6,7 @@ import * as daily from '../../src/downhill/daily.js';
 import { MEDALS, clock, medalOf, placeFor, timesFrom } from '../../src/downhill/medals.js';
 import { resetPads, stepPads } from '../../src/downhill/pads.js';
 import * as race from '../../src/downhill/race.js';
+import { dailyCards, prizeCard, titleOf } from '../../src/downhill/result.js';
 import { coinSpots, standScarecrows } from '../../src/downhill/track.js';
 import { addEnemy } from '../../src/enemies/newcomers.js';
 import * as roster from '../../src/enemies/roster.js';
@@ -334,4 +335,28 @@ test('a seed always gives the same numbers, and random is put back, even after a
     }),
   );
   assert.equal(Math.random, real);
+});
+
+/* ---------- The cards at the end ---------- */
+
+const ended = { time: 40, place: 1, times: [30, 48, 69], smashed: 12, count: 40, pits: 0, combos: 0 };
+
+test('the card says what made up your time and what to beat', () => {
+  assert.equal(titleOf(ended), 'Silver run! 0:40.0');
+  assert.deepEqual(prizeCard(ended), { name: 'Claim a level', say: '+40 gold. 12 of 40 smashed. Gold was 0:30.0.' });
+  const { say } = prizeCard({ ...ended, pits: 4, combos: 3 });
+  assert.equal(say, '+40 gold. 12 of 40 smashed. Combos: -3s. Pits: +4s. Gold was 0:30.0.');
+  assert.match(prizeCard({ ...ended, place: 0 }).say, /Best medal there is!$/);
+  const none = prizeCard({ ...ended, place: -1 });
+  assert.equal(none.name, 'On to the next floor');
+  assert.match(none.say, /Bronze was 1:09\.0\.$/);
+});
+
+test('the daily says what it paid, and nothing when it paid nothing', () => {
+  const day = { pay: 0, best: 'Your best is 0:39.0.', gold: 'Gold today: 40 of 120.', hoursLeft: 1 };
+  const { again, menu } = dailyCards(ended, day);
+  assert.equal(again.say, 'Your best is 0:39.0. 12 of 40 smashed. Gold was 0:30.0.');
+  assert.equal(menu.say, 'A new track in 1 hour. Gold today: 40 of 120.');
+  assert.match(dailyCards(ended, { ...day, pay: 20, hoursLeft: 5 }).again.say, / \+20 gold\.$/);
+  assert.match(dailyCards(ended, { ...day, hoursLeft: 5 }).menu.say, /in 5 hours/);
 });

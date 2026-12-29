@@ -19,7 +19,7 @@ import { drawMap } from './screen/map.js';
 import { hideMessage, say, stepMessage } from './screen/message.js';
 import { howShaken, shake, shakeAtLeast, shakeTo, stepShake } from './screen/shake.js';
 import { ShockRing } from './screen/shock-ring.js';
-import { addHeart, addXp, chooseMode, clearTimers, countBoss, countGold, countSmash, endCombo, giveLevel, heal, healAll, keepSafe, leaveRun, levelUp, loseHeart, makeSafe, nextFloor, passTime, pointsEarned, readyDouble, run, setBoss, setFloor, setHearts, setMostHearts, setStart, slowOthers, standStill, startQuake, startRun, startWave, stepRun, stepStandstill, stepTimers, stepWave, stopRun, stretchCombo, takeHome, useDouble, xpNeed } from './run/run.js';
+import { addHeart, addXp, chooseMode, clearTimers, countBoss, countGold, countSmash, endCombo, giveLevel, heal, healAll, keepSafe, leaveRun, levelUp, loseHeart, makeSafe, nextFloor, passTime, pointsEarned, readyDouble, run, setBoss, setFloor, setHearts, setMostHearts, setStart, slowOthers, standStill, startQuake, startRun, startWave, stepRun, stepStandstill, stepTimers, stepWave, stopRun, stretchCombo, takeHome, useDouble, xpFor, xpNeed } from './run/run.js';
 import * as running from './run/run.js';
 import { View } from './screen/view.js';
 import { showBreak, showHit } from './enemies/art/pieces.js';
@@ -27,14 +27,15 @@ import { rnd, seeded } from './util.js';
 import { KEEP, arenaWorld, labWorld, denWorld } from './world/arena.js';
 import { dungeonWorld } from './world/dungeon.js';
 import { along, slopeWorld } from './world/slope.js';
-import { clock, medalOf } from './downhill/medals.js';
+import { medalOf } from './downhill/medals.js';
 import * as race from './downhill/race.js';
+import { dailyCards, prizeCard, titleOf } from './downhill/result.js';
 import { resetPads, stepPads } from './downhill/pads.js';
 import { standScarecrows } from './downhill/track.js';
 import * as daily from './downhill/daily.js';
 import * as den from './den/visit.js';
 import { bossSpot, landingSpot, planWave } from './den/waves.js';
-import { cardFor, goldOf, inWords, prizeAt } from './den/prizes.js';
+import { cardFor, goldOf, inWords, prizeAt, sumUp } from './den/prizes.js';
 import { PickupArt } from './pickups/art.js';
 import { ChestArt } from './pickups/chest-art.js';
 import * as chests from './pickups/chests.js';
@@ -68,7 +69,7 @@ import { Scenery } from './scenery/scenery.js';
 import * as attacks from './enemies/attacks/attacks.js';
 import * as bombs from './enemies/attacks/bombs.js';
 import { AttackArt } from './enemies/attacks/art.js';
-import { SHOOTERS, SPECIALS, pickSpecials } from './enemies/kinds/index.js';
+import { SPECIALS, pickSpecials } from './enemies/kinds/index.js';
 import { TraceArt } from './enemies/kinds/traces.js';
 import { HordeArt } from './enemies/art/horde.js';
 import * as graves from './enemies/kinds/graves.js';
@@ -78,6 +79,7 @@ import { TRAITS, bossName, rollBoss } from './enemies/boss/traits.js';
 import { BossArt } from './enemies/boss/art.js';
 import { BIG, GRUNTS } from './enemies/tints.js';
 import * as roster from './enemies/roster.js';
+import { FULL, deepestSideRoom, fillFloor, openSpot } from './enemies/placing.js';
 import { addEnemy } from './enemies/newcomers.js';
 import * as damage from './enemies/damage.js';
 import { stepCrowd } from './enemies/crowd.js';
@@ -182,7 +184,7 @@ function hud(){
  showBoard({hasFloors:run.mode==='dungeon',floor:run.floor,level:run.lvl,wave:run.wave,race:now?{time:race.timeNow()}:undefined,arenaWave:den.isInside()?den.waveNow():undefined},{hp:run.hp,max:run.max,smashed:now?`${now.smashed} of ${now.count}`:run.ko});
 }
 function place(){outfit.moved();const inside=level.hasRooms(),x=inside?run.sx:0,z=inside?run.sz:0;Object.assign(M,{x,y:(inside?ground(x,z).h:0)+6,z,vx:0,vy:0,vz:0,fall:0,air:true});minis.moveTo(x,z);hotStone.clear();makeSafe('placed')}
-function wave(){startWave(tuning.horde,MAX-60);say('Wave '+run.wave,1.3);hud()}
+function wave(){startWave(tuning.horde,FULL);say('Wave '+run.wave,1.3);hud()}
 /* ---------- The arena behind the door ---------- */
 /* Waves until you leave or drop. After each wave the way out opens, and it stays open until you smash something or get hurt.
    src/den/ keeps the visit; here is what it does to the rest of the game. The floor you came from is put back exactly as it was. */
@@ -214,8 +216,8 @@ function leaveDen(alive){
 function denDone(){
  const {back:b,keep}=den.leave();cards.closeCards();sweep();roster.restore(b.enemies);restorePickups(b.pickups);graves.restoreGraves(b.graves);slime.restoreSlime(b.slime);
  level.enterWorld(b.world);level.useDoor();const g=level.door();setWorld(b.world);setStart(g.x+(g.left?3:0),g.z+(g.left?0:3));place();M.y-=4.5;M[g.left?'vx':'vz']=9;view.jumpTo(M.x,M.y,M.z);shakeTo(.6);sfx('boom',.5,.8)||thump(60,.5,.35);
- setHearts(b.hp+keep.filter(k=>k==='heart').length);let up=0,due=0;
- for(const k of keep){if(k==='xp')addXp(10+2*run.floor);if(k==='relic'&&unowned().length>due)due++;else if(k==='relic'||k==='level')addXp(xpNeed()+7*up++)}    // levels open their cards as soon as you are back
+ const won=sumUp(keep,unowned().length);let due=won.relics;
+ setHearts(b.hp+won.hearts);addXp(won.bonuses*(10+2*run.floor)+xpFor(won.levels));                                   // levels open their cards as soon as you are back
  hud();const next=()=>{if(due-->0)openRelics('Arena prize! Take one relic.',next)};next();
 }
 /* the run after a boss: scarecrows stand like bowling pins, and even a slow hit knocks one over */
@@ -232,12 +234,11 @@ function playDaily(){const {floor,seed}=daily.openDay();setFloor(floor);lesson.e
 function dayDone(raced){const d=daily.writeDown(writableSave,{cls:save.cls,...raced});gain(d.pay);tally({ko:run.ko,combo:run.best||0,isRace:true});store();return d}
 function toMenu(){leaveRun();cards.closeCards();race.resetRace();hideGame();hideMessage();opening.open();purse();sayMode()}
 function finish(){
- const raced=race.endRace(),{time:t,place:m}=raced,at=race.medalTimes(),{name,col,prize,gold:pay}=medalOf(m),day=run.mode==='daily'&&dayDone(raced);if(!day)gain(pay);sfx('level',.6)||thump(700,.3,.4);haptic('HEAVY');
- const {smashed,count}=race.smashedOf(run.ko),{pits,combos}=race.adjustments(),why=[`${smashed} of ${count} smashed`];if(combos)why.push(`Combos: -${combos}s`);if(pits)why.push(`Pits: +${pits}s`);
- const better=m<0?2:m-1,next=m?`${medalOf(better).name} was ${clock(at[better])}.`:'Best medal there is!';
- if(day)return showPick(`${name} run! ${clock(t)}`,[cards.starCard('dayGo',col,{name:'Go again',say:`${day.best} ${why.join('. ')}. ${next}${day.pay?` +${day.pay} gold.`:''}`,go:begin}),
-  {id:'dayX',icon:medal('#5a4bb0',HOUSE),name:'Menu',say:`A new track in ${day.hoursLeft} hour${day.hoursLeft===1?'':'s'}. ${day.gold}`,go:toMenu}]);
- showPick(`${name} run! ${clock(t)}`,[cards.starCard('runGo',col,{name:m<0?'On to the next floor':`Claim ${prize}`,say:`+${pay} gold. ${why.join('. ')}. ${next}`,go:prizeFor})]);
+ const ended=race.endRace(),how={...ended,times:race.medalTimes(),...race.smashedOf(run.ko),...race.adjustments()},{col,gold}=medalOf(ended.place),day=run.mode==='daily'&&dayDone(ended);
+ if(!day)gain(gold);sfx('level',.6)||thump(700,.3,.4);haptic('HEAVY');
+ if(!day)return showPick(titleOf(how),[cards.starCard('runGo',col,{...prizeCard(how),go:prizeFor})]);
+ const {again,menu}=dailyCards(how,day);
+ showPick(titleOf(how),[cards.starCard('dayGo',col,{...again,go:begin}),{id:'dayX',icon:medal('#5a4bb0',HOUSE),...menu,go:toMenu}]);
 }
 function prizeFor(){
  const m=race.placeWon();cards.closeCards();
@@ -256,10 +257,7 @@ function endRun(why,wait=1100){ // also how you quit: the points you earned are 
  say(why,9,why!=='Run over');clearTimeout(deadT);deadT=setTimeout(()=>{if(!run.dead)return;leaveRun();hideGame();hideMessage();openTree({reached:run.mode==='dungeon'?'Floor '+run.floor:'Wave '+run.wave,points:run.won,gold:run.gold,hat:run.hat})},wait);   // a slow-motion beat on the board, then straight to the tree
 }
 let deadT=0;
-function spawn(){
- for(let t=0;t<30;t++){const x=rnd(-22,22),z=rnd(-22,22);if(Math.hypot(x-M.x,z-M.z)<11||inPit(x,z))continue;
-  newEnemy(x,z,roster.all().length%9===8,-1);return}
-}
+function spawn(){const at=openSpot(M);if(at)newEnemy(at.x,at.z,roster.all().length%9===8,-1)}
 /* Enemy stats. Health and armor grow with depth; your damage grows with speed, Heavy and level. */
 const deep=()=>level.hasRooms()?run.floor+den.floorsDeeper():1,power=()=>(level.hasRooms()?1+.04*(run.lvl-1):1)*(relic.glass?1.6:1);
 const newEnemy=(x,z,big,rm,kind='grunt',plain=false)=>addEnemy({x,z,big,rm,kind,plain},{depth:deep(),stage:game.stage()});
@@ -269,13 +267,9 @@ const hit=(e,dmg,vx,vy,vz,gen)=>damage.hit(e,dmg,{vx,vy,vz},gen,game),smash=(e,v
 function descend(){
  boosting.refill();nextFloor();race.resetRace();den.resetVisit();for(const k of[0,1])assets.preload(assets.group('floor.'+(run.floor+k)));                                                             // next floor's art loads while you play this one
  const w=dungeonWorld(run.floor);setWorld(w,run.floor>1&&run.floor%3>0&&Math.random()<.5);roster.clear();fires.resetFires();clearPickups();clearFloor();clearTimers();powerups.waitForNext(12);resetPaths();
- const rooms=level.rooms(),exit=level.exitRoom(),st=rooms[0];setStart(st.cx,st.cz);place();teach();view.jumpTo(M.x,M.y-6,M.z);
- for(const m of rooms)if(m!==st){const n=m===exit&&run.floor%3===0?0:(m===exit?16:11)+Math.min(14,run.floor*2);if(!n){spawnBoss(m);continue}
-  const f=run.floor,put=(kind,k)=>{for(let i=0,t=0;i<k&&t<60;t++){const a=rnd(0,1)<.5?-1:1,b=rnd(0,1)<.5?-1:1,x=m.cx+a*(m.hx-rnd(4,6)),z=m.cz+b*(m.hz-rnd(4,6));if(nearPit(x,z,1.2)||roster.all().some(e=>Math.hypot(e.x-x,e.z-z)<2.5))continue;newEnemy(x,z,false,m.id,kind);level.enemyJoined(m.id);i++}};
-  for(const k of pickSpecials(f))put(k,k==='spider'||k==='knight'&&f>6?2:1);
-  if(f>=SHOOTERS.spit.stats.from)put('spit',1+(Math.random()*Math.min(3,(f-1)/2)|0));if(f>=SHOOTERS.turret.stats.from)put('turret',Math.random()*Math.min(3.5,1+f/3)|0);
-  for(let i=0,t=0;i<n&&t<900&&roster.all().length<MAX-60;t++){const x=m.cx+rnd(2-m.hx,m.hx-2),z=m.cz+rnd(2-m.hz,m.hz-2);if(nearPit(x,z,.8))continue;newEnemy(x,z,i%Math.max(5,10-run.floor)===4,m.id);level.enemyJoined(m.id);i++}}
- const side=rooms.filter(m=>m!==st&&m!==exit).sort((a,b)=>b.depth-a.depth)[0];if(side)chests.addChest(side,false,M);          // a small chest in the deepest side room
+ const st=level.rooms()[0];setStart(st.cx,st.cz);place();teach();view.jumpTo(M.x,M.y-6,M.z);
+ fillFloor(run.floor,{boss:m=>{spawnBoss(m)},enemy:(x,z,m,{big=false,kind})=>{newEnemy(x,z,big,m.id,kind);level.enemyJoined(m.id)}});
+ const side=deepestSideRoom();if(side)chests.addChest(side,false,M);          // a small chest in the deepest side room
  say('Floor '+run.floor,1.4);hud();
 }
 function nextStage(){if(!level.hasRooms())wave();else if(level.isSlope())descend()}                                                                               // dungeon picks come from levels, mid-floor
@@ -345,10 +339,8 @@ function stepDungeon(dt){
  if(!M.air&&!M.fall&&!nearPit(M.x,M.z,3)&&isFloor(M.x,M.z))setStart(M.x,M.z);
  stepPaths(dt,M.x,M.z);
 }
-function stepDoor(){ // roll into it on purpose: a bounce off the wall isn't enough
- if(!level.isDoorOpen()||M.fall)return;const d=level.door(),q=d.left?M.x-d.x:M.z-d.z,l=d.left?M.z-d.z:M.x-d.x,push=d.left?stick.sy-stick.sx:stick.sx+stick.sy;
- if(q<R+.35&&Math.abs(l)<1.6&&push>.35&&M.y<d.y+3)enterDen();
-}
+const stepDoor=()=>{if(level.isDoorOpen()&&!M.fall&&den.isGoingIn(level.door(),M,{radius:R,push:pushed()}))enterDen()};
+const pushed=()=>({x:stick.sx-stick.sy,z:-stick.sx-stick.sy});                                                                              // which way you push, in the level's own directions
 /* What a smash means for you; what it does to the enemies is in src/enemies/damage.js */
 function reward(e,gen){
  if(relic.thirst&&(run.ko+1)%30===0)heal();
@@ -423,7 +415,7 @@ const game={marble:M,time:()=>run.time,isSlowed:()=>run.slow>0,isFrozen:powerups
  pound:(e,r)=>{sfx('hit',.5,.7)||thump(90,.35,.2);shake(.12,.6);if(Math.hypot(M.x-e.x,M.z-e.z)<r+R*.4&&M.y-R<e.y+1&&!immune()&&!M.fall)hurt()},
  meetBoss,slam,pull:(vx,vz)=>{if(!M.fall&&!ability.isShielded()){M.vx+=vx;M.vz+=vz}},addHelper:(x,z,rm)=>{newEnemy(x,z,false,rm,'grunt',true).awake=true;level.enemyJoined(rm)},
  you:{get radius(){return R},get smashSpeed(){return tuning.smash},get topSpeed(){return tuning.top},get heavy(){return skill.heavy},get power(){return skill.power}},isOn:()=>run.on,isShielded:()=>ability.isShielded(),isRushing:powerups.isRushing,isSafe:()=>run.safe>0,isImmune:immune,isRacing:()=>race.isRacing(),
- speed,isFast:()=>speed()>=tuning.top*.72,power,enemySpeed:()=>tuning.espeed,stage:()=>level.hasRooms()?run.floor:run.wave,isWayOutOpen:()=>den.isWayOutOpen(),hurt,push:()=>({x:stick.sx-stick.sy,z:-stick.sx-stick.sy}),burst:({x,y,z},{radius,kill,damage:d,colour})=>burst(x,y,z,radius,kill,colour,d),useDoubles:()=>{return (useDouble()?2:1)*(relic.feather&&M.air?2:1)},
+ speed,isFast:()=>speed()>=tuning.top*.72,power,enemySpeed:()=>tuning.espeed,stage:()=>level.hasRooms()?run.floor:run.wave,isWayOutOpen:()=>den.isWayOutOpen(),hurt,push:pushed,burst:({x,y,z},{radius,kill,damage:d,colour})=>burst(x,y,z,radius,kill,colour,d),useDoubles:()=>{return (useDouble()?2:1)*(relic.feather&&M.air?2:1)},
  clang:(e,p,isBoss)=>showHit(bits,e,{x:M.x,z:M.z,radius:R,isBoss}),breakUp:(e,p,gen)=>{if(!e.fell){commit();showBreak(bits,e,M,p,gen)}},reward,score,roomEmpty:id=>{if(!race.isRacing()&&!den.isInside())roomCleared(level.rooms()[id])},
  bossDown,dropHeart:(x,z)=>{powerups.putDown('heart',{x,y:groundY(x,z),z},20)}};
 /* The snake's slime saps your speed. */

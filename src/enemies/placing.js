@@ -1,0 +1,84 @@
+// Where enemies stand when a floor is new, and where the arena mode lets the next one in. The order of the random draws matters to the recorded runs.
+import { rnd } from '../util.js';
+import { exitRoom, inPit, nearPit, rooms } from '../world/level.js';
+import { SHOOTERS, pickSpecials } from './kinds/index.js';
+import * as roster from './roster.js';
+
+const BOSS_EVERY = 3; // floors
+/** Room kept free in the roster for those that turn up later: helpers, bones that rise. */
+export const FULL = roster.MOST - 60;
+
+/** @typedef {import('../../types/world').Room} Room */
+/** `enemy` puts one down, `boss` the boss of a room. @typedef {{enemy: (x: number, z: number, room: Room, more: {big?: boolean, kind?: string}) => void, boss: (room: Room) => void}} Hands */
+
+const isCrowded = (x, z) => nearPit(x, z, 1.2) || roster.all().some(e => Math.hypot(e.x - x, e.z - z) < 2.5);
+
+/** One kind, near the corners of the room and apart from each other. @param {Room} room @param {string} kind @param {number} count @param {Hands['enemy']} enemy */
+function putInCorners(room, kind, count, enemy) {
+  for (let i = 0, tries = 0; i < count && tries < 60; tries++) {
+    const left = rnd(0, 1) < 0.5 ? -1 : 1;
+    const top = rnd(0, 1) < 0.5 ? -1 : 1;
+    const x = room.cx + left * (room.hx - rnd(4, 6));
+    const z = room.cz + top * (room.hz - rnd(4, 6));
+    if (isCrowded(x, z)) continue;
+    enemy(x, z, room, { kind });
+    i++;
+  }
+}
+
+/** The crowd, all over the room. Deeper down more of them are big. @param {Room} room @param {number} count @param {number} floor @param {Hands['enemy']} enemy */
+function putCrowd(room, count, floor, enemy) {
+  const everyBig = Math.max(5, 10 - floor);
+  for (let i = 0, tries = 0; i < count && tries < 900 && roster.all().length < FULL; tries++) {
+    const x = room.cx + rnd(2 - room.hx, room.hx - 2);
+    const z = room.cz + rnd(2 - room.hz, room.hz - 2);
+    if (nearPit(x, z, 0.8)) continue;
+    enemy(x, z, room, { big: i % everyBig === 4 });
+    i++;
+  }
+}
+
+/** @param {number} floor @param {Room} room @param {Hands['enemy']} enemy */
+function putSpecials(floor, room, enemy) {
+  for (const kind of pickSpecials(floor)) {
+    const isPair = kind === 'spider' || (kind === 'knight' && floor > 6);
+    putInCorners(room, kind, isPair ? 2 : 1, enemy);
+  }
+  const { spit, turret } = SHOOTERS;
+  if (floor >= spit.stats.from) {
+    putInCorners(room, 'spit', 1 + ((Math.random() * Math.min(3, (floor - 1) / 2)) | 0), enemy);
+  }
+  if (floor >= turret.stats.from) {
+    putInCorners(room, 'turret', (Math.random() * Math.min(3.5, 1 + floor / 3)) | 0, enemy);
+  }
+}
+
+/** Every room but the one you start in. Every third floor a boss has the exit room to itself. @param {number} floor @param {Hands} hands */
+export function fillFloor(floor, { enemy, boss }) {
+  const [, ...others] = rooms();
+  for (const room of others) {
+    const isExit = room === exitRoom();
+    if (isExit && floor % BOSS_EVERY === 0) {
+      boss(room);
+      continue;
+    }
+    putSpecials(floor, room, enemy);
+    putCrowd(room, (isExit ? 16 : 11) + Math.min(14, floor * 2), floor, enemy);
+  }
+}
+
+/** For the chest: the side room that is furthest in, if there is one. @returns {Room | undefined} */
+export function deepestSideRoom() {
+  const [, ...others] = rooms();
+  return others.filter(m => m !== exitRoom()).sort((a, b) => b.depth - a.depth)[0];
+}
+
+/** A place in the arena mode, not too near the marble. Null if it can't find one. @param {{x: number, z: number}} marble */
+export function openSpot(marble) {
+  for (let tries = 0; tries < 30; tries++) {
+    const x = rnd(-22, 22);
+    const z = rnd(-22, 22);
+    if (Math.hypot(x - marble.x, z - marble.z) >= 11 && !inPit(x, z)) return { x, z };
+  }
+  return null;
+}

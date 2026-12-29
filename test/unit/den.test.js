@@ -1,7 +1,7 @@
 // The arena behind the gates: waves, the way out, prizes and the card at the end. `just unit`.
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, mock, test } from 'node:test';
-import { cardFor, goldOf, inWords, isBossWave, keptFrom, prizeAt, prizesOf } from '../../src/den/prizes.js';
+import { cardFor, goldOf, inWords, isBossWave, keptFrom, prizeAt, prizesOf, sumUp } from '../../src/den/prizes.js';
 import * as den from '../../src/den/visit.js';
 import { bossSpot, landingSpot, planWave } from '../../src/den/waves.js';
 import { SPECIALS } from '../../src/enemies/kinds/index.js';
@@ -252,4 +252,24 @@ test('what the card says', () => {
     button: 'Back to the dungeon',
     say: 'The crown is yours: put it on under Your marble. One wave is not enough to keep a prize. Leave by the hole next time.',
   });
+});
+
+test('what you bring home: a relic you already have them all of becomes a level', () => {
+  const keep = ['xp', 'heart', 'level', 'xp', 'relic', 'relic'];
+  assert.deepEqual(sumUp(keep, 9), { hearts: 1, bonuses: 2, relics: 2, levels: 1 });
+  assert.deepEqual(sumUp(keep, 1), { hearts: 1, bonuses: 2, relics: 1, levels: 2 });
+  assert.deepEqual(sumUp([], 9), { hearts: 0, bonuses: 0, relics: 0, levels: 0 });
+});
+
+test('you go into the arena only by pushing into its gate', () => {
+  const you = { radius: 0.6, push: { x: -1, z: 0 } };
+  const gate = { x: 10, y: 0, z: 4, left: true };
+  const at = { x: 10.8, y: 0.6, z: 4 };
+  assert.equal(den.isGoingIn(gate, at, you), true);
+  assert.equal(den.isGoingIn(gate, at, { ...you, push: { x: 0.2, z: 1 } }), false, 'only bouncing off it');
+  assert.equal(den.isGoingIn(gate, { ...at, x: 11.1 }, you), false, 'too far');
+  assert.equal(den.isGoingIn(gate, { ...at, z: 6 }, you), false, 'next to it');
+  assert.equal(den.isGoingIn(gate, { ...at, y: 4 }, you), false, 'over it');
+  const right = { x: 4, y: 0, z: 10 };
+  assert.equal(den.isGoingIn(right, { x: 4, y: 0.6, z: 10.8 }, { radius: 0.6, push: { x: 0, z: -1 } }), true);
 });
