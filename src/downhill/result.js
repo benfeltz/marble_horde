@@ -24,6 +24,13 @@ function story(run) {
 /** @param {Run} run */
 export const titleOf = ({ place, time }) => `${medalOf(place).name} run! ${clock(time)}`;
 
+/** Gold: a relic, silver: a level, bronze: a heart. If there is none left, the next best. @param {number} place the medal, -1 for none @param {{relics: number, skills: number}} left */
+export function prizeFor(place, left) {
+  if (place < 0) return null;
+  if (place === 0 && left.relics) return 'relic';
+  return place < 2 && left.skills ? 'level' : 'heart';
+}
+
 /** Between two floors: your prize, and on you go. @param {Run} run */
 export function prizeCard(run) {
   const { prize, gold } = medalOf(run.place);

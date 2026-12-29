@@ -12,7 +12,8 @@ import { skill } from '../skills/levels.js';
 import * as minis from '../skills/minis.js';
 import { UP } from '../skills/table.js';
 import { sfx, thump } from '../sound/play.js';
-import { offer, refreshBoard } from './report.js';
+import { offer } from './offer.js';
+import { refreshBoard } from './report.js';
 import { ball } from './stage.js';
 
 const HEARTS = 5;

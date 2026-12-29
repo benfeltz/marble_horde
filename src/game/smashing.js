@@ -2,6 +2,7 @@
 import * as den from '../den/visit.js';
 import * as race from '../downhill/race.js';
 import { showBreak, showHit } from '../enemies/art/pieces.js';
+import { ALONE } from '../enemies/damage.js';
 import * as roster from '../enemies/roster.js';
 import * as boosting from '../marble/boost.js';
 import { marble, radiusNow } from '../marble/marble.js';
@@ -26,7 +27,6 @@ import { bits, feel } from './stage.js';
 
 /** @typedef {import('../../types/enemies').Enemy} Enemy */
 
-const ALONE = 9; // `gen` of fire and blasts: not your own hit, nor a body you threw
 const TOP_PITCH = 24; // the combo after which smashes sound no higher
 
 /* ---------- You hit one ---------- */
@@ -52,6 +52,7 @@ const givesLoot = e => level.hasRooms() && !race.isRacing() && !den.isInside() &
 function reward(e, gen) {
   if (relic.thirst && (run.ko + 1) % 30 === 0) heal();
   if (gen < ALONE) {
+    // your own hit, or a body you threw
     fillBoost();
     if (skill.embers && Math.random() < 0.3 * skill.embers) fires.light(e.x, e.z, 1.8);
     plow();

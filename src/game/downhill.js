@@ -3,7 +3,7 @@ import * as daily from '../downhill/daily.js';
 import { medalOf } from '../downhill/medals.js';
 import { resetPads } from '../downhill/pads.js';
 import * as race from '../downhill/race.js';
-import { dailyCards, prizeCard, titleOf } from '../downhill/result.js';
+import { dailyCards, prizeCard, prizeFor, titleOf } from '../downhill/result.js';
 import { standScarecrows } from '../downhill/track.js';
 import * as roster from '../enemies/roster.js';
 import * as boosting from '../marble/boost.js';
@@ -24,7 +24,9 @@ import { toMenu } from './ending.js';
 import { descend } from './floors.js';
 import { newEnemy } from './game.js';
 import { lookAtStart, putDown, sweep } from './place.js';
-import { gainGold, offer, refreshBoard } from './report.js';
+import { gainGold } from './gold.js';
+import { offer } from './offer.js';
+import { refreshBoard } from './report.js';
 import { assets, enterLevel, lesson, scenery } from './stage.js';
 import { offerRelics, offerSkills, skillsLeft } from './upgrades.js';
 
@@ -88,15 +90,14 @@ export function finishRace(again) {
   offer(titleOf(how), [cards.starCard('dayGo', col, { ...words.again, go: again }), menu]);
 }
 
-/** Gold: a relic, silver: a level, bronze: a heart. If there is none left, the next best. */
 function takePrize() {
-  const place = race.placeWon();
+  const prize = prizeFor(race.placeWon(), { relics: unowned().length, skills: skillsLeft().length });
   cards.closeCards();
-  if (place === 0 && unowned().length) return offerRelics('Gold! Take one relic.', descend);
-  if ((place === 0 || place === 1) && skillsLeft().length) {
+  if (prize === 'relic') return offerRelics('Gold! Take one relic.', descend);
+  if (prize === 'level') {
     giveLevel();
     return offerSkills(descend);
   }
-  if (place >= 0) heal();
+  if (prize === 'heart') heal();
   descend();
 }

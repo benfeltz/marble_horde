@@ -1,5 +1,6 @@
 // A boss comes, lands and falls. How it thinks and fights is in src/enemies/boss/.
 import * as den from '../den/visit.js';
+import { ALONE } from '../enemies/damage.js';
 import * as attacks from '../enemies/attacks/attacks.js';
 import { makeBoss, makeHalf } from '../enemies/boss/boss.js';
 import { bossName, rollBoss } from '../enemies/boss/traits.js';
@@ -20,7 +21,6 @@ import { ring } from './stage.js';
 
 /** @typedef {import('../../types/enemies').Boss} Boss */
 
-const ALONE = 9; // `gen` for a smash that sets off nothing else
 const HALF = 3; // metres: smaller than this is half of one that split
 
 /** Every third floor, with one trait from each list. In the arena behind a gate it is at least as tough as the first. @param {import('../../types/world').Room} room @param {any} [traits] */

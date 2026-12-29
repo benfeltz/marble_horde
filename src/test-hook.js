@@ -26,7 +26,7 @@ import { descend, roomCleared } from './game/floors.js';
 import { game, hit, newEnemy } from './game/game.js';
 import { artReady } from './game/loading.js';
 import { setClass, setMode } from './game/menus.js';
-import { gainGold } from './game/report.js';
+import { gainGold } from './game/gold.js';
 import { boost, useAbility } from './game/rolling.js';
 import { hits } from './game/smashing.js';
 import * as stage from './game/stage.js';

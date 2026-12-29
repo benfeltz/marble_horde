@@ -1,4 +1,4 @@
-// Draws a frame, and says which music fits it. It changes nothing in the game.
+// Draws a frame, and says which music fits it. It changes nothing in the game, only remembers that you've had the first lesson.
 import * as ability from '../classes/ability.js';
 import * as den from '../den/visit.js';
 import * as race from '../downhill/race.js';

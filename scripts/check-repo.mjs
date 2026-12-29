@@ -19,7 +19,7 @@ for (const f of readdirSync('src', { recursive: true }).filter(name => name.ends
 
 // Files that import each other in a circle load in an order nobody chose, and can't be understood or tested one at a time.
 const sources = readdirSync('src', { recursive: true }).filter(name => name.endsWith('.js'));
-const imports = Object.fromEntries(sources.map(f => [f, [...read('src/' + f).matchAll(/^(?:import|export)[^'"]*? from '(\.[^']+)'/gm)].map(([, to]) => join(dirname(f), to))]));
+const imports = Object.fromEntries(sources.map(f => [f, [...read('src/' + f).matchAll(/^(?:import|export)\b(?:[^'"]*?\bfrom)?\s*['"](\.[^'"]+)['"]/gm)].map(([, to]) => join(dirname(f), to))]));
 const settled = new Set();
 function follow(f, path) {
   if (path.includes(f)) return void bad.push('These import each other: ' + [...path.slice(path.indexOf(f)), f].join(' -> '));

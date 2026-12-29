@@ -15,7 +15,8 @@ import { hideMessage, say } from '../screen/message.js';
 import { sfx } from '../sound/play.js';
 import { leaveArena } from './arena.js';
 import { burst } from './game.js';
-import { gainGold, refreshBoard, showMode, showPoints, showPurse } from './report.js';
+import { gainGold } from './gold.js';
+import { refreshBoard, showMode, showPoints, showPurse } from './report.js';
 import { wardrobe } from './stage.js';
 
 const WORDS_STAY = 9; // seconds, longer than the wait

@@ -6,7 +6,7 @@ import * as daily from '../../src/downhill/daily.js';
 import { MEDALS, clock, medalOf, placeFor, timesFrom } from '../../src/downhill/medals.js';
 import { resetPads, stepPads } from '../../src/downhill/pads.js';
 import * as race from '../../src/downhill/race.js';
-import { dailyCards, prizeCard, titleOf } from '../../src/downhill/result.js';
+import { dailyCards, prizeCard, prizeFor, titleOf } from '../../src/downhill/result.js';
 import { coinSpots, standScarecrows } from '../../src/downhill/track.js';
 import { addEnemy } from '../../src/enemies/newcomers.js';
 import * as roster from '../../src/enemies/roster.js';
@@ -359,4 +359,19 @@ test('the daily says what it paid, and nothing when it paid nothing', () => {
   assert.equal(menu.say, 'A new track in 1 hour. Gold today: 40 of 120.');
   assert.match(dailyCards(ended, { ...day, pay: 20, hoursLeft: 5 }).again.say, / \+20 gold\.$/);
   assert.match(dailyCards(ended, { ...day, hoursLeft: 5 }).menu.say, /in 5 hours/);
+});
+
+test('gold gives a relic, silver a level, bronze a heart, and what you have all of gives the next best', () => {
+  const all = { relics: 3, skills: 3 };
+  assert.deepEqual(
+    [-1, 0, 1, 2].map(place => prizeFor(place, all)),
+    [null, 'relic', 'level', 'heart'],
+  );
+  assert.equal(prizeFor(0, { ...all, relics: 0 }), 'level');
+  assert.equal(prizeFor(0, { relics: 0, skills: 0 }), 'heart');
+  assert.equal(prizeFor(1, { ...all, skills: 0 }), 'heart');
+});
+
+test('a gold medal claims its relic', () => {
+  assert.equal(prizeCard({ ...ended, place: 0 }).name, 'Claim a relic');
 });

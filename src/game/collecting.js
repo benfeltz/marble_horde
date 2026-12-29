@@ -18,7 +18,8 @@ import { sfx, thump } from '../sound/play.js';
 import { isSlope } from '../world/level.js';
 import { descend } from './floors.js';
 import { burst, depth, game } from './game.js';
-import { gainGold, refreshBoard } from './report.js';
+import { gainGold } from './gold.js';
+import { refreshBoard } from './report.js';
 import { bits } from './stage.js';
 import { offerSkills, skillsLeft } from './upgrades.js';
 

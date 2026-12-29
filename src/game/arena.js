@@ -23,7 +23,9 @@ import * as level from '../world/level.js';
 import { spawnBoss } from './bosses.js';
 import { depth, newEnemy, pushed } from './game.js';
 import { lookAtStart, putDown, sweep } from './place.js';
-import { gainGold, offer, refreshBoard } from './report.js';
+import { gainGold } from './gold.js';
+import { offer } from './offer.js';
+import { refreshBoard } from './report.js';
 import { assets, enterLevel, scenery, view, wardrobe } from './stage.js';
 import { offerRelics } from './upgrades.js';
 
