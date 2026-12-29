@@ -1,6 +1,7 @@
 // What happens when the marble touches an enemy: fast enough and it takes a hit, too slow and you do.
 import { isFloor } from '../world/level.js';
 import { hit } from './damage.js';
+import { isFixed } from './kinds/index.js';
 
 /** @typedef {import('../../types/enemies').Enemy} Enemy */
 /** @typedef {import('../../types/enemies').Boss} Boss */
@@ -95,11 +96,11 @@ function bump(e, { nx, nz, into }, game) {
     const back = e.big ? 1.5 : 1;
     M.vx -= back * into * nx;
     M.vz -= back * into * nz;
-    if (e.kind !== 'turret') {
+    if (!isFixed(e)) {
       e.kx += nx * into;
       e.kz += nz * into;
     }
   }
-  const harmless = e.dummy || e.kind === 'turret' || e.stun > 0 || e.guardT > game.time();
+  const harmless = e.dummy || isFixed(e) || e.stun > 0 || e.guardT > game.time();
   if (!harmless && !game.isImmune() && !game.isFrozen()) game.hurt();
 }

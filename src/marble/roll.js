@@ -4,7 +4,7 @@ import { isRushing } from '../pickups/powerups.js';
 import { relic } from '../pickups/relics.js';
 import { clamp } from '../util.js';
 import { ground, inPit, isFloor } from '../world/level.js';
-import { GRAVITY } from '../world/shared.js';
+import { GRAVITY } from '../world/physics.js';
 import * as sling from '../world/sling.js';
 import { mudAt, resetSurfaces, splashes, wade } from '../world/surfaces.js';
 import { bounceOffColumn, bounceOffEdges, stepWeb } from './bumps.js';

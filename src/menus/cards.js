@@ -1,5 +1,5 @@
 // Shows cards to choose from, and knows whether any are up: the game stands still then. What they say comes from whoever shows them.
-// In main.js go through `showPick`, which also lets go of the finger that steers.
+// During a run go through `offer` (src/game/offer.js), which also lets go of the finger that steers.
 import { STAR, medal } from './icons.js';
 
 /** `icon`: svg. `say`: the line under the name. `go`: what choosing it does. @typedef {{id: string, icon: string, name: string, say: string, go: () => void}} Card */

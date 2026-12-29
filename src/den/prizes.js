@@ -45,3 +45,10 @@ export function cardFor({ alive, wave, done, keep, trophy }) {
     : 'Clear a wave to win a prize.';
   return { title, button: 'Back to the dungeon', say: yours + why };
 }
+
+/** What the prizes come to. A relic is a level once you have them all. @param {readonly string[]} keep @param {number} relicsLeft */
+export function sumUp(keep, relicsLeft) {
+  const count = kind => keep.filter(k => k === kind).length;
+  const relics = Math.min(count('relic'), relicsLeft);
+  return { hearts: count('heart'), bonuses: count('xp'), relics, levels: count('level') + count('relic') - relics };
+}

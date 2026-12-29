@@ -4,7 +4,7 @@ import { beforeEach, test } from 'node:test';
 import { blast } from '../../src/enemies/damage.js';
 import { addEnemy } from '../../src/enemies/newcomers.js';
 import * as roster from '../../src/enemies/roster.js';
-import { resetSkills, stepSkills } from '../../src/skills/effects.js';
+import { resetSkills, stepSkills } from '../../src/skills/step.js';
 import * as fires from '../../src/skills/fires.js';
 import * as levels from '../../src/skills/levels.js';
 import * as minis from '../../src/skills/minis.js';
@@ -19,7 +19,11 @@ let now;
 
 /** @returns {any} */
 const add = (x, z, more = {}) =>
-  Object.assign(addEnemy({ x, z, rm: -1, plain: true }, { depth: 1, stage: 1 }), { t: 1, s: 1, hp: 50, y: 0 }, more);
+  Object.assign(
+    addEnemy({ x, z, rm: -1, plain: true }, { depth: 1, floorOrWave: 1 }),
+    { t: 1, s: 1, hp: 50, y: 0 },
+    more,
+  );
 const learn = wish => {
   for (const [k, n] of Object.entries(wish)) for (let i = 0; i < n; i++) levels.raise(k);
 };
@@ -46,7 +50,7 @@ beforeEach(() => {
     time: () => now,
     speed: () => Math.hypot(game.marble.vx, game.marble.vz),
     power: () => 1,
-    stage: () => 1,
+    floorOrWave: () => 1,
     groundY: () => 0,
     effect: name => effects.push(name),
     clang: nothing, breakUp: nothing, reward: nothing, score: nothing, roomEmpty: nothing,
@@ -417,13 +421,12 @@ test('a level-up picks up to three different ones from what is on offer', () => 
   assert.deepEqual(levels.pickThree(save), []);
 });
 
-test('unlocking takes the points, and only when you have them', () => {
+test('you can unlock a skill only with the points for it, once, and in order', () => {
   const save = { own: [], pts: UP.embers.cost };
   assert.equal(levels.canAfford({ ...save, pts: save.pts - 1 }, 'embers'), false);
-  assert.equal(levels.buy(save, 'loop'), false, 'needs another first');
+  assert.equal(levels.canAfford(save, 'loop'), false, 'needs another first');
   assert.equal(levels.canSpend(save), true);
   assert.equal(levels.canSpend({ own: [], pts: 0 }), false);
-  assert.equal(levels.buy(save, 'embers'), true);
-  assert.deepEqual(save, { own: ['embers'], pts: 0 });
-  assert.equal(levels.buy(save, 'embers'), false);
+  assert.equal(levels.canAfford(save, 'embers'), true);
+  assert.equal(levels.canAfford({ own: ['embers'], pts: 99 }, 'embers'), false);
 });

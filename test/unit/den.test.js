@@ -1,7 +1,7 @@
 // The arena behind the gates: waves, the way out, prizes and the card at the end. `just unit`.
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, mock, test } from 'node:test';
-import { cardFor, goldOf, inWords, isBossWave, keptFrom, prizeAt, prizesOf } from '../../src/den/prizes.js';
+import { cardFor, goldOf, inWords, isBossWave, keptFrom, prizeAt, prizesOf, sumUp } from '../../src/den/prizes.js';
 import * as den from '../../src/den/visit.js';
 import { bossSpot, landingSpot, planWave } from '../../src/den/waves.js';
 import { SPECIALS } from '../../src/enemies/kinds/index.js';
@@ -27,13 +27,14 @@ let plan;
 const step = (seconds, marble = away) => {
   for (let i = 0; i < Math.round(seconds / DT); i++) den.stepVisit(DT, marble, doing);
 };
-const add = (more = {}) => Object.assign(addEnemy({ x: 5, z: 5, rm: 0, plain: true }, { depth: 1, stage: 1 }), more);
+const add = (more = {}) =>
+  Object.assign(addEnemy({ x: 5, z: 5, rm: 0, plain: true }, { depth: 1, floorOrWave: 1 }), more);
 
 beforeEach(() => {
   level.enterWorld(denWorld(2));
   roster.clear();
   said = [];
-  plan = { kinds: ['spit', 'ram'], count: 5, boss: false };
+  plan = { kinds: ['toad', 'ram'], count: 5, boss: false };
   den.enter(home);
   doing = {
     openWayOut: () => den.setWayOut(true) && said.push('open'),
@@ -99,7 +100,7 @@ test('a rest, then everyone lands one after another, grunts last', () => {
   step(0.1);
   assert.ok(said.length > 1 && said.length < 6, 'not all at once');
   step(0.3);
-  assert.deepEqual(said.slice(1, 6), ['ram', 'spit', 'grunt', 'grunt', 'grunt']);
+  assert.deepEqual(said.slice(1, 6), ['ram', 'toad', 'grunt', 'grunt', 'grunt']);
 });
 
 test('a wave is done when nobody is left standing, and the next comes after a rest', () => {
@@ -141,7 +142,7 @@ test('how many come: more each wave and floor, a hundred at most, and eight with
 test('what comes: toads from wave two, specials by depth, twice as many from wave five', () => {
   const kinds = (wave, depth) => {
     const all = planWave({ wave, floor: 2, depth }).kinds;
-    return [all.filter(k => k === 'spit').length, all.filter(k => k in SPECIALS).length];
+    return [all.filter(k => k === 'toad').length, all.filter(k => k in SPECIALS).length];
   };
   assert.deepEqual(kinds(1, 9), [0, 0]);
   assert.deepEqual(kinds(2, 3), [1, 0]);
@@ -252,4 +253,24 @@ test('what the card says', () => {
     button: 'Back to the dungeon',
     say: 'The crown is yours: put it on under Your marble. One wave is not enough to keep a prize. Leave by the hole next time.',
   });
+});
+
+test('what you bring home: a relic you already have them all of becomes a level', () => {
+  const keep = ['xp', 'heart', 'level', 'xp', 'relic', 'relic'];
+  assert.deepEqual(sumUp(keep, 9), { hearts: 1, bonuses: 2, relics: 2, levels: 1 });
+  assert.deepEqual(sumUp(keep, 1), { hearts: 1, bonuses: 2, relics: 1, levels: 2 });
+  assert.deepEqual(sumUp([], 9), { hearts: 0, bonuses: 0, relics: 0, levels: 0 });
+});
+
+test('you go into the arena only by pushing into its gate', () => {
+  const you = { radius: 0.6, push: { x: -1, z: 0 } };
+  const gate = { x: 10, y: 0, z: 4, left: true };
+  const at = { x: 10.8, y: 0.6, z: 4 };
+  assert.equal(den.isGoingIn(gate, at, you), true);
+  assert.equal(den.isGoingIn(gate, at, { ...you, push: { x: 0.2, z: 1 } }), false, 'only bouncing off it');
+  assert.equal(den.isGoingIn(gate, { ...at, x: 11.1 }, you), false, 'too far');
+  assert.equal(den.isGoingIn(gate, { ...at, z: 6 }, you), false, 'next to it');
+  assert.equal(den.isGoingIn(gate, { ...at, y: 4 }, you), false, 'over it');
+  const right = { x: 4, y: 0, z: 10 };
+  assert.equal(den.isGoingIn(right, { x: 4, y: 0.6, z: 10.8 }, { radius: 0.6, push: { x: 0, z: -1 } }), true);
 });

@@ -1,6 +1,6 @@
 // How each kind of enemy moves in its pictures. Bosses have their own in ../boss/art.js. Looks only.
 import { hop, stride } from '../../sprites.js';
-import { SHOOTERS, isSpecial } from './index.js';
+import { SHOOTERS, isFixed, isSpecial } from './index.js';
 
 /** @typedef {import('../../../types/enemies').Enemy} Enemy */
 /** `dt`: since the last picture. @typedef {{time: number, dt: number, frozen: boolean, marble: {x: number, z: number}}} Now */
@@ -18,7 +18,7 @@ function walk(e, dt, length, fast = false) {
 const reel = (e, time) => Math.sin(time * 9 + e.ph) * 0.13;
 const isReeling = e => e.stun > 0 && e.awake;
 
-const isIdle = (e, frozen) => !!e.mode || frozen || !e.awake || e.kind === 'turret' || e.stun > 0;
+const isIdle = (e, frozen) => !!e.mode || frozen || !e.awake || isFixed(e) || e.stun > 0;
 
 /** @type {Record<string, (e: Enemy, now: Now) => Pose>} */
 const POSE = {
@@ -58,10 +58,10 @@ const POSE = {
     const a = (Math.PI / 2) * (e.wk - 0.5);
     return [frame, Math.abs(Math.sin(a)) * 0.1, Math.cos(a) * (e.big ? 0.09 : 0.07)];
   },
-  spit(e, { dt, frozen, marble }) {
+  toad(e, { dt, frozen, marble }) {
     if (e.mode) return [2, 0, 0];
     stride(e, dt, 2.1 * e.s);
-    const near = Math.hypot(e.x - marble.x, e.z - marble.z) < SHOOTERS.spit.stats.range;
+    const near = Math.hypot(e.x - marble.x, e.z - marble.z) < SHOOTERS.toad.stats.range;
     if (e.awake && e.atk < 0.4 && !frozen && near) return [1, 0, 0]; // cheeks fill before it spits
     if (isIdle(e, frozen) || e.still >= 0.1) return [0, 0, 0];
     const [frame, up] = hop(e.wk);

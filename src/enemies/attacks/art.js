@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import * as attacks from './attacks.js';
 import * as bombs from './bombs.js';
+import { AIM } from '../kinds/turret.js';
+import { LINE } from '../kinds/ram.js';
 import { flatMesh } from '../flat-mesh.js';
 
 /** @typedef {Readonly<import('../../../types/attacks').Attack>} Attack */
@@ -133,7 +135,7 @@ export class AttackArt {
     at.position.set(e.x, e.y + 0.12, e.z);
     at.rotation.set(0, boss ? Math.atan2(e.ux, e.uz) : Math.atan2(e.ax, e.az), 0);
     if (boss) at.scale.set(3.2, 1, e.b.move === 'charge' ? 26 : 12);
-    else at.scale.set(ram ? 1.7 : 0.25 + 0.5 * (1 - e.wind / 0.85), 1, ram ? (e.len ?? 21) : 17);
+    else at.scale.set(ram ? 1.7 : 0.25 + 0.5 * (1 - e.wind / AIM), 1, ram ? (e.len ?? LINE) : 17);
     put(this.#line);
   }
 

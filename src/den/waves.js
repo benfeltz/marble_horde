@@ -13,7 +13,7 @@ const CLEAR = 11; // metres from you
 export function planWave({ wave, floor, depth }) {
   /** @type {string[]} */
   const kinds = [];
-  for (let i = 1; i < Math.min(6, wave); i++) kinds.push('spit');
+  for (let i = 1; i < Math.min(6, wave); i++) kinds.push('toad');
   if (wave > 1 && depth >= 4) kinds.push(...pickSpecials(depth));
   if (wave > 4) kinds.push(...pickSpecials(depth));
   // Only now, though a boss needs no pack: the draws above must happen, or every later one would differ.

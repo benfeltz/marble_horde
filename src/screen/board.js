@@ -1,0 +1,64 @@
+// The board in the corner: where you are, your hearts, how many you smashed, XP and the gold you are collecting.
+import { clock } from '../downhill/medals.js';
+
+const GOLD_STAYS = 2.5; // seconds after the last coin
+
+const $ = id => document.getElementById(id);
+let goldLeft = 0;
+
+/**
+ * What the board needs to know. `race`: only while racing. `arenaWave`: only in the arena behind a gate, 0 before the first wave.
+ * @typedef {{hasFloors: boolean, floor: number, level: number, wave: number, race?: {time: number}, arenaWave?: number}} Place
+ */
+
+/** Where you are, in words. @param {Place} place */
+export function placeName({ hasFloors, floor, level, wave, race, arenaWave }) {
+  if (race) return clock(race.time);
+  if (arenaWave !== undefined) return arenaWave ? 'Wave ' + arenaWave : 'Arena';
+  return hasFloors ? `Floor ${floor}, level ${level}` : 'Wave ' + wave;
+}
+
+/** @param {Place} place @param {{hp: number, max: number, smashed: number | string}} you */
+export function showBoard(place, { hp, max, smashed }) {
+  $('info').classList.toggle('run', !!place.race);
+  $('ko').textContent = String(smashed);
+  $('wave').textContent = placeName(place);
+  $('hp').innerHTML = Array.from({ length: max }, (_, i) => `<i class="${i < hp ? '' : 'off'}"></i>`).join('');
+}
+
+/** The clock of a race, every frame. @param {number} time seconds */
+export function showClock(time) {
+  $('wave').textContent = clock(time);
+}
+
+/** How far to the next level. @param {number} share 0 to 1 */
+export function showXp(share) {
+  /** @type {HTMLElement} */ ($('xp').firstChild).style.transform = `scaleX(${Math.min(1, share)})`;
+}
+
+/** The gold of this run. It comes up when you get some and goes again. @param {number} gold */
+export function showRunGold(gold) {
+  $('goldN').textContent = String(gold);
+  goldLeft = GOLD_STAYS;
+}
+
+export function hideRunGold() {
+  goldLeft = 0;
+  $('gold').classList.remove('on');
+}
+
+/** @param {number} dt */
+export function drawRunGold(dt) {
+  if (goldLeft <= 0) return;
+  goldLeft -= dt;
+  $('gold').classList.toggle('on', goldLeft > 0);
+}
+
+/** The board at the start of a run: in the arena mode there is no map and no XP. @param {boolean} hasMap */
+export function dressBoard(hasMap) {
+  $('map').hidden = !hasMap;
+  $('xp').hidden = !hasMap;
+}
+
+export const showGame = () => void ($('hud').hidden = false);
+export const hideGame = () => void ($('hud').hidden = true);

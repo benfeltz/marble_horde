@@ -6,7 +6,8 @@ import * as daily from '../../src/downhill/daily.js';
 import { MEDALS, clock, medalOf, placeFor, timesFrom } from '../../src/downhill/medals.js';
 import { resetPads, stepPads } from '../../src/downhill/pads.js';
 import * as race from '../../src/downhill/race.js';
-import { coinSpots, standScarecrows } from '../../src/downhill/track.js';
+import { dailyCards, prizeCard, prizeFor, titleOf } from '../../src/downhill/result.js';
+import { coinSpots, standScarecrows } from '../../src/downhill/layout.js';
 import { addEnemy } from '../../src/enemies/newcomers.js';
 import * as roster from '../../src/enemies/roster.js';
 import { seeded } from '../../src/util.js';
@@ -14,7 +15,7 @@ import * as level from '../../src/world/level.js';
 import { slopeWorld } from '../../src/world/slope.js';
 
 const fast = { vx: 9, vz: 0, air: false };
-const add = (x, z, big, rm) => addEnemy({ x, z, big, rm, plain: true }, { depth: 9, stage: 9 });
+const add = (x, z, big, rm) => addEnemy({ x, z, big, rm, plain: true }, { depth: 9, floorOrWave: 9 });
 
 beforeEach(() => {
   roster.clear();
@@ -256,7 +257,8 @@ test('a better medal pays only what it adds, and each class keeps its best time'
   daily.openDay();
   /** @type {any} */
   const save = {};
-  const run = (time, place, cls = 'mage') => daily.writeDown(save, { cls, time, place });
+  const keep = book => void (save.daily = book);
+  const run = (time, place, cls = 'mage') => daily.writeDown(save, { cls, time, place }, keep);
   assert.deepEqual(run(40, -1), { pay: 10, best: 'Your first time today.', gold: 'Gold today: 10 of 120.', hoursLeft: 12 }); // prettier-ignore
   const better = run(30.004, 1);
   assert.deepEqual([better.pay, better.best], [30, 'New best! 10.0s faster.']);
@@ -269,10 +271,12 @@ test('a better medal pays only what it adds, and each class keeps its best time'
 test('coins stop paying at sixty a day, and count towards the day', () => {
   noon(20800);
   daily.openDay();
+  /** @type {any} */
   const save = {};
-  const paid = Array.from({ length: 75 }, () => daily.countCoin(save)).filter(Boolean).length;
+  const keep = book => void (save.daily = book);
+  const paid = Array.from({ length: 75 }, () => daily.countCoin(save, keep)).filter(Boolean).length;
   assert.equal(paid, 60);
-  const run = place => daily.writeDown(save, { cls: 'mage', time: 20, place }).gold;
+  const run = place => daily.writeDown(save, { cls: 'mage', time: 20, place }, keep).gold;
   assert.equal(run(1), 'Gold today: 100 of 120.');
   assert.equal(run(0), "You have all of today's gold.");
 });
@@ -300,9 +304,10 @@ test('a race over midnight still counts for the day it began', () => {
   mock.timers.reset();
   noon(20801);
   const save = { daily: { day: 20800, best: { mage: 50 }, paid: 10, coins: 0 } };
-  assert.equal(daily.writeDown(save, { cls: 'mage', time: 40, place: -1 }).pay, 0);
+  const keep = book => void (save.daily = book);
+  assert.equal(daily.writeDown(save, { cls: 'mage', time: 40, place: -1 }, keep).pay, 0);
   assert.deepEqual([save.daily.day, save.daily.best.mage], [20800, 40]);
-  assert.equal(daily.countCoin(save), true);
+  assert.equal(daily.countCoin(save, keep), true);
   assert.deepEqual([save.daily.day, save.daily.coins], [20800, 1]);
 });
 
@@ -311,7 +316,8 @@ test('times are kept to a hundredth, and hours left are rounded up', () => {
   daily.openDay();
   /** @type {any} */
   const save = {};
-  const run = time => daily.writeDown(save, { cls: 'mage', time, place: -1 });
+  const keep = book => void (save.daily = book);
+  const run = time => daily.writeDown(save, { cls: 'mage', time, place: -1 }, keep);
   assert.equal(run(31.236).hoursLeft, 19);
   assert.equal(save.daily.best.mage, 31.24);
   assert.equal(run(31.24).best, 'Your best is 0:31.2.');
@@ -334,4 +340,43 @@ test('a seed always gives the same numbers, and random is put back, even after a
     }),
   );
   assert.equal(Math.random, real);
+});
+
+/* ---------- The cards at the end ---------- */
+
+const ended = { time: 40, place: 1, times: [30, 48, 69], smashed: 12, count: 40, pits: 0, combos: 0 };
+
+test('the card says what made up your time and what to beat', () => {
+  assert.equal(titleOf(ended), 'Silver run! 0:40.0');
+  assert.deepEqual(prizeCard(ended), { name: 'Claim a level', say: '+40 gold. 12 of 40 smashed. Gold was 0:30.0.' });
+  const { say } = prizeCard({ ...ended, pits: 4, combos: 3 });
+  assert.equal(say, '+40 gold. 12 of 40 smashed. Combos: -3s. Pits: +4s. Gold was 0:30.0.');
+  assert.match(prizeCard({ ...ended, place: 0 }).say, /Best medal there is!$/);
+  const none = prizeCard({ ...ended, place: -1 });
+  assert.equal(none.name, 'On to the next floor');
+  assert.match(none.say, /Bronze was 1:09\.0\.$/);
+});
+
+test('the daily says what it paid, and nothing when it paid nothing', () => {
+  const day = { pay: 0, best: 'Your best is 0:39.0.', gold: 'Gold today: 40 of 120.', hoursLeft: 1 };
+  const { again, menu } = dailyCards(ended, day);
+  assert.equal(again.say, 'Your best is 0:39.0. 12 of 40 smashed. Gold was 0:30.0.');
+  assert.equal(menu.say, 'A new track in 1 hour. Gold today: 40 of 120.');
+  assert.match(dailyCards(ended, { ...day, pay: 20, hoursLeft: 5 }).again.say, / \+20 gold\.$/);
+  assert.match(dailyCards(ended, { ...day, hoursLeft: 5 }).menu.say, /in 5 hours/);
+});
+
+test('gold gives a relic, silver a level, bronze a heart, and what you have all of gives the next best', () => {
+  const all = { relics: 3, skills: 3 };
+  assert.deepEqual(
+    [-1, 0, 1, 2].map(place => prizeFor(place, all)),
+    [null, 'relic', 'level', 'heart'],
+  );
+  assert.equal(prizeFor(0, { ...all, relics: 0 }), 'level');
+  assert.equal(prizeFor(0, { relics: 0, skills: 0 }), 'heart');
+  assert.equal(prizeFor(1, { ...all, skills: 0 }), 'heart');
+});
+
+test('a gold medal claims its relic', () => {
+  assert.equal(prizeCard({ ...ended, place: 0 }).name, 'Claim a relic');
 });

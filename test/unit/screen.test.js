@@ -1,0 +1,242 @@
+// What is on the screen: the message, the board, the bars, the map, the ring of a blast and the pieces of a broken enemy, without a browser. `just unit`.
+import assert from 'node:assert/strict';
+import { after, before, beforeEach, test } from 'node:test';
+import * as THREE from 'three';
+import { BONE, HORN, SHARD, SKULL, SPARK as STRAW } from '../../src/bits.js';
+import { showBreak, showHit } from '../../src/enemies/art/pieces.js';
+import * as powerups from '../../src/pickups/powerups.js';
+import { drawBossBar, drawPowerupBars, drawSpeedBar } from '../../src/screen/bars.js';
+import { connectAbility } from '../../src/screen/ability-button.js';
+import * as board from '../../src/screen/board.js';
+import { drawMap, forTests as map } from '../../src/screen/map.js';
+import { hideMessage, say, stepMessage } from '../../src/screen/message.js';
+import { ShockRing } from '../../src/screen/shock-ring.js';
+import { dungeonWorld } from '../../src/world/dungeon.js';
+import * as level from '../../src/world/level.js';
+import { slopeWorld } from '../../src/world/slope.js';
+
+/** @type {any} */
+const page = globalThis;
+const real = page.document;
+/** @type {Record<string, any>} */
+let found;
+/** @type {any[][]} */
+let drawn;
+
+/** Every dot the map draws, with its colour. */
+const pen = {
+  fillStyle: '',
+  setTransform() {}, clearRect() {}, strokeRect() {}, beginPath() {}, fill() {}, stroke() {},
+  fillRect: (...a) => void drawn.push(['rect', pen.fillStyle, ...a]),
+  arc: (...a) => void drawn.push(['dot', pen.fillStyle, ...a]),
+}; // prettier-ignore
+
+function element() {
+  const classes = new Set();
+  return {
+    hidden: false, textContent: '', innerHTML: '', style: {}, firstChild: { style: {} }, getContext: () => pen,
+    classList: { has: c => classes.has(c), remove: c => classes.delete(c), toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)) },
+  }; // prettier-ignore
+}
+const $ = id => (found[id] ??= element());
+
+before(() => (page.document = { getElementById: $ }));
+after(() => (page.document = real));
+beforeEach(() => {
+  found = {};
+  drawn = [];
+});
+
+test('a message stays as long as it was told, and a new one takes its place', () => {
+  say('Floor 3', 1);
+  stepMessage(0.9);
+  say('Room cleared', 1);
+  stepMessage(0.9);
+  assert.deepEqual([$('pop').textContent, $('pop').style.opacity], ['Room cleared', '1']);
+  stepMessage(0.2);
+  assert.equal($('pop').style.opacity, '0');
+});
+
+test('the end of a run is said in red, the next message is not', () => {
+  say('Swarmed!', 9, true);
+  assert.ok($('pop').classList.has('lost'));
+  hideMessage();
+  say('Floor 1');
+  assert.ok(!$('pop').classList.has('lost'));
+});
+
+test('the board says where you are', () => {
+  const place = { hasFloors: true, floor: 4, level: 7, wave: 0 };
+  assert.equal(board.placeName(place), 'Floor 4, level 7');
+  assert.equal(board.placeName({ ...place, arenaWave: 0 }), 'Arena');
+  assert.equal(board.placeName({ ...place, arenaWave: 3 }), 'Wave 3');
+  assert.equal(board.placeName({ ...place, race: { time: 61.25 } }), '1:01.3');
+  assert.equal(board.placeName({ ...place, hasFloors: false, wave: 2 }), 'Wave 2');
+});
+
+test('one heart for each you can have, the lost ones empty', () => {
+  board.showBoard({ hasFloors: true, floor: 1, level: 1, wave: 0 }, { hp: 2, max: 4, smashed: 12 });
+  assert.deepEqual($('hp').innerHTML.match(/class="(off)?"/g), ['class=""', 'class=""', 'class="off"', 'class="off"']);
+  assert.equal($('ko').textContent, '12');
+});
+
+test('the gold of a run comes up, stays while more comes in, and goes', () => {
+  board.showRunGold(3);
+  board.drawRunGold(2);
+  assert.ok($('gold').classList.has('on'));
+  board.showRunGold(4);
+  board.drawRunGold(2);
+  assert.ok($('gold').classList.has('on'));
+  board.drawRunGold(0.6);
+  assert.ok(!$('gold').classList.has('on'));
+  assert.equal($('goldN').textContent, '4');
+});
+
+test('the speed bar tells you what to do: roll, smash, or flick', () => {
+  const now = { speed: 4, top: 16, smash: 5.5, boost: 0.5, hasBoost: false };
+  drawSpeedBar(now);
+  assert.deepEqual([$('spd').textContent, $('fill').style.transform], ['Roll faster', 'scaleX(0.25)']);
+  drawSpeedBar({ ...now, speed: 30 });
+  assert.deepEqual([$('spd').textContent, $('fill').style.transform], ['Smashing', 'scaleX(1)']);
+  drawSpeedBar({ ...now, hasBoost: true });
+  assert.equal($('spd').textContent, 'Flick!');
+  assert.ok($('bar').classList.has('full'));
+});
+
+test("a boss's bar waits until it has seen you", () => {
+  const boss = /** @type {any} */ ({
+    b: { move: 'charge', attack: 'slam', weak: 'back', twist: 'split' },
+    hp: 5,
+    mhp: 20,
+  });
+  drawBossBar(boss);
+  assert.equal($('boss').hidden, true);
+  drawBossBar({ ...boss, seen: true });
+  assert.deepEqual([$('boss').hidden, $('bossH').style.transform], [false, 'scaleX(0.25)']);
+  drawBossBar(null);
+  assert.equal($('boss').hidden, true);
+});
+
+test('the map shows rooms you have seen and those next to them, and no others', () => {
+  level.enterWorld(dungeonWorld(2));
+  const [start, ...others] = level.rooms();
+  level.wakeRoom(start.id);
+  const next = level.halls().flatMap(h => (h.a === start ? [h.b] : h.b === start ? [h.a] : []));
+  assert.ok(next.length > 0);
+  for (const m of others) assert.equal(map.roomColour(m), next.includes(m) ? map.COLOURS.unseen : null);
+  level.enemyJoined(start.id);
+  assert.equal(map.roomColour(start), map.COLOURS.enemies);
+  level.enemyLeft(start.id);
+  assert.equal(map.roomColour(start), map.COLOURS.clear);
+});
+
+test('the exit is on the map once you have seen its room, dark while it is shut', () => {
+  level.enterWorld(dungeonWorld(2));
+  const colours = () => {
+    drawn = [];
+    for (let i = 0; i < 5; i++) drawMap({ x: 0, z: 0 }); // it draws once every few frames
+    return drawn.filter(d => d[0] === 'dot').map(d => d[1]);
+  };
+  assert.deepEqual(colours(), [map.COLOURS.you]);
+  level.wakeRoom(level.exitRoom().id);
+  assert.ok(colours().includes(map.COLOURS.exitShut));
+  level.openExit();
+  assert.ok(colours().includes(map.COLOURS.exit));
+});
+
+test('the whole downhill track fits on the map', () => {
+  level.enterWorld(slopeWorld(3));
+  const { scale, x, y } = map.fitTrack();
+  for (const m of level.rooms()) {
+    for (const [u, v] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) {
+      const [wx, wz] = [m.cx + u * m.hx, m.cz + v * m.hz];
+      for (const at of [x + scale * (wx - wz), y + scale * (wx + wz)]) assert.ok(at >= 15.9 && at <= 208.1, `${at}`);
+    }
+  } // prettier-ignore
+});
+
+test('the ring of a blast grows to its size, fades and is gone', () => {
+  const ring = new ShockRing(new THREE.Scene());
+  ring.draw(1 / 60);
+  assert.equal(ring.mesh.visible, false);
+  ring.start({ x: 1, y: 2, z: 3 }, 8, '#ff0000');
+  ring.draw(0.225);
+  assert.deepEqual([ring.mesh.visible, ring.mesh.scale.x, ring.mesh.material.opacity], [true, 4.5, 0.5]);
+  ring.draw(0.3);
+  assert.equal(ring.mesh.visible, false);
+  ring.start({ x: 0, y: 0, z: 0 }, 8, '#ff0000');
+  ring.stop();
+  ring.draw(0);
+  assert.equal(ring.mesh.visible, false);
+});
+
+/** What flies when this enemy breaks or is hit: the names, and the kinds of chunks. */
+function flying(act) {
+  /** @type {any[][]} */
+  const seen = [];
+  const note = name => (...a) => void seen.push([name, ...a]); // prettier-ignore
+  const bits = /** @type {any} */ ({
+    power: 0,
+    chunks: note('chunks'),
+    dust: note('dust'),
+    sparks: note('sparks'),
+    flash: note('flash'),
+  });
+  act(bits);
+  const kinds = seen.filter(s => s[0] === 'chunks' && s[2] > 0).flatMap(s => s[1]);
+  return { names: seen.map(s => s[0]), kinds: [...new Set(kinds)], power: bits.power };
+}
+const enemy = more => /** @type {any} */ ({ x: 2, y: 0, z: 0, kind: 'grunt', arm: 0, ...more });
+const YOU = { x: 0, z: 0 };
+
+test('an enemy breaks into what it was made of', () => {
+  const kinds = more => flying(bits => showBreak(bits, enemy(more), YOU, { vx: 5, vz: 0 }, 0)).kinds;
+  assert.deepEqual(kinds({}), [HORN]);
+  assert.deepEqual(kinds({ sk: true }), [BONE, SKULL]);
+  assert.deepEqual(kinds({ dummy: true }), [STRAW]);
+  assert.deepEqual(kinds({ arm: 1 }), [HORN, SHARD]);
+});
+
+test('only what you hit yourself flashes, and nothing flies far away or before the art is in', () => {
+  const names = (more, gen) => flying(bits => showBreak(bits, enemy(more), YOU, { vx: 5, vz: 0 }, gen)).names;
+  assert.ok(names({}, 0).includes('flash'));
+  assert.ok(!names({}, 1).includes('flash'));
+  assert.deepEqual(names({ x: 25 }, 0), []);
+  showBreak(null, enemy({}), YOU, { vx: 5, vz: 0 }, 0);
+  showHit(null, enemy({}), { ...YOU, radius: 0.6, isBoss: false });
+});
+
+test('a hard knock throws more', () => {
+  const power = isBoss => flying(bits => showHit(bits, enemy({}), { ...YOU, radius: 0.6, isBoss })).power;
+  assert.deepEqual([power(false), power(true)], [1, 1.8]);
+});
+
+test('Rush and Freeze have a bar only while they last', () => {
+  const bars = { '.rush': element(), '.freeze': element() };
+  $('fx').querySelector = name => bars[name];
+  powerups.start('rush');
+  drawPowerupBars();
+  assert.deepEqual([bars['.rush'].hidden, bars['.freeze'].hidden], [false, true]);
+  powerups.stopEffects();
+  drawPowerupBars();
+  assert.equal(bars['.rush'].hidden, true);
+});
+
+test('Space fires once a press, and only during a run', () => {
+  let fired = 0;
+  let isPlaying = false;
+  let press;
+  $('act').addEventListener = () => {};
+  const listen = page.addEventListener;
+  page.addEventListener = (kind, act) => void (press = act);
+  connectAbility({ use: () => void fired++, isPlaying: () => isPlaying });
+  page.addEventListener = listen;
+  const space = { code: 'Space', repeat: false, preventDefault() {} };
+  press(space);
+  assert.equal(fired, 0, 'in the menus');
+  isPlaying = true;
+  press(space);
+  press({ ...space, repeat: true });
+  press({ ...space, code: 'KeyA' });
+  assert.equal(fired, 1);
+});

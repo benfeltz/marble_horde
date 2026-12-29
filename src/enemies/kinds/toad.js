@@ -1,4 +1,4 @@
-// The toad (`spit`): keeps its distance and lobs at a marked circle.
+// The toad: keeps its distance and lobs at a marked circle.
 import { rnd } from '../../util.js';
 import { isFloor } from '../../world/level.js';
 import * as attacks from '../attacks/attacks.js';
@@ -6,8 +6,8 @@ import * as attacks from '../attacks/attacks.js';
 /** @typedef {import('../../../types/enemies').Enemy} Enemy */
 /** @typedef {import('../../../types/enemies').Game} Game */
 
-/** `from`: the floor it starts on. `s`: size. `range`: how far it shoots, metres. */
-export const stats = Object.freeze({ from: 2, s: 1.2, range: 15 });
+/** See `ShooterStats` in index.js. */
+export const stats = Object.freeze({ from: 2, s: 1.2, range: 15, row: 0, h: 1.55, fixed: false, armored: false });
 const AIR = 1.15; // seconds a lob is in the air, which is your warning
 
 /** Somewhere ahead of you, so rolling straight on isn't always safe. @param {Enemy} e @param {object} _way @param {number} dt @param {Game} game */
@@ -23,7 +23,7 @@ export function shoot(e, _way, dt, game) {
 }
 
 /** A toad backs off when you are close, then circles. @param {Enemy} e @param {number} d metres to you @param {number[]} dir where it will walk; this turns it */
-export function keepAway(e, d, dir) {
+export function steer(e, d, dir) {
   const ahead = d < 6.5 ? -1 : d < 11 ? 0 : 1;
   const aside = d < 11 ? 0.5 * Math.sign(Math.sin(e.ph)) : 0;
   const [a, b] = dir;

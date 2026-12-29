@@ -1,13 +1,14 @@
 // The columns: a picture that fades when you are behind it, or plain stone without the picture.
 import * as THREE from 'three';
 import { columns, hasRooms } from '../world/level.js';
-import { COLUMN_HEIGHT, STONE } from '../world/shared.js';
+import { STONES } from '../world/looks.js';
+import { COLUMN_HEIGHT } from '../world/physics.js';
 import { swing } from '../world/surfaces.js';
 
 /** @typedef {import('../../types/world').Column} Column */
 /** `seen`: 1 is solid. @typedef {{column: Column, mesh: THREE.Mesh<THREE.BufferGeometry, THREE.Material>, seen: number}} Post */
 
-const SIZE = 5.6; // metres, the picture's width. How high a column stops you is COLUMN_HEIGHT in world/shared.js: change them together; it is as tall as it needs to be to look upright from above
+const SIZE = 5.6; // metres, the picture's width. How high a column stops you is COLUMN_HEIGHT in world/physics.js: change them together; it is as tall as it needs to be to look upright from above
 const FOOT = 9 / 512; // how far above the picture's lower edge the column stands
 const THROUGH = 0.45; // how solid it looks when you are behind it
 const HIDES = 2.3; // metres to either side in which it hides you
@@ -63,7 +64,7 @@ export class Columns {
     const { scene, assets } = this.#shown;
     for (const p of this.#posts) scene.remove(p.mesh);
     const picture = assets.texture('sprite.decor');
-    const style = hasRooms() ? Math.max(0, STONE.indexOf(stone)) : 0;
+    const style = hasRooms() ? Math.max(0, STONES.indexOf(stone)) : 0;
     this.#posts = columns().map(column => {
       const vines = column.vine && assets.texture('sprite.vinecolumn');
       const mesh = !picture ? plain(column) : vines ? painted(column, vines, null) : painted(column, picture, style);

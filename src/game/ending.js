@@ -1,0 +1,90 @@
+// How a run ends: out of hearts, or because you quit. The points you earned are kept either way.
+import * as den from '../den/visit.js';
+import * as race from '../downhill/race.js';
+import * as finger from '../input/finger.js';
+import { marble } from '../marble/marble.js';
+import * as cards from '../menus/cards.js';
+import * as opening from '../menus/opening.js';
+import { openTree } from '../menus/skill-tree.js';
+import { haptic } from '../native.js';
+import { spendSecondWind } from '../pickups/relics.js';
+import { keepSafe, leaveRun, pointsEarned, run, setHearts, stopRun, takeHome } from '../run/run.js';
+import { earnPoints, save, store, tally } from '../save.js';
+import { hideGame } from '../screen/board.js';
+import { hideMessage, say } from '../screen/message.js';
+import { sfx } from '../sound/play.js';
+import { award } from './award.js';
+import { leaveDen } from './den.js';
+import { burst } from './game.js';
+import { gainGold } from './gold.js';
+import { refreshBoard, showMode, showPoints, showPurse } from './report.js';
+
+const WORDS_STAY = 9; // seconds, longer than the wait
+const BEAT = 1100; // milliseconds of slow motion on the board before the menu
+
+/** @type {ReturnType<typeof setTimeout>} */
+let waiting;
+/** A new run doesn't wait for the end of the last one. */
+export const stopWaiting = () => clearTimeout(waiting);
+
+export function toMenu() {
+  leaveRun();
+  cards.closeCards();
+  race.resetRace();
+  hideGame();
+  hideMessage();
+  opening.open();
+  showPurse();
+  showMode();
+}
+
+/** Your last heart is gone. */
+export function runOut() {
+  if (den.isInside()) return leaveDen(false);
+  if (spendSecondWind()) {
+    setHearts(3);
+    keepSafe(3);
+    refreshBoard();
+    say('Second wind!', 1.6);
+    burst(marble, { radius: 9, kill: 3, colour: '#ffc531' });
+    return;
+  }
+  endRun(run.boss ? 'Flattened!' : 'Swarmed!');
+}
+
+/** What the run was worth goes into your save. */
+function bankRun() {
+  const points = pointsEarned();
+  earnPoints(points);
+  showPoints();
+  if (run.mode === 'arena') gainGold(5 * Math.max(0, run.wave - 1));
+  const isDungeon = run.mode === 'dungeon';
+  const hat = isDungeon && run.floor > 1 ? award('run_' + save.cls).join() : ''; // a real run earns your class's hat, to wear with any class
+  takeHome({ points, hat });
+  if (run.mode !== 'lab') tally({ ko: run.ko, combo: run.best, bosses: run.bosses, floor: isDungeon ? run.floor : 0 });
+  store();
+}
+
+function toTree() {
+  leaveRun();
+  hideGame();
+  hideMessage();
+  const reached = run.mode === 'dungeon' ? 'Floor ' + run.floor : 'Wave ' + run.wave;
+  openTree({ reached, points: run.points, gold: run.gold, hat: run.hat });
+}
+
+/** Also how you quit. A race you stop counts for nothing, but its coins are yours. @param {string} why @param {number} [wait] milliseconds */
+export function endRun(why, wait = BEAT) {
+  if (run.dead || !run.on) return;
+  stopRun();
+  finger.drop();
+  haptic('HEAVY');
+  sfx('over', 0.8);
+  const isRace = run.mode === 'daily';
+  if (!isRace) bankRun();
+  say(why, WORDS_STAY, !isRace && why !== 'Run over');
+  stopWaiting();
+  waiting = setTimeout(() => {
+    if (run.dead) (isRace ? toMenu : toTree)();
+  }, wait);
+}

@@ -4,9 +4,9 @@ import * as attacks from '../attacks/attacks.js';
 /** @typedef {import('../../../types/enemies').Enemy} Enemy */
 /** @typedef {import('../../../types/enemies').Game} Game */
 
-/** `from`: the floor it starts on. `s`: size. `range`: how far it shoots, metres. */
-export const stats = Object.freeze({ from: 3, s: 1.35, range: 19 });
-const AIM = 0.85; // seconds a turret's line shows
+/** See `ShooterStats` in index.js. */
+export const stats = Object.freeze({ from: 3, s: 1.35, range: 19, row: 1, h: 1.75, fixed: true, armored: true });
+export const AIM = 0.85; // seconds its line shows
 
 /** Against a grunt's 1 on the first floors. */
 export const healthAt = depth => 2 + 0.4 * (depth - 3);

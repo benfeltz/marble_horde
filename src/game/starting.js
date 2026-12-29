@@ -1,0 +1,67 @@
+// A new run: everything back to the start, and off you go.
+import * as ability from '../classes/ability.js';
+import * as shots from '../classes/shots.js';
+import * as den from '../den/visit.js';
+import * as race from '../downhill/race.js';
+import * as roster from '../enemies/roster.js';
+import * as tilt from '../input/tilt.js';
+import * as boosting from '../marble/boost.js';
+import * as cards from '../menus/cards.js';
+import * as opening from '../menus/opening.js';
+import * as pause from '../menus/pause.js';
+import { closeTree } from '../menus/skill-tree.js';
+import { resetPickups } from '../pickups/all.js';
+import { run, startRun } from '../run/run.js';
+import { dressBoard, hideRunGold, showGame } from '../screen/board.js';
+import { hideMessage } from '../screen/message.js';
+import { shakeTo } from '../screen/shake.js';
+import * as skillSteps from '../skills/step.js';
+import { startSound } from '../sound/play.js';
+import { startArenaMode } from './arena-mode.js';
+import { startDaily } from './downhill.js';
+import { stopWaiting } from './ending.js';
+import { descend } from './floors.js';
+import { clearAttacks } from './place.js';
+import { ring } from './stage.js';
+import { applyUpgrades } from './upgrades.js';
+
+function resetAll() {
+  hideRunGold();
+  boosting.refill();
+  pause.resetPause();
+  race.resetRace();
+  den.resetVisit();
+  stopWaiting();
+  hideMessage();
+  roster.clear();
+  resetPickups();
+  shots.resetShots();
+  clearAttacks();
+  skillSteps.resetSkills();
+  ability.resetAbility();
+  startRun();
+  shakeTo(0);
+  ring.stop();
+  cards.closeCards();
+}
+
+/** The screen stays on while you play, where that can be asked for. */
+function stayAwake() {
+  navigator.wakeLock?.request('screen').catch(() => {});
+}
+
+export function begin() {
+  startSound();
+  resetAll();
+  const { mode } = run;
+  dressBoard(mode === 'dungeon' || mode === 'daily');
+  if (mode === 'dungeon') descend();
+  else if (mode === 'daily') startDaily();
+  else startArenaMode();
+  applyUpgrades();
+  tilt.recenter();
+  opening.close();
+  closeTree();
+  showGame();
+  stayAwake();
+}

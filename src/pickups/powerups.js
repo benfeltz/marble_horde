@@ -2,7 +2,7 @@
 import { skill } from '../skills/levels.js';
 import { readOnly, rnd } from '../util.js';
 import { ground, hasRooms, isFloor, nearPit } from '../world/level.js';
-import { clearAway } from './loose.js';
+import { clearAway } from './flight.js';
 
 /** @typedef {import('../../types/pickups').PowerUp} PowerUp */
 /** @typedef {import('../../types/enemies').Game} Game */
@@ -50,7 +50,7 @@ export function stopEffects() {
 /* ---------- Where they lie ---------- */
 
 /** @param {string} kind @param {{x: number, y: number, z: number}} at @param {number} life seconds */
-export function putDown(kind, { x, y, z }, life) {
+export function layPowerup(kind, { x, y, z }, life) {
   lying.push({ kind, x, y, z, t: 0, life });
 }
 
@@ -64,7 +64,7 @@ export function appear(marble, { isLow, kind }) {
     const z = mz + rnd(-20, 20);
     const d = Math.hypot(x - marble.x, z - marble.z);
     if (d < 8 || d > 24 || nearPit(x, z, 1.5) || !hasFloorAround(x, z)) continue;
-    putDown(kind || free[Math.floor(Math.random() * free.length)], { x, y: ground(x, z).h, z }, LIFE);
+    layPowerup(kind || free[Math.floor(Math.random() * free.length)], { x, y: ground(x, z).h, z }, LIFE);
     return true;
   }
   return false;
@@ -78,7 +78,7 @@ export function rewardRoom(room, isHurt) {
     const x = room.cx + rnd(-8, 8);
     const z = room.cz + rnd(-8, 8);
     if (nearPit(x, z, 1.5)) continue;
-    putDown(isHurt ? 'heart' : ANY[Math.floor(Math.random() * 3)], { x, y: ground(x, z).h, z }, ROOM_LIFE);
+    layPowerup(isHurt ? 'heart' : ANY[Math.floor(Math.random() * 3)], { x, y: ground(x, z).h, z }, ROOM_LIFE);
     return;
   }
 }
