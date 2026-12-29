@@ -99,10 +99,10 @@ test('ground() reads heights and slopes between the corners', () => {
 });
 
 test('a boss on every third floor, and new stone right after it', () => {
-  const floors = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-  assert.deepEqual(floors.filter(isBossFloor), [3, 6, 9]);
+  const deep = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  assert.deepEqual(deep.filter(isBossFloor), [3, 6, 9]);
   assert.deepEqual([bossTier(3), bossTier(6)], [1, 2]);
-  const changes = floors.filter(f => f > 1 && stoneOf(f) !== stoneOf(f - 1));
+  const changes = deep.filter(f => f > 1 && stoneOf(f) !== stoneOf(f - 1));
   assert.deepEqual(changes, [4, 7, 10]);
   assert.equal(stoneOf(10), stoneOf(1));
 });
