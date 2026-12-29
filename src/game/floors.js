@@ -1,6 +1,7 @@
 // Playing a floor of the dungeon: going down, rooms that wake and are cleared, the way out, and chests.
 import * as den from '../den/visit.js';
 import { placeBowls } from '../bowls/placing.js';
+import { digSewers } from '../sewers/placing.js';
 import * as race from '../downhill/race.js';
 import { resetPaths, stepPaths } from '../enemies/paths.js';
 import { deepestSideRoom, fillFloor } from '../enemies/placing.js';
@@ -59,6 +60,12 @@ function fill() {
   if (side) chests.addChest(side, false, marble);
 }
 
+/** Water first: the bowls keep clear of it. @param {import('../../types/world').World} dry */
+function withSewers(dry) {
+  const wet = { ...dry, ...digSewers(dry) };
+  return { ...wet, bowls: placeBowls(wet) };
+}
+
 export function descend() {
   boosting.refill();
   nextFloor();
@@ -73,8 +80,7 @@ export function descend() {
     ]);
   const look = lookOf(run.floor);
   const world = { ...(isMineFloor(run.floor) ? mineWorld : dungeonWorld)(run.floor), ...look };
-  const bowls = look?.dark ? placeBowls(world) : [];
-  enterLevel({ ...world, bowls }, run.floor > 1 && !isBossFloor(run.floor) && Math.random() < 0.5);
+  enterLevel(look?.dark ? withSewers(world) : world, run.floor > 1 && !isBossFloor(run.floor) && Math.random() < 0.5);
   roster.clear();
   fires.resetFires();
   clearPickups();

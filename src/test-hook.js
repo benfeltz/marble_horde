@@ -104,7 +104,9 @@ const looking = {
   get kerb() { return scenery.meshes.walls; },
   get posts() { return scenery.columns.posts; },
   get beams() { return scenery.beams.mesh; },
-  get cells() { return scenery.cells.mesh; },
+  get vaults() { return scenery.vaults.seen; },
+  get water() { return scenery.water.meshes; },
+  get fittings() { return scenery.fittings.mesh; },
   get lightAt() { return scenery.lightRound({ x: 900, z: 900 }); }, // without the marble's own
   get bats() { return scenery.bats.mesh; },
   get floorId() { return scenery.stoneId; },

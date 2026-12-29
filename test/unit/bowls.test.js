@@ -1,4 +1,4 @@
-// The dark dungeon's fire bowls: where they go, when one lights, and the light they give. `just unit`.
+// The sewers' fire bowls: where they go, when one lights, and the light they give. `just unit`.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';

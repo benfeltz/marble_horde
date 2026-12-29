@@ -1,36 +1,57 @@
-// What hangs on the dark dungeon's tall walls: barred cells, iron doors and chains, between the torches. Pictures flat on the wall; nothing without them.
+// What is on the sewers' tall walls: drains, hatches and pipes, between the torches. Pictures flat on the wall; nothing without them.
 import * as THREE from 'three';
-import { corner, door, mood, size } from '../world/level.js';
+import { corner, door, gutters, mood, size } from '../world/level.js';
 import { TALL, neighbours } from '../world/walls.js';
 import { torchSpots } from './torches.js';
 
-const KINDS = 4; // in the sheet, side by side: barred cell, shackles, iron door, hook
+const KINDS = 4; // in the sheet, side by side: barred drain, open pipe, hatch, two pipes with a valve
+const PIPE = 1;
 const WIDE = 1.42; // metres; as tall as the wall
 /** Which comes next along a wall. */
-const TURN = [0, 1, 2, 0, 3];
+const TURN = [0, 3, 2, 0, 3];
 const EVERY = 4; // metres
 const PROUD = 0.05; // metres it stands out from the wall
 const GATE = 4; // metres either side of the arena's gate without any
 
-/** Where there is room for one: straight wall, with no torch on it. `kind`: its place in the sheet. @param {import('../world/walls.js').Piece[]} pieces of tall wall */
-export function cellSpots(pieces) {
+/** Where a piece of tall wall is, metres. @param {import('../world/walls.js').Piece} piece */
+function middleOf({ i, j, left }) {
   const half = size() / 2;
-  const has = neighbours(pieces);
-  const gate = door();
-  const torches = torchSpots(pieces).map(spot => spot.at);
-  const isNear = (x, z, thing, metres) => Math.hypot(x - thing.x, z - thing.z) < metres;
-  return pieces
-    .filter(piece => {
-      const { i, j, left } = piece;
-      if (((left ? j : i) - half) % EVERY || !has(piece, [-1, 1])) return false;
-      const [x, z] = left ? [i + 1 - half, j + 0.5 - half] : [i + 0.5 - half, j + 1 - half];
-      return !(gate && isNear(x, z, gate, GATE)) && !torches.some(torch => isNear(x, z, torch, 1));
-    })
-    .map((piece, k) => ({ ...piece, kind: TURN[k % TURN.length] }));
+  return left ? [i + 1 - half, j + 0.5 - half] : [i + 0.5 - half, j + 1 - half];
 }
 
-/** @param {ReturnType<typeof cellSpots>} spots */
-export function cellShape(spots) {
+/** The pipe the water in a room comes out of is on this piece. @param {import('../world/walls.js').Piece} piece */
+const isOverWater = piece => {
+  const [x, z] = middleOf(piece);
+  return gutters().some(g => {
+    if (!g.pipe || !!g.dx !== piece.left) return false;
+    return (
+      Math.abs(g.dx ? x - g.x0 : z - g.z0) < 0.1 && Math.abs(g.dx ? z - (g.z0 + g.z1) / 2 : x - (g.x0 + g.x1) / 2) < 0.1
+    );
+  });
+};
+
+/** A pipe where water comes from, and something every few metres where the wall is straight and has no torch. `kind`: its place in the sheet. @param {import('../world/walls.js').Piece[]} pieces of tall wall */
+export function fittingSpots(pieces) {
+  const has = neighbours(pieces);
+  const torches = torchSpots(pieces).map(spot => spot.at);
+  const pipes = pieces.filter(isOverWater);
+  const taken = [...torches.map(({ x, z }) => [x, z, 1]), ...pipes.map(pipe => [...middleOf(pipe), 2])];
+  const gate = door();
+  if (gate) taken.push([gate.x, gate.z, GATE]);
+  const others = pieces.filter(piece => {
+    const along = (piece.left ? piece.j : piece.i) - size() / 2;
+    if (along % EVERY || !has(piece, [-1, 1])) return false;
+    const [x, z] = middleOf(piece);
+    return !taken.some(([a, b, metres]) => Math.hypot(x - a, z - b) < metres);
+  });
+  return [
+    ...pipes.map(piece => ({ ...piece, kind: PIPE })),
+    ...others.map((piece, k) => ({ ...piece, kind: TURN[k % TURN.length] })),
+  ];
+}
+
+/** @param {ReturnType<typeof fittingSpots>} spots */
+export function fittingShape(spots) {
   const half = size() / 2;
   const points = [];
   const uv = [];
@@ -55,7 +76,7 @@ export function cellShape(spots) {
   return shape;
 }
 
-export class Cells {
+export class Fittings {
   #shown;
   /** @type {THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> | null} */
   #mesh = null;
@@ -78,12 +99,12 @@ export class Cells {
       this.#mesh.material.dispose();
       this.#mesh = null;
     }
-    const map = assets.texture('sprite.cells');
-    const spots = map ? cellSpots(pieces) : [];
+    const map = assets.texture('sprite.sewerwalls');
+    const spots = map ? fittingSpots(pieces) : [];
     if (!spots.length) return;
-    const color = new THREE.Color('#ffffff').multiplyScalar(mood().cells);
+    const color = new THREE.Color('#ffffff').multiplyScalar(mood().fittings);
     const look = { map, color, alphaTest: 0.4, side: THREE.DoubleSide };
-    this.#mesh = new THREE.Mesh(cellShape(spots), new THREE.MeshBasicMaterial(look));
+    this.#mesh = new THREE.Mesh(fittingShape(spots), new THREE.MeshBasicMaterial(look));
     this.#mesh.renderOrder = -2; // with the walls, before the torches
     scene.add(this.#mesh);
   }

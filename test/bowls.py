@@ -1,4 +1,4 @@
-"""The dark dungeon's fire bowls, in the real game: found on the floor, lit at speed, and what that does. Run: python3 test/bowls.py"""
+"""The sewers' fire bowls, in the real game: found on the floor, lit at speed, and what that does. Run: python3 test/bowls.py"""
 from playwright.sync_api import sync_playwright
 from page import serve, ready
 
@@ -38,10 +38,10 @@ with sync_playwright() as p:
     T('it draws, lit and unlit', ev('()=>{for(let i=0;i<20;i++)proto.render();return proto.S.on}'), lambda v: v is True)
     T('flames burn on the floor round a new one', ev('()=>{window.mine=begin();proto.E.length=0;const was=proto.fires.length;over(mine[0],14);return proto.fires.length-was}'), lambda v: v > 3)
     T('enemies are dim away from the light, and bright by a lit one', ev('()=>[proto.lightAt({x:500,z:500}),proto.lightAt(mine[0])]'), lambda v: v == [0.35, 1])
-    ev("async()=>{for(let i=0;i<50&&!proto.cells;i++)await new Promise(r=>setTimeout(r,100))}")
-    T('cells hang on the walls, once their picture has come by itself', ev("()=>[proto.assets.has('sprite.cells'),!!proto.cells]"), lambda v: v == [True, True])
+    ev("async()=>{for(let i=0;i<50&&!proto.fittings;i++)await new Promise(r=>setTimeout(r,100))}")
+    T('cells hang on the walls, once their picture has come by itself', ev("()=>[proto.assets.has('sprite.sewerwalls'),!!proto.fittings]"), lambda v: v == [True, True])
     T('its light is still there after the pictures are put on again', ev('async()=>{const was=glow(mine[0]);(await import(new URL("src/game/stage.js",location.href).href)).scenery.dress();return Math.abs(glow(mine[0])-was)<.5}'), lambda v: v is True)
-    T('the other parts of the dungeon have none of this', page(0)('()=>{begin();return [level.bowls().length,!!proto.cells,proto.lightAt({x:500,z:500})]}'), lambda v: v == [0, False, 1])
+    T('the other parts of the dungeon have none of this', page(0)('()=>{begin();return [level.bowls().length,!!proto.fittings,proto.lightAt({x:500,z:500})]}'), lambda v: v == [0, False, 1])
     T('without pictures it still works', page(1, 'window.__noArt=true;')('()=>{const [b]=begin();over(b,14);for(let i=0;i<5;i++)proto.render();return fire.isLit(b)}'), lambda v: v is True)
     T('no errors', errs, lambda v: v == [])
     b.close()

@@ -1,6 +1,6 @@
 // The torches on the tall walls, and the glow in the air round every fire. Without the picture you get just the glow.
 import * as THREE from 'three';
-import { corner, door, mood, size } from '../world/level.js';
+import { corner, door, gutters, mood, size } from '../world/level.js';
 import { radial } from './gradients.js';
 import { TALL, neighbours } from '../world/walls.js';
 
@@ -18,6 +18,13 @@ export const FACING = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.
 const RIGHT = new THREE.Vector3(Math.SQRT1_2, 0, -Math.SQRT1_2);
 const UP = new THREE.Vector3(0, 1, 0).applyQuaternion(FACING);
 
+/** From where water comes out of the wall to a piece of it, metres. @param {import('../../types/world').Gutter} g @param {import('../world/walls.js').Piece} piece @returns {[number, number]} */
+function fromPipe(g, { i, j, left }) {
+  const half = size() / 2;
+  const [x, z] = left ? [i + 1 - half, j + 0.5 - half] : [i + 0.5 - half, j + 1 - half];
+  return [x - (g.dx ? g.x0 : (g.x0 + g.x1) / 2), z - (g.dz ? g.z0 : (g.z0 + g.z1) / 2)];
+}
+
 /** Where the plates go: every eight metres, away from corners and from the arena's gate, and fewer where it is dark. @param {import('../world/walls.js').Piece[]} pieces of tall wall */
 export function torchSpots(pieces) {
   const HALF = size() / 2;
@@ -29,6 +36,7 @@ export function torchSpots(pieces) {
     const { i, j, left } = piece;
     const along = left ? j - HALF : i - HALF;
     if (gate && Math.hypot(i - HALF - gate.x, j - HALF - gate.z) < 4.5) continue;
+    if (gutters().some(g => g.pipe && Math.hypot(...fromPipe(g, piece)) < 2.5)) continue;
     if (((along % EVERY) + EVERY) % EVERY !== EVERY / 2 || !has(piece, [-1, 1])) continue;
     const foot = ((left ? corner(i + 1, j) : corner(i, j + 1)) + corner(i + 1, j + 1)) / 2;
     const y = foot + TALL * 0.52;

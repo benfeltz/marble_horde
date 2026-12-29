@@ -1,5 +1,6 @@
 // One step for every enemy: walk, push apart, meet the edges, then meet the marble.
 import { ground, inCol, inPit, isFloor, isGap, hasRooms, roomAt } from '../world/level.js';
+import { DRIFT, waterAt } from '../sewers/water.js';
 import { iceAt, mudAt, strike, vineAt } from '../world/surfaces.js';
 import { stepBoss } from './boss/boss.js';
 import { touch } from './contact.js';
@@ -92,8 +93,17 @@ function walkOf(e, way, dt, game) {
   if (v && mudAt(e.x, e.z)) v *= 0.4;
   SHOOTERS[e.kind]?.steer?.(e, way.d, dir);
   const walk = { mx: dir[0] * v, mz: dir[1] * v, v };
+  if (v) drift(e, walk);
   pushApart(e, walk);
   return walk;
+}
+
+/** Running water takes them along. @param {Enemy} e @param {Walk} walk */
+function drift(e, walk) {
+  const water = waterAt(e.x, e.z);
+  if (!water) return;
+  walk.mx += water.dx * DRIFT;
+  walk.mz += water.dz * DRIFT;
 }
 
 /** Every pair, every frame: fine up to about 150. @param {Enemy} e @param {Walk} walk */

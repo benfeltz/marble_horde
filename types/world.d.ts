@@ -36,6 +36,11 @@ export interface Patch { x: number; z: number; r: number; rm?: number }
 /** A fire bowl of the dark dungeon. */
 export interface Bowl { x: number; z: number; r: number; rm: number }
 
+/** Running water in the sewers, along x or z. `dx`, `dz`: which way it runs. `pipe`: it comes out of one in the wall. */
+export interface Gutter extends Box { dx: number; dz: number; pipe?: boolean }
+/** A corridor with a vault over it. `flat`: it runs along x. */
+export interface Tunnel extends Box { flat: boolean }
+
 /** A mine track, see src/rails/track.js. `points`: x and z, evenly spaced, `length`: metres. `reach`: how far off it catches you, metres. */
 export interface Track { reach: number; points: readonly (readonly number[])[]; length: number; isLoop: boolean }
 /** A minecart. `track`: which one it stands on, `s`: how far along, metres. */
@@ -51,7 +56,7 @@ export interface Dungeon {
 
 export interface World {
   N: number; F: Uint8Array; H: Float32Array; RID: Int8Array;
-  PITS: LivePit[]; PILLARS?: Column[]; strips?: Strip[]; muds?: Patch[]; ices?: Patch[]; tracks?: Track[]; carts?: LaidCart[]; bowls?: Bowl[];
+  PITS: LivePit[]; PILLARS?: Column[]; strips?: Strip[]; muds?: Patch[]; ices?: Patch[]; tracks?: Track[]; carts?: LaidCart[]; bowls?: Bowl[]; gutters?: Gutter[]; tunnels?: Tunnel[];
   pal: readonly string[]; tex: string; D: Dungeon | null; lab?: boolean;
   /** lit like the dark dungeon; a mine has its own light all the same */
   dark?: boolean;

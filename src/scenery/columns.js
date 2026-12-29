@@ -1,7 +1,7 @@
 // The columns: a picture that fades when you are behind it, or plain stone without the picture.
 import * as THREE from 'three';
 import { columns, hasRooms, isDark, mood } from '../world/level.js';
-import { PRISON, STONES, isMine } from '../world/looks.js';
+import { SEWERS, STONES, isMine } from '../world/looks.js';
 import { COLUMN_HEIGHT } from '../world/physics.js';
 import { swing } from '../world/surfaces.js';
 
@@ -31,13 +31,13 @@ const dimmed = colour => new THREE.Color(colour).multiplyScalar(mood().columns);
 
 /** Null without the picture. @param {Column} column @param {string} stone the floor's @param {any} assets @returns {Wear | null} */
 export function wearOf(column, stone, assets) {
-  const prison = isDark() && assets.texture('sprite.prisoncolumns');
-  if (prison && !(column.vine && !assets.texture('sprite.mushrooms')))
+  const sewer = isDark() && assets.texture('sprite.sewercolumns');
+  if (sewer && !(column.vine && !assets.texture('sprite.mushrooms')))
     return {
-      map: prison,
+      map: sewer,
       cell: Math.max(
         0,
-        PRISON.findIndex(look => look.tex === stone),
+        SEWERS.findIndex(look => look.tex === stone),
       ),
       color: dimmed(OF_FOUR),
     }; // mushrooms grow round the bouncy ones

@@ -21,8 +21,9 @@ function steepness(room, x, z) {
 }
 
 /** Clear of holes, columns, corridors, mud and ice, and with room to get up to speed. @param {World} world @param {Room} room @param {number} x @param {number} z */
-function isFree({ PITS, PILLARS = [], muds = [], ices = [], D }, room, x, z) {
+function isFree({ PITS, PILLARS = [], muds = [], ices = [], gutters = [], D }, room, x, z) {
   if (PITS.some(pit => nearBox(pit, x, z, RADIUS + 1.5))) return false;
+  if (gutters.some(water => nearBox(water, x, z, RADIUS + 0.8))) return false;
   if (D.halls.some(hall => nearBox(hall, x, z, RADIUS + 1.5))) return false;
   return ![...PILLARS, ...muds, ...ices].some(o => Math.hypot(o.x - x, o.z - z) < o.r + RADIUS + 1.2);
 }

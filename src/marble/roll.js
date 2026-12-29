@@ -7,6 +7,7 @@ import { clamp } from '../util.js';
 import { ground, inPit, isFloor } from '../world/level.js';
 import { GRAVITY } from '../world/physics.js';
 import * as sling from '../world/sling.js';
+import { resetWater, stepWater } from '../sewers/water.js';
 import { mudAt, resetSurfaces, splashes, wade } from '../world/surfaces.js';
 import { bounceOffColumn, bounceOffEdges, stepWeb } from './bumps.js';
 import * as grip from './grip.js';
@@ -40,6 +41,7 @@ export function resetRoll() {
   sling.resetSling();
   resetRide();
   resetSurfaces();
+  resetWater();
 }
 
 /** @param {Marble} M @param {number} dt @param {Rolling} now */
@@ -67,6 +69,7 @@ export function stepRoll(M, dt, now) {
     return;
   }
   wadeMud(M, dt, now);
+  stepWater(M, dt, now);
   if (!overPit(M, now)) land(M, now);
 }
 
