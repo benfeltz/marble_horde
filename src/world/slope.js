@@ -19,14 +19,18 @@ export const along = (g, t, l) => (g.ax ? [g.x + HALFWIDE + t, g.z + l] : [g.x +
 /** And back. */
 const place = (g, x, z) => (g.ax ? [x - g.x - HALFWIDE, z - g.z] : [z - g.z - HALFWIDE, x - g.x]);
 
-/** Never the same stretch twice running, and a fair mix. */
+/**
+ * Never the same stretch twice running, and a fair mix: the next is one of those there are fewest of.
+ * One draw each, and no sorting by chance: browsers sort in different ways, and the daily track must be the same in all of them.
+ */
 function pickKinds(many) {
   const kinds = ['ramp'];
   const count = k => kinds.filter(other => other === k).length;
   while (kinds.length < many) {
-    const bag = Object.keys(DROP_AT).filter(k => k !== kinds[kinds.length - 1]);
-    bag.sort((a, b) => count(a) - count(b) + (Math.random() - 0.5) * 1.5);
-    kinds.push(bag[0]);
+    const others = Object.keys(DROP_AT).filter(k => k !== kinds[kinds.length - 1]);
+    const fewest = Math.min(...others.map(count));
+    const rare = others.filter(k => count(k) === fewest);
+    kinds.push(rare[Math.floor(Math.random() * rare.length)]);
   }
   return kinds;
 }

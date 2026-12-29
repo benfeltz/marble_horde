@@ -238,6 +238,22 @@ test('coins lie on the floor, clear of columns and pits, and swing round a slalo
 
 const noon = day => mock.timers.enable({ apis: ['Date'], now: (day + 0.5) * 864e5 });
 
+test('everyone gets the same track, whatever browser they have', () => {
+  const tracks = [20800, 20801, 20802].map(day => {
+    noon(day);
+    const { floor, seed } = daily.openDay();
+    mock.timers.reset();
+    level.enterWorld(seeded(seed, () => slopeWorld(floor)));
+    return level.stretches().map(g => g.kind + (g.s ? (g.s > 0 ? '+' : '-') : '') + (g.ax ? 'x' : 'z')).join(' '); // prettier-ignore
+  });
+  // If this fails, the website and an older app have different dailies: change them only on purpose.
+  assert.deepEqual(tracks, [
+    'rampx stairsz slalom-x jumpz rampx slalom-z stairsx',
+    'rampx stairsz slalom+x jumpz slalom-x stairsz jumpx rampz',
+    'rampz stairsx jumpz slalom+x jumpz slalom+x',
+  ]);
+});
+
 test('the date picks the track, and three days running have different floors', () => {
   const days = [20800, 20801, 20802].map(day => {
     noon(day);
