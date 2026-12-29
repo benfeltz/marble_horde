@@ -11,6 +11,7 @@ const BELOW = {
 };
 const COVERS = 54; // metres one copy of the picture spans
 const SPEED = 0.45; // against the floor's
+const BRIGHT = 0.45; // of the picture itself
 
 export const pictureFor = stone => BELOW[stone] || 'back.crystal';
 
@@ -18,6 +19,7 @@ export class Backdrop {
   #scene;
   #assets;
   #plain = new THREE.Color('#ffc531');
+  #light = 1;
   #id = pictureFor('');
   /** @type {THREE.Texture | null} */
   #picture = null;
@@ -38,8 +40,9 @@ export class Backdrop {
     this.#plain.set(colour);
   }
 
-  /** Hang the picture that goes with this stone, now or when it has loaded. @param {string} stone */
-  hang(stone) {
+  /** Hang the picture that goes with this stone, now or when it has loaded. @param {string} stone @param {number} light 1 for as bright as the dungeon's */
+  hang(stone, light) {
+    this.#light = light;
     this.#id = pictureFor(stone);
     this.#show();
   }
@@ -48,7 +51,7 @@ export class Backdrop {
     const id = this.#id;
     this.#picture = this.#assets.texture(id);
     this.#scene.background = this.#picture || this.#plain;
-    this.#scene.backgroundIntensity = this.#picture ? 0.45 : 1;
+    this.#scene.backgroundIntensity = this.#picture ? BRIGHT * this.#light : 1;
     if (this.#picture || !this.#assets.ready || this.#assets.cache.has(id)) return;
     this.#assets.load(id).then(loaded => {
       if (loaded) this.#show();

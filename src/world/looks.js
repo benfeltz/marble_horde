@@ -20,3 +20,10 @@ export const MINES = Object.freeze(
 
 /** Whether a floor of this stone is a mine, with timber on its walls. @param {string} stone */
 export const isMine = stone => MINES.some(look => look.tex === stone);
+
+/** How bright a level is without its fires, 1 for the dungeon: `air` lights everything solid, `below` the view into the void, `timber` the wood on the walls. */
+const DUNGEON = Object.freeze({ air: 1, below: 1, timber: 1 });
+const MINE = Object.freeze({ air: 0.5, below: 0.5, timber: 0.62 });
+
+/** @param {string} stone */
+export const moodOf = stone => (isMine(stone) ? MINE : DUNGEON);

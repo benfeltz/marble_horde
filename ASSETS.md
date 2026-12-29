@@ -24,6 +24,7 @@
 | `sprite.gates` | arena doors | 3 across, 5 down, cells of 512px: one gate per column, with its opening cut out. Rows: the stone, its gems lit, the used stone, the rubble that fills a used opening, and the outline of the part that is thick (no horns or axes). A cell is 5.6 units; the gate stands 18px above its bottom edge. The opening must match `ARCH` |
 | `sprite.swirl` | the magic in an arena door | 512px, round, centred: the game turns it |
 | `sprite.beamcolumn` | the mines' wooden columns | Same rules as `sprite.vinecolumn` |
+| `sprite.bats` | bats round the mines' bridges | 4 cells of 256px, one beat of the wings, the body in the middle of each |
 | `sprite.beams` | timber along the mines' tall walls | 1024x512, one post with its braces in the middle, see-through between the timbers. The beam must meet itself at the left and right edges: copies stand side by side |
 | `sprite.vinecolumn` | bouncy columns | One 512px cell, the column in the same place and size as in `sprite.decor` |
 | `sprite.vinewall` | bouncy walls | 1024x256, one whole piece with natural ends, not a repeating strip |
@@ -62,7 +63,7 @@ Things the marble wears are not listed here: they come in packs, see `PACKS.md`.
   The cloth pictures (`.webp`) were made with Gemini Nano Banana 3 (`google/gemini-nano-banana-3`) through OpenRouter.
   Up to build 518564 the hats, bands, collar and pole were generated with Tencent Hunyuan3D 3.6; none of those are left.
 - `textures/title.webp`: the opening page picture, set in the page's CSS rather than the manifest. Same source as the next line.
-- `textures/horde.webp`, `ranged.webp`, `deep.webp`, `decor.webp`, `bosses.webp`, `traits.webp`, `back-*.webp`, `chests.webp`, `pickups.webp`, `bits.webp`, `beam-column.webp`, `beams.webp`, `vine-column.webp`, `vine-wall.webp`, `web-wall.webp`, `mud.webp`, `ice.webp`, `brazier.webp`: generated with Gemini Nano Banana 3 through OpenRouter, December 2026, on a
+- `textures/horde.webp`, `ranged.webp`, `deep.webp`, `decor.webp`, `bosses.webp`, `traits.webp`, `back-*.webp`, `chests.webp`, `pickups.webp`, `bits.webp`, `beam-column.webp`, `beams.webp`, `bats.webp`, `vine-column.webp`, `vine-wall.webp`, `web-wall.webp`, `mud.webp`, `ice.webp`, `brazier.webp`: generated with Gemini Nano Banana 3 through OpenRouter, December 2026, on a
   flat green background, then cut out with `scripts/cut-sprites.py`. Ask for a camera looking down 45 degrees and four even views.
   For movement, send the still picture back as a reference and ask for the same four views in two rows of poses.
   The iron collar's back half was erased by hand so that it wraps round the body.

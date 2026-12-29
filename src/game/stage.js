@@ -35,6 +35,7 @@ import { worn } from '../wardrobe/owning.js';
 import { Wardrobe, gearOf } from '../wardrobe/wardrobe.js';
 import { arenaWorld } from '../world/arena.js';
 import * as level from '../world/level.js';
+import { moodOf } from '../world/looks.js';
 import { showPurse } from './report.js';
 import { championNow } from './you.js';
 
@@ -64,6 +65,7 @@ export function enterLevel(world, wantsGate = false) {
   loadedBits?.clear();
   level.enterWorld(world);
   scenery.build(wantsGate);
+  view.dim(moodOf(level.stone()).air);
   settle();
 }
 enterLevel(arenaWorld()); // behind the title

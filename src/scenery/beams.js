@@ -1,7 +1,8 @@
 // The timber frame along the mines' tall walls: a picture that repeats, and follows the wall up and down. Only levels with it make anything.
 import * as THREE from 'three';
-import { corner, door, size } from '../world/level.js';
+import { corner, door, size, stone } from '../world/level.js';
 import { TALL } from '../world/walls.js';
+import { moodOf } from '../world/looks.js';
 
 const BAY = 4; // metres one copy of the picture covers, its post in the middle. Torches hang halfway between posts
 const PROUD = 0.06; // metres it stands out from the wall
@@ -57,7 +58,8 @@ export class Beams {
     const map = assets.texture('sprite.beams');
     if (!map || !pieces.length) return;
     map.wrapS = THREE.RepeatWrapping;
-    const look = { map, color: '#fff4e6', alphaTest: 0.4, side: THREE.DoubleSide };
+    const color = new THREE.Color('#fff4e6').multiplyScalar(moodOf(stone()).timber);
+    const look = { map, color, alphaTest: 0.4, side: THREE.DoubleSide };
     this.#mesh = new THREE.Mesh(beamShape(pieces), new THREE.MeshBasicMaterial(look));
     this.#mesh.renderOrder = -2; // with the walls, before the torches
     scene.add(this.#mesh);

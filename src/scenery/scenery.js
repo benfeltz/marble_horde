@@ -2,8 +2,9 @@
 import * as THREE from 'three';
 import { PadArt } from '../downhill/pad-art.js';
 import { RailArt } from '../rails/art.js';
-import { colours, isBare, stone } from '../world/level.js';
+import { colours, isBare, pits, stone } from '../world/level.js';
 import { Backdrop } from './backdrop.js';
+import { Bats } from './bats.js';
 import { Beams } from './beams.js';
 import { Braziers } from './braziers.js';
 import { Columns } from './columns.js';
@@ -15,7 +16,7 @@ import { Stone } from './stone.js';
 import { TerrainArt } from './terrain-art.js';
 import { Torches, burning } from './torches.js';
 import { wallShape } from './walls.js';
-import { isMine } from '../world/looks.js';
+import { isMine, moodOf } from '../world/looks.js';
 import { tallPieces, wallHeights } from '../world/walls.js';
 
 const PLAIN = 'floor.tile'; // stands in until a floor's own stone has loaded, or for good if it can't
@@ -50,6 +51,7 @@ export class Scenery {
     this.columns = new Columns({ scene, assets, shadow: (x, z, r) => this.shadows.add(x, z, r) });
     this.torches = new Torches({ scene, assets });
     this.beams = new Beams({ scene, assets });
+    this.bats = new Bats({ scene, assets });
     this.braziers = new Braziers({ scene, assets });
     this.rails = new RailArt({ scene, groundY });
   }
@@ -99,6 +101,7 @@ export class Scenery {
   dress() {
     this.dressFloor();
     this.beams.build(isMine(this.#stoneId) ? this.#pieces : []);
+    this.bats.place(isMine(this.#stoneId) ? pits().filter(pit => pit.gap) : []);
     this.columns.build(this.#stoneId);
     const fires = this.braziers.place();
     this.#lamps = [...this.torches.hang(this.#pieces), ...fires];
@@ -120,7 +123,7 @@ export class Scenery {
   /** The stone and the view below that go with this floor, now or when they have loaded. */
   dressFloor() {
     this.#wearStone();
-    this.backdrop.hang(this.#stoneId);
+    this.backdrop.hang(this.#stoneId, moodOf(this.#stoneId).below);
   }
 
   #wearStone() {
@@ -142,6 +145,7 @@ export class Scenery {
     this.terrain.draw(time, marble, marble.radius, push);
     this.pads.draw(time);
     this.rails.draw(time);
+    this.bats.draw(time, marble, camera.quaternion, calm);
     this.gate.draw(calm ? 0 : time);
     this.hatch.draw(calm ? 0 : time, isExitLit);
   }

@@ -15,6 +15,7 @@ import { dungeonWorld } from '../../src/world/dungeon.js';
 import * as level from '../../src/world/level.js';
 import { mineWorld } from '../../src/world/mine.js';
 import { slopeWorld } from '../../src/world/slope.js';
+import { MINES } from '../../src/world/looks.js';
 import { TALL, gateSpots, neighbours, tallPieces, wallHeights } from '../../src/world/walls.js';
 
 const near = (a, b, by = 1e-6) => assert.ok(Math.abs(a - b) < by, `${a} is not ${b}`);
@@ -169,6 +170,8 @@ test('braziers stand off the floor: three a room, one a stretch downhill', () =>
   assert.ok(brazierSpots().length <= level.rooms().length);
   level.enterWorld(arenaWorld(false));
   assert.equal(brazierSpots().length, 3);
+  level.enterWorld({ ...dungeonWorld(4), ...MINES[0] });
+  assert.equal(brazierSpots().length, 0, 'they would hang in the air');
 });
 
 /* ---------- Light ---------- */

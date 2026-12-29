@@ -31,6 +31,7 @@
     "sprite.bits":    { "src": "textures/bits.webp" },
     "sprite.beamcolumn": { "src": "textures/beam-column.webp" },
     "sprite.beams":      { "src": "textures/beams.webp" },
+    "sprite.bats":       { "src": "textures/bats.webp" },
     "sprite.vinecolumn": { "src": "textures/vine-column.webp" },
     "sprite.gates":      { "src": "textures/gates.webp" },
     "sprite.swirl":      { "src": "textures/swirl.webp" },
@@ -81,7 +82,7 @@
     "core": ["sprite.horde", "sprite.extras", "prop.hatch", "sprite.lesson", "sprite.dummy", "sprite.ranged", "sprite.chests", "sprite.pickups", "sprite.bits", "sprite.vinecolumn", "sprite.gates", "sprite.swirl", "sprite.vinewall", "sprite.webwall", "sprite.mud", "sprite.ice", "sprite.brazier", "sprite.decor", "back.crystal", "floor.tile", "floor.cracked", "sfx.slam", "sfx.chest",
       "sfx.hit", "sfx.bones", "sfx.big", "sfx.hurt", "sfx.wall", "sfx.boing", "sfx.coin", "sfx.twang", "sfx.arrow", "sfx.fire", "sfx.boom", "sfx.pound", "sfx.shield", "sfx.spit", "sfx.shots", "sfx.roar", "sfx.orb", "sfx.level", "sfx.pickup", "sfx.hatch", "sfx.hatchshut", "sfx.gate", "sfx.crumble", "sfx.snap", "sfx.rail", "sfx.cart", "sfx.sizzle", "sfx.tap", "sfx.over"],
     "floor.3": ["sprite.scarecrows", "sprite.bosses", "sprite.traits", "music.boss"],
-    "mine": ["sprite.beamcolumn", "sprite.beams", "back.mine"],
+    "mine": ["sprite.beamcolumn", "sprite.beams", "sprite.bats", "back.mine"],
     "floor.4": ["sprite.deep", "floor.flagstone", "back.forge", "music.forge"],
     "floor.7": ["floor.mossy", "back.ruins", "music.ruins"]
   }

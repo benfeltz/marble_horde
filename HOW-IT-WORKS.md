@@ -37,6 +37,7 @@ One paragraph for each part of the game: what it does, why, and where it is. Loo
   `e.sk` = skeleton (floor 4+, looks only). `src/marble/outfit.js` keeps the marble's hat upright while it rolls.
 - **Animation:** a sheet cell is view + 4 * frame. `stride` picks the walk frame from ground covered, not time, so feet don't slide.
   Toads hop (`hop` in `src/sprites.js`); turrets follow `e.wind` and `e.shot`. All of it is looks only and lives in `kinds/poses.js` and `boss/art.js`.
+- **Mood:** `moodOf` in `src/world/looks.js` says how dark a level is: the mines have half the light (`view.dim`), so torches, marks and the marble's lamp stand out. They have no braziers, which would hang in the air there. Bats (`src/scenery/bats.js`) circle below the bridges and burst out when you ride on; looks only.
 - **Backdrop:** `src/scenery/backdrop.js` picks a picture per floor stone and moves it slower than the floor so the void looks deep.
 - **Input:** in `src/input/`. Tilt (`tilt.js`, `sensor.js`), touch (`finger.js`) and keys (`keys.js`) all become `stick.sx/sy` (screen right/up, -1..1) in `steering.js`, then rotate 45 degrees
   to world axes. `tilt.js` uses a gravity vector, not raw beta/gamma, and measures from the pose you started in.
