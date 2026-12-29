@@ -33,8 +33,8 @@ function contents(posts, up, open) {
   return `<nav class="toc" aria-labelledby="tocT"><h2 id="tocT">All posts</h2><ol>${list.join('')}</ol></nav>`;
 }
 
-/** @param {{title: string, about: string, path: string, up: string, picture?: string, isPost?: boolean, body: string}} page `up`: the way to the front page */
-function page({ title, about, path, up, picture, isPost, body }) {
+/** @param {{title: string, about: string, path: string, up: string, picture?: string, isPost?: boolean, body: string, follow: string}} page `up`: the way to the front page, `follow`: the buttons to our other places */
+function page({ title, about, path, up, picture, isPost, body, follow }) {
   const [t, a] = [escape(title), escape(about)];
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
@@ -50,6 +50,7 @@ function page({ title, about, path, up, picture, isPost, body }) {
 </head><body class="blog">
 <header class="top"><a class="home" href="${up}">Marble Horde</a><nav><a href="${up}blog/"${isPost ? '' : ' aria-current="page"'}>Blog</a><a class="play" href="${up}play/">Play</a></nav></header>
 ${body}
+${follow}
 <footer><nav><a href="${up}">Marble Horde</a><a href="${up}play/">Play</a><a href="${up}blog/">Blog</a><a href="${up}blog/feed.xml">RSS feed</a><a href="${up}#support">Support</a><a href="${up}#privacy">Privacy</a></nav><p>&copy; 2026 Marble Horde</p></footer>
 </body></html>
 `;
@@ -64,15 +65,15 @@ function entry({ slug, title, summary, picture }) {
   return `<article><h3><a href="${slug}/">${escape(title)}</a></h3><p>${escape(summary)}</p>${shown}</article>`;
 }
 
-export function timelinePage(posts) {
+export function timelinePage(posts, follow) {
   const days = byDay(posts).map(
     day => `<li><h2>${time(day[0].date, fullDay(day[0].date))}</h2>${day.map(entry).join('')}</li>`,
   );
   const body = `<div class="cols"><main><h1>${NAME}</h1><p class="lead">${ABOUT}</p><ol class="line">${days.join('\n')}</ol></main>${contents(posts, '')}</div>`;
-  return page({ title: NAME, about: ABOUT, path: '/blog/', up: '../', body });
+  return page({ title: NAME, about: ABOUT, path: '/blog/', up: '../', body, follow });
 }
 
-export function postPage(post, posts) {
+export function postPage(post, posts, follow) {
   const at = posts.indexOf(post);
   const step = (other, words, way) =>
     other
@@ -91,6 +92,7 @@ ${post.html}
     picture: share,
     isPost: true,
     body,
+    follow,
   });
 }
 
