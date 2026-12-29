@@ -81,7 +81,7 @@ phone and press Run. After changing the game, `npm run ios` again copies it in.
 - The icon is cropped from the title art (`ios/App/App/Assets.xcassets`). The launch screen is plain indigo.
 - `npm run ios:debug` builds with Tune, Recenter and the tilt level showing. Tune has the live frame rate. On the web, add `?debug`.
 - Publishing a GitHub release tests, builds and uploads the tagged code to TestFlight (`.github/workflows/release.yml`), and writes the build number in the release notes.
-  Tags are `v` + the version in the Xcode project: `v1.1-beta.1` for TestFlight, `v1.1` for the App Store, `v1.0-fix.1` for a fix Apple asks for. The job can also be run by hand on any branch or tag.
+  Tags are `v` + the version in the Xcode project: `v1.1-beta.1` for TestFlight, `v1.1` for the App Store, `v1.0-fix.1` for a fix Apple asks for. The job can also be run by hand on any branch or tag. `web-1`, `web-2` are the website's (`just release-web`) and never start it.
 - To patch a version that is out or in review: branch from its tag (`v1.0`), bring `release.yml`, `ci.yml` and `scripts/release-version.sh` over from `main`, make only the fix, tag that branch, and copy the fix to `main`.
   After a version is out on the App Store, raise `MARKETING_VERSION` in the Xcode project.
 
