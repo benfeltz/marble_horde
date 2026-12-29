@@ -28,7 +28,7 @@ with sync_playwright() as p:
     T('the best time is kept',[x[1] for x in r],lambda v:v[0]>v[1]==v[2]>v[3]==v[4])
     T('and it says how you did',[x[2] for x in r],lambda v:'first time today' in v[0] and 'New best!' in v[1] and 'Your best is' in v[2] and all('Go again' in x and 'A new track in 12 hours' in x for x in v))
     T('it says how much of the day\'s gold you have',[x[2].split('hours. ')[1] for x in r],lambda v:v[0]=='Gold today: 10 of 120.' and v[4]=='Gold today: 60 of 120.')
-    T('and when you have it all',e("()=>{const d=proto.SAVE.daily,c=d.coins;d.coins=75;end(20);const t=txt();d.coins=c;proto.choice.open=false;proto.begin();return t}"),lambda v:"You have all of today's gold." in v)
+    T('and when you have it all',e("()=>{const d=proto.SAVE.daily,c=d.coins;d.coins=75;end(20);const t=txt();proto.SAVE.daily.coins=c;proto.choice.open=false;proto.begin();return t}"),lambda v:"You have all of today's gold." in v)
     T('coins stop paying after one track of them',e("()=>{const S=proto.SAVE;S.gold=0;for(let k=0;k<3;k++){proto.begin();for(let i=0;i<60;i++){const c=proto.coins[i%proto.coins.length];if(!c)break;Object.assign(proto.M,{x:c.x,y:c.y,z:c.z,vx:0,vy:0,vz:0,fall:0});proto.update(1/60)}}return S.gold}"),lambda v:20<v<=60)
     e("()=>{proto.begin();end(20)}");a.wait_for_timeout(400);a.click('#dayX');T('Menu goes to the opening page, with your best on it',[a.is_visible('#start'),a.is_visible('#hud'),a.inner_text('#modeSay')],lambda v:v[0] and not v[1] and 'Your best: 0:' in v[2])
     e("()=>proto.setClass('mage')");T('each class has its own best',a.inner_text('#modeSay'),lambda v:v=='Combos take time off the clock.')
