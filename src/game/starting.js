@@ -5,7 +5,7 @@ import * as den from '../den/visit.js';
 import * as race from '../downhill/race.js';
 import * as roster from '../enemies/roster.js';
 import { FIRST_FLOOR, HAS_BIOMES, ONLY_MINES } from '../flags.js';
-import { planBiomes, planOnlyMines } from '../run/biomes.js';
+import { forgetPlan, planBiomes, planOnlyMines } from '../run/biomes.js';
 import * as tilt from '../input/tilt.js';
 import * as boosting from '../marble/boost.js';
 import * as cards from '../menus/cards.js';
@@ -31,6 +31,7 @@ import { ring } from './stage.js';
 import { applyUpgrades } from './upgrades.js';
 
 function resetAll() {
+  forgetPlan();
   hideRunGold();
   boosting.refill();
   pause.resetPause();

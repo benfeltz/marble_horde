@@ -506,3 +506,11 @@ test('at a gap a walker stops, a charging ram is dazed, and one that is thrown f
   step(0.5);
   assert.equal(walker.mode, 2, 'thrown in');
 });
+
+test('a boss never pushes you into a gap, but back into its room', () => {
+  enter({ PITS: [{ x0: 4, x1: 12, z0: -24, z1: 24, y: 0, gap: true }] });
+  const e = boss({ x: 2.4, m: { id: -1, cx: -8, cz: 0, hx: 12, hz: 15 }, st: 'walk' });
+  Object.assign(game.marble, { x: 3.6, z: 0, vx: 0, vz: 0 });
+  touch(e, 0, game);
+  assert.ok(!level.isGap(game.marble.x, game.marble.z) && game.marble.vx < 1, `${game.marble.x}`);
+});

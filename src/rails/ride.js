@@ -4,7 +4,7 @@ import { forget } from '../marble/after-bounce.js';
 import { overFloor } from '../marble/over-floor.js';
 import { isInBend } from './bend.js';
 import { nearest, onTrack, placeAt } from './track.js';
-import { ground, isAtBridge, isGap, tracks } from '../world/level.js';
+import { ground, isGap, roomAt, tracks } from '../world/level.js';
 
 /** @typedef {import('../../types/run').Marble} Marble */
 /** @typedef {import('../../types/world').Track} Track */
@@ -12,8 +12,8 @@ import { ground, isAtBridge, isGap, tracks } from '../world/level.js';
 
 /** What it takes to catch you. `speed`: metres a second, `along`: how much of it must go the rail's way, `reach`: how far off, metres, if not the track's own. */
 const CATCHES = { speed: 4, along: 0.6 };
-const BRIDGE_CATCHES = { speed: 0.5, along: 0.2, reach: 3.4 }; // from wall to wall: a miss costs a heart
-const AHEAD = [0, 2, 4, 6, 8, 10, 12]; // metres down the track where a bridge already holds you: no hopping off just before it
+const BRIDGE_CATCHES = { speed: 0.5, along: 0, reach: 3.4 }; // from wall to wall: a miss costs a heart
+const HELD_FROM = 3; // metres before a gap
 const RISE = 0.12; // metres you sit above the ground on them
 const FAST = 1.2; // of top speed: where they take you
 const PULL = 16; // metres a second, every second
@@ -42,24 +42,40 @@ function letGo() {
   rest = REST;
 }
 
+/** Over a gap, or about to be, going that way. @param {Track} track @param {number} s @param {number} way */
+function isByGap(track, s, way) {
+  for (let d = 0; d <= HELD_FROM; d++) {
+    const { x, z } = placeAt(track, s + d * way);
+    if (isGap(x, z)) return true;
+  }
+  return false;
+}
+
+/** Where on this track it would catch you now, if it does. @param {Track} track @param {Marble} M */
+function catchOn(track, M) {
+  const { s, off } = nearest(track, M.x, M.z);
+  if (off > BRIDGE_CATCHES.reach) return null;
+  const { tx, tz } = placeAt(track, s);
+  const along = M.vx * tx + M.vz * tz;
+  const way = Math.sign(along) || 1;
+  const isBridge = roomAt(M.x, M.z) < 0 && isByGap(track, s, way);
+  const { speed, along: share, reach = track.reach } = isBridge ? BRIDGE_CATCHES : CATCHES;
+  const v = Math.hypot(M.vx, M.vz);
+  const isLeaving = !track.isLoop && (along > 0 ? s > track.length - 1 : s < 1);
+  if ((rest > 0 && !isBridge) || off > reach || v < speed || Math.abs(along) < v * share || isLeaving) return null;
+  return { track, s, way, v, leaning: 0, tx, tz };
+}
+
 /** @param {Marble} M @param {Rolling} now */
 function climbOn(M, { radius, groundY, feel }) {
-  const isBridge = isAtBridge(M.x, M.z);
-  if (rest > 0 && !isBridge) return;
-  const needs = isBridge ? BRIDGE_CATCHES : CATCHES;
-  const v = Math.hypot(M.vx, M.vz);
-  if (v < needs.speed || M.y > groundY(M.x, M.z) + radius + 0.5) return;
+  if (M.y > groundY(M.x, M.z) + radius + 0.5 || Math.hypot(M.vx, M.vz) < BRIDGE_CATCHES.speed) return;
   for (const track of tracks()) {
-    const { s, off } = nearest(track, M.x, M.z);
-    if (off > (needs.reach ?? track.reach)) continue;
-    const { tx, tz } = placeAt(track, s);
-    const along = M.vx * tx + M.vz * tz;
-    const isLeaving = !track.isLoop && (along > 0 ? s > track.length - 1 : s < 1);
-    if (Math.abs(along) < v * needs.along || isLeaving) continue;
-    const way = Math.sign(along);
-    ride = { track, s, way, v, leaning: 0 };
-    M.vx = tx * way * v; // all your speed goes along the rails, or the rest would count as a knock
-    M.vz = tz * way * v;
+    const caught = catchOn(track, M);
+    if (!caught) continue;
+    const { tx, tz, ...start } = caught;
+    ride = start;
+    M.vx = tx * ride.way * ride.v; // all your speed goes along the rails, or the rest would count as a knock
+    M.vz = tz * ride.way * ride.v;
     M.vy = 0;
     forget(); // a bounce from before you got on is over
     feel.ontoRail(M);
@@ -72,13 +88,6 @@ function pushOver({ push: { sx, sy } }, { tx, tz }, way) {
   const { x, z } = overFloor(sx, sy);
   return { along: (x * tx + z * tz) * way, x, z, across: Math.abs(-x * tz + z * tx) };
 }
-
-/** From just before a bridge to its far end. */
-const isHeld = () =>
-  AHEAD.some(d => {
-    const { x, z } = placeAt(ride.track, ride.s + d * ride.way);
-    return isGap(x, z);
-  });
 
 /** Whatever hits you there only changes how fast you go, or which way. @param {Marble} M */
 function holdOn(M, { tx, tz }) {
@@ -142,7 +151,7 @@ export function stepRide(M, dt, now) {
   if (!ride) climbOn(M, now);
   if (!ride) return false;
   const at = placeAt(ride.track, ride.s);
-  const isBridge = isHeld();
+  const isBridge = isByGap(ride.track, ride.s, ride.way);
   if (isBridge) holdOn(M, at);
   else if (isKnockedOff(M, at)) {
     letGo();

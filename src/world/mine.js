@@ -1,5 +1,6 @@
 // A floor of the mines: the dungeon's rooms with one long track through all of them, over corridors that have lost their floor, and carts on it.
 import { placeAt } from '../rails/track.js';
+import { clamp } from '../util.js';
 import { dungeonWorld } from './dungeon.js';
 import { layPerimeter } from './mine-track.js';
 
@@ -11,6 +12,7 @@ import { layPerimeter } from './mine-track.js';
 const LANDING = 2; // metres of floor left at either end of a bridge
 const EXTRA = 0.7; // chance of a second bridge
 const CLEAR = 1.4; // metres between a track and a column
+const FROM_WALL = 5.7; // metres: columns stand inside the track
 const CARTS_APART = 40; // metres along the track
 
 /** A corridor without its floor. @param {Hall} hall */
@@ -45,11 +47,18 @@ function putCarts(track, rooms, count) {
 export function mineWorld(floor) {
   const world = dungeonWorld(floor, { hasShortcut: false }); // the track can only go round a tree
   const track = layPerimeter(world.D);
+  const inside = column => {
+    const m = world.D.rooms[column.rm];
+    const x = m.cx + clamp(column.x - m.cx, FROM_WALL - m.hx, m.hx - FROM_WALL);
+    const z = m.cz + clamp(column.z - m.cz, FROM_WALL - m.hz, m.hz - FROM_WALL);
+    return { ...column, x, z, vine: false }; // timber: no vines down here
+  };
   const isClear = ({ x, z, r }) => track.points.every(([a, b]) => Math.hypot(a - x, b - z) > r + CLEAR);
   return {
     ...world,
     PITS: [...world.PITS, ...pickGaps(world.D)],
-    PILLARS: world.PILLARS.filter(isClear).map(column => ({ ...column, vine: false })), // timber: nothing grows down here
+    PILLARS: world.PILLARS.map(inside).filter(isClear),
+    strips: world.strips.map(strip => ({ ...strip, vine: false })),
     tracks: [track],
     carts: putCarts(track, world.D.rooms, 2 + (floor % 2)),
   };

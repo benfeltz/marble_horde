@@ -33,10 +33,10 @@ with sync_playwright() as p:
       S.hp=5;h.flat?put(h.x0-2,(h.z0+h.z1)/2,11,0):put((h.x0+h.x1)/2,h.z0-2,0,11);const [was,fell]=run(100),there=!over()&&P.roomAt(M.x,M.z)>=0,hp=S.hp;S.safe=0;S.hp=5;put((g.x0+g.x1)/2,(g.z0+g.z1)/2,0,0);const down=run(120);P.render();return {floor:P.floorId,was,fell,there,hp,down,left:S.hp}}''')
     print('mine floor',mine,m.errs);assert mine=={'floor':'floor.earth','was':True,'fell':0,'there':True,'hp':5,'down':[True,1],'left':4} and not m.errs,mine
     # a debug run goes through the parts of the dungeon; a player's doesn't yet
-    LOOK='''()=>{const P=proto,out=[];P.setMode('dungeon');P.begin();for(let f=1;f<=10;f++){for(let i=0;i<9&&P.choice.open;i++)P.autoPick();P.render();out.push([P.floorId,P.PITS.some(p=>p.gap),!!P.scenery?.beams?.mesh]);P.descend()}return out}'''
+    LOOK='''async()=>{await proto.assets.preload(proto.assets.group('mine'));const P=proto,out=[];P.setMode('dungeon');P.begin();for(let f=1;f<=10;f++){for(let i=0;i<9&&P.choice.open;i++)P.autoPick();P.render();out.push([P.floorId,P.PITS.some(p=>p.gap),!!P.beams]);P.descend()}return out}'''
     for q in ('?debug',''):
         m.goto(url+q);ready(m);f=m.evaluate(LOOK);mines=[i+1 for i,x in enumerate(f) if x[1]];print('mines',q,mines)
-        assert (mines in([4,5,6,10],[7,8,9,10]) and all((x[0] in('floor.planks','floor.earth','floor.basalt'))==x[1] for x in f)) if q else ([x[0] for x in f]==['floor.cracked']*3+['floor.flagstone']*3+['floor.mossy']*3+['floor.cracked'] and not mines),f
+        assert (mines in([4,5,6,10],[7,8,9,10]) and all((x[0] in('floor.planks','floor.earth','floor.basalt'))==x[1]==x[2] for x in f)) if q else ([x[0] for x in f]==['floor.cracked']*3+['floor.flagstone']*3+['floor.mossy']*3+['floor.cracked'] and not mines and not any(x[2] for x in f)),f
     assert not m.errs,m.errs
     p2=b.new_page();p2.add_init_script('window.__manual=true');p2.goto(url+'?debug&floor=9');ready(p2)
     T('a run that skipped floors leaves no record, points, gold or hat',p2.evaluate("()=>{const P=proto,V=()=>JSON.stringify([P.SAVE.pts,P.SAVE.gold,P.SAVE.stats,P.SAVE.have]),a=V();P.setMode('dungeon');P.begin();P.gain(50);P.endRun('x');return V()===a}"),lambda v:v);p2.close()

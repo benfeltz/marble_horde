@@ -93,7 +93,6 @@ export class Scenery {
     this.rails.place();
     this.#stoneId = stone();
     this.dress();
-    if (isMine(this.#stoneId)) this.#fetchTimber();
   }
 
   /** Put on every picture there is: for a new level, and again when they arrive. */
@@ -106,6 +105,7 @@ export class Scenery {
     this.#stone.light(this.#floor, this.#lamps);
     this.#stone.light(this.#walls, this.#lamps);
     this.terrain.dress();
+    if (isMine(this.#stoneId)) this.#fetchTimber();
   }
 
   /** The mines' own pictures aren't in the first download. */

@@ -1,12 +1,14 @@
 // The parts of the dungeon a run goes through. `just unit`.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isMineFloor, lookOf, planBiomes, planOnlyMines } from '../../src/run/biomes.js';
+import { forgetPlan, isMineFloor, lookOf, planBiomes, planOnlyMines } from '../../src/run/biomes.js';
 import { STONES, isMine } from '../../src/world/looks.js';
 
 const floors = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 
 test('without a plan every floor looks as it always did', () => {
+  planOnlyMines();
+  forgetPlan();
   assert.ok(floors(1, 12).every(f => lookOf(f) === null && !isMineFloor(f)));
 });
 

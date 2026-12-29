@@ -36,9 +36,9 @@ async function loadArt() {
     await closet.load([...Object.keys(CLS), ...wearing()]);
   }
   closet.opened = true;
+  assets.ready = true; // from here on the scenery asks for what a level still misses
   dressAll();
   portraits();
-  assets.ready = true;
   document.getElementById('loading').hidden = true;
 }
 

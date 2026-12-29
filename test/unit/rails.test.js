@@ -4,6 +4,7 @@ import { beforeEach, test } from 'node:test';
 import * as afterBounce from '../../src/marble/after-bounce.js';
 import { canReach, resetPaths, stepPaths } from '../../src/enemies/paths.js';
 import * as carts from '../../src/rails/carts.js';
+import { groundY as drawnAt } from '../../src/marble/marble.js';
 import { resetRoll, stepRoll } from '../../src/marble/roll.js';
 import { isRiding, resetRide, stepRide } from '../../src/rails/ride.js';
 import { layTrack, nearest, onTrack, placeAt } from '../../src/rails/track.js';
@@ -258,6 +259,60 @@ test('no push from a room ever drops you in a gap, straight, slanted or gentle, 
   }
 });
 
+/** On the floor just before or after a gap, `far` metres from it, moving `on` metres a second towards it and `off` sideways. */
+function byGap({ gap, hall }, far, on, off) {
+  resetRoll();
+  lean(0, 0);
+  const M = hall.flat
+    ? marbleAt(gap.x0 - far, (gap.z0 + gap.z1) / 2, on, off)
+    : marbleAt((gap.x0 + gap.x1) / 2, gap.z0 - far, off, on);
+  M.y = level.ground(M.x, M.z).h + RADIUS;
+  return M;
+}
+
+/** @param {number} angle degrees off straight at the bridge */
+function fallsAfterFlick(bridge, far, angle) {
+  const a = (angle * Math.PI) / 180;
+  const M = byGap(bridge, far, Math.cos(a) * 22, Math.sin(a) * 22);
+  for (let t = 0; t < 1.5 && !M.fall; t += DT) stepRoll(M, DT, rolling);
+  return !!(M.fall && M.pit.gap);
+}
+
+test('a flick on the landing never drops you in, whichever way it goes', () => {
+  const angles = Array.from({ length: 90 }, (_, i) => i * 4);
+  for (let floor = 4; floor < 12; floor++) {
+    const world = mineWorld(floor);
+    level.enterWorld(world);
+    for (const bridge of gapsOf(world))
+      for (const far of [0.5, 1.2]) assert.deepEqual(angles.filter(a => fallsAfterFlick(bridge, far, a)), []); // prettier-ignore
+  }
+});
+
+test('rolling away from a bridge the rails leave you alone, and you can brake or hop off well before one', () => {
+  const world = mineWorld(5);
+  level.enterWorld(world);
+  const [bridge] = gapsOf(world);
+  const { hall } = bridge;
+  let caught = 0;
+  const counting = { ...rolling, feel: new Proxy({}, { get: (_, name) => () => void (name === 'ontoRail' && caught++) }) }; // prettier-ignore
+  const M = byGap(bridge, 1, 0, 0);
+  lean(hall.flat ? -0.5 : 0, hall.flat ? 0 : -0.5);
+  for (let t = 0; t < 0.5; t += DT) stepRoll(M, DT, counting);
+  assert.ok(caught <= 1, `caught ${caught} times`);
+
+  const [track] = world.tracks;
+  const at = Array.from({ length: Math.floor(track.length) }, (_, s) => s);
+  const isGapAt = s => { const { x, z } = placeAt(track, s); return level.isGap(x, z); }; // prettier-ignore
+  const s = at.find(k => isGapAt(k + 12) && !Array.from({ length: 12 }, (_, d) => d).some(d => isGapAt(k + d)));
+  const { x, z, tx, tz } = placeAt(track, s);
+  resetRoll();
+  const braking = marbleAt(x, z, tx * 6, tz * 6);
+  braking.y = level.ground(x, z).h + RADIUS;
+  lean(-tx, -tz);
+  for (let t = 0; t < 0.4; t += DT) stepRoll(braking, DT, rolling);
+  assert.ok(!isRiding());
+});
+
 test('one track goes through every room and both ways over every corridor, and never over a hole or by a column', () => {
   for (let n = 0; n < 60; n++) {
     const world = mineWorld(1 + (n % 12));
@@ -282,19 +337,22 @@ test('one track goes through every room and both ways over every corridor, and n
   }
 });
 
-test('there is always a gap before the exit room, and carts stand in side rooms', () => {
+test('there is always a gap before the exit room, carts stand in side rooms, and there are columns to bank off', () => {
+  let posts = 0;
   for (let n = 0; n < 60; n++) {
     const world = mineWorld(1 + (n % 12));
     level.enterWorld(world);
     const { exit } = world.D;
     assert.ok(gapsOf(world).some(({ hall }) => hall.a === exit || hall.b === exit));
-    assert.ok(world.PILLARS.every(column => !column.vine));
+    assert.ok([...world.PILLARS, ...world.strips].every(thing => !thing.vine));
+    posts += world.PILLARS.length;
     assert.ok(world.carts.length > 0);
     for (const { s } of world.carts) {
       const { x, z } = placeAt(world.tracks[0], s);
       assert.ok(level.roomAt(x, z) > 0);
     }
   }
+  assert.ok(posts / 60 > 3, `${posts / 60} a floor`);
 });
 
 test('enemies beyond a gap know there is no way, and the rest still find you', () => {
@@ -307,13 +365,15 @@ test('enemies beyond a gap know there is no way, and the rest still find you', (
   assert.equal(canReach(level.exitRoom().cx + 6, level.exitRoom().cz), false);
 });
 
-test('rails lie on the ground everywhere, also over bumps and slopes', () => {
+/** As high as you ride, also over a gap. The test room's hole is level, so it doesn't matter there. */
+const rideAt = (x, z) => level.ground(x, z).h;
+
+test('rails lie on the ground everywhere, also over bumps, slopes and gaps', () => {
   for (const kind of [mineRoom(), mineWorld(5), mineWorld(8)]) {
     level.enterWorld(kind);
-    const groundY = (x, z) => level.ground(x, z).h;
-    const { position } = trackShape(level.tracks(), { groundY, isHole: () => false }).attributes;
+    const { position } = trackShape(level.tracks(), { groundY: drawnAt, isHole: () => false }).attributes;
     for (let i = 0; i < position.count; i++) {
-      const up = position.getY(i) - groundY(position.getX(i), position.getZ(i));
+      const up = position.getY(i) - rideAt(position.getX(i), position.getZ(i));
       assert.ok(up > -0.06 && up < 0.23, 'never sunk in, never floating');
     }
   }

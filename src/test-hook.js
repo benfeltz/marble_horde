@@ -103,6 +103,7 @@ const looking = {
   get pickS() { return pickupArt.sheet; },
   get kerb() { return scenery.meshes.walls; },
   get posts() { return scenery.columns.posts; },
+  get beams() { return scenery.beams.mesh; },
   get floorId() { return scenery.stoneId; },
   get props() { return scenery.braziers.mesh; },
 }; // prettier-ignore

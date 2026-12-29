@@ -12,6 +12,9 @@ let parts = [];
 
 const pick = list => list[(Math.random() * list.length) | 0];
 
+/** No plan: the run is over, or it doesn't have one. */
+export const forgetPlan = () => void (parts = []);
+
 /** For a new run: the upper dungeon, then the mines and the lower dungeon in either order, then the deep mines. */
 export function planBiomes() {
   const upper = pick(STONES);
