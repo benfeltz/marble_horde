@@ -17,6 +17,7 @@ import { skill } from '../skills/levels.js';
 import { isTuning, tuning } from '../tuning.js';
 import { isBossFloor } from '../world/boss-floors.js';
 import * as sling from '../world/sling.js';
+import { gainLevels } from './collecting.js';
 import { commit, leaveDen } from './den.js';
 import { finishRace, startDownhill } from './downhill.js';
 import { runOut } from './ending.js';
@@ -34,7 +35,7 @@ function throughExit() {
   heal();
   refreshBoard();
   if (!isBossFloor(run.floor)) descend();
-  else startDownhill();
+  else gainLevels(startDownhill); // XP can still reach you as you fall
 }
 
 /** @param {{exit?: boolean, out?: readonly number[]}} pit */
