@@ -62,10 +62,11 @@ export function showPortrait(cls, picture) {
   $('c-' + cls).firstChild.replaceChildren(picture);
 }
 
-/** Once, at the start. `hasLab`: whether what we are trying out has its buttons. @param {{setMode: (mode: string) => void, setClass: (cls: string) => void, hasLab: boolean}} doing */
-export function connectOpening({ setMode, setClass, hasLab }) {
+/** Once, at the start. `hasLab`, `hasDuel`: whether what we are trying out has its buttons. @param {{setMode: (mode: string) => void, setClass: (cls: string) => void, hasLab: boolean, hasDuel: boolean}} doing */
+export function connectOpening({ setMode, setClass, hasLab, hasDuel }) {
   for (const [k, { button }] of Object.entries(MODES)) $(button).onclick = () => setMode(k);
-  for (const id of ['mLab', 'mDuel', 'mChains']) $(id).hidden = !hasLab;
+  $('mLab').hidden = !hasLab;
+  $('mDuel').hidden = $('mChains').hidden = !hasDuel;
   $('classes').innerHTML = Object.keys(CLS)
     .map(k => `<button id="c-${k}"><span>${classIcon(k)}</span>${CLS[k].name}</button>`)
     .join('');

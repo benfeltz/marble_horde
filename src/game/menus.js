@@ -2,7 +2,7 @@
 import { CLS } from '../classes/table.js';
 import * as den from '../den/visit.js';
 import * as race from '../downhill/race.js';
-import { DEBUG } from '../flags.js';
+import { DEBUG, DUEL } from '../flags.js';
 import { findTilt } from '../input/sensor.js';
 import * as steering from '../input/steering.js';
 import * as tilt from '../input/tilt.js';
@@ -106,7 +106,7 @@ function connectOpeningPage() {
   $('sheetGo').onclick = () => wardrobe.open();
   $('shopGo').onclick = () => wardrobe.open(true);
   $('play').onclick = play;
-  opening.connectOpening({ setMode, setClass, hasLab: DEBUG });
+  opening.connectOpening({ setMode, setClass, hasLab: DEBUG, hasDuel: DUEL });
 }
 
 function connectPauseMenu() {

@@ -6,6 +6,8 @@ const asked = new URLSearchParams(location.search);
 export const DEBUG = asked.has('debug') || 'debug' in document.documentElement.dataset;
 /** `?lesson` shows the first lesson every run, for trying it out. */
 export const LESSON = asked.has('lesson');
+/** `?duel` offers the duel without the debug tools, for trying it as a player would. */
+export const DUEL = DEBUG || asked.has('duel');
 /** `?art=off` plays without any pictures. */
 export const HAS_ART = asked.get('art') !== 'off';
 /** Less movement, as set on your device. */
