@@ -18,29 +18,40 @@ export function openDay() {
   return { floor: 3 + 3 * (day % 3), seed: day * 7 + 1 };
 }
 
-/** A day's book in the save. Puts a new one there if it is another day's or damaged. @returns {Book} */
-export function bookOf(save, n = dayNow()) {
-  const d = save.daily;
-  if (!d || d.day !== n || !d.best || typeof d.best !== 'object') save.daily = { day: n, best: {}, paid: 0, coins: 0 };
-  return save.daily;
+/** A day's book in the save, or a new one if the save has another day's or a damaged one. @param {{daily?: any}} save @returns {Readonly<Book>} */
+export function bookOf({ daily }, n = dayNow()) {
+  const isGood = daily?.day === n && daily.best && typeof daily.best === 'object';
+  return isGood ? daily : { day: n, best: {}, paid: 0, coins: 0 };
 }
 
-/** You picked up a coin. True if it still pays. */
-export const countCoin = save => bookOf(save, day).coins++ < DAYCOINS;
+/** Puts a book in the save. @typedef {(book: Book) => void} Keep */
+
+/** You picked up a coin. True if it still pays. @param {{daily?: any}} save @param {Keep} keep */
+export function countCoin(save, keep) {
+  const book = bookOf(save, day);
+  keep({ ...book, coins: book.coins + 1 });
+  return book.coins < DAYCOINS;
+}
 
 /**
  * Writes down a finished run. Gives the gold it pays, and what to say about it.
- * @param {any} save @param {{cls: string, time: number, place: number}} run
+ * @param {{daily?: any}} save @param {{cls: string, time: number, place: number}} run @param {Keep} keep
  */
-export function writeDown(save, { cls, time, place }) {
+export function writeDown(save, { cls, time, place }, keep) {
   const book = bookOf(save, day);
   const was = book.best[cls];
   const t = Math.round(time * 100) / 100;
   const worth = medalOf(place).gold;
   const pay = Math.max(0, worth - book.paid);
-  book.paid = Math.max(book.paid, worth);
-  if (!(was <= t)) book.best[cls] = t;
-  return { pay, best: compare(t, was), gold: goldSoFar(book), hoursLeft: Math.ceil((DAY - (Date.now() % DAY)) / 36e5) };
+  const best = was <= t ? book.best : { ...book.best, [cls]: t };
+  const after = { ...book, best, paid: Math.max(book.paid, worth) };
+  keep(after);
+  return {
+    pay,
+    best: compare(t, was),
+    gold: goldSoFar(after),
+    hoursLeft: Math.ceil((DAY - (Date.now() % DAY)) / 36e5),
+  };
 }
 
 function compare(t, was) {

@@ -12,7 +12,7 @@ import * as pause from '../menus/pause.js';
 import { connectSettings, showSettings } from '../menus/settings.js';
 import { connectTree } from '../menus/skill-tree.js';
 import { chooseMode, keepSafe, run, setBoss } from '../run/run.js';
-import { bringBack, chooseClass, earnGold, save, store, wipe, writableSave } from '../save.js';
+import { bringBack, buySkill, chooseClass, chooseSetting, earnGold, save, store, wipe } from '../save.js';
 import { connectAbility, dressAbility } from '../screen/ability-button.js';
 import { say } from '../screen/message.js';
 import { setSound, sfx, startSound, thump } from '../sound/play.js';
@@ -90,9 +90,9 @@ async function play() {
 /* ---------- Everything with buttons ---------- */
 
 function connectOpeningPage() {
-  connectTree(writableSave, {
-    store,
-    bought() {
+  connectTree(save, {
+    buy(id, cost) {
+      buySkill(id, cost);
       showPoints();
       sfx('level', 0.5) || thump(620, 0.3, 0.3);
     },
@@ -184,7 +184,7 @@ export function connectMenus() {
   connectOpeningPage();
   setMode(run.mode);
   connectPauseMenu();
-  connectSettings(writableSave, { store, setSound });
+  connectSettings(save, { choose: chooseSetting, setSound });
   connectDebugTools();
   connectPresses();
   showSaved();

@@ -9,7 +9,7 @@ import * as gems from '../pickups/gems.js';
 import * as powerups from '../pickups/powerups.js';
 import { relic } from '../pickups/relics.js';
 import { addXp, heal, levelUp, run, xpNeed } from '../run/run.js';
-import { writableSave } from '../save.js';
+import { keepDay, save } from '../save.js';
 import { showXp } from '../screen/board.js';
 import { say } from '../screen/message.js';
 import * as effects from '../skills/step.js';
@@ -29,7 +29,7 @@ const CLEARS = 9; // metres round you that a power-up clears of shots
 
 /** `chime`: how many came quickly after each other. @param {number} chime */
 function coinCaught(chime) {
-  if (run.mode !== 'daily' || daily.countCoin(writableSave)) gainGold(1);
+  if (run.mode !== 'daily' || daily.countCoin(save, keepDay)) gainGold(1);
   sfx('coin', 0.3, 0.85 + chime * 0.05) || thump(900 + chime * 60, 0.08, 0.09);
 }
 

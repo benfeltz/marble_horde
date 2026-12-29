@@ -14,7 +14,7 @@ import { haptic } from '../native.js';
 import * as coins from '../pickups/coins.js';
 import { unowned } from '../pickups/relics.js';
 import { giveLevel, heal, run, setFloor, setStart } from '../run/run.js';
-import { save, store, tally, writableSave } from '../save.js';
+import { keepDay, save, store, tally } from '../save.js';
 import { say } from '../screen/message.js';
 import { sfx, thump } from '../sound/play.js';
 import { seeded } from '../util.js';
@@ -68,7 +68,7 @@ export function startDaily() {
 
 /** Into today's book, which knows what it still pays. @param {{time: number, place: number}} ended */
 function writeDown(ended) {
-  const day = daily.writeDown(writableSave, { cls: save.cls, ...ended });
+  const day = daily.writeDown(save, { cls: save.cls, ...ended }, keepDay);
   gainGold(day.pay);
   tally({ ko: run.ko, combo: run.best, isRace: true });
   store();

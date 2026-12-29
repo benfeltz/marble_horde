@@ -145,3 +145,37 @@ test('gold still waiting to be written goes with the next save, and not after a 
   t.mock.timers.tick(1000);
   assert.equal(written(), null);
 });
+
+test('what you buy costs what it says, and is written at once', async () => {
+  const { buySkill, buyItem } = await start('{"pts":9,"gold":100}');
+  buySkill('plow', 4);
+  assert.deepEqual([written().pts, written().own], [5, ['plow']]);
+  buyItem('santa', 60);
+  assert.deepEqual([written().gold, written().have], [40, ['santa']]);
+});
+
+test('what you win costs nothing', async () => {
+  const { winItems } = await start('{"gold":7,"have":["cap"]}');
+  winItems(['crown', 'mage']);
+  assert.deepEqual([written().gold, written().have], [7, ['cap', 'crown', 'mage']]);
+});
+
+test('what you wear and choose is kept, and no choice leaves nothing behind', async () => {
+  const { wearItem, chooseSetting } = await start();
+  wearItem('hat', 'cap');
+  wearItem('back', 'cape_red');
+  wearItem('hat', null);
+  assert.deepEqual(written().wear, { back: 'cape_red' });
+  chooseSetting('hand', 'right');
+  chooseSetting('music', false);
+  assert.deepEqual([written().hand, written().music, written().fx], ['right', false, undefined]);
+});
+
+test("the day's book is written with the next save", async () => {
+  const { keepDay, save, store } = await start();
+  keepDay({ day: 3, best: {}, paid: 0, coins: 1 });
+  assert.equal(save.daily.coins, 1);
+  assert.equal(written(), null);
+  store();
+  assert.equal(written().daily.day, 3);
+});

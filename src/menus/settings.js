@@ -1,6 +1,6 @@
 // The settings: which side the ability button is on, and the Music and Effects switches wherever they appear.
 
-/** `hand`: the side of the ability button. The switches are on unless they are false. @typedef {{hand?: string, music?: boolean, fx?: boolean}} Choices */
+/** `hand`: the side of the ability button. The switches are on unless they are false. @typedef {{readonly hand?: string, readonly music?: boolean, readonly fx?: boolean}} Choices */
 
 const $ = id => document.getElementById(id);
 const SWITCHES = { music: 'Music', fx: 'Effects' };
@@ -48,23 +48,17 @@ export function showSettings(save, setSound) {
   setSound(isOn(save, 'music'), isOn(save, 'fx'));
 }
 
-/** Once, at the start. @param {Choices} save @param {{store: () => void, setSound: (music: boolean, fx: boolean) => void}} doing */
-export function connectSettings(save, { store, setSound }) {
-  const chosen = () => {
-    store();
+/** Once, at the start. @param {Choices} save @param {{choose: (name: any, value: string | boolean) => void, setSound: (music: boolean, fx: boolean) => void}} doing */
+export function connectSettings(save, { choose, setSound }) {
+  const set = (name, value) => {
+    choose(name, value);
     showSettings(save, setSound);
   };
   for (const b of buttons('[data-hand]')) {
-    b.onclick = () => {
-      save.hand = b.dataset.hand;
-      chosen();
-    };
+    b.onclick = () => set('hand', b.dataset.hand);
   }
   for (const b of buttons('[data-snd]')) {
-    b.onclick = () => {
-      save[b.dataset.snd] = !isOn(save, b.dataset.snd);
-      chosen();
-    };
+    b.onclick = () => set(b.dataset.snd, !isOn(save, b.dataset.snd));
   }
   for (const b of buttons('.setGo')) b.onclick = () => open(b);
   $('setX').onclick = close;

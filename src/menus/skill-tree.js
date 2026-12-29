@@ -1,11 +1,11 @@
 // The skill tree: where points from your runs unlock skills. After a run it is also the page that says how it went.
-import { buy, canAfford, canBuy, inBranch, isOwned } from '../skills/levels.js';
+import { canAfford, canBuy, inBranch, isOwned } from '../skills/levels.js';
 import { BR, UP } from '../skills/table.js';
 import { skillIcon } from './icons.js';
 
-/** @typedef {{own: string[], pts: number}} Save */
+/** What it reads of your save. @typedef {{readonly own: readonly string[], readonly pts: number}} Save */
 /** How a run went. `reached`: 'Floor 4'. `hat`: the class hat you earned, or ''. @typedef {{reached: string, points: number, gold: number, hat: string}} Result */
-/** `bought`: points were spent. `closed`: back to where you came from. @typedef {{store: () => void, bought: () => void, play: () => void, closed: () => void}} Doing */
+/** `buy`: spend points on a skill. `closed`: back to where you came from. @typedef {{buy: (id: string, cost: number) => void, play: () => void, closed: () => void}} Doing */
 
 /** @param {string} id @returns {any} */
 const $ = id => document.getElementById(id);
@@ -120,10 +120,9 @@ export function connectTree(yours, game) {
   save = yours;
   doing = game;
   $('buy').onclick = () => {
-    if (!buy(save, selected)) return;
+    if (!canAfford(save, selected)) return;
     justBought = selected;
-    doing.store();
-    doing.bought();
+    doing.buy(selected, UP[selected].cost);
     draw();
   };
   $('treeA').onclick = () => openTree();

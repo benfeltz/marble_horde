@@ -257,7 +257,8 @@ test('a better medal pays only what it adds, and each class keeps its best time'
   daily.openDay();
   /** @type {any} */
   const save = {};
-  const run = (time, place, cls = 'mage') => daily.writeDown(save, { cls, time, place });
+  const keep = book => void (save.daily = book);
+  const run = (time, place, cls = 'mage') => daily.writeDown(save, { cls, time, place }, keep);
   assert.deepEqual(run(40, -1), { pay: 10, best: 'Your first time today.', gold: 'Gold today: 10 of 120.', hoursLeft: 12 }); // prettier-ignore
   const better = run(30.004, 1);
   assert.deepEqual([better.pay, better.best], [30, 'New best! 10.0s faster.']);
@@ -270,10 +271,12 @@ test('a better medal pays only what it adds, and each class keeps its best time'
 test('coins stop paying at sixty a day, and count towards the day', () => {
   noon(20800);
   daily.openDay();
+  /** @type {any} */
   const save = {};
-  const paid = Array.from({ length: 75 }, () => daily.countCoin(save)).filter(Boolean).length;
+  const keep = book => void (save.daily = book);
+  const paid = Array.from({ length: 75 }, () => daily.countCoin(save, keep)).filter(Boolean).length;
   assert.equal(paid, 60);
-  const run = place => daily.writeDown(save, { cls: 'mage', time: 20, place }).gold;
+  const run = place => daily.writeDown(save, { cls: 'mage', time: 20, place }, keep).gold;
   assert.equal(run(1), 'Gold today: 100 of 120.');
   assert.equal(run(0), "You have all of today's gold.");
 });
@@ -301,9 +304,10 @@ test('a race over midnight still counts for the day it began', () => {
   mock.timers.reset();
   noon(20801);
   const save = { daily: { day: 20800, best: { mage: 50 }, paid: 10, coins: 0 } };
-  assert.equal(daily.writeDown(save, { cls: 'mage', time: 40, place: -1 }).pay, 0);
+  const keep = book => void (save.daily = book);
+  assert.equal(daily.writeDown(save, { cls: 'mage', time: 40, place: -1 }, keep).pay, 0);
   assert.deepEqual([save.daily.day, save.daily.best.mage], [20800, 40]);
-  assert.equal(daily.countCoin(save), true);
+  assert.equal(daily.countCoin(save, keep), true);
   assert.deepEqual([save.daily.day, save.daily.coins], [20800, 1]);
 });
 
@@ -312,7 +316,8 @@ test('times are kept to a hundredth, and hours left are rounded up', () => {
   daily.openDay();
   /** @type {any} */
   const save = {};
-  const run = time => daily.writeDown(save, { cls: 'mage', time, place: -1 });
+  const keep = book => void (save.daily = book);
+  const run = time => daily.writeDown(save, { cls: 'mage', time, place: -1 }, keep);
   assert.equal(run(31.236).hoursLeft, 19);
   assert.equal(save.daily.best.mage, 31.24);
   assert.equal(run(31.24).best, 'Your best is 0:31.2.');
