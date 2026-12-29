@@ -1,11 +1,8 @@
-// What you hear, see and feel when enemies do something or are hit. Looks and sound only; when it happens is up to them (`game.effect`).
+// What you hear and see when enemies do something or are hit. Looks and sound only; when it happens is up to them (`game.effect`).
 import { sfx, thump } from '../sound/play.js';
 import { rnd } from '../util.js';
 
-/** `shake(by, most)` adds to the shaking, `shakeTo` sets it, `shakeAtLeast` only ever makes it more. `say` puts words on the screen.
- * @typedef {{shake: (by: number, most: number) => void, shakeTo: (much: number) => void, shakeAtLeast: (much: number) => void, say: (text: string) => void}} View */
-
-/** @param {View} view */
+/** @param {import('../../types/looks').Looks} looks */
 export function enemyFeel({ shake, shakeTo, shakeAtLeast, say }) {
   const blocked = () => sfx('wall', 0.6, 1.5) || thump(1300, 0.2, 0.07);
   return {

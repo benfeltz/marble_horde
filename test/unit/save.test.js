@@ -45,8 +45,8 @@ test('a new player starts with nothing, as an archer', async () => {
 
 test('a damaged save never stops the game', async () => {
   for (const text of ['{oops', 'null', '[]', '""']) assert.equal((await start(text)).save.cls, 'archer', text);
-  const { save } = await start('{"pts":4,"have":"hat","wear":[],"stats":3,"gold":-5}');
-  assert.deepEqual([save.pts, save.have, save.wear, save.stats, save.gold], [4, [], {}, {}, 0]);
+  const { save } = await start('{"pts":"many","own":null,"have":"hat","wear":[],"stats":3,"gold":-5}');
+  assert.deepEqual([save.pts, save.own, save.have, save.wear, save.stats, save.gold], [0, [], [], {}, {}, 0]);
 });
 
 test('what a newer version wrote is kept', async () => {
@@ -116,6 +116,23 @@ test('a blank save at the start never overwrites the copy in the app before it i
   });
 });
 
+test('a damaged save in the browser does not cost you the good copy in the app', async () => {
+  await inTheApp('{"pts":7}', async app => {
+    const { save, store, bringBack } = await start('{"pts":');
+    store();
+    assert.equal(await bringBack(), true);
+    assert.deepEqual([save.pts, JSON.parse(app.copy).pts], [7, 7]);
+  });
+});
+
+test('a damaged copy is no copy', async () => {
+  await inTheApp('{oops', async () => {
+    const { save, bringBack } = await start();
+    assert.equal(await bringBack(), false);
+    assert.deepEqual([save.cls, written().cls], ['archer', 'archer']);
+  });
+});
+
 test('without a copy anywhere, what was saved at the start is written after all', async () => {
   await inTheApp(null, async app => {
     const { chooseClass, bringBack } = await start();
@@ -134,4 +151,36 @@ test('wiping forgets both copies, and nothing is written on the way out', async 
     store();
     assert.deepEqual([written(), app.copy], [null, null]);
   });
+});
+
+test('with storage full or switched off the game plays on', async () => {
+  const { getItem, setItem, removeItem } = storage;
+  const fail = () => {
+    throw new Error('no storage');
+  };
+  try {
+    Object.assign(storage, { getItem: fail, setItem: fail, removeItem: fail });
+    const { save, store, wipe, earnPoints } = await import(`../../src/save.js?start=${times++}`);
+    earnPoints(3);
+    store();
+    await wipe();
+    assert.equal(save.pts, 3);
+  } finally {
+    Object.assign(storage, { getItem, setItem, removeItem });
+  }
+});
+
+test('gold still waiting to be written goes with the next save, and not after a wipe', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { earnGold, store, wipe } = await start('{"gold":1}');
+  earnGold(2);
+  store();
+  assert.equal(written().gold, 3);
+  drawer.clear();
+  t.mock.timers.tick(1000);
+  assert.equal(written(), null, 'no second write');
+  earnGold(2);
+  await wipe();
+  t.mock.timers.tick(1000);
+  assert.equal(written(), null);
 });

@@ -23,12 +23,12 @@ const TUNE = {
   espeed: ['Enemy speed', 1, 7, 0.25, 3, ''],
 };
 
-/** @typedef {import('./input/steering.js').Settings & import('./marble/roll.js').Settings & Record<string, number>} Settings */
+/** @typedef {import('./input/steering.js').Settings & import('./marble/roll.js').Settings & Record<string, number>} Tuning */
 const START = Object.fromEntries(Object.entries(TUNE).map(([id, row]) => [id, row[4]]));
-const values = /** @type {Settings} */ ({ ...START });
+const values = /** @type {Tuning} */ ({ ...START });
 
 /** Always up to date: they change while you play. */
-export const settings = readOnly(values);
+export const tuning = readOnly(values);
 
 const $ = id => document.getElementById(id);
 

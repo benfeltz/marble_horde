@@ -1,6 +1,6 @@
 // Your save: what lasts between runs. It lives in the browser, with a copy in the iPhone app, because iOS may clear a web view's storage.
 import { dropSave, mirrorSave, restoreSave } from './native.js';
-import { readOnly } from './util.js';
+import { readOnlyDeep } from './util.js';
 
 const KEY = 'marble-save';
 const SOON = 600; // ms
@@ -13,27 +13,33 @@ const SOON = 600; // ms
  */
 
 /** @type {Save} */
-const book = { pts: 0, gold: 0, own: [], cls: 'archer', have: [], wear: {}, stats: {} };
+const data = { pts: 0, gold: 0, own: [], cls: 'archer', have: [], wear: {}, stats: {} };
 let isWiped = false;
 /** @type {ReturnType<typeof setTimeout>} */
 let waiting;
 
 /** Old or damaged saves: make sure the lists are there and hold nothing odd. */
 function tidy() {
-  if (!Array.isArray(book.have)) book.have = [];
-  if (!book.wear || typeof book.wear !== 'object' || Array.isArray(book.wear)) book.wear = {};
-  if (!book.stats || typeof book.stats !== 'object') book.stats = {};
-  if (!(book.gold >= 0)) book.gold = 0;
+  if (!Array.isArray(data.own)) data.own = [];
+  if (!Array.isArray(data.have)) data.have = [];
+  if (!data.wear || typeof data.wear !== 'object' || Array.isArray(data.wear)) data.wear = {};
+  if (!data.stats || typeof data.stats !== 'object') data.stats = {};
+  if (!(data.pts >= 0)) data.pts = 0;
+  if (!(data.gold >= 0)) data.gold = 0;
 }
 
-/** @param {string | null} text */
+/** False if there was nothing in it to use: start afresh, then. @param {string | null} text */
 function read(text) {
+  let old = null;
   try {
-    Object.assign(book, JSON.parse(text || '{}'));
+    old = JSON.parse(text || 'null');
   } catch {
-    // damaged: start afresh
+    // damaged
   }
+  const isSave = !!old && typeof old === 'object' && !Array.isArray(old);
+  if (isSave) Object.assign(data, old);
   tidy();
+  return isSave;
 }
 
 function stored() {
@@ -44,20 +50,21 @@ function stored() {
   }
 }
 
-const found = stored();
-read(found);
-/** With nothing in the browser, the app may still have a copy. Until `bringBack` has looked, writing would put a blank save over it. */
-let mayWrite = found !== null;
+/** Without a save in the browser, the app may still have a copy. Until `bringBack` has looked, writing would put a blank save over it. */
+let mayWrite = read(stored());
 
 /** The save, to read. */
-export const save = readOnly(book);
-/** The save, for those who keep a page of their own in it: the wardrobe (`have`, `wear`, `gold`), the skill tree (`own`, `pts`), the settings (`hand`, `music`, `fx`) and the daily downhill (`daily`). They call `store` after writing. */
-export const pages = book;
+export const save = readOnlyDeep(data);
+/**
+ * The same, to write. For now only for the wardrobe (`have`, `wear`, `gold`), the skill tree (`own`, `pts`), the settings (`hand`, `music`, `fx`)
+ * and the daily downhill (`daily`), which call `store` after. Everyone else uses the functions below; so should these, once they are split up.
+ */
+export const writableSave = data;
 
 export function store() {
   clearTimeout(waiting);
   if (isWiped || !mayWrite) return;
-  const text = JSON.stringify(book);
+  const text = JSON.stringify(data);
   try {
     localStorage.setItem(KEY, text);
   } catch {
@@ -66,14 +73,13 @@ export function store() {
   mirrorSave(KEY, text);
 }
 
-/** Once, at the start. Nothing in the browser: look for the app's own copy. True if it brought one back. */
+/** Once, at the start. Nothing readable in the browser: look for the app's own copy. True if it brought one back. */
 export async function bringBack() {
   if (mayWrite) return false;
-  const copy = await restoreSave(KEY);
-  if (copy) read(copy);
+  const isBack = read(await restoreSave(KEY));
   mayWrite = true;
   store();
-  return !!copy;
+  return isBack;
 }
 
 /** Forget everything, here and in the app. Nothing is saved again until the page has loaded anew. */
@@ -91,19 +97,19 @@ export async function wipe() {
 
 /** Yours at once, however the run ends. Coins come in a stream, so it is written a moment later. @param {number} n */
 export function earnGold(n) {
-  book.gold += n;
+  data.gold += n;
   clearTimeout(waiting);
   waiting = setTimeout(store, SOON);
 }
 
-/** @param {number} n */
+/** Not written until you call `store`. @param {number} n */
 export function earnPoints(n) {
-  book.pts += n;
+  data.pts += n;
 }
 
-/** Add a run to the character sheet. A race isn't counted as a run. @param {{ko: number, combo: number, floor?: number, bosses?: number, isRace?: boolean}} run */
+/** Add a run to the character sheet. A race isn't counted as a run. Not written until you call `store`. @param {{ko: number, combo: number, floor?: number, bosses?: number, isRace?: boolean}} run */
 export function tally({ ko, combo, floor = 0, bosses = 0, isRace = false }) {
-  const { stats } = book;
+  const { stats } = data;
   stats.ko = (stats.ko || 0) + ko;
   stats.combo = Math.max(stats.combo || 0, combo);
   if (isRace) return;
@@ -114,13 +120,13 @@ export function tally({ ko, combo, floor = 0, bosses = 0, isRace = false }) {
 
 /** @param {string} cls */
 export function chooseClass(cls) {
-  book.cls = cls;
+  data.cls = cls;
   store();
 }
 
 /** The first lesson never comes back. */
 export function rememberLesson() {
-  if (book.taught) return;
-  book.taught = true;
+  if (data.taught) return;
+  data.taught = true;
   store();
 }

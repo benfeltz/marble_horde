@@ -38,6 +38,13 @@ with sync_playwright() as p:
     assert all(back[k] == copy[k] == old[k] for k in ('pts', 'gold', 'own', 'have', 'wear', 'cls')), (back, copy)
     assert shown.replace(',', '') == str(old['gold']), shown
     print('brought back', back['pts'], 'points and', back['gold'], 'gold')
+    # a damaged save doesn't stop the game from starting
+    hurt = b.new_context(viewport={'width': 390, 'height': 780}).new_page()
+    hurt.on('pageerror', lambda e: errors.append(str(e)))
+    hurt.add_init_script("window.__manual=true;localStorage.setItem('marble-save','{\"own\":null,\"pts\":6}')")
+    hurt.goto(serve())
+    ready(hurt)
+    assert hurt.evaluate("()=>{proto.begin();proto.update(1/60);proto.render();return [proto.S.on,proto.SAVE.pts]}") == [True, 6]
     b.close()
 print('errors', errors)
 assert not errors, errors

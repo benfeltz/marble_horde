@@ -1,7 +1,7 @@
-// What you hear, see and feel when your abilities and skills act (`game.effect`). Looks and sound only.
+// What you hear and see when your abilities and skills act (`game.effect`). Looks and sound only.
 import { sfx, thump } from '../sound/play.js';
 
-/** @param {import('../enemies/feel.js').View} view */
+/** @param {import('../../types/looks').Looks} looks */
 export function abilityFeel({ shakeTo, say }) {
   function shield() {
     shakeTo(0.4);
