@@ -12,8 +12,7 @@ const MODES = {
   arena: { button: 'mArena', say: 'One arena, endless waves.' },
   daily: { button: 'mDaily', say: 'Combos take time off the clock.' },
   lab: { button: 'mLab', say: 'Try out boosts, vines, webs, mud and ice.' },
-  duel: { button: 'mDuel', say: 'One rival. Break the edge, knock them into the lava.' },
-  chains: { button: 'mChains', say: 'One rival. Break a chain and the platform tips.' },
+  duel: { button: 'mDuel', say: 'One rival. Break the platform, knock them into the lava.' },
 };
 
 /** `best`: your best time on today's track, seconds, if you have one. */
@@ -66,7 +65,7 @@ export function showPortrait(cls, picture) {
 export function connectOpening({ setMode, setClass, hasLab, hasDuel }) {
   for (const [k, { button }] of Object.entries(MODES)) $(button).onclick = () => setMode(k);
   $('mLab').hidden = !hasLab;
-  $('mDuel').hidden = $('mChains').hidden = !hasDuel;
+  $('mDuel').hidden = !hasDuel;
   $('classes').innerHTML = Object.keys(CLS)
     .map(k => `<button id="c-${k}"><span>${classIcon(k)}</span>${CLS[k].name}</button>`)
     .join('');

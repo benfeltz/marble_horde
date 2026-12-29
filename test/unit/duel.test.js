@@ -17,8 +17,8 @@ const near = (a, b, by = 1e-6) => assert.ok(Math.abs(a - b) < by, `${a} is not $
 
 beforeEach(() => {
   level.enterWorld(duelWorld());
-  rim.resetRim(true);
-  chains.resetChains(false);
+  chains.resetChains();
+  rim.resetRim(chains.isHeld);
 });
 
 test('the rim keeps a marble in, and gives some speed back', () => {
@@ -29,19 +29,18 @@ test('the rim keeps a marble in, and gives some speed back', () => {
   assert.equal(rim.strikeRim(ball(3, 0, 20), 1), null, 'nothing to hit in the middle');
 });
 
-test('two good hits open a gap, one very hard one does too, and only there', () => {
-  const hit = speed => rim.strikeRim(ball(rim.RADIUS, 0.5, speed), 1).end;
-  assert.deepEqual([hit(8), hit(8)], ['cracked', 'broke']);
-  assert.equal(rim.isGap(rim.RADIUS, 0.5), true);
-  assert.equal(rim.isGap(-rim.RADIUS, 0.5), false);
-  assert.equal(rim.strikeRim(ball(rim.RADIUS, 0.5, 8), 1), null, 'nothing stops you there now');
-  assert.equal(rim.strikeRim(ball(0.5, rim.RADIUS, 0, 13), 1).end, 'broke');
+test('between the chains two good hits open a gap, one very hard one does too, and only there', () => {
+  const free = 11.3; // halfway between two chains, where x is z
+  const hit = speed => rim.strikeRim(ball(free, free - 0.5, speed, speed), 1).end;
+  assert.deepEqual([hit(5.5), hit(5.5)], ['cracked', 'broke']);
+  assert.equal(rim.isGap(free, free - 0.5), true);
+  assert.equal(rim.isGap(-free, free), false);
+  assert.equal(rim.strikeRim(ball(free, free - 0.5, 8, 8), 1), null, 'nothing stops you there now');
+  assert.equal(rim.strikeRim(ball(-free, free, -10, 10), 1).end, 'broke');
   assert.equal(rim.gaps().length, 2);
 });
 
-test('hung from chains the rim itself holds; a broken chain drops its corner', () => {
-  rim.resetRim(false);
-  chains.resetChains(true);
+test('the rim holds where a chain does; a broken chain drops its corner', () => {
   assert.equal(rim.strikeRim(ball(rim.RADIUS, 0.5, 20), 1).end, 'held');
   const hit = { angle: 0.05, into: 9 };
   assert.equal(chains.strikeChain({ angle: 0.8, into: 9 }, 1), null, 'no chain there');
@@ -55,7 +54,6 @@ test('hung from chains the rim itself holds; a broken chain drops its corner', (
 });
 
 test('the last chain never breaks', () => {
-  chains.resetChains(true);
   for (let i = 0; i < 40; i++) chains.strikeChain({ angle: ((i % 4) * Math.PI) / 2, into: 9 }, 1);
   assert.equal(chains.views().filter(c => c.strength > 0).length, 1);
 });

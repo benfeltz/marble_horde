@@ -14,11 +14,12 @@ const TURN = Math.PI * 2;
 
 /** @type {import('../../types/duel').Piece[]} */
 let pieces = [];
-let cracks = true;
+/** Whether a chain holds the rim up there: only breaking the chain brings it down. @type {(angle: number) => boolean} */
+let isHung = () => false;
 
-/** `canCrack`: false when only a chain can bring it down. @param {boolean} canCrack */
-export function resetRim(canCrack) {
-  cracks = canCrack;
+/** @param {(angle: number) => boolean} hung whether a chain holds it up there */
+export function resetRim(hung) {
+  isHung = hung;
   pieces = Array.from({ length: PIECES }, () => ({ strength: STRENGTH, fell: 0 }));
 }
 
@@ -42,7 +43,7 @@ export function breakPiece(i, time) {
 
 /** @param {number} i @param {number} into @param {number} time */
 function wear(i, into, time) {
-  if (!cracks || into < HARD) return 'held';
+  if (into < HARD) return 'held';
   pieces[i].strength -= into >= HARDEST ? STRENGTH : 1;
   if (pieces[i].strength > 0) return 'cracked';
   breakPiece(i, time);
@@ -66,7 +67,7 @@ export function strikeRim(M, time) {
   M.vx -= (1 + GIVES_BACK) * into * ox;
   M.vz -= (1 + GIVES_BACK) * into * oz;
   const angle = angleOf(ox, oz);
-  return { into, angle, nx: -ox, nz: -oz, end: wear(pieceAt(angle), into, time) };
+  return { into, angle, nx: -ox, nz: -oz, end: isHung(angle) ? 'held' : wear(pieceAt(angle), into, time) };
 }
 
 /** Over the edge: most of it hangs over nothing. @param {{x: number, z: number}} at */

@@ -29,7 +29,8 @@ import { assets, closet, enterLevel, feel, hotStone, ring } from './stage.js';
 const { rival } = rivals;
 const LAVA_COSTS = 2; // hearts, yours and its own
 const YOUR_SKILLS = 4; // you'd have more by the end of a real run
-const REFILL = 6; // seconds for a new boost: there is no crowd to smash
+const REFILL = 4; // seconds for a new boost: there is no crowd to smash
+const CLEAN_HIT_FILLS = 0.5; // of a boost
 const ABILITIES_COUNT = 0.5; // of their usual damage: the lava should decide it
 const PLENTY = 1e6; // health of the stand-in, which never runs out
 const THROWN = { rival: 14, you: 5 }; // metres a second extra for whoever lost the clash, before its weight
@@ -46,10 +47,9 @@ export const isOn = () => isDuel(run.mode) && rival.isHere;
 const wearable = slot => Object.keys(ITEMS).filter(id => ITEMS[id].slot === slot);
 
 export function startDuel() {
-  const hasChains = run.mode === 'chains';
   enterLevel(duelWorld());
-  rim.resetRim(!hasChains);
-  chains.resetChains(hasChains);
+  chains.resetChains();
+  rim.resetRim(chains.isHeld);
   resetPowers();
   const who = newCharacter({ hats: wearable('hat'), backs: wearable('back') });
   rivals.arrive(who);
@@ -161,7 +161,7 @@ function meet() {
   feel.chip(at, { nx: -nx, nz: -nz }, hit.closing);
   if (winner === 'a' && rivals.canBeHurt()) {
     rivals.shove(nx * THROWN.rival, nz * THROWN.rival);
-    boosting.fill(0.25);
+    if (boosting.fill(CLEAN_HIT_FILLS)) feel.boostReady();
     if (rivals.takeHit()) rivalHurt(1);
   } else if (winner === 'b' && !ability.isShielded()) {
     marble.vx -= nx * THROWN.you;

@@ -47,7 +47,7 @@ export const leaveRun = () => void Object.assign(data, { on: false, dead: false 
 export const passTime = dt => void (data.time += dt);
 
 /** Against one rival: on a platform with a rim that breaks, or one that hangs from chains. @param {string} mode */
-export const isDuel = mode => mode === 'duel' || mode === 'chains';
+export const isDuel = mode => mode === 'duel';
 
 /** The points a run earns for the skill tree. None in the test room, a duel or the daily downhill. */
 export function pointsEarned() {

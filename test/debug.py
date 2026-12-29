@@ -14,7 +14,7 @@ T('the pack check copes with a debug build',subprocess.run(['node','scripts/chec
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chrome',args=['--use-gl=angle','--use-angle=metal' if sys.platform=='darwin' else '--use-angle=swiftshader','--enable-unsafe-swiftshader']);url=serve()
     pg=b.new_page(viewport={'width':430,'height':932});pg.add_init_script('window.__manual=true');pg.goto(url);ready(pg)
-    T('players never see them',pg.is_visible('#dbg') or pg.is_visible('#mDuel') or pg.is_visible('#mChains'),lambda v:v is False);pg.close()
+    T('players never see them',pg.is_visible('#dbg') or pg.is_visible('#mDuel'),lambda v:v is False);pg.close()
     for n,w,h in(('iphone',430,932),('small',375,667),('duo-cover',466,678),('duo-open',669,951),('duo-sideways',951,669)):
         pg=b.new_page(viewport={'width':w,'height':h});pg.add_init_script('window.__manual=true');pg.goto(url+'?debug');ready(pg);pg.wait_for_timeout(250);pg.screenshot(path=f'shots/debug-{n}.png')
         T(n+': both on screen',pg.evaluate("()=>[...document.querySelectorAll('#dbg button')].map(e=>e.getBoundingClientRect()).every(r=>r.width>0&&r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight)"),lambda v:v);pg.close()
@@ -38,5 +38,5 @@ with sync_playwright() as p:
     for size in((375,531),(390,844),(744,900)):
         pg.set_viewport_size(dict(zip(('width','height'),size)));T(f'the rival card is out of the way on {size}',ev(CARD),lambda v:v==[])
     pg.set_viewport_size(was)
-    for mode in('duel','chains'):T(mode+': hearts for both, lava costs two of them, and winning ends it',ev(DUEL,mode),lambda v:v==[v[0],True,True,2,2,True,False,True,True,1] and v[0]>=5)
+    T('duel: hearts for both, lava costs two of them, and winning ends it',ev(DUEL,'duel'),lambda v:v==[v[0],True,True,2,2,True,False,True,True,1] and v[0]>=5)
 print('bad',bad);sys.exit(1 if bad else 0)
