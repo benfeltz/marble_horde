@@ -1,5 +1,6 @@
 // Playing a floor of the dungeon: going down, rooms that wake and are cleared, the way out, and chests.
 import * as den from '../den/visit.js';
+import { placeBowls } from '../bowls/placing.js';
 import * as race from '../downhill/race.js';
 import { resetPaths, stepPaths } from '../enemies/paths.js';
 import { deepestSideRoom, fillFloor } from '../enemies/placing.js';
@@ -65,9 +66,15 @@ export function descend() {
   den.resetVisit();
   for (const floor of [run.floor, run.floor + 1]) assets.preload(assets.group('floor.' + floor)); // the next one's art loads while you play this one
   const next = lookOf(run.floor + 1);
-  if (next) assets.preload([next.tex, ...(isMineFloor(run.floor + 1) ? assets.group('mine') : [])]);
-  const world = (isMineFloor(run.floor) ? mineWorld : dungeonWorld)(run.floor);
-  enterLevel({ ...world, ...lookOf(run.floor) }, run.floor > 1 && !isBossFloor(run.floor) && Math.random() < 0.5);
+  if (next)
+    assets.preload([
+      next.tex,
+      ...(isMineFloor(run.floor + 1) ? assets.group('mine') : next.dark ? assets.group('dark') : []),
+    ]);
+  const look = lookOf(run.floor);
+  const world = { ...(isMineFloor(run.floor) ? mineWorld : dungeonWorld)(run.floor), ...look };
+  const bowls = look?.dark ? placeBowls(world) : [];
+  enterLevel({ ...world, bowls }, run.floor > 1 && !isBossFloor(run.floor) && Math.random() < 0.5);
   roster.clear();
   fires.resetFires();
   clearPickups();

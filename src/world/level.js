@@ -65,6 +65,7 @@ function layoutOf({ D: plan, PITS: holes, ...w }) {
     ices: list(w.ices, copy),
     tracks: list(w.tracks, track => track), // frozen in rails/track.js
     carts: list(w.carts, copy),
+    bowls: list(w.bowls, copy),
     halls: list(plan?.halls, h => Object.freeze({ ...h, a: rooms[h.a.id], b: rooms[h.b.id] })),
     stretches: list(plan?.segs, copy),
     pads: list(plan?.pads, ({ x, z, ax }) => Object.freeze({ x, z, ax })),
@@ -158,6 +159,7 @@ export const muds = () => shown.muds;
 export const ices = () => shown.ices;
 export const tracks = () => shown.tracks; // for minecarts, and for you to ride
 export const carts = () => shown.carts; // where they start
+export const bowls = () => shown.bowls; // to set alight, in the dark dungeon
 
 /* ---------- Rooms ---------- */
 

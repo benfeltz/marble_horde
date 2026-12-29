@@ -1,0 +1,88 @@
+// Draws the fire bowls: the iron dish, let into the floor, and the flames in it once it is lit.
+import * as THREE from 'three';
+import { SpriteSheet } from '../sprites.js';
+import { bowls } from '../world/level.js';
+import { burnedFor, isLit } from './bowls.js';
+
+/** @typedef {import('./bowls.js').Bowl} Bowl */
+/** @typedef {import('../scenery/stone.js').Lamp} Lamp */
+
+const MOST = 40;
+const [FRAMES, A_SECOND] = [4, 9]; // pictures of the flames, and how many it shows
+const [TALL, GROWS] = [2.3, 0.35]; // metres, and seconds to get there
+const COLD = 0.75; // how much an unlit one shows by itself, so you can find it in the dark
+const SIDES = 10; // squares across the dish, so it lies on uneven stone
+
+/** The light of a burning one. @param {Bowl} bowl @param {number} y the floor there @returns {Lamp} */
+export const lampOf = ({ x, z }, y) => ({ x, y: y + 3, z, r: 12.5, fire: new THREE.Vector3(x, y + 1, z), big: true });
+
+export class BowlArt {
+  #shown;
+  /** @type {THREE.Mesh<THREE.PlaneGeometry, THREE.MeshLambertMaterial>[]} */
+  #dishes = [];
+  /** Made for the first level with bowls. @type {SpriteSheet | null} */
+  #flames = null;
+
+  /** @param {{scene: THREE.Scene, assets: any, groundY: (x: number, z: number) => number}} shown */
+  constructor(shown) {
+    this.#shown = shown;
+  }
+
+  /** What it draws with, for tests. */
+  get meshes() {
+    return { dishes: this.#dishes, flames: this.#flames?.mesh ?? null };
+  }
+
+  /** Lay out this level's. @returns {Lamp[]} the light of those that burn already */
+  place() {
+    const { scene, assets, groundY } = this.#shown;
+    for (const dish of this.#dishes) {
+      scene.remove(dish);
+      dish.geometry.dispose();
+      dish.material.dispose();
+    }
+    const map = assets.texture('sprite.firebowl');
+    this.#dishes = bowls().map(bowl => this.#lay(bowl, map));
+    const flames = assets.texture('sprite.flames');
+    if (flames && this.#dishes.length && !this.#flames) {
+      this.#flames = new SpriteSheet(flames, FRAMES, 1, MOST);
+      scene.add(this.#flames.mesh);
+    }
+    return bowls()
+      .filter(isLit)
+      .map(bowl => lampOf(bowl, groundY(bowl.x, bowl.z)));
+  }
+
+  /** @param {Bowl} bowl @param {THREE.Texture | null} map */
+  #lay({ x, z, r }, map) {
+    const { scene, groundY } = this.#shown;
+    const shape = new THREE.PlaneGeometry(r * 2, r * 2, SIDES, SIDES).rotateX(-Math.PI / 2);
+    const at = shape.attributes.position;
+    for (let i = 0; i < at.count; i++) at.setY(i, groundY(x + at.getX(i), z + at.getZ(i)) + 0.09);
+    const look = map ? { map, emissiveMap: map, transparent: true } : { color: '#2b2f3d' };
+    const dish = new THREE.Mesh(shape, new THREE.MeshLambertMaterial({ ...look, depthWrite: false }));
+    dish.position.set(x, 0, z);
+    dish.renderOrder = 1;
+    scene.add(dish);
+    return dish;
+  }
+
+  /** @param {number} time the run's clock @param {THREE.Quaternion} facing the camera @param {boolean} calm less motion */
+  draw(time, facing, calm) {
+    const { groundY } = this.#shown;
+    bowls().forEach((bowl, i) => {
+      const heat = Math.min(1, burnedFor(bowl, time) / GROWS);
+      this.#dishes[i]?.material.emissive.setRGB(COLD + 3.2 * heat, COLD + 1.1 * heat, COLD + 0.1 * heat);
+    });
+    if (!this.#flames) return;
+    this.#flames.begin();
+    for (const bowl of bowls()) {
+      if (!isLit(bowl)) continue;
+      const { x, z } = bowl;
+      const size = TALL * Math.min(1, 0.3 + burnedFor(bowl, time) / GROWS);
+      const frame = calm ? 0 : Math.floor(time * A_SECOND + x) % FRAMES;
+      this.#flames.add(((frame % FRAMES) + FRAMES) % FRAMES, 0, x, groundY(x, z) + 0.1, z, size, size, facing);
+    }
+    this.#flames.end();
+  }
+}

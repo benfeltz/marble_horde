@@ -14,6 +14,7 @@
 | `sprite.traits` | what a boss wears and carries | 4x3 grid. Attack: thunder, mortars, embers, void. Weakness: front shield, target, collar, dizzy star. Twist: split, summon, rage, mines |
 | `back.crystal`, `back.forge`, `back.ruins`, `back.mine` | the void below floors 1-3, 4-6, 7-9 and the mines (`src/scenery/backdrop.js`) | must tile; keep it darker and calmer than the floor. `scripts/seamless.py` fixes the edges |
 | `sprite.chests` | chests | 4 cells: wood shut, wood open, gold shut, gold open |
+| `sprite.firebowl`, `sprite.flames` | the dark dungeon's fire bowls | the bowl from straight above, 320px, transparent round it; four pictures of the flames in a row, 256px each, bottoms on one line. Without them: a dark square, and only the glow |
 | `sprite.lesson` | the first room's floor carvings | 3x2 grid of 256px cells, gold on transparent. Top: phone, pair of arrows, hand. Bottom: tap rings, swipe arrow, empty. The game draws the dark groove and the glow. Without it there is no lesson |
 | `sprite.extras` | armor helmets and toad spit | 4x2 grid of 256px cells. Top: the helmet from the front, facing right, back, facing left, spike in the middle of the cell. Bottom: spit round, squashed, stretched, drips on the right. `FIT` in `src/enemies/art/helmets.js` says how each body wears the helmet |
 | `prop.hatch` | the shut exit | 384px square, seen from straight above |

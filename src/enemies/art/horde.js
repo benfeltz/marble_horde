@@ -11,7 +11,7 @@ import { Helmets } from './helmets.js';
 import { newPlainBodies } from './plain-bodies.js';
 
 /** @typedef {import('../../../types/enemies').Enemy} Enemy */
-/** `facing`: the camera. @typedef {{time: number, frozen: boolean, marble: {x: number, z: number}, facing: THREE.Quaternion}} Now */
+/** `facing`: the camera. `light`: how bright it is somewhere, up to 1. @typedef {{light: (at: {x: number, z: number}) => number, time: number, frozen: boolean, marble: {x: number, z: number}, facing: THREE.Quaternion}} Now */
 
 /** The sheets: across, down, and how many can be drawn. */
 const SHEETS = {
@@ -136,6 +136,9 @@ export class HordeArt {
     const view = (e.vw = viewOf(e.face, e.vw));
     const turn = e.mode ? e.t * e.spin * (e.ph > 3 ? 1 : -1) : view % 2 ? 0 : sway;
     const [colour, amount] = tintOf(e, now);
+    const light = amount === 2 ? 1 : now.light(e); // a flash is a flash in the dark too
+    sheet.light = light;
+    if (this.sheets.extras) this.sheets.extras.light = light;
     const y = e.y + hop + (e.yo || 0);
     const [wide, high] = [h * (1 + hop * 0.4), h * (1 - hop * 0.4)]; // squashed as it hops
     sheet.add(view + 4 * frame, row, e.x, y, e.z, wide, high, facing, turn, colour, amount);

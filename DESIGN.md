@@ -32,6 +32,7 @@ Each kind of terrain always does the same thing, so a player learns it once and 
 | **Rails** (mine) | Catch you at speed, take you past top speed, round bends and over pits; lean, brake or flick to get off | Walk across them |
 | **Track bridges** (mine) | The only way over a corridor without a floor. Head for one and it catches you; it holds you until you are over, whatever hits you | Can't cross: they wait, or get thrown in |
 | **Minecarts** (mine) | Ram one and it shoots along its track; it never hurts you | Bowled over, all of them |
+| **Fire bowls** (dark dungeon) | Roll over one at speed and it flares up and lights its part of the room for good; slowly, nothing happens. It never blocks or slows you | Thrown and burned by the flare. Away from the light they are hard to see, but what they are about to do is always marked brightly |
 | **Flat walls** (brass edging) | Give most of your speed back | Hurt when thrown into them |
 | **Banked edges** | Carry your speed round a corner | Hurt when thrown into them |
 

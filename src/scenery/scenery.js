@@ -1,8 +1,9 @@
 // Everything a level looks like, put together: floor, walls, torches, columns, braziers, the gate, the way down and the view below.
 import * as THREE from 'three';
+import { BowlArt, lampOf } from '../bowls/art.js';
 import { PadArt } from '../downhill/pad-art.js';
 import { RailArt } from '../rails/art.js';
-import { colours, isBare, mood, pits, stone } from '../world/level.js';
+import { bowls, colours, isBare, mood, pits, stone } from '../world/level.js';
 import { Backdrop, pictureFor } from './backdrop.js';
 import { Bats } from './bats.js';
 import { Beams } from './beams.js';
@@ -12,7 +13,7 @@ import { floorShape } from './floor.js';
 import { Gate } from './gate.js';
 import { Hatch } from './hatch.js';
 import { Shadows } from './shadows.js';
-import { Stone } from './stone.js';
+import { Stone, brightnessAt } from './stone.js';
 import { TerrainArt } from './terrain-art.js';
 import { Torches, burning } from './torches.js';
 import { wallShape } from './walls.js';
@@ -37,11 +38,13 @@ export class Scenery {
   /** @type {import('./stone.js').Lamp[]} */
   #lamps = [];
   #stoneId = PLAIN;
+  #groundY;
 
   /** `groundY(x, z)` is the height to draw things at. @param {{scene: THREE.Scene, assets: any, groundY: (x: number, z: number) => number}} shown */
   constructor({ scene, assets, groundY }) {
     this.#scene = scene;
     this.#assets = assets;
+    this.#groundY = groundY;
     this.backdrop = new Backdrop({ scene, assets });
     this.hatch = new Hatch({ scene, assets });
     this.pads = new PadArt(scene);
@@ -54,6 +57,7 @@ export class Scenery {
     this.bats = new Bats({ scene, assets });
     this.braziers = new Braziers({ scene, assets });
     this.rails = new RailArt({ scene, groundY });
+    this.bowls = new BowlArt({ scene, assets, groundY });
   }
 
   /** The id of this level's stone. */
@@ -104,20 +108,37 @@ export class Scenery {
     this.bats.place(isMine(this.#stoneId) ? pits().filter(pit => pit.gap) : []);
     this.columns.build(this.#stoneId);
     const fires = this.braziers.place();
-    this.#lamps = [...this.torches.hang(this.#pieces), ...fires];
+    this.#lamps = [...this.torches.hang(this.#pieces), ...fires, ...this.bowls.place()];
     this.#stone.light(this.#floor, this.#lamps);
     this.#stone.light(this.#walls, this.#lamps);
     this.terrain.dress();
-    if (isMine(this.#stoneId)) this.#fetchTimber();
+    if (isMine(this.#stoneId)) this.#fetch('mine');
+    if (bowls().length) this.#fetch('dark');
   }
 
-  /** The mines' own pictures aren't in the first download. */
-  #fetchTimber() {
-    const missing = this.#assets.group('mine').filter(id => !this.#assets.has(id));
+  /** What only some parts of the dungeon have isn't in the first download. @param {'mine' | 'dark'} group */
+  #fetch(group) {
+    const level = this.#floor;
+    const missing = this.#assets.group(group).filter(id => !this.#assets.has(id));
     if (!missing.length || !this.#assets.ready) return;
     this.#assets.preload(missing).then(() => {
-      if (isMine(this.#stoneId) && missing.some(id => this.#assets.has(id))) this.dress();
+      if (level === this.#floor && missing.some(id => this.#assets.has(id))) this.dress();
     });
+  }
+
+  /** A fire bowl was lit: its light falls on the stone round it. @param {import('../bowls/bowls.js').Bowl} bowl */
+  lightBowl(bowl) {
+    const lamp = lampOf(bowl, this.#groundY(bowl.x, bowl.z));
+    const k = this.#lamps.push(lamp) - 1;
+    this.#stone.brighten(this.#floor, lamp, k);
+    this.#stone.brighten(this.#walls, lamp, k);
+  }
+
+  /** How bright an enemy is drawn where it stands, up to 1. @param {{x: number, z: number}} marble @returns {(at: {x: number, z: number}) => number} */
+  lightRound(marble) {
+    const dark = mood().figures;
+    if (dark >= 1) return () => 1;
+    return at => brightnessAt(at, { lamps: this.#lamps, marble, dark });
   }
 
   /** The stone and the view below that go with this floor, now or when they have loaded. */
@@ -146,6 +167,7 @@ export class Scenery {
     this.terrain.draw(time, marble, marble.radius, push);
     this.pads.draw(time);
     this.rails.draw(time);
+    this.bowls.draw(time, camera.quaternion, calm);
     this.bats.draw(time, marble, camera.quaternion, calm);
     this.gate.draw(calm ? 0 : time);
     this.hatch.draw(calm ? 0 : time, isExitLit);

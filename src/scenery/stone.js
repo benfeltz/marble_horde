@@ -15,6 +15,18 @@ export function lightOn(spot, normal, lamp) {
   return near * near * (0.45 + 0.55 * facing);
 }
 
+/** How bright a figure standing here is, up to 1: `dark` away from every lamp. The marble carries one too. @param {{x: number, z: number}} at @param {{lamps: Lamp[], marble: {x: number, z: number}, dark: number}} light */
+export function brightnessAt({ x, z }, { lamps, marble, dark }) {
+  let light = dark + shine(x - marble.x, z - marble.z, CARRIED);
+  for (let i = 0; i < lamps.length && light < 1; i++) light += shine(x - lamps[i].x, z - lamps[i].z, lamps[i].r);
+  return Math.min(1, light);
+}
+const CARRIED = 7; // metres the marble's own light reaches
+const shine = (dx, dz, r) => {
+  const near = 1 - (dx * dx + dz * dz) / (r * r);
+  return near > 0 ? near : 0;
+};
+
 export class Stone {
   #flicker = { value: new THREE.Vector2(1, 1) };
   material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
@@ -53,6 +65,20 @@ export class Stone {
       for (let k = 0; k < lamps.length; k++) glow[i * 2 + (k & 1)] += lightOn(spot, facing, lamps[k]);
     }
     mesh.geometry.setAttribute('glow', new THREE.BufferAttribute(glow, 2));
+  }
+
+  /** One more lamp, lit while you play. `k`: its place among the lamps. @param {THREE.Mesh} mesh @param {Lamp} lamp @param {number} k */
+  brighten(mesh, lamp, k) {
+    const { position, normal, glow } = mesh.geometry.attributes;
+    const spot = { x: 0, y: 0, z: 0 };
+    const facing = { x: 0, y: 0, z: 0 };
+    for (let i = 0; i < position.count; i++) {
+      Object.assign(spot, { x: position.getX(i), y: position.getY(i), z: position.getZ(i) });
+      if (Math.abs(spot.x - lamp.x) > lamp.r || Math.abs(spot.z - lamp.z) > lamp.r) continue;
+      Object.assign(facing, { x: normal.getX(i), y: normal.getY(i), z: normal.getZ(i) });
+      glow.array[i * 2 + (k & 1)] += lightOn(spot, facing, lamp);
+    }
+    glow.needsUpdate = true;
   }
 
   /** How bright the even and the odd lamps burn now, about 1. */
