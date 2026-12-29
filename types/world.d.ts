@@ -37,7 +37,12 @@ export interface Patch { x: number; z: number; r: number; rm?: number }
 export interface Bowl { x: number; z: number; r: number; rm: number }
 
 /** Running water in the sewers, from the first of its points to the last. The box is all of it, `reach` metres either side included. */
-export interface Stream extends Track, Box {}
+export interface Stream extends Track, Box {
+  /** which of its ends lie in other water */
+  meets?: { readonly start: boolean; readonly end: boolean };
+  /** it ends in a drain */
+  drains?: boolean;
+}
 /** Where water comes out of a pipe in a tall wall. `left`: the wall faces along x. */
 export interface Source { x: number; z: number; left: boolean }
 /** A corridor with a vault over it. `flat`: it runs along x. */

@@ -6,16 +6,17 @@ import { fittingSpots } from '../../src/scenery/fittings.js';
 import { torchSpots } from '../../src/scenery/torches.js';
 import { layTrack } from '../../src/rails/track.js';
 import { fallShape } from '../../src/sewers/outlet.js';
+import { loosen, resetGrip } from '../../src/marble/grip.js';
 import { digSewers } from '../../src/sewers/placing.js';
 import { distanceTo, vaultShape } from '../../src/sewers/vaults.js';
-import { stripShape } from '../../src/sewers/water-art.js';
+import { HOLE, kerbShapes, streamShape, swirlShape } from '../../src/sewers/water-shapes.js';
 import { resetWater, stepWater, waterAt } from '../../src/sewers/water.js';
 import { dungeonWorld } from '../../src/world/dungeon.js';
 import * as level from '../../src/world/level.js';
 import { seeded } from '../../src/util.js';
 import { gateSpots, middleOf, tallPieces, wallHeights } from '../../src/world/walls.js';
 
-const FLOORS = [4, 5, 6, 7, 8, 9, 4, 5, 6, 7, 8, 9];
+const FLOORS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 4, 6, 8];
 const height = (x, z) => level.ground(x, z).h;
 /** Always the same floor for the same place in the list. */
 function enter(floor, seed = 1) {
@@ -90,7 +91,7 @@ test('the outlet is in a tall wall, as wide as its stream, with no torch or fitt
     assert.equal(pieces.filter(o => o.left === left && farFrom(o) < 1.6).length, 4, 'no wall there');
     assert.ok(torchSpots(pieces).every(({ at }) => Math.hypot(at.x - x, at.z - z) > 2.9));
     assert.ok(fittingSpots(pieces).every(o => farFrom(o) > 2.9));
-    const at = fallShape(source, height, { wide: 0.8, picture: 3 }).attributes.position;
+    const at = fallShape(source, height).attributes.position;
     const along = Array.from({ length: at.count }, (_, i) => (left ? at.getZ(i) - z : at.getX(i) - x));
     assert.deepEqual(
       [Math.min(...along), Math.max(...along)].map(v => +v.toFixed(3)),
@@ -155,6 +156,19 @@ test('it takes you round its bends when you let it, and leaves the steering to y
   assert.equal(float({ vz: 0.1 }, { seconds: 0.1, push: [0, 1] }).vz, 0.1);
 });
 
+test('a flick across it goes where you aimed, and so does one along it just after', () => {
+  const across = float({ vx: 0.5, vz: 18 }, { seconds: 0.1 });
+  assert.ok(Math.atan2(across.vx, across.vz) < 0.2, 'by the way it goes alone');
+  loosen(0.4);
+  const aslant = float({ vx: 9, vz: 15.6 }, { seconds: 0.05 });
+  resetGrip();
+  assert.ok(Math.abs(Math.atan2(aslant.vz, aslant.vx) - Math.PI / 3) < 0.06);
+});
+
+test('even a light push is yours to steer with', () => {
+  for (const push of [0.3, 0.5]) assert.equal(float({ vx: 5, vz: 1 }, { seconds: 0.1, push: [0, push] }).vz, 1);
+});
+
 test('beside it or over it, water does nothing', () => {
   assert.equal(float({ z: 2 }).vx, 0);
   assert.equal(float({ y: 2 }).vx, 0);
@@ -175,13 +189,42 @@ test('a vault stands over its whole tunnel, high enough to roll under', () => {
   assert.deepEqual([distanceTo(tunnel, { x: 6, z: 0 }), distanceTo(tunnel, { x: 15, z: 7 })], [0, 5]);
 });
 
-test('water lies on the ground from end to end, face up, also where it meets the wall', () => {
+test('water lies on the ground from end to end, face up', () => {
   enter(5);
   for (const stream of level.streams()) {
-    const shape = stripShape(stream, { a: -1, b: 1, up: 0.07, u: [0, 1], each: 3 }, height);
+    const shape = streamShape(stream, height);
     const at = shape.attributes.position;
-    for (let i = 3; i < at.count - 3; i++)
-      assert.ok(Math.abs(at.getY(i) - height(at.getX(i), at.getZ(i)) - 0.07) < 0.02);
-    assert.ok(shape.attributes.normal.getY(4) > 0.3);
+    for (let i = 9; i < at.count - 9; i++)
+      assert.ok(Math.abs(at.getY(i) - height(at.getX(i), at.getZ(i)) - 0.1) < 0.02);
+    assert.ok(shape.attributes.normal.getY(10) > 0.3);
+  }
+});
+
+test('where a stream runs into other water it fades in; it is solid everywhere else', () => {
+  enter(5);
+  for (const stream of level.streams()) {
+    const { flow } = streamShape(stream, height).attributes;
+    const solid = i => flow.getW(i);
+    assert.equal(solid(0), stream.meets?.start ? 0 : 1);
+    assert.equal(solid(flow.count - 1), stream.meets?.end ? 0 : 1);
+    assert.equal(solid(Math.floor(flow.count / 2)), 1);
+  }
+});
+
+test('it runs over the stones of a drain and into the hole, where the kerbs have stopped', () => {
+  enter(5);
+  const ending = level.streams().filter(stream => stream.drains);
+  assert.equal(ending.length, level.drains().length);
+  for (const stream of ending) {
+    const drain = level.drains().find(o => isAt(o, end(stream)));
+    const off = (shape, i) =>
+      Math.hypot(shape.attributes.position.getX(i) - drain.x, shape.attributes.position.getZ(i) - drain.z);
+    const water = streamShape(stream, height);
+    for (const i of [1, 2, 3]) assert.ok(off(water, water.attributes.position.count - i) < HOLE);
+    for (const kerb of kerbShapes(stream, height))
+      for (let i = 0; i < kerb.attributes.position.count; i++) assert.ok(off(kerb, i) > HOLE);
+    const { whirl } = swirlShape(drain, height).attributes;
+    for (let i = 0; i < whirl.count; i++)
+      assert.ok(Math.hypot(whirl.getX(i), whirl.getY(i)) < 1.001 && whirl.getZ(i) === 1);
   }
 });

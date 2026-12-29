@@ -8,6 +8,8 @@ import { ground, nearBowl, nearPit, nearWater } from '../world/level.js';
 /** @type {Chest[]} */
 const chests = [];
 
+const PICKY = 150; // tries that keep off water and bowls: a boss's chest must land somewhere, it opens the way out
+
 /** Clear of pits. A golden one lands near the middle, but not on you. @param {Room} room @param {boolean} gold @param {{x: number, z: number}} marble */
 export function addChest(room, gold, marble) {
   const hx = gold ? 9 : room.hx - 4;
@@ -15,7 +17,7 @@ export function addChest(room, gold, marble) {
   for (let t = 0; t < 200; t++) {
     const x = room.cx + rnd(-hx, hx);
     const z = room.cz + rnd(-hz, hz);
-    if (nearBowl(x, z, 1.6) || nearWater(x, z, 1.2)) continue;
+    if (t < PICKY && (nearBowl(x, z, 1.6) || nearWater(x, z, 1.2))) continue;
     if (nearPit(x, z, gold ? 4 : 1.8) || (gold && Math.hypot(x - marble.x, z - marble.z) < 4)) continue;
     chests.push({ m: room, gold, x, z, y: ground(x, z).h, shut: !gold, open: 0 });
     return;

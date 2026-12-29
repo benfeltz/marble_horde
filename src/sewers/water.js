@@ -1,6 +1,8 @@
 // Running water: it carries you along, round its bends too, and gives way when you push against it. Rules only; drawing it is in water-art.js.
 import { nearest, placeAt } from '../rails/track.js';
+import { clamp } from '../util.js';
 import { streams } from '../world/level.js';
+import { isLoose } from '../marble/grip.js';
 import { overFloor } from '../marble/over-floor.js';
 
 /** Which way it runs there (`tx`, `tz`, length 1) and the middle of the stream. @typedef {import('../rails/track.js').Place} Current */
@@ -9,6 +11,8 @@ const FLOW = 0.55; // of your own push
 const GIVES_WAY = 0.95; // of that, when you push right against it: water may cost you a moment, never a room
 const FASTEST = 1.1; // of top speed: from there on it only keeps you there
 const STEERS = 14; // how fast it turns you along with it, a second, when you don't push
+const LIGHT = 0.25; // of a full push: from there on the steering is all yours
+const ACROSS = 0.3; // of your speed goes along with it, or less: then you are crossing, and keep your line
 const TO_MIDDLE = 0.5; // of that is back to its middle, for each metre you are off
 const SHALLOW = 0.3; // metres above the ground where it still reaches you
 const AGAIN = 0.4; // seconds out of it before you splash again
@@ -52,8 +56,9 @@ export function stepWater(M, dt, { radius, push, time, groundY, settings, feel }
     M.vx += water.tx * more;
     M.vz += water.tz * more;
   }
-  const idle = 1 - Math.min(1, Math.hypot(mine.x, mine.z));
-  if (idle > 0 && along > 0) turnAlong(M, water, Math.min(1, STEERS * idle * dt));
+  const idle = 1 - Math.min(1, Math.hypot(mine.x, mine.z) / LIGHT);
+  const withIt = clamp((along / (Math.hypot(M.vx, M.vz) || 1) - ACROSS) * 2, 0, 1);
+  if (idle > 0 && withIt > 0 && !isLoose()) turnAlong(M, water, Math.min(1, STEERS * idle * withIt * dt));
   const at = time();
   const isNew = at - wetAt > AGAIN || at < wetAt;
   wetAt = at;

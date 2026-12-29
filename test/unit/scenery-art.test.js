@@ -41,7 +41,7 @@ function pictures({ none = false, late = [] } = {}) {
 }
 const shown = (assets = pictures()) => ({ scene: new THREE.Scene(), assets, groundY: () => 0, shadow() {} });
 const moment = more => ({
-  time: 1, marble: { x: 0, y: 0, z: 0, radius: 0.5 }, push: { sx: 0, sy: 0 }, camera: new THREE.PerspectiveCamera(), isExitLit: true, calm: false, ...more,
+  time: 1, marble: { x: 0, y: 0, z: 0, radius: 0.5, speed: 5 }, push: { sx: 0, sy: 0 }, camera: new THREE.PerspectiveCamera(), isExitLit: true, calm: false, ...more,
 }); // prettier-ignore
 
 /** A floor where a gate can hang. */

@@ -28,7 +28,7 @@ import { tallPieces, wallHeights } from '../world/walls.js';
 const PLAIN = 'floor.tile'; // stands in until a floor's own stone has loaded, or for good if it can't
 
 /** `marble`: with its radius. `push`: where you steer. `isExitLit`: light over the open way out of the arena. `calm`: less motion.
- * @typedef {{time: number, marble: {x: number, y: number, z: number, radius: number}, push: {sx: number, sy: number}, camera: THREE.Camera, isExitLit: boolean, calm: boolean}} Moment */
+ * @typedef {{time: number, marble: {x: number, y: number, z: number, radius: number, speed: number}, push: {sx: number, sy: number}, camera: THREE.Camera, isExitLit: boolean, calm: boolean}} Moment */
 
 export class Scenery {
   #scene;
@@ -178,7 +178,7 @@ export class Scenery {
     this.columns.draw(time, marble);
     this.terrain.draw(time, marble, marble.radius, push);
     this.mushrooms.draw(time, camera.quaternion);
-    this.water.draw(calm ? 0 : time);
+    this.water.draw(calm ? 0 : time, marble);
     this.vaults.draw(time, marble);
     this.pads.draw(time);
     this.rails.draw(time);

@@ -5,7 +5,7 @@ from page import serve, ready
 TUNED = "window.__manual=true;localStorage.setItem('marble-tune',JSON.stringify({upper:0,mines:0,depths:0,dark:%d,lesson:0,floor:5}));"
 HELP = '''async()=>{const at=new URL('src/',location.href).href;window.level=await import(at+'world/level.js');window.fire=await import(at+'bowls/bowls.js');
   const {S,M}=proto;
-  window.begin=()=>{proto.setMode('dungeon');proto.begin();for(let i=0;i<9&&proto.choice.open;i++)proto.autoPick();const room=level.rooms().find(m=>m.id&&m!==level.exitRoom());return level.bowls().filter(b=>b.rm===room.id)};
+  window.begin=()=>{proto.setMode('dungeon');proto.seeded(window.seed=(window.seed||0)+1,()=>proto.begin());for(let i=0;i<9&&proto.choice.open;i++)proto.autoPick();const room=level.rooms().find(m=>m.id&&m!==level.exitRoom());return level.bowls().filter(b=>b.rm===room.id)};
   window.put=(x,z,vx=0,vz=0)=>Object.assign(M,{x,z,y:proto.ground(x,z).h+.45,vx,vz,vy:0,air:false,fall:0});
   window.run=n=>{for(let i=0;i<n;i++){S.hp=5;S.safe=9;proto.inp.tx=proto.inp.ty=0;for(let k=0;k<9&&proto.choice.open;k++)proto.autoPick();proto.update(1/60)}};
   window.over=(b,v)=>{put(b.x+.6,b.z,-v,0);run(3)};
