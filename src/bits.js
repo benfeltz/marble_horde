@@ -11,6 +11,7 @@ let seed = 1; const rnd = (a, b) => (seed = seed * 16807 % 2147483647, a + (b - 
 
 export class Bits {
   constructor(texture, scene, floor) { this.sheet = new SpriteSheet(texture, 4, 2, MAX); scene.add(this.sheet.mesh); this.floor = floor; this.all = []; this.power = 1; }
+  clear() { this.all.length = 0; }
   #add(b) { if (this.all.length >= MAX) this.all.shift(); this.all.push(b); }
   #many(n) { return Math.round(n * this.power * (this.all.length > MAX * .6 ? .5 : 1)); }       // thins out when the screen is already full
   /** Solid pieces that tumble, bounce once or twice and shrink away. dx,dz is the way the hit was going. */

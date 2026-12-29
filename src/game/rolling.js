@@ -1,0 +1,88 @@
+// What rolling, boosting and your ability mean for the game: falling into a hole, being thrown, and what a tap or a flick does.
+import * as ability from '../classes/ability.js';
+import * as classes from '../classes/cast.js';
+import * as den from '../den/visit.js';
+import * as race from '../downhill/race.js';
+import { stick } from '../input/steering.js';
+import * as boosting from '../marble/boost.js';
+import { groundY, marble, radiusNow } from '../marble/marble.js';
+import * as cards from '../menus/cards.js';
+import * as pause from '../menus/pause.js';
+import { relic } from '../pickups/relics.js';
+import { heal, loseHeart, readyDouble, run, setStart, slowOthers, startQuake, stretchCombo } from '../run/run.js';
+import { save } from '../save.js';
+import { say } from '../screen/message.js';
+import { shakeTo } from '../screen/shake.js';
+import { skill } from '../skills/levels.js';
+import { isTuning, tuning } from '../tuning.js';
+import * as sling from '../world/sling.js';
+import { commit, leaveArena } from './arena.js';
+import { finishRace, startDownhill } from './downhill.js';
+import { runOut } from './ending.js';
+import { descend } from './floors.js';
+import { burst, game } from './game.js';
+import { putDown } from './place.js';
+import { refreshBoard } from './report.js';
+import { begin } from './starting.js';
+import { feel } from './stage.js';
+
+/** The way down. */
+function throughExit() {
+  if (race.isRacing()) return finishRace(begin);
+  if (den.isInside()) return leaveArena(true);
+  heal();
+  refreshBoard();
+  if (run.floor % 3) descend();
+  else startDownhill();
+}
+
+/** @param {{exit?: boolean, out?: readonly number[]}} pit */
+function fellThrough(pit) {
+  if (pit.exit) return throughExit();
+  if (race.isRacing()) {
+    race.hitPit();
+    setStart(pit.out[0], pit.out[1]);
+    say('Pit! +2 seconds');
+    return putDown();
+  }
+  putDown();
+  if (isTuning()) return;
+  const isLast = loseHeart();
+  commit();
+  shakeTo(0.6);
+  say('Mind the pit');
+  refreshBoard();
+  if (isLast) runOut();
+}
+
+function landedHard() {
+  if (skill.quake && startQuake()) burst(marble, { radius: 7, kill: 5, colour: '#2447e0' });
+}
+
+/** What `stepRoll` needs to know, and what it makes happen. */
+export const rolling = {
+  get radius() {
+    return radiusNow();
+  },
+  push: stick,
+  settings: tuning,
+  time: () => run.time,
+  groundY,
+  feel,
+  doing: { fellThrough, lost: putDown, landedHard, flickedAway: stretchCombo, readyDouble },
+};
+
+/** A flick. Caught in a web it launches you, like a tap, and costs nothing. @param {number} sx @param {number} sy */
+export function boost(sx, sy) {
+  if (sling.letFly()) return false;
+  if (!run.on || cards.isChoosing() || pause.isResting() || marble.fall) return false;
+  return boosting.fire(marble, sx, sy, rolling);
+}
+
+/** A tap. */
+export function useAbility() {
+  if (sling.letFly()) return false;
+  if (!run.on || cards.isChoosing() || marble.fall || !ability.charges()) return false;
+  if (relic.clock) slowOthers(2);
+  return classes.useAbility(save.cls, !!relic.echo, game);
+}

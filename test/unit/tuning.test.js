@@ -47,3 +47,11 @@ test('a slider changes the number at once and is remembered; reset puts all back
   assert.deepEqual([tuning.top, kept], [16, null]);
   assert.match(page.get('sliders').innerHTML, /id="t-top" min="8" max="26" step="1" value="16"/);
 });
+
+test('the panel opens and closes, and says whether it is open', async () => {
+  const panel = await import('../../src/tuning.js');
+  panel.openTuning(true);
+  assert.equal(panel.isTuning(), true);
+  panel.openTuning(false);
+  assert.equal(panel.isTuning(), false);
+});

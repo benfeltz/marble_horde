@@ -60,10 +60,67 @@ test('the chest goes to the side room furthest in', () => {
   for (const m of others) if (m !== level.exitRoom()) assert.ok(m.depth <= side.depth);
 });
 
-test('in the arena mode nobody lands on top of you', () => {
-  level.enterWorld(arenaWorld());
-  for (let i = 0; i < 50; i++) {
-    const at = openSpot({ x: 5, z: 5 });
-    if (at) assert.ok(Math.hypot(at.x - 5, at.z - 5) >= 11 && !level.inPit(at.x, at.z));
+test('in the arena mode nobody lands on top of you or in a pit', () => {
+  level.enterWorld(arenaWorld(false)); // the one with pits
+  assert.ok(level.pits().length);
+  seeded(5, () => {
+    for (let i = 0; i < 2000; i++) {
+      const at = openSpot({ x: 5, z: 5 });
+      if (at) assert.ok(Math.hypot(at.x - 5, at.z - 5) >= 11 && !level.inPit(at.x, at.z));
+    }
+  });
+});
+
+test('if every place it tries is too near you, nobody comes', () => {
+  level.enterWorld(arenaWorld(false));
+  const { random } = Math;
+  Math.random = () => 0.5; // always the middle
+  try {
+    assert.equal(openSpot({ x: 0, z: 0 }), null);
+  } finally {
+    Math.random = random;
+  }
+});
+
+test('60 places are kept free for helpers and bones', () => {
+  assert.equal(FULL, roster.MOST - 60);
+});
+
+test('how big the crowd is: 11 a room, 16 at the exit, 2 more each floor up to 14', () => {
+  for (const [floor, more] of [
+    [1, 2],
+    [5, 10],
+    [7, 14],
+    [10, 14],
+  ]) {
+    const { all } = fill(floor);
+    const exit = level.exitRoom().id;
+    for (const { id } of level.rooms().slice(1)) {
+      const crowd = all.filter(e => e.rm === id && e.kind === 'grunt').length;
+      assert.equal(crowd, (id === exit ? 16 : 11) + more, `floor ${floor}`);
+    }
+  }
+});
+
+test('spiders come in pairs, and so do knights after floor 6', () => {
+  const perRoom = (floor, kind) => {
+    const counts = new Set();
+    for (let seed = 1; seed < 12; seed++) {
+      const { all } = fill(floor, seed);
+      for (const { id } of level.rooms()) counts.add(all.filter(e => e.rm === id && e.kind === kind).length);
+    }
+    return Math.max(...counts);
+  };
+  assert.equal(perRoom(7, 'spider'), 2);
+  assert.equal(perRoom(5, 'knight'), 1);
+  assert.equal(perRoom(7, 'knight'), 2);
+});
+
+test('those that shoot or think for themselves stand apart', () => {
+  for (const seed of [1, 2, 3, 4, 5]) {
+    const apart = fill(8, seed).all.filter(e => e.kind !== 'grunt' && e.kind !== 'boss');
+    for (const [i, a] of apart.entries()) {
+      for (const b of apart.slice(i + 1)) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) >= 2.5);
+    }
   }
 });

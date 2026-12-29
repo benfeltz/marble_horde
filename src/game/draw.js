@@ -1,0 +1,136 @@
+// Draws a frame, and says which music fits it. It changes nothing in the game, only remembers that you've had the first lesson.
+import * as ability from '../classes/ability.js';
+import * as den from '../den/visit.js';
+import * as race from '../downhill/race.js';
+import * as roster from '../enemies/roster.js';
+import { CALM, DEBUG } from '../flags.js';
+import { drawSpiritLevel } from '../input/spirit-level.js';
+import * as steering from '../input/steering.js';
+import * as tilt from '../input/tilt.js';
+import { glowOf } from '../marble/ball.js';
+import * as boosting from '../marble/boost.js';
+import { groundY, marble, radiusNow, sizeNow, speed } from '../marble/marble.js';
+import { howSunk } from '../marble/roll.js';
+import * as cards from '../menus/cards.js';
+import * as pause from '../menus/pause.js';
+import * as powerups from '../pickups/powerups.js';
+import { run } from '../run/run.js';
+import { rememberLesson, save } from '../save.js';
+import { drawAbility } from '../screen/ability-button.js';
+import { drawBossBar, drawSpeedBar, drawPowerupBars } from '../screen/bars.js';
+import { drawRunGold, showClock } from '../screen/board.js';
+import { drawMap } from '../screen/map.js';
+import { howShaken } from '../screen/shake.js';
+import { musicFor, playMusic } from '../sound/play.js';
+import { isTuning, showSensor, tuning } from '../tuning.js';
+import * as sling from '../world/sling.js';
+import * as stage from './stage.js';
+
+const FRAME = 1 / 60; // seconds, for what only fades
+const { ball, scenery, view } = stage;
+
+/** Playing, or just ended. */
+const isOnBoard = () => run.on || run.dead;
+const isSmashing = () => speed() >= tuning.smash;
+
+/** Mud and webs move only the picture of the marble: it sinks, or is pulled along. */
+function shiftBall() {
+  if (sling.isHeld()) {
+    const { nx, nz } = sling.wall();
+    const pull = 0.25 * sling.stretch();
+    ball.shift(-nx * pull, 0, -nz * pull);
+  }
+  if (howSunk()) ball.shift(0, -0.22 * howSunk(), 0);
+}
+
+function drawLesson() {
+  const { lesson } = stage;
+  if (!lesson.isOn) return;
+  const { time } = run;
+  lesson.draw({ time, marble, isTilting: steering.isTilting(), hasFired: !ability.isFull(), calm: CALM });
+  if (lesson.hasLeft()) rememberLesson();
+}
+
+function drawMarble() {
+  const { time } = run;
+  const radius = radiusNow();
+  const isShown = run.on && !marble.fall;
+  stage.beam.draw(marble, { push: steering.wanted(), radius, size: sizeNow(), isFast: isSmashing(), isShown });
+  ball.moveTo(marble.x, marble.y, marble.z);
+  stage.outfit.draw(marble, stage.lookNow(), { time, size: sizeNow(), glow: ball.glow });
+}
+
+function drawLevel() {
+  const { x, y, z } = marble;
+  view.moveLamp(marble);
+  scenery.draw({
+    time: run.time,
+    marble: { x, y, z, radius: radiusNow() },
+    push: steering.stick,
+    camera: view.camera,
+    isExitLit: den.isWayOutOpen(),
+    calm: CALM,
+  });
+  shiftBall();
+  drawLesson();
+  const isBlinking = run.safe > 0 && run.hp < run.max && Math.floor(run.safe * 10) % 2 === 1;
+  ball.glow = glowOf({ time: run.time, isRushing: powerups.isRushing(), isBlinking, isFast: isSmashing() });
+  stage.hotStone.draw(run.time, scenery.stonePicture);
+}
+
+/** Pickups, attacks and enemies. */
+function drawThings() {
+  const { time } = run;
+  const facing = view.camera.quaternion;
+  const enemies = roster.all();
+  stage.skillArt.draw(time);
+  stage.pickupArt.draw(time, run.on);
+  stage.ring.draw(FRAME);
+  stage.bits()?.draw(facing);
+  stage.classArt.draw(marble, radiusNow());
+  stage.attackArt.draw({ enemies, time, painted: !!stage.hordeArt.sheets.extras });
+  stage.traceArt.draw(enemies, time);
+  stage.chestArt.draw(time, isOnBoard());
+  const frozen = powerups.isFrozen();
+  const bosses = /** @type {any[]} */ (isOnBoard() ? enemies.filter(e => e.kind === 'boss') : []);
+  stage.bossArt.draw(bosses, { time, frozen, facing });
+  stage.hordeArt.draw(enemies, { time, frozen, marble, facing });
+}
+
+function drawBoard() {
+  if (race.isRacing()) showClock(race.timeNow());
+  if (DEBUG && run.on) drawSpiritLevel(tuning);
+  drawPowerupBars();
+  drawRunGold(FRAME);
+  drawAbility(save.cls);
+  if (isOnBoard()) drawBossBar(run.boss);
+  if (run.on) drawMap(marble, scenery.hatch.isShut);
+  const boost = boosting.howFull();
+  drawSpeedBar({ speed: speed(), top: tuning.top, smash: tuning.smash, boost, hasBoost: boosting.isReady() });
+}
+
+/** Called every frame; only a change does anything. */
+function pickMusic() {
+  const isFight = !!run.boss || race.isRacing() || den.isInside();
+  const isQuiet = run.on && (cards.isChoosing() || pause.isResting() || isTuning());
+  playMusic(musicFor({ isOver: run.dead, isPlaying: run.on, isFight, view: scenery.backdrop.id }), isQuiet);
+}
+
+/** @param {number} fps frames a second, for the Tune panel */
+export function draw(fps) {
+  if (isTuning()) showSensor(`${Math.round(fps)} frames a second. ${tilt.report()}`);
+  drawMarble();
+  scenery.shadows.begin();
+  drawLevel();
+  drawThings();
+  scenery.shadows.end();
+  drawBoard();
+  const under = marble.fall ? marble.pit.y : groundY(marble.x, marble.z);
+  const shake = CALM ? 0 : howShaken() * 0.5;
+  view.follow(marble, { ground: under, speed: speed(), isRacing: race.isRacing(), shake });
+  const isShown = boosting.isReady() && run.on && !marble.fall;
+  stage.halo.draw(marble, { radius: radiusNow(), time: run.time, isShown, calm: CALM });
+  scenery.backdrop.slide(view.camera, view.middle, view.distance);
+  pickMusic();
+  view.draw();
+}

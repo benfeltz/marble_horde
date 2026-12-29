@@ -4,7 +4,7 @@ from page import serve, ready
 import glob, json, os, pathlib, re
 os.chdir(pathlib.Path(__file__).parent.parent); os.makedirs('shots',exist_ok=True)
 man=json.load(open('assets/manifest.json'));html=''.join(open(f).read() for f in sorted(glob.glob('src/**/*.js',recursive=True)))
-used={'sfx.'+k for a in re.findall(r"sfx\((e\.big\?[^,]+|'\w+')",html) for k in re.findall(r"'(\w+)'",a)}|set(re.findall(r"'(music\.\w+)'",html))
+used={'sfx.'+k for a in re.findall(r"sfx\(('\w+')|const name = e\.big ([^;]+);",html) for k in re.findall(r"'(\w+)'",''.join(a))}|set(re.findall(r"'(music\.\w+)'",html))
 have={k for k in man['assets'] if k.startswith(('sfx.','music.'))};print('used',len(used),'have',len(have));assert used==have,used^have
 assert all(k in man['groups']['core'] for k in have if k.startswith('sfx.'))
 with sync_playwright() as p:

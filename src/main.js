@@ -1,525 +1,61 @@
-import * as THREE from 'three';
-import { AssetManager } from './assets.js';
-import { Bits } from './bits.js';
-import { Closet, SLOTS } from './packs.js';
-import { Wardrobe, worn, gearOf } from './wardrobe.js';
-import { connectSound, musicFor, playMusic, readySound, setSound, sfx, startSound, thump } from './sound/play.js';
-import * as playing from './sound/play.js';
-import { connectTuning, forgetTuning, tuning } from './tuning.js';
-import * as tuningPanel from './tuning.js';
-import { bringBack, chooseClass, earnGold, earnPoints, writableSave, rememberLesson, save, store, tally, wipe } from './save.js';
-import { enemyFeel } from './enemies/feel.js';
-import { abilityFeel } from './classes/feel.js';
-import { trackFeel } from './downhill/feel.js';
-import { haptic } from './native.js';
-import { connectAbility, drawAbility, dressAbility, hintAbility } from './screen/ability-button.js';
-import { drawBossBar, drawSpeedBar, drawPowerupBars } from './screen/bars.js';
-import { drawRunGold, dressBoard, hideGame, hideRunGold, showBoard, showClock, showGame, showRunGold, showXp } from './screen/board.js';
-import { drawMap } from './screen/map.js';
-import { hideMessage, say, stepMessage } from './screen/message.js';
-import { howShaken, shake, shakeAtLeast, shakeTo, stepShake } from './screen/shake.js';
-import { ShockRing } from './screen/shock-ring.js';
-import { addHeart, addXp, chooseMode, clearTimers, countBoss, countGold, countSmash, endCombo, giveLevel, heal, healAll, keepSafe, leaveRun, levelUp, loseHeart, makeSafe, nextFloor, passTime, pointsEarned, readyDouble, run, setBoss, setFloor, setHearts, setMostHearts, setStart, slowOthers, standStill, startQuake, startRun, startWave, stepRun, stepStandstill, stepTimers, stepWave, stopRun, stretchCombo, takeHome, useDouble, xpFor, xpNeed } from './run/run.js';
-import * as running from './run/run.js';
-import { View } from './screen/view.js';
-import { showBreak, showHit } from './enemies/art/pieces.js';
-import { rnd, seeded } from './util.js';
-import { KEEP, arenaWorld, labWorld, denWorld } from './world/arena.js';
-import { dungeonWorld } from './world/dungeon.js';
-import { along, slopeWorld } from './world/slope.js';
-import { medalOf } from './downhill/medals.js';
-import * as race from './downhill/race.js';
-import { dailyCards, prizeCard, titleOf } from './downhill/result.js';
-import { resetPads, stepPads } from './downhill/pads.js';
-import { standScarecrows } from './downhill/track.js';
-import * as daily from './downhill/daily.js';
-import * as den from './den/visit.js';
-import { bossSpot, landingSpot, planWave } from './den/waves.js';
-import { cardFor, goldOf, inWords, prizeAt, sumUp } from './den/prizes.js';
-import { PickupArt } from './pickups/art.js';
-import { ChestArt } from './pickups/chest-art.js';
-import * as chests from './pickups/chests.js';
-import * as coins from './pickups/coins.js';
-import { clearPickups, keepPickups, resetPickups, restorePickups } from './pickups/floor.js';
-import * as gems from './pickups/gems.js';
-import * as powerups from './pickups/powerups.js';
-import * as relics from './pickups/relics.js';
-import { RELIC, addRelic, pickThree, relic, spendSecondWind, unowned } from './pickups/relics.js';
-import * as level from './world/level.js';
-import { isFloor, roomAt, inPit, nearPit, ground } from './world/level.js';
-import * as sling from './world/sling.js';
-import { mudAt, iceAt } from './world/surfaces.js';
-import * as finger from './input/finger.js';
-import { findTilt } from './input/sensor.js';
-import * as keys from './input/keys.js';
-import { drawSpiritLevel } from './input/spirit-level.js';
-import * as steering from './input/steering.js';
-import * as tilt from './input/tilt.js';
-import { isWanted } from './lesson/layout.js';
-import { Ball, glowOf } from './marble/ball.js';
-import { Beam } from './marble/beam.js';
-import * as boosting from './marble/boost.js';
-import { Feel } from './marble/feel.js';
-import { Halo } from './marble/halo.js';
-import { HotStone } from './marble/hot-stone.js';
-import { Outfit } from './marble/outfit.js';
-import { howSunk, resetRoll, stepRoll } from './marble/roll.js';
-import { Lesson } from './lesson/lesson.js';
-import { Scenery } from './scenery/scenery.js';
-import * as attacks from './enemies/attacks/attacks.js';
-import * as bombs from './enemies/attacks/bombs.js';
-import { AttackArt } from './enemies/attacks/art.js';
-import { SPECIALS, pickSpecials } from './enemies/kinds/index.js';
-import { TraceArt } from './enemies/kinds/traces.js';
-import { HordeArt } from './enemies/art/horde.js';
-import * as graves from './enemies/kinds/graves.js';
-import * as slime from './enemies/kinds/slime.js';
-import { resetPaths, stepPaths } from './enemies/paths.js';
-import { TRAITS, bossName, rollBoss } from './enemies/boss/traits.js';
-import { BossArt } from './enemies/boss/art.js';
-import { BIG, GRUNTS } from './enemies/tints.js';
-import * as roster from './enemies/roster.js';
-import { FULL, deepestSideRoom, fillFloor, openSpot } from './enemies/placing.js';
-import { addEnemy } from './enemies/newcomers.js';
-import * as damage from './enemies/damage.js';
+// Starts the game: connects its parts to each other and to the page, then steps and draws it every frame.
 import { stepCrowd } from './enemies/crowd.js';
-import { BR, UP } from './skills/table.js';
-import * as skills from './skills/levels.js';
-import { skill } from './skills/levels.js';
-import * as fires from './skills/fires.js';
-import * as minis from './skills/minis.js';
-import * as effects from './skills/effects.js';
-import { SkillArt } from './skills/art.js';
-import { CLS } from './classes/table.js';
-import * as cards from './menus/cards.js';
-import { HOUSE, medal, relicIcon, skillIcon } from './menus/icons.js';
-import * as opening from './menus/opening.js';
-import * as pause from './menus/pause.js';
-import { drawPortraits } from './menus/portraits.js';
-import { connectSettings, showSettings } from './menus/settings.js';
-import { closeTree, connectTree, openTree } from './menus/skill-tree.js';
-import * as ability from './classes/ability.js';
-import * as shots from './classes/shots.js';
-import * as classes from './classes/cast.js';
-import { ClassArt } from './classes/art.js';
-import { makeBoss, makeHalf } from './enemies/boss/boss.js';
-{
-const $=id=>document.getElementById(id);
-const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+import { DEBUG } from './flags.js';
+import * as steering from './input/steering.js';
+import { bossDown, meetBoss, slam } from './game/bosses.js';
+import { draw } from './game/draw.js';
+import { roomEmpty } from './game/floors.js';
+import { connectGame, game } from './game/game.js';
+import { loadMusic } from './game/loading.js';
+import { connectMenus } from './game/menus.js';
+import { refreshBoard } from './game/report.js';
+import { boost, useAbility } from './game/rolling.js';
+import { hits } from './game/smashing.js';
+import { assets, canvas } from './game/stage.js';
+import { step } from './game/step.js';
+import { setTitle } from './game/title.js';
+import { passTime, run } from './run/run.js';
+import { connectSound } from './sound/play.js';
+import { hook } from './test-hook.js';
+import { connectTuning, tuning } from './tuning.js';
 
-/* Tuning tools: the Tune panel, Recenter and the spirit level. On with ?debug in the address, or in an app built with `npm run ios:debug`. */
-const DEBUG=new URLSearchParams(location.search).has('debug')||'debug' in document.documentElement.dataset;for(const k of['recenter','tuneBtn','level','dbg'])$(k).hidden=!DEBUG;document.body.classList.toggle('debug',DEBUG);
+const LONGEST = 0.033; // seconds in one step: after a hitch the game slows down instead of jumping
+const SLOW_MOTION = 0.25; // when you've just lost
+
+let last = 0; // milliseconds
+let fps = 60;
+
+/** @param {number} dt seconds */
+function advance(dt) {
+  if (run.on && !run.dead) return step(dt);
+  passTime(run.dead ? dt * SLOW_MOTION : dt);
+  if (run.dead) stepCrowd(dt * SLOW_MOTION, game);
+}
+
+/** @param {number} now milliseconds */
+function frame(now) {
+  const dt = Math.min(LONGEST, (now - last) / 1000 || 0);
+  if (now > last) fps += (1000 / (now - last) - fps) * 0.03;
+  last = now;
+  if (!window.__manual) {
+    advance(dt);
+    draw(fps);
+  }
+  requestAnimationFrame(frame);
+}
+
 connectTuning(DEBUG);
-
-/* ---------- World: built in src/world/, and the one you are on is src/world/level.js ---------- */
-const R0=.6;let R=R0; // R grows with the Heavy upgrade
-/* height to draw things at: pit rims count as solid, the void uses the marble's own level */
-function groundY(x,z){const p=inPit(x,z);return p?p.y:isFloor(x,z)?ground(x,z).h:M.y-R}
-
-/* ---------- Scene ---------- */
-const canvas=/** @type {HTMLCanvasElement} */($('c')),view=new View(canvas),{scene,camera:cam,renderer:ren}=view;
-/* ---------- Boost (src/marble/boost.js) ---------- */
-function fillBoost(){if(boosting.fill((race.isRacing()?tuning.straw:1)/tuning.fill))feel.boostReady()} // downhill a scarecrow counts for only part of an enemy, or you'd never stop boosting
-function boost(sx,sy){
- if(sling.letFly())return false;                                                                            // caught in a web: a flick launches you, like a tap, and costs nothing
- if(!run.on||cards.isChoosing()||pause.isResting()||M.fall)return false;
- return boosting.fire(M,sx,sy,rolling);
-}
-const halo=new Halo(scene);
-const drawHalo=()=>halo.draw(M,{radius:R,time:run.time,isShown:boosting.isReady()&&run.on&&!M.fall,calm});
-/* ---------- First lesson (src/lesson/) ---------- */
-function teach(){
- const room=isWanted(run,save,LESSON)&&lesson.begin(steering.isTilting());if(!room)return;
- for(const [x,z] of room.dummies)Object.assign(newEnemy(x,z,false,-1,'grunt',true),{dummy:true,raised:true,sk:false,sp:0,hp:.5,mhp:.5,s:1.1});
- setStart(...room.start);place();
-}
-function drawLesson(){
- if(!lesson.isOn)return;lesson.draw({time:run.time,marble:M,isTilting:steering.isTilting(),hasFired:!ability.isFull(),calm});
- if(lesson.hasLeft())rememberLesson(); // once you've left the room it never comes back
-}
-/* What the marble was in the middle of ends when the level changes, and when the pictures arrive. */
-function settle(){lesson.end();resetRoll()}
-function drawTerrain(){ // how it moves the marble: pulled by a web, sunk in mud
- if(sling.isHeld()){const {nx,nz}=sling.wall(),u=.25*sling.stretch();ball.shift(-nx*u,0,-nz*u)}
- if(howSunk())ball.shift(0,-.22*howSunk(),0);
-}
-function setWorld(w,wantsGate=false){if(bits)bits.all.length=0;level.enterWorld(w);scenery.build(wantsGate);settle()} // `wantsGate`: look for a place for the way into the arena
-/* ---------- Art: everything below works without it, and upgrades itself if the files load (see src/assets.js) ---------- */
-const assets=new AssetManager(ren),closet=new Closet(assets),scenery=new Scenery({scene,assets,groundY}),blob=(x,z,r)=>scenery.shadows.add(x,z,r);
-const LESSON=new URLSearchParams(location.search).has('lesson'),lesson=new Lesson({scene,assets,groundY,beckon:hintAbility}); // `?lesson` shows it every run, for trying it out
-let bits=null;
-function useArt(){
- hordeArt.dress();chestArt.dress();pickupArt.dress();const bt=assets.texture('sprite.bits');if(bt&&!bits)bits=new Bits(bt,scene,(x,z)=>isFloor(x,z)&&!inPit(x,z)?groundY(x,z):null);
- scenery.dress();settle();
-}
-const artReady=(async()=>{await null;if(new URLSearchParams(location.search).get('art')!=='off'){await assets.init();await assets.preload(assets.group('core'),p=>{const b=$('load');if(b)b.style.transform=`scaleX(${p})`});await closet.open();await closet.load([...Object.keys(CLS),...wearing()])}closet.opened=true;useArt();portraits();assets.ready=true;$('loading').hidden=true})();
-const artOrTimeout=()=>assets.ready?null:Promise.race([artReady,new Promise(r=>setTimeout(r,6000))]);                      // never hold the game hostage to a slow download
-setWorld(arenaWorld());
-/* the marble, in src/marble/ */
-const ball=new Ball(scene,R0),outfit=new Outfit(scene,ball,closet),hotStone=new HotStone({scene,groundY});
-const wearing=()=>Object.keys(SLOTS).map(n=>worn(save,n)).filter(Boolean),lookNow=()=>({hat:worn(save,'hat'),gear:gearOf(Object.fromEntries(Object.keys(SLOTS).map(n=>[n,worn(save,n)]))),cls:save.cls,colour:CLS[save.cls].col});
-const skillArt=new SkillArt({scene,picture:ball.skin});
-const beam=new Beam({scene,groundY});
-const MAX=roster.MOST,hordeArt=new HordeArt({scene,assets,shadow:blob,drawSpit:(sheet,time,facing)=>attackArt.drawSpit(sheet,time,facing)});
-
-/* ---------- Input, in src/input/ ---------- */
-const {stick}=steering;                                                                                            // where you push: sx right, sy up, -1 to 1
-steering.connectSteering(canvas,{settings:tuning,isPlaying:()=>run.on,tapped:()=>useAbility(),flicked:(x,y)=>{boost(x,y)}});
-
-/* ---------- Sound ---------- */
 connectSound(assets);
-function pickMusic(){ // called every frame; only a change does anything
- playMusic(musicFor({isOver:run.dead,isPlaying:run.on,isFight:!!run.boss||race.isRacing()||den.isInside(),view:scenery.backdrop.id}),run.on&&(cards.isChoosing()||pause.isResting()||!$('tune').hidden));
-}
-
-/* ---------- Game state ---------- */
-/** @type {import('../types/run').Marble} */
-const M={x:0,y:4,z:0,vx:0,vy:0,vz:0,air:false,fall:0};
-const speed=()=>Math.hypot(M.vx,M.vy,M.vz);
-const immune=()=>run.safe>0||ability.isShielded()||powerups.isRushing()||!$('tune').hidden;
-
-const racing=()=>race.isRacing()?race.smashedOf(run.ko):null;
-function hud(){
- const now=racing();
- showBoard({hasFloors:run.mode==='dungeon',floor:run.floor,level:run.lvl,wave:run.wave,race:now?{time:race.timeNow()}:undefined,arenaWave:den.isInside()?den.waveNow():undefined},{hp:run.hp,max:run.max,smashed:now?`${now.smashed} of ${now.count}`:run.ko});
-}
-function place(){outfit.moved();const inside=level.hasRooms(),x=inside?run.sx:0,z=inside?run.sz:0;Object.assign(M,{x,y:(inside?ground(x,z).h:0)+6,z,vx:0,vy:0,vz:0,fall:0,air:true});minis.moveTo(x,z);hotStone.clear();makeSafe('placed')}
-function wave(){startWave(tuning.horde,FULL);say('Wave '+run.wave,1.3);hud()}
-/* ---------- The arena behind the door ---------- */
-/* Waves until you leave or drop. After each wave the way out opens, and it stays open until you smash something or get hurt.
-   src/den/ keeps the visit; here is what it does to the rest of the game. The floor you came from is put back exactly as it was. */
-const keepAll=()=>({enemies:roster.keep(),pickups:keepPickups(),graves:graves.keepGraves(),slime:slime.keepSlime()}),sweep=()=>{fires.resetFires();shots.resetShots();clearPickups();powerups.stopEffects();clearFloor();clearTimers();endCombo();resetPaths()};
-function enterDen(){
- assets.preload(['sprite.deep','sprite.bosses','sprite.traits']);
- den.enter({hp:run.hp,world:level.bookmark(),...keepAll()});roster.clear();sweep();setWorld(denWorld(run.floor));
- setStart(0,12);healAll();place();view.jumpTo(M.x,M.y-6,M.z);powerups.waitForNext(8);hud();say('The arena! Survive the waves',2);sfx('roar',.6,1.2)||thump(70,.7,.6);haptic('HEAVY');
-}
-function denWave(n){
- const plan=planWave({wave:n,floor:run.floor,depth:deep()});say('Wave '+n,1.3);hud();
- if(plan.boss){const e=spawnBoss(level.exitRoom()),{x,z}=bossSpot(M);e.x=x;e.z=z;e.y=ground(x,z).h;e.awake=true}   // every tenth wave
- return plan;
-}
-function denSpawn(kind){
- const at=landingSpot(M);if(!at)return;const k=kind(),e=newEnemy(at.x,at.z,k==='grunt'&&roster.all().length%9===8,0,k);e.awake=true;level.enemyJoined(0);
-}
-const denHole=open=>{if(!den.setWayOut(open))return;open?scenery.hatch.open():scenery.hatch.shut();say(open?'The exit\'s open. Stay if you dare!':'The exit slammed shut!',open?2.6:1);(open?sfx('hatch',.9,1,.25):sfx('hatchshut',.9))||thump(330,.35,.5)};
-const commit=()=>{if(den.isInside()&&!M.fall){den.commit();if(den.isWayOutOpen())denHole(false)}};                      // you smashed something or got hurt: no leaving until the next wave is done
-function denClear(){
- const {wave:n,boss,won}=den.winWave(),pay=goldOf(boss);gain(pay);const prize=boss?wardrobe.award('arena10').join(' and '):'';if(prize)den.winTrophy(prize);fires.resetFires();graves.resetGraves();attacks.resetAttacks();
- say(prize?`You won the ${prize.toLowerCase()}!`:`Wave ${n} cleared: ${inWords(won)}, +${pay} gold`,prize?2.8:1.8);sfx('level',.5)||thump(520,.3,.4);
-}
-const denDoes={openWayOut:()=>denHole(true),startWave:denWave,land:denSpawn,clearWave:denClear};
-function leaveDen(alive){
- const {title,button,say:words}=cardFor(den.endVisit(!!alive));endCombo();setBoss(null);(alive?sfx('level',.6):sfx('over',.5))||thump(alive?700:90,.4,.4);haptic('HEAVY');
- showPick(title,[cards.starCard('denGo',alive?'#ffc531':'#8d8aa6',{name:button,say:words,go:denDone})]);
-}
-function denDone(){
- const {back:b,keep}=den.leave();cards.closeCards();sweep();roster.restore(b.enemies);restorePickups(b.pickups);graves.restoreGraves(b.graves);slime.restoreSlime(b.slime);
- level.enterWorld(b.world);level.useDoor();const g=level.door();setWorld(b.world);setStart(g.x+(g.left?3:0),g.z+(g.left?0:3));place();M.y-=4.5;M[g.left?'vx':'vz']=9;view.jumpTo(M.x,M.y,M.z);shakeTo(.6);sfx('boom',.5,.8)||thump(60,.5,.35);
- const won=sumUp(keep,unowned().length);let due=won.relics;
- setHearts(b.hp+won.hearts);addXp(won.bonuses*(10+2*run.floor)+xpFor(won.levels));                                   // levels open their cards as soon as you are back
- hud();const next=()=>{if(due-->0)openRelics('Arena prize! Take one relic.',next)};next();
-}
-/* the run after a boss: scarecrows stand like bowling pins, and even a slow hit knocks one over */
-function bonus(seed=0){ // a seed gives everyone the same track and the same scarecrows
- setWorld(seed?seeded(seed,()=>slopeWorld(run.floor)):slopeWorld(run.floor));roster.clear();fires.resetFires();shots.resetShots();clearPickups();powerups.stopEffects();clearFloor();resetPaths();clearTimers();endCombo();scenery.hatch.open();
- const track=level.stretches();setStart(track[0].x,track[0].z);place();view.jumpTo(M.x,M.y-6,M.z);
- const stand=()=>standScarecrows((x,z,big,id)=>newEnemy(x,z,big,id,'grunt',true));if(seed)seeded(seed+1,stand);else stand();
- race.startRace({length:track.reduce((a,g)=>a+g.L,0),count:roster.all().length,smashed:run.ko});resetPads();
- boosting.refill();coins.layCoins(groundY);say('Downhill! Combos cut your time',2.4);hud();
-}
-/* ---------- The daily downhill: a mode of its own ---------- */
-const dayArt=()=>assets.preload(['sprite.scarecrows','music.boss']);                                                         // the stone and the view load themselves
-function playDaily(){const {floor,seed}=daily.openDay();setFloor(floor);lesson.end();bonus(seed);dayArt()}
-function dayDone(raced){const d=daily.writeDown(writableSave,{cls:save.cls,...raced});gain(d.pay);tally({ko:run.ko,combo:run.best||0,isRace:true});store();return d}
-function toMenu(){leaveRun();cards.closeCards();race.resetRace();hideGame();hideMessage();opening.open();purse();sayMode()}
-function finish(){
- const ended=race.endRace(),how={...ended,times:race.medalTimes(),...race.smashedOf(run.ko),...race.adjustments()},{col,gold}=medalOf(ended.place),day=run.mode==='daily'&&dayDone(ended);
- if(!day)gain(gold);sfx('level',.6)||thump(700,.3,.4);haptic('HEAVY');
- if(!day)return showPick(titleOf(how),[cards.starCard('runGo',col,{...prizeCard(how),go:prizeFor})]);
- const {again,menu}=dailyCards(how,day);
- showPick(titleOf(how),[cards.starCard('dayGo',col,{...again,go:begin}),{id:'dayX',icon:medal('#5a4bb0',HOUSE),...menu,go:toMenu}]);
-}
-function prizeFor(){
- const m=race.placeWon();cards.closeCards();
- if(m===0&&unowned().length)return openRelics('Gold! Take one relic.',descend);
- if((m===0||m===1)&&avail().length){giveLevel();return openPick()}
- if(m>=0)heal();descend();
-}
-function begin(){startSound();hideRunGold();boosting.refill();pause.resetPause();race.resetRace();den.resetVisit();clearTimeout(deadT);hideMessage();roster.clear();resetPickups();shots.resetShots();clearFloor();effects.resetSkills();ability.resetAbility();startRun();shakeTo(0);ring.stop();cards.closeCards();dressBoard(run.mode==='dungeon'||run.mode==='daily');if(run.mode==='dungeon')descend();else if(run.mode==='daily')playDaily();else{setWorld(run.mode==='lab'?labWorld():arenaWorld());place();wave();if(level.isLab())assets.preload(['floor.mossy','back.ruins']).then(()=>{if(level.isLab())scenery.dressFloor()})}applyUps();tilt.recenter();opening.close();closeTree();showGame();try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}}
-function over(){if(den.isInside())return leaveDen(false);if(spendSecondWind()){setHearts(3);keepSafe(3);hud();say('Second wind!',1.6);burst(M.x,M.y,M.z,9,3,'#ffc531');return}
- endRun(run.boss?'Flattened!':'Swarmed!');
-}
-function endRun(why,wait=1100){ // also how you quit: the points you earned are kept
- if(run.dead||!run.on)return;stopRun();finger.drop();haptic('HEAVY');sfx('over',.8);
- if(run.mode==='daily'){say(why,9);clearTimeout(deadT);deadT=setTimeout(()=>{if(run.dead)toMenu()},wait);return}                       // a race you stop counts for nothing, but its coins are yours
- const won=pointsEarned();earnPoints(won);points();if(run.mode==='arena')gain(5*Math.max(0,run.wave-1));takeHome({points:won,hat:run.mode==='dungeon'&&run.floor>1&&wardrobe.award('run_'+save.cls).join()||''});if(run.mode!=='lab')tally({ko:run.ko,combo:run.best||0,bosses:run.bosses,floor:run.mode==='dungeon'?run.floor:0});store();                      // a real run earns your class's hat, to wear with any class
- say(why,9,why!=='Run over');clearTimeout(deadT);deadT=setTimeout(()=>{if(!run.dead)return;leaveRun();hideGame();hideMessage();openTree({reached:run.mode==='dungeon'?'Floor '+run.floor:'Wave '+run.wave,points:run.won,gold:run.gold,hat:run.hat})},wait);   // a slow-motion beat on the board, then straight to the tree
-}
-let deadT=0;
-function spawn(){const at=openSpot(M);if(at)newEnemy(at.x,at.z,roster.all().length%9===8,-1)}
-/* Enemy stats. Health and armor grow with depth; your damage grows with speed, Heavy and level. */
-const deep=()=>level.hasRooms()?run.floor+den.floorsDeeper():1,power=()=>(level.hasRooms()?1+.04*(run.lvl-1):1)*(relic.glass?1.6:1);
-const newEnemy=(x,z,big,rm,kind='grunt',plain=false)=>addEnemy({x,z,big,rm,kind,plain},{depth:deep(),stage:game.stage()});
-const hit=(e,dmg,vx,vy,vz,gen)=>damage.hit(e,dmg,{vx,vy,vz},gen,game),smash=(e,vx,vy,vz,gen)=>damage.smash(e,{vx,vy,vz},gen,game);
-
-/* ---------- Dungeon play ---------- */
-function descend(){
- boosting.refill();nextFloor();race.resetRace();den.resetVisit();for(const k of[0,1])assets.preload(assets.group('floor.'+(run.floor+k)));                                                             // next floor's art loads while you play this one
- const w=dungeonWorld(run.floor);setWorld(w,run.floor>1&&run.floor%3>0&&Math.random()<.5);roster.clear();fires.resetFires();clearPickups();clearFloor();clearTimers();powerups.waitForNext(12);resetPaths();
- const st=level.rooms()[0];setStart(st.cx,st.cz);place();teach();view.jumpTo(M.x,M.y-6,M.z);
- fillFloor(run.floor,{boss:m=>{spawnBoss(m)},enemy:(x,z,m,{big=false,kind})=>{newEnemy(x,z,big,m.id,kind);level.enemyJoined(m.id)}});
- const side=deepestSideRoom();if(side)chests.addChest(side,false,M);          // a small chest in the deepest side room
- say('Floor '+run.floor,1.4);hud();
-}
-function nextStage(){if(!level.hasRooms())wave();else if(level.isSlope())descend()}                                                                               // dungeon picks come from levels, mid-floor
-/* ---------- Gold ---------- */
-/* Buys looks, never strength. It is yours the moment you touch it, whatever happens to the run after. */
-function gain(n){if(run.mode==='lab'||!n)return;earnGold(n);countGold(n);showRunGold(run.gold);purse()}
-
-const points=()=>opening.showPoints(save.pts,skills.canSpend(save));
-const purse=()=>opening.showGold(save.gold,DEBUG);
-const pickupArt=new PickupArt({scene,camera:cam,assets,shadow:blob,markers:/** @type {HTMLElement[]} */([...document.querySelectorAll('.far')])}),chestArt=new ChestArt({scene,camera:cam,assets,shadow:blob});
-/* XP gems and levels. The pling climbs a five-note scale as the bar fills. */
-const PLING=[1,1.122,1.26,1.498,1.682,2,2.245,2.52,2.997,3.364].map(n=>n*.7);
-
-const coinCaught=chime=>{if(run.mode!=='daily'||daily.countCoin(writableSave))gain(1);sfx('coin',.3,.85+chime*.05)||thump(900+chime*60,.08,.09)};
-function gemCaught(){
- addXp(relic.greed?2:1);ability.hurry(.12*skill.recharge);if(effects.countGem(M)){powerups.rushFor(1.6);say('Collapse!')}
- sfx('orb',.2,PLING[Math.min(9,run.xp/xpNeed()*10|0)])||thump(500+Math.min(run.xp/xpNeed(),1)*500,.1,.09);
-}
-function stepXp(dt){
- coins.stepCoins(dt,game,coinCaught);gems.stepGems(dt,game,gemCaught);
- showXp(run.xp/xpNeed());
- if(!M.fall&&levelUp()){
-  hud();sfx('level',.6)||thump(700,.3,.4);if(avail().length)openPick();else say('Level '+run.lvl)}
-}
-
-const openExit=()=>{level.openExit();scenery.hatch.open();say('The way down is open',1.8);sfx('hatch',.9,1,.25)||thump(330,.35,.5)};                       // a beat after the smash that did it, so you hear it
-function roomCleared(m){
- const last=m.id===level.exitRoom().id;if(last)heal();hud();chests.unlock(m.id);
- if(last){if(run.floor%3)openExit();else{chests.addChest(m,true,M);say('Take the chest',1.8);sfx('pickup',.5,.8)||thump(330,.35,.5)}}                    // on boss floors the relic opens the hole
- else{const door=level.door()?.id===m.id&&!level.isDoorUsed();say(door?'A door opens':'Room cleared',1.4);if(door)sfx('gate',.9,1,.25)||thump(220,.5,.4);powerups.rewardRoom(m,run.hp<run.max)}
-}
-/* ---------- Chests and relics ---------- */
-let relicThen=openExit;
-function openRelics(title='Boss chest! Take one relic.',then=openExit){relicThen=then;
- const left=pickThree();
- if(!left.length)return then();
- showPick(title,left.map(k=>({id:'re-'+k,icon:relicIcon(k),name:RELIC[k].name,say:RELIC[k].say,go:()=>takeRelic(k)})));
-}
-function takeRelic(k){addRelic(k);cards.closeCards();keepSafe(2);applyUps();hud();sfx('level',.5)||thump(520,.3,.4);relicThen()}
-const shotproof=()=>relic.comet&&speed()>=tuning.top*.82;
-function chestOpened(c){
- shakeTo(.4);haptic('MEDIUM');sfx('chest',.6)||thump(560,.35,.3);if(c.gold)return openRelics();
- const at={x:c.x,y:c.y+1.2,z:c.z};say('Treasure!');coins.spill(at,8,6);gems.burstOfGems(at,{count:10+run.floor*2,out:[2,6],up:[6,11]});heal();hud();
-}
-/* ---------- Bosses: every third floor, one trait from each list. Each trait has its own part on the body and its own warning ---------- */
-function spawnBoss(m,b=rollBoss()){
- const e=makeBoss(newEnemy(m.cx-4,m.cz-4,true,m.id,'boss',true),b,m,den.isInside()?Math.max(2,run.floor/3):run.floor/3);level.enemyJoined(m.id);return e;
-}
-function slam(x,z,rad){shakeTo(.7);haptic('HEAVY');sfx('slam',.7)||thump(55,.7,.35);ring.start({x,y:groundY(x,z)+.3,z},rad,'#f0364f');if(Math.hypot(M.x-x,M.z-z)<rad+R*.3&&M.y-R<groundY(x,z)+1.2&&!immune()&&!M.fall)hurt()}
-function meetBoss(e){setBoss(e);heal(2);hud();say(bossName(e.b),2.6);sfx('roar',.9)||thump(70,.7,.8)}
-function bossDown(e){
- const at={x:e.x,y:e.y+1.5,z:e.z};coins.spill(at,e.s<3?6:20,7);
- if(!den.isInside())gems.burstOfGems(at,{count:e.s<3?8:18,out:[2,7],up:[6,12]});
- shakeTo(1);standStill(.12);sfx('boom',1,.7)||thump(50,.8,.7);
- if(e.b.twist==='split'&&!e.half){say('It split!');for(const a of[-1,1]){const c=spawnBoss(e.m,{...e.b});makeHalf(c,e,a);setBoss(c)}return}
- const left=roster.all().filter(o=>o!==e&&o.kind==='boss'&&!o.mode);if(left.length){setBoss(left[0]);return}
- countBoss();attacks.resetAttacks();for(const o of[...roster.all()])if(o!==e&&!o.mode&&o.rm===e.rm)smash(o,rnd(-5,5),9,rnd(-5,5),9);                         // its helpers go with it
- say('Boss smashed!',2);
-}
-const bossArt=new BossArt({scene,assets,shadow:blob});
-function drawBoss(){
- bossArt.draw(/** @type {any[]} */(run.on||run.dead?roster.all().filter(e=>e.kind==='boss'):[]),{time:run.time,frozen:powerups.isFrozen(),facing:cam.quaternion});if(run.on||run.dead)drawBossBar(run.boss);
-}
-function stepDungeon(dt){
- const id=roomAt(M.x,M.z);
- if(id>=0&&level.wakeRoom(id)&&!race.isRacing())for(const e of roster.all())if(e.rm===id)e.awake=true;
- if(!M.air&&!M.fall&&!nearPit(M.x,M.z,3)&&isFloor(M.x,M.z))setStart(M.x,M.z);
- stepPaths(dt,M.x,M.z);
-}
-const stepDoor=()=>{if(level.isDoorOpen()&&!M.fall&&den.isGoingIn(level.door(),M,{radius:R,push:pushed()}))enterDen()};
-const pushed=()=>({x:stick.sx-stick.sy,z:-stick.sx-stick.sy});                                                                              // which way you push, in the level's own directions
-/* What a smash means for you; what it does to the enemies is in src/enemies/damage.js */
-function reward(e,gen){
- if(relic.thirst&&(run.ko+1)%30===0)heal();
- if(gen<9){ // your own hits, and the bodies they knock over, but not fire or blasts
-  fillBoost();
-  if(skill.embers&&Math.random()<.3*skill.embers)fires.light(e.x,e.z,1.8);
-  const v=Math.hypot(M.vx,M.vz);if(skill.plow&&v>1&&v<tuning.top*1.35){const k=1+.45*skill.plow/v;M.vx*=k;M.vz*=k}}
- if(level.hasRooms()&&!race.isRacing()&&!den.isInside()&&!e.raised&&!inPit(e.x,e.z)){gems.dropGems(e);if(e.kind!=='boss'&&(e.big||e.el))coins.spill({x:e.x,y:e.y+.6,z:e.z},2)}                                                                      // raised bones give nothing, so they can't be farmed
-}
-function score(e){
- countSmash();
- sfx(e.big?'big':e.sk?'bones':'hit',e.big?.8:.5,(e.big?.95:.92)+Math.min(run.combo,24)*.02+rnd(-.04,.04))||thump(150+Math.min(run.combo,24)*16,.28);if(race.countCombo(run.combo)){say(run.combo+' combo! -1 second')}else if(run.combo>=5&&run.combo%5===0)say(run.combo+' combo');
- shake(e.big?.35:.1,.7);if(e.big)standStill(.05);hud();haptic(e.big?'MEDIUM':'LIGHT');
-}
-function hurt(){
- if(immune()||!run.on||race.isRacing())return;
- const isLast=loseHeart();makeSafe('hurt');commit();shakeTo(.8);haptic('HEAVY');sfx('hurt',.9)||thump(90,.5,.35);hud();
- for(const e of roster.all())if(!e.mode){const dx=e.x-M.x,dz=e.z-M.z,d=Math.hypot(dx,dz)||1;if(d<7){e.kx=dx/d*20;e.kz=dz/d*20}}  // shove the crowd back so you can get rolling
- if(isLast)over();
-}
-
-/* ---------- Skills ---------- */
-const avail=()=>skills.offers(save);
-function applyUps(){
- R=R0*(1+.14*skill.heavy);ball.resize(R);
- minis.matchSkill(M);
- setMostHearts(5+skill.tough-(relic.glass?2:0));ability.matchSkill();
- pause.listFound();hud();
-}
-function openPick(){
- if(!avail().length)return nextStage();
- showPick(run.mode==='dungeon'?`Level ${run.lvl}! Pick one.`:`Wave ${run.wave} cleared. Pick one.`,skills.pickThree(save).map(k=>({id:'up-'+k,icon:skillIcon(k),name:UP[k].name+(skill[k]?' '+(skill[k]+1):''),say:UP[k].say[Math.min(skill[k],UP[k].say.length-1)],go:()=>choose(k)})));
-}
-const showPick=(title,list)=>{finger.drop();cards.showCards(title,list)};
-function choose(k){skills.raise(k);if(k==='tough')addHeart();if(k==='twin')ability.addCharge();cards.closeCards();keepSafe(2);applyUps();sfx('pickup',.5)||thump(420,.25,.25);nextStage()}
-/* throw (or just shove) everyone in a circle */
-function burst(x,y,z,rad,kill,col,dmg=3){ring.start({x,y,z},rad,col);shakeAtLeast(.6);
- damage.blast({x,z},{radius:rad,kill,damage:dmg},game)}
-/* ---------- Classes: one tap ability each, on a cooldown ---------- */
-const classArt=new ClassArt(scene);
-function useAbility(){
- if(sling.letFly())return false;
- if(!run.on||cards.isChoosing()||M.fall||!ability.charges())return false;
- if(relic.clock)slowOthers(2);return classes.useAbility(save.cls,!!relic.echo,game);
-}
-function setClass(k){if(!CLS[k])k='archer';chooseClass(k);ball.paint(CLS[k].col);dressAbility(k);opening.showClass(k);sayMode()}
-connectAbility({use:useAbility,isPlaying:()=>run.on});
-function portraits(){try{drawPortraits({closet,skin:ball.skin,radius:R0,paint:colour=>ball.paint(colour),show:opening.showPortrait})}catch(e){}ball.paint(CLS[save.cls]?CLS[save.cls].col:CLS.archer.col)} // the icons stay if this fails
-
-/* ---------- Menus: in src/menus/ ---------- */
-connectTree(writableSave,{store,bought(){points();sfx('level',.5)||thump(620,.3,.3)},play:()=>begin(),closed(){if(!run.on)opening.open()}});
-const wardrobe=new Wardrobe({closet,save:writableSave,store,classes:CLS,skin:ball.skin,changed(){},bought(){purse();sfx('level',.6)||thump(620,.3,.3);haptic('MEDIUM')}});$('sheetGo').onclick=()=>wardrobe.open();$('shopGo').onclick=()=>wardrobe.open(true);
-async function wipeAll(){forgetTuning();await wipe();location.reload()}
-if(DEBUG)opening.connectDebug({giveGold(){earnGold(1000);store();purse()},wipe:wipeAll});
-
-/* ---------- Enemy attacks: always marked on the ground first ---------- */
-/* Whatever enemies threw, laid or left on the floor */
-const clearFloor=()=>{attacks.resetAttacks();bombs.resetBombs();slime.resetSlime();graves.resetGraves()};
-/* What attacks may ask about you and do to you. The radius is read each time: the Heavy skill makes the marble bigger. */
-const target={marble:M,get radius(){return R},groundY,isLow:(x,z,h)=>M.y-R<groundY(x,z)+h,canHurt:()=>!immune()&&!M.fall,isShotproof:shotproof,isShielded:()=>ability.isShielded(),hurt:()=>{hurt();return run.on},
- onSplash:()=>{sfx('spit',.35,.6)||thump(110,.2,.15)},onReflect:()=>{sfx('wall',.6,1.6)||thump(900,.2,.08)},
- hitEnemy:s=>{const e=roster.all().find(o=>!o.mode&&!o.gone&&Math.hypot(o.x-s.x,o.z-s.z)<.4+.46*o.s);if(e)hit(e,3,s.vx*.5,5,s.vz*.5,1);return !!e},
- onExplode:b=>{if(b.own){ring.start({x:b.x,y:b.y+.3,z:b.z},b.r,'#ff9d00')}else burst(b.x,b.y,b.z,b.r,b.r,'#ff9d00',3);sfx('boom',.7,1.1)||thump(60,.5,.35)}};
-function stepFoe(dt){if(powerups.isFrozen())return;if(run.slow>0)dt*=.5;if(attacks.stepAttacks(dt,target))bombs.stepBombs(dt,target)}
-const attackArt=new AttackArt({scene,groundY});
-
-/* ---------- What enemies may ask about the game and do in it. Their thinking is in src/enemies/kinds/ and boss/ ---------- */
-/** @type {import('../types/looks').Looks} */
-const looks={shake,shakeTo,shakeAtLeast,say};
-const EFFECTS={...enemyFeel(looks),...abilityFeel(looks),...trackFeel(looks)};
-const game={marble:M,time:()=>run.time,isSlowed:()=>run.slow>0,isFrozen:powerups.isFrozen,depth:deep,enemies:()=>roster.all(),groundY,effect:k=>{EFFECTS[k]()},trample:(e,o)=>{hit(o,2.5,e.ax*13,6,e.az*13,2)},
- pound:(e,r)=>{sfx('hit',.5,.7)||thump(90,.35,.2);shake(.12,.6);if(Math.hypot(M.x-e.x,M.z-e.z)<r+R*.4&&M.y-R<e.y+1&&!immune()&&!M.fall)hurt()},
- meetBoss,slam,pull:(vx,vz)=>{if(!M.fall&&!ability.isShielded()){M.vx+=vx;M.vz+=vz}},addHelper:(x,z,rm)=>{newEnemy(x,z,false,rm,'grunt',true).awake=true;level.enemyJoined(rm)},
- you:{get radius(){return R},get smashSpeed(){return tuning.smash},get topSpeed(){return tuning.top},get heavy(){return skill.heavy},get power(){return skill.power}},isOn:()=>run.on,isShielded:()=>ability.isShielded(),isRushing:powerups.isRushing,isSafe:()=>run.safe>0,isImmune:immune,isRacing:()=>race.isRacing(),
- speed,isFast:()=>speed()>=tuning.top*.72,power,enemySpeed:()=>tuning.espeed,stage:()=>level.hasRooms()?run.floor:run.wave,isWayOutOpen:()=>den.isWayOutOpen(),hurt,push:pushed,burst:({x,y,z},{radius,kill,damage:d,colour})=>burst(x,y,z,radius,kill,colour,d),useDoubles:()=>{return (useDouble()?2:1)*(relic.feather&&M.air?2:1)},
- clang:(e,p,isBoss)=>showHit(bits,e,{x:M.x,z:M.z,radius:R,isBoss}),breakUp:(e,p,gen)=>{if(!e.fell){commit();showBreak(bits,e,M,p,gen)}},reward,score,roomEmpty:id=>{if(!race.isRacing()&&!den.isInside())roomCleared(level.rooms()[id])},
- bossDown,dropHeart:(x,z)=>{powerups.putDown('heart',{x,y:groundY(x,z),z},20)}};
-/* The snake's slime saps your speed. */
-function stepSlime(dt){
- if(!powerups.isFrozen()&&slime.stepSlime(dt,M.x,M.z)&&!M.air&&!M.fall&&!(powerups.isRushing())&&!(ability.isShielded())){const k=Math.exp(-2.6*dt);M.vx*=k;M.vz*=k}
-}
-/* What a caller raises stands up. */
-function stepGraves(dt){
- graves.ageGraves(dt);if(powerups.isFrozen())return;
- for(const r of graves.stepRises(dt)){if(roster.all().length>=MAX-4||!isFloor(r.x,r.z))continue;
-  const c=newEnemy(r.x,r.z,false,r.rm,'grunt',true);c.sk=true;c.raised=r.by;c.awake=true;c.hp=c.mhp*=.6;level.enemyJoined(r.rm)}
-}
-const traceArt=new TraceArt({scene,groundY});
-
-/* ---------- Power-ups: they pull you across the arena. Where they lie and how long they last is in src/pickups/powerups.js ---------- */
-const ring=new ShockRing(scene);
-const powerColour=new THREE.Color();
-const bringPowerup=kind=>{if(powerups.appear(M,{isLow:run.hp<4,kind}))thump(520,.12,.2)};
-function take(k){
- const {say:name,glow}=powerups.POWERUPS[k];
- if(bits){bits.power=1;const c=powerColour.set(glow).clone();bits.sparks(12,M.x,M.y,M.z,0,0,0,c);bits.flash(M.x,M.y+.4,M.z,2,c)}
- say(name);sfx('pickup',.6)||thump(620,.3,.3);
- powerups.start(k);if(k==='heart'){heal();hud()}
- if(k==='blast')burst(M.x,M.y,M.z,9,9,'#ff7a1a',4+.5*deep());attacks.clearNear(M.x,M.z,9);
-}
-const powerupDoes={bringOne:()=>bringPowerup(),take};
-/* ---------- Marble (src/marble/roll.js): what its rolling means for the game ---------- */
-const feel=new Feel({bits:()=>bits,sfx,thump,haptic,shake,say});
-function fellThrough(pit){
- if(pit.exit){if(race.isRacing())return finish();if(den.isInside())return leaveDen(true);heal();hud();return run.floor%3?descend():bonus()}
- if(race.isRacing()){race.hitPit();setStart(pit.out[0],pit.out[1]);say('Pit! +2 seconds');return place()}
- place();if(!$('tune').hidden)return;const isLast=loseHeart();commit();shakeTo(.6);say('Mind the pit');hud();if(isLast)over();
-}
-const rolling={get radius(){return R},push:stick,settings:tuning,time:()=>run.time,groundY,feel,doing:{fellThrough,lost:place,
- landedHard(){if(skill.quake&&startQuake())burst(M.x,M.y,M.z,7,5,'#2447e0');},flickedAway:stretchCombo,readyDouble}};
-
-/* ---------- Horde ---------- */
-/* ---------- Frame ---------- */
-let acc=0;
-const arena={letIn:()=>spawn(),isEmpty:()=>!roster.all().some(e=>!e.mode)};
-function update(dt){
- if(cards.isChoosing()||pause.isResting())return;
- steering.stepSteering(dt);stepMessage(dt);
- stepShake(dt);
- if(stepStandstill(dt))return;
- bits?.step(dt);
- if(level.isLab()&&run.hp<3){healAll();hud()}                                                                            // the test room never ends a run
- if(run.on){stepRun(dt);
-  if(!level.hasRooms()&&stepWave(dt,arena)){heal();hud();openPick();if(cards.isChoosing())return}
-  acc+=dt;while(acc>=1/120&&run.on&&!cards.isChoosing()){acc-=1/120;stepRoll(M,1/120,rolling)}if(cards.isChoosing())return;if(level.hasRooms()){stepDungeon(dt);if(race.isRacing()&&race.stepRace(dt,M))stepPads(dt,game);if(den.isInside())den.stepVisit(dt,M,denDoes);else stepDoor();if(!level.hasRooms())return;stepXp(dt);if(cards.isChoosing())return;chests.stepChests(dt,game,chestOpened);if(cards.isChoosing())return}}
- if(run.on){effects.stepSkills(dt,game);stepTimers(dt);classes.stepClass(dt,save.cls,game);stepFoe(dt);stepSlime(dt);stepGraves(dt);powerups.stepPowerups(dt,game,powerupDoes)}
- stepCrowd(dt,game);
- ball.roll(M,R,dt);
- hotStone.lay(M,{radius:R,time:run.time,isFast:run.on&&!M.fall&&speed()>=tuning.smash});
-}
-let fps=60;
-
-function render(){
- if(!$('tune').hidden)$('sensor').textContent=`${Math.round(fps)} frames a second. ${tilt.report()}`;
- if(race.isRacing())showClock(race.timeNow());
- if(DEBUG&&run.on)drawSpiritLevel(tuning);beam.draw(M,{push:steering.wanted(),radius:R,size:R/R0,isFast:speed()>=tuning.smash,isShown:run.on&&!M.fall});
- ball.moveTo(M.x,M.y,M.z);outfit.draw(M,lookNow(),{time:run.time,size:R/R0,glow:ball.glow});scenery.shadows.begin();view.moveLamp(M);scenery.draw({time:run.time,marble:{x:M.x,y:M.y,z:M.z,radius:R},push:stick,camera:cam,isExitLit:den.isWayOutOpen(),calm});drawTerrain();drawLesson();const blink=run.safe>0&&run.hp<run.max&&Math.floor(run.safe*10)%2===1;
- const sp=speed(),hot=sp>=tuning.smash;ball.glow=glowOf({time:run.time,isRushing:powerups.isRushing(),isBlinking:blink,isFast:hot});
- hotStone.draw(run.time,scenery.stonePicture);
- skillArt.draw(run.time);pickupArt.draw(run.time,run.on);ring.draw(1/60);drawPowerupBars();drawRunGold(1/60);bits?.draw(cam.quaternion);classArt.draw(M,R);drawAbility(save.cls);attackArt.draw({enemies:roster.all(),time:run.time,painted:!!hordeArt.sheets.extras});traceArt.draw(roster.all(),run.time);chestArt.draw(run.time,run.on||run.dead);drawBoss();if(run.on)drawMap(M,scenery.hatch.isShut);
- hordeArt.draw(roster.all(),{time:run.time,frozen:powerups.isFrozen(),marble:M,facing:cam.quaternion});scenery.shadows.end();
- view.follow(M,{ground:M.fall?M.pit.y:groundY(M.x,M.z),speed:sp,isRacing:race.isRacing(),shake:calm?0:howShaken()*.5});
- drawHalo();drawSpeedBar({speed:sp,top:tuning.top,smash:tuning.smash,boost:boosting.howFull(),hasBoost:boosting.isReady()});
- scenery.backdrop.slide(cam,view.middle,view.distance);pickMusic();view.draw();
-}
-/* a crowd to look at behind the title */
-for(let i=0;i<46;i++){const a=i*2.4,r=2.6+Math.sqrt(i)*1.15,x=Math.cos(a)*r,z=Math.sin(a)*r;roster.add(/** @type {any} a figure for the title page, with only what drawing needs */({kind:'grunt',x,z,rm:-1,awake:true,y:ground(x,z).h,vx:0,vy:0,vz:0,kx:0,kz:0,s:i%9===8?1.7:1,big:i%9===8,mode:0,t:1,gen:0,sp:0,ph:i,face:Math.atan2(-x,-z),spin:0,c:i%9===8?BIG:GRUNTS[i%3]}))}
-M.y=2.6+R;let prev=0;
-function loop(t){const dt=Math.min(.033,(t-prev)/1000||0);if(t>prev)fps+=(1000/(t-prev)-fps)*.03;prev=t;if(!window.__manual){if(run.dead){passTime(dt*.25);stepCrowd(dt*.25,game)}else if(run.on)update(dt);else passTime(dt);render()}requestAnimationFrame(loop)}
-requestAnimationFrame(loop);
-window.proto={dayBook:n=>daily.bookOf(writableSave,n),dayNow:daily.dayNow,seeded,get race(){return race.forTests.race},get den(){return den.forTests.visit},chip:(x,z,nx,nz,v)=>feel.chip({x,y:M.y,z},{nx,nz},v),tank:boosting.forTests.tank,get crowS(){return hordeArt.sheets.crows},roomCleared,denHole,get extraS(){return hordeArt.sheets.extras},capM:hordeArt.plain.helmets,foeM:attackArt.shots,lid:scenery.hatch.meshes.lid,hatG:outfit.groups.head,upG:outfit.groups.middle,get les(){return lesson.pictures},boost,halo:halo.mesh,closet,gear:outfit.gear,wardrobe,worn,endRun,coins:coins.forTests,gain,spill:(x,y,z,n,v)=>coins.spill({x,y,z},n,v),heat:hotStone.mesh,labWorld,dungeonWorld,mudAt,iceAt,useAbility,get held(){return sling.isNear()?{on:sling.isHeld()}:null},get WORLD(){return level.forTests.WORLD},rest:pause.rest,paused:pause.forTests,choice:cards.forTests,gate:scenery.gate,shaft:scenery.hatch.meshes.light,enterDen,leaveDen,denDone,doorOpen:level.isDoorOpen,commit,prizeAt,slopeWorld,bonus,finish,medalTimes:race.medalTimes,along,get snd(){return playing.forTests.sound},get hordeS(){return hordeArt.sheets.horde??null},get rangeS(){return hordeArt.sheets.shooters},get kerb(){return scenery.meshes.walls},get PILLARS(){return level.forTests.PILLARS},get posts(){return scenery.columns.posts},torchM:scenery.torches.cards,get specialS(){return hordeArt.sheets.specials},SPECIALS,pickSpecials,slime:slime.forTests,...graves.forTests,get bossS(){return bossArt.sheet},get partS(){return bossArt.parts},scene,cam,get chestS(){return chestArt.sheet},get pickS(){return pickupArt.sheet},get bits(){return bits},glowM:pickupArt.glow,hats:outfit.rack,get floorId(){return scenery.stoneId},ren,assets,artReady,useArt,crowd:hordeArt.plain.grunt,landMat:scenery.meshes.floor.material,get props(){return scenery.braziers.mesh},RL:relics.forTests,RELIC,BT:TRAITS,chests:chests.forTests,rollBoss,spawnBoss,bossName,takeRelic,addChest:(m,gold)=>chests.addChest(m,gold,M),hurt,get cards(){return cards.forTests.cards},autoPick(){const c=cards.forTests.cards;c[Math.random()*c.length|0].go()},foe:attacks.forTests,booms:bombs.forTests,hit,newEnemy,SAVE:writableSave,CLS,BR,avail,owned:k=>skills.isOwned(save,k),canBuy:k=>skills.canBuy(save,k),setClass,shots:shots.forTests,ability:ability.forTests,closeLoop:()=>fires.closeLoop(game),flame:fires.light,over,orbs:gems.forTests,collapse:effects.forTests,xpNeed,get D(){return level.forTests.D},get PITS(){return level.forTests.PITS},get N(){return level.forTests.N},get F(){return level.forTests.F},get H(){return level.forTests.H},isFloor,ground,roomAt,nearPit,setWorld,arenaWorld,denWorld,KEEP,descend,setMode,drops:powerups.forTests.lying,powerTimers:powerups.forTests.timers,take,addDrop:bringPowerup,LV:skills.forTests,UP,minis:minis.forTests,fires:fires.forTests,choose,applyUps,begin,nextWave:wave,beam:beam.mesh,DEBUG,S:running.forTests.data,M,T:tuningPanel.forTests.values,inp:Object.defineProperty(steering.forTests.input,'keys',{get:()=>keys.forTests.held,set(held){keys.forTests.held=held}}),update,render,onTilt:steering.tilted,recenter:tilt.recenter,get E(){return roster.forTests.list}};
-
-/* ---------- Starting, and asking for the tilt sensor ---------- */
-/* One Play button. We ask for the sensor and use it if it's there; if not, the game starts anyway and dragging or keys steer. */
-let busy=false;
-$('play').onclick=async()=>{
- if(busy)return;busy=true;startSound();
- /** @type {boolean | string} */
- let got=false;
- try{got=await findTilt({said:steering.tilted,note:opening.note})}catch(e){}
- if(typeof got==='string'){busy=false;return opening.note(got)}
- const w=artOrTimeout();if(w)await w;steering.setTilting(!!got);opening.clearNote();busy=false;begin();
- if(!got)setTimeout(()=>{if(run.on&&!steering.isTilting())say(navigator.maxTouchPoints?'Drag to steer':'Arrow keys to steer',2)},1500);
-};
-const sayMode=()=>opening.showMode(run.mode,run.mode==='daily'?daily.bookOf(writableSave).best[save.cls]:0);
-function setMode(m){chooseMode(m);if(m==='daily'&&assets.ready)dayArt();sayMode()}
-opening.connectOpening({setMode,setClass,hasLab:DEBUG});setMode(run.mode);
-/* ---------- Pause and settings ---------- */
-pause.connectPause({isPlaying:()=>run.on,canPause:()=>run.on&&!cards.isChoosing(),canStartOver:()=>run.mode==='daily',isTilting:steering.isTilting,letGo:steering.letGo,resumed(){keepSafe(1)},startOver:()=>begin(),recenter:tilt.recenter,
- quit(){race.resetRace();den.resetVisit();setBoss(null);endRun('Run over',350)}});
-connectSettings(writableSave,{store,setSound});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){store();if(!window.__manual)pause.rest(true)}});                                    // a call or a swipe home shouldn't cost you the run
-$('recenter').onclick=()=>{tilt.recenter();say('Centered',.6)};
-const tune=v=>{$('tune').hidden=!v;if(!v)keepSafe(1)};
-$('tuneBtn').onclick=()=>tune($('tune').hidden);$('tuneX').onclick=()=>tune(false);
-
-for(const n of['click','keydown'])addEventListener(n,()=>startSound(),true);                                      // any press may be the first, or the first since a phone call cut the sound
-addEventListener('click',e=>{if(e.target.closest('button:not(#buy):not(#cards button)'))sfx('tap',.4)});
-artReady.then(()=>{readySound();return assets.load('music.menu')}).then(()=>assets.load('music.crystal'));                 // after the art, so music never holds up the game
-setClass(save.cls);hud();points();purse();
-bringBack().then(isBack=>{if(!isBack)return;setClass(save.cls);points();purse();showSettings(save,setSound)});
-}
+connectGame({ ...hits, meetBoss, slam, bossDown, roomEmpty });
+steering.connectSteering(canvas, {
+  settings: tuning,
+  isPlaying: () => run.on,
+  tapped: () => void useAbility(),
+  flicked: (x, y) => void boost(x, y),
+});
+setTitle();
+window.proto = hook;
+connectMenus();
+refreshBoard();
+loadMusic();
+requestAnimationFrame(frame);
