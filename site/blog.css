@@ -1,0 +1,48 @@
+/* The blog. On top of styles.css, which has the colours and the letters. */
+.blog .top{display:flex;justify-content:space-between;align-items:center;gap:20px;max-width:1120px;margin:auto;padding:max(18px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) 18px max(24px,env(safe-area-inset-left))}
+.top a{text-decoration:none}.home{font:400 28px/1 "Lilita One",Rubik,sans-serif}
+.top nav{display:flex;align-items:center;gap:22px;font-weight:700}.top nav a{color:var(--cream);padding:10px 0}.top nav a[aria-current]{color:var(--sun)}
+.top nav .play{background:linear-gradient(#ffdb62,#ffb417);color:var(--ink);border-radius:12px;padding:8px 18px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:72px;max-width:1120px;margin:auto;padding:44px max(24px,env(safe-area-inset-right)) 90px max(24px,env(safe-area-inset-left));align-items:start}
+.blog h1{font-size:clamp(40px,5.6vw,64px);-webkit-text-stroke:0}
+.lead{font-size:21px;color:var(--dim);margin-top:14px}
+
+/* The timeline: a line down the left, a dot for each day */
+.line{list-style:none;margin:52px 0 0;padding:0 0 0 34px;position:relative}
+.line::before{content:"";position:absolute;left:7px;top:12px;bottom:0;width:4px;border-radius:2px;background:linear-gradient(var(--sun),#ffc53100)}
+.line>li{position:relative}.line>li+li{margin-top:58px}
+.line>li::before{content:"";position:absolute;left:-34px;top:4px;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#ffdb62 35%,#c97a00);box-shadow:0 0 0 5px var(--ink)}
+.line h2{font:700 17px/1.6 Rubik,system-ui,sans-serif;color:var(--dim)}
+.line article{margin-top:12px}.line article+article{margin-top:34px}
+.line h3{font:400 clamp(27px,3.3vw,36px)/1.1 "Lilita One",Rubik,sans-serif;margin:0;text-wrap:balance}.line h3 a{text-decoration:none}.line h3 a:hover{text-decoration:underline;text-decoration-thickness:3px}
+.line article p{margin-top:8px;color:var(--cream);max-width:36em}
+.line img{display:block;width:100%;height:auto;max-height:340px;object-fit:cover;border-radius:20px;margin-top:18px}
+
+.toc{position:sticky;top:28px;max-height:calc(100vh - 56px);overflow:auto;font-size:16px;line-height:1.4}
+.toc h2{font-size:22px;margin-bottom:12px}
+.toc ol{list-style:none;margin:0;padding:0}.toc a{display:block;padding:9px 0;color:var(--cream);text-decoration:none}.toc a:hover{color:var(--sun)}
+.toc time{display:block;font-size:14px;color:var(--dim)}
+.toc>ol>li+li{border-top:2px solid #ffffff1c}
+.toc a[aria-current]{color:var(--sun);font-weight:700}
+.toc ol ol{padding:0 0 10px 16px}.toc ol ol a{padding:5px 0;color:var(--dim)}
+
+.post{max-width:40em}
+.day{color:var(--dim);font-weight:700;margin-bottom:10px}
+.post>*+*{margin-top:1.15em}.post .day+h1{margin-top:0}.post h2{font-size:clamp(28px,3.4vw,36px);margin-top:1.7em;scroll-margin-top:20px}.post h3{font-size:21px;margin-top:1.6em;margin-bottom:0;scroll-margin-top:20px}
+.post strong{color:#fff}.post ul,.post ol{padding-left:1.3em;margin-bottom:0}.post li+li{margin-top:.5em}
+.post figure{margin-left:0;margin-right:0;margin-bottom:0}.post figure img,.post figure video{display:block;width:100%;height:auto;max-height:80vh;object-fit:contain;border-radius:20px;background:#120e29}
+.post blockquote{margin-left:0;margin-right:0;padding:18px 24px;border-radius:16px;background:var(--panel)}
+.post code{background:var(--panel);border-radius:6px;padding:2px 7px;font:.9em ui-monospace,Menlo,monospace}.post pre{overflow:auto;background:#120e29;border-radius:16px;padding:18px 22px;line-height:1.5}.post pre code{background:none;padding:0}
+.post hr{border:0;height:4px;width:72px;border-radius:2px;background:var(--sun);margin-top:2.2em;margin-bottom:2.2em;margin-left:0}
+.steps-on{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:64px;max-width:40em}
+.steps-on a{display:block;padding:16px 20px;border-radius:16px;background:var(--panel);text-decoration:none;font-weight:700;line-height:1.3}.steps-on a:hover{background:#3a2f75}
+.steps-on small{display:block;font-weight:500;font-size:14px;color:var(--dim);margin-bottom:4px}.steps-on .next{grid-column:2;text-align:right}
+.blog a:focus-visible{outline:3px solid #fff;outline-offset:4px;border-radius:8px}
+
+@media(max-width:860px){
+ .cols{grid-template-columns:minmax(0,1fr);gap:56px;padding-top:22px;padding-bottom:60px}
+ .toc{position:static;max-height:none;border-top:4px solid var(--sun);padding-top:24px}
+ .cols:has(.line) .toc{display:none} /* the timeline is the list */
+ .line{margin-top:38px}
+}
+@media(max-width:520px){.steps-on{grid-template-columns:1fr}.steps-on .next{grid-column:1}}

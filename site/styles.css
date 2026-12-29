@@ -44,7 +44,7 @@ h1{font-size:clamp(58px,9vw,124px);-webkit-text-stroke:.13em var(--ink);paint-or
 .follow{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;align-items:center;margin-top:26px;padding:0 20px}
 .follow p{font-weight:700;margin-right:4px}
 .follow a{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 22px;border-radius:16px;background:#0c0920;border:2px solid #ffffff50;color:#fff;font-weight:700;text-decoration:none}
-.follow a:hover{border-color:var(--sun)}.follow svg{width:26px;height:26px;fill:var(--sun);color:var(--sun)}
+.follow a:hover{border-color:var(--sun)}.story{text-align:center;margin-top:24px;font-weight:700}.follow svg{width:26px;height:26px;fill:var(--sun);color:var(--sun)}
 
 #support,#privacy{max-width:760px}
 details{border-bottom:2px solid #ffffff24}

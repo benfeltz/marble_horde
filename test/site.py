@@ -7,7 +7,7 @@ from page import ROOT,serve,ready
 with tempfile.TemporaryDirectory() as live:
     for f in('src','vendor','assets'):shutil.copytree(ROOT/f,live+'/'+f)
     shutil.copy(ROOT/'package.json',live);open(live+'/index.html','w').write((ROOT/'index.html').read_text().replace('<title>Marble Horde','<title>Released'))
-    subprocess.run(['node','scripts/web.mjs'],cwd=ROOT,check=True,env={**os.environ,'LIVE_DIR':live,'LIVE_TAG':'web-7'})
+    subprocess.run(['node','scripts/web.mjs'],cwd=ROOT,check=True,env={**os.environ,'LIVE_DIR':live,'LIVE_TAG':'web-7','BLOG_DIR':'test/fixtures/blog'})
 bad=[];errs=[]
 def ok(name,v):
     print('ok  ' if v else 'FAIL',name)
@@ -34,6 +34,15 @@ with sync_playwright() as p:
         if motion=='reduce':w.wait_for_timeout(500);ok('anyone who asked for less motion keeps the still',w.evaluate(HERO)==[False,''])
         else:w.wait_for_selector('.hero video.on',timeout=15000);ok('wide screens get the wide one',w.evaluate(HERO)==[True,'hero.mp4'])
         c.close()
+    # the blog: from the front page to the timeline, a post, and the next one, on a phone and a wide screen
+    WIDE='document.documentElement.scrollWidth<=innerWidth'
+    pg.click('.story a');ok('the front page leads to the timeline, oldest day first',pg.url==urljoin(url,'blog/') and pg.eval_on_selector_all('.line time','t=>t.map(e=>e.textContent)')==['December 24, 2026','December 25, 2026'])
+    ok('the timeline fits a phone, where it is the only list',pg.evaluate(WIDE) and not pg.is_visible('.toc'));pg.set_viewport_size({'width':1280,'height':800});ok('wide screens have the list at the side',pg.evaluate("()=>document.querySelector('.toc').getBoundingClientRect().left>document.querySelector('main').getBoundingClientRect().right"))
+    pg.click('.line h3 a');ok('a post opens with its picture, and the list says where you are',pg.url==urljoin(url,'blog/first-roll/') and pg.evaluate("async()=>{const i=document.querySelector('.first img');await i.decode();return i.naturalWidth>0&&document.querySelector('.toc [aria-current]').href===location.href}"))
+    pg.click('.toc ol ol a');ok('its headings are in the list',pg.url.endswith('#why-its-round'));pg.click('.next');ok('and it leads on to the next',pg.url==urljoin(url,'blog/second-day/'));pg.set_viewport_size({'width':390,'height':844});ok('a post fits a phone',pg.evaluate(WIDE))
+    feed=pg.evaluate("async()=>{const d=new DOMParser().parseFromString(await (await fetch('../feed.xml')).text(),'text/xml');return [!d.querySelector('parsererror'),d.querySelectorAll('item').length]}");ok('the feed can be read',feed==[True,2])
+    ok('the way a post is written stays out of the site',not list((ROOT/'_site/blog').rglob('*.md')))
+    pg.goto(url)
     pg.click('a.go');ready(pg)
     ok('Play opens the game at /play',pg.url==urljoin(url,'play/'))
     label=pg.text_content('#ver');ok(f'the opening page says which version this is: {label}',re.fullmatch(r'v\d+(\.\d+)+ web 7',label) and pg.title()=='Released')
@@ -46,4 +55,5 @@ with sync_playwright() as p:
     ok('/next has its own save and leaves the real one alone',gold==0 and pg.evaluate("localStorage.getItem('marble-save')")==played)
     ok(f'nothing is missing {missing}',not missing);ok(f'no page errors {errs}',not errs)
     b.close()
+subprocess.run(['node','scripts/web.mjs'],cwd=ROOT,check=True,env={**os.environ,'BLOG_DIR':'no-posts'});ok('without posts there is no blog and no link to it',not (ROOT/'_site/blog').exists() and 'blog' not in (ROOT/'_site/index.html').read_text())
 sys.exit(bool(bad))
