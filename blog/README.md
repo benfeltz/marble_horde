@@ -24,6 +24,6 @@ The text, in Markdown.
 | `published` | The day it went online, for the feed. Without it, `date` |
 | `picture`, `pictureAlt` | The picture at the top and on the timeline, and what you see on it |
 
-**In the text:** `##` and `###` headings (the `##` ones are listed at the side), **bold**, *italics*, links, lists, quotes, `code` and `---`. A picture or video goes on a line of its own, `![what you see](jump.mp4)`, with the file in the post's folder and at most 8 MB. No tables and no HTML. If something is wrong, the build says what and where, and nothing is published.
+**In the text:** `##` and `###` headings (the `##` ones are listed at the side), **bold**, *italics*, links, lists, quotes, `code` and `---`. A picture or video goes on a line of its own, `![what you see](jump.mp4)`, with the file in the post's folder: `.webp`, `.png` or `.mp4`, at most 8 MB. Link to another post with `[words](../its-folder/)`. No tables, no lists within lists and no HTML. If something is wrong, the build says what and where, and nothing is published.
 
 **To look at it:** `just site`, or `BLOG_DIR=/path/to/drafts just site` for drafts kept outside the repo.

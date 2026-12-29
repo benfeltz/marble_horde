@@ -26,7 +26,7 @@
 .toc a[aria-current]{color:var(--sun);font-weight:700}
 .toc ol ol{padding:0 0 10px 16px}.toc ol ol a{padding:5px 0;color:var(--dim)}
 
-.post{max-width:40em}
+.post{max-width:40em;overflow-wrap:anywhere}
 .day{color:var(--dim);font-weight:700;margin-bottom:10px}
 .post>*+*{margin-top:1.15em}.post .day+h1{margin-top:0}.post h2{font-size:clamp(28px,3.4vw,36px);margin-top:1.7em;scroll-margin-top:20px}.post h3{font-size:21px;margin-top:1.6em;margin-bottom:0;scroll-margin-top:20px}
 .post strong{color:#fff}.post ul,.post ol{padding-left:1.3em;margin-bottom:0}.post li+li{margin-top:.5em}

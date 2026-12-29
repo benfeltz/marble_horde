@@ -42,6 +42,7 @@ with sync_playwright() as p:
     pg.click('.toc ol ol a');ok('its headings are in the list',pg.url.endswith('#why-its-round'));pg.click('.next');ok('and it leads on to the next',pg.url==urljoin(url,'blog/second-day/'));pg.set_viewport_size({'width':390,'height':844});ok('a post fits a phone',pg.evaluate(WIDE))
     feed=pg.evaluate("async()=>{const d=new DOMParser().parseFromString(await (await fetch('../feed.xml')).text(),'text/xml');return [!d.querySelector('parsererror'),d.querySelectorAll('item').length]}");ok('the feed can be read',feed==[True,2])
     ok('the way a post is written stays out of the site',not list((ROOT/'_site/blog').rglob('*.md')))
+    pg.set_viewport_size({'width':1280,'height':500});pg.goto(url+'blog/first-roll/#what-came-next');pg.wait_for_timeout(1200);ok('a link to a heading lands there',pg.evaluate("()=>{const y=document.querySelector('#what-came-next').getBoundingClientRect().top;return y>-2&&(y<60||scrollY+innerHeight>=document.documentElement.scrollHeight-2)}"));pg.set_viewport_size({'width':390,'height':844})
     pg.goto(url)
     pg.click('a.go');ready(pg)
     ok('Play opens the game at /play',pg.url==urljoin(url,'play/'))

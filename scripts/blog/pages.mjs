@@ -1,5 +1,7 @@
 // The blog's pages, as text: the timeline, one page a post, and the feed. All of it comes from the posts.
-import { escape } from './markdown.mjs';
+import { escape } from './inline.mjs';
+
+/** @typedef {import('./posts.mjs').Post} Post */
 
 const SITE = 'https://marblehorde.app';
 const NAME = 'How Marble Horde is made';
@@ -21,7 +23,9 @@ export function byDay(posts) {
 /** `up`: the way back to /blog/ from this page. `open`: the post you are reading, whose headings are listed too. */
 function contents(posts, up, open) {
   const headings = open?.headings.filter(h => h.level === 2) ?? [];
-  const inside = headings.length ? `<ol>${headings.map(h => `<li><a href="#${h.id}">${h.html.replace(/<\/?a[^>]*>/g, '')}</a></li>`).join('')}</ol>` : ''; // prettier-ignore
+  const inside = headings.length
+    ? `<ol>${headings.map(h => `<li><a href="#${h.id}">${h.html.replace(/<\/?a[^>]*>/g, '')}</a></li>`).join('')}</ol>`
+    : '';
   const list = posts.map(post => {
     const isOpen = post === open;
     return `<li><a href="${up}${post.slug}/"${isOpen ? ' aria-current="page"' : ''}>${time(post.date, shortDay(post.date))}${escape(post.title)}</a>${isOpen ? inside : ''}</li>`;
@@ -51,26 +55,43 @@ ${body}
 `;
 }
 
-function entry({ slug, title, summary, picture, pictureAlt }) {
-  const shown = picture ? `<img src="${slug}/${escape(picture)}" alt="${escape(pictureAlt)}" loading="lazy">` : '';
+/** @param {import('./posts.mjs').Picture} picture @param {string} folder where it is, seen from the page */
+const image = ({ file, alt, width, height }, folder, more = '') =>
+  `<img src="${folder}${escape(file)}" alt="${escape(alt)}" width="${width}" height="${height}"${more}>`;
+
+function entry({ slug, title, summary, picture }) {
+  const shown = picture ? image(picture, `${slug}/`, ' loading="lazy"') : '';
   return `<article><h3><a href="${slug}/">${escape(title)}</a></h3><p>${escape(summary)}</p>${shown}</article>`;
 }
 
 export function timelinePage(posts) {
-  const days = byDay(posts).map(day => `<li><h2>${time(day[0].date, fullDay(day[0].date))}</h2>${day.map(entry).join('')}</li>`); // prettier-ignore
+  const days = byDay(posts).map(
+    day => `<li><h2>${time(day[0].date, fullDay(day[0].date))}</h2>${day.map(entry).join('')}</li>`,
+  );
   const body = `<div class="cols"><main><h1>${NAME}</h1><p class="lead">${ABOUT}</p><ol class="line">${days.join('\n')}</ol></main>${contents(posts, '')}</div>`;
   return page({ title: NAME, about: ABOUT, path: '/blog/', up: '../', body });
 }
 
 export function postPage(post, posts) {
   const at = posts.indexOf(post);
-  const step = (other, words, way) => (other ? `<a rel="${way}" class="${way}" href="../${other.slug}/"><small>${words}</small>${escape(other.title)}</a>` : ''); // prettier-ignore
-  const picture = post.picture ? `<figure class="first"><img src="${escape(post.picture)}" alt="${escape(post.pictureAlt)}"></figure>` : ''; // prettier-ignore
+  const step = (other, words, way) =>
+    other
+      ? `<a rel="${way}" class="${way}" href="../${other.slug}/"><small>${words}</small>${escape(other.title)}</a>`
+      : '';
+  const picture = post.picture ? `<figure class="first">${image(post.picture, '')}</figure>` : '';
   const body = `<div class="cols"><main><article class="post"><p class="day">${time(post.date, fullDay(post.date))}</p><h1>${escape(post.title)}</h1>${picture}
 ${post.html}
 </article><nav class="steps-on" aria-label="More posts">${step(posts[at - 1], 'Before this', 'prev')}${step(posts[at + 1], 'What came next', 'next')}</nav></main>${contents(posts, '../', post)}</div>`;
-  const share = post.picture && `/blog/${post.slug}/${escape(post.picture)}`;
-  return page({ title: post.title, about: post.summary, path: `/blog/${post.slug}/`, up: '../../', picture: share, isPost: true, body }); // prettier-ignore
+  const share = post.picture && `/blog/${post.slug}/${escape(post.picture.file)}`;
+  return page({
+    title: post.title,
+    about: post.summary,
+    path: `/blog/${post.slug}/`,
+    up: '../../',
+    picture: share,
+    isPost: true,
+    body,
+  });
 }
 
 /** For feed readers: the newest first, by the day they were published. */
