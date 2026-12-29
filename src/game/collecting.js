@@ -15,8 +15,6 @@ import { say } from '../screen/message.js';
 import * as skillSteps from '../skills/step.js';
 import { skill } from '../skills/levels.js';
 import { sfx, thump } from '../sound/play.js';
-import { isSlope } from '../world/level.js';
-import { descend } from './floors.js';
 import { burst, depth, game } from './game.js';
 import { gainGold } from './gold.js';
 import { refreshBoard } from './report.js';
@@ -44,19 +42,27 @@ function gemCaught() {
   sfx('orb', 0.2, PLING[Math.min(9, (share * 10) | 0)]) || thump(500 + Math.min(share, 1) * 500, 0.1, 0.09);
 }
 
-/** A level gained on the last floor can open its cards in the race, and choosing then ends the race. */
-const afterLevel = () => void (isSlope() && descend());
-
 /** @param {number} dt */
 export function stepXp(dt) {
   coins.stepCoins(dt, game, coinCaught);
   gems.stepGems(dt, game, gemCaught);
   showXp(run.xp / xpNeed());
-  if (marble.fall || !levelUp()) return;
+  if (!marble.fall) gainLevel();
+}
+
+/** Up one level, if you have the XP for it. False if you don't. @param {() => void} [then] follows your choice */
+function gainLevel(then) {
+  if (!levelUp()) return false;
   refreshBoard();
   sfx('level', 0.6) || thump(700, 0.3, 0.4);
-  if (skillsLeft().length) offerSkills(afterLevel);
-  else say('Level ' + run.level);
+  if (!skillsLeft().length) say('Level ' + run.level);
+  offerSkills(then);
+  return true;
+}
+
+/** Every level you have the XP for, one choice after another, and then on: so none opens its cards in a race. @param {() => void} then */
+export function gainLevels(then) {
+  if (!gainLevel(() => gainLevels(then))) then();
 }
 
 /** @param {string} [kind] any, if you don't say */
