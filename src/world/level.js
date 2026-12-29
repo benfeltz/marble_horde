@@ -50,8 +50,8 @@ const copy = o => Object.freeze({ ...o });
 
 /** @param {World} w */
 function layoutOf({ D: plan, PITS: holes, ...w }) {
-  const pits = list(holes, ({ x0, x1, z0, z1, y, exit, out }) =>
-    Object.freeze({ x0, x1, z0, z1, y, exit, out: out && Object.freeze([...out]) }),
+  const pits = list(holes, ({ x0, x1, z0, z1, y, exit, gap, out }) =>
+    Object.freeze({ x0, x1, z0, z1, y, exit, gap, out: out && Object.freeze([...out]) }),
   );
   const rooms = list(plan?.rooms, ({ alive: _a, awake: _w, seen: _s, ...room }) => Object.freeze(room));
   return {
@@ -139,6 +139,8 @@ export function inPit(x, z) {
   }
   return undefined;
 }
+/** Over a corridor without a floor, where only a track leads across. */
+export const isGap = (x, z) => !!inPit(x, z)?.gap;
 /** Within `r` of a pit or a column: nothing should be put down there. */
 export const nearPit = (x, z, r) =>
   shown.pits.some(p => x > p.x0 - r && x < p.x1 + r && z > p.z0 - r && z < p.z1 + r) ||

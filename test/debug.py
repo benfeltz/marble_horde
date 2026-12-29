@@ -26,6 +26,12 @@ with sync_playwright() as p:
     AT="()=>{const P=proto;P.setMode('dungeon');P.begin();for(let i=0;i<30;i++)P.update(1/60);P.render();return [P.S.floor,P.S.level,Object.keys(P.RL).length,P.S.on]}"
     for q,want in (('?debug&floor=7',[7,13,2,True]),('?debug&floor=nonsense',[1,1,0,True]),('?floor=7',[1,1,0,True])):
         p2=b.new_page();p2.on('pageerror',lambda e:er.append(str(e)));p2.add_init_script('window.__manual=true');p2.goto(url+q);ready(p2);T(f'{q} starts where it should',p2.evaluate(AT),lambda v:v==want);p2.close()
+    # ?debug&mine: every floor is a mine. Its bridge carries you over, and falling in beside it costs one heart
+    m=b.new_page();m.errs=[];m.on('pageerror',lambda e:m.errs.append(str(e)));m.add_init_script('window.__manual=true');m.goto(url+'?debug&mine&floor=5');ready(m)
+    mine=m.evaluate('''()=>{const P=proto,{M,S}=P;P.setMode('dungeon');P.begin();for(let i=0;i<99&&P.choice.open;i++)P.autoPick();P.E.length=0;const g=P.PITS.find(p=>p.gap),h=P.D.halls.find(h=>g.x0>=h.x0&&g.x1<=h.x1&&g.z0>=h.z0&&g.z1<=h.z1),over=()=>M.x>g.x0&&M.x<g.x1&&M.z>g.z0&&M.z<g.z1;
+      const put=(x,z,vx,vz)=>Object.assign(M,{x,z,y:P.ground(x,z).h+.6,vx,vz,vy:0,air:false,fall:0}),run=n=>{let was=false,fell=0;for(let i=0;i<n;i++){P.update(1/60);was=was||over();if(M.fall)fell=1}return [was,fell]};
+      S.hp=5;h.flat?put(h.x0-2,(h.z0+h.z1)/2,11,0):put((h.x0+h.x1)/2,h.z0-2,0,11);const [was,fell]=run(70),there=h.flat?M.x>g.x1:M.z>g.z1,hp=S.hp;S.safe=0;S.hp=5;put(g.x0+1,g.z0+1,0,0);const down=run(120);P.render();return {floor:P.floorId,was,fell,there,hp,down,left:S.hp}}''')
+    print('mine floor',mine,m.errs);assert mine=={'floor':'floor.earth','was':True,'fell':0,'there':True,'hp':5,'down':[True,1],'left':4} and not m.errs,mine
     p2=b.new_page();p2.add_init_script('window.__manual=true');p2.goto(url+'?debug&floor=9');ready(p2)
     T('a run that skipped floors leaves no record, points, gold or hat',p2.evaluate("()=>{const P=proto,V=()=>JSON.stringify([P.SAVE.pts,P.SAVE.gold,P.SAVE.stats,P.SAVE.have]),a=V();P.setMode('dungeon');P.begin();P.gain(50);P.endRun('x');return V()===a}"),lambda v:v);p2.close()
     pg.click('#wipe');T('one tap only asks',ev(f"()=>[{SV}.gold>=2000,document.getElementById('wipe').textContent]"),lambda v:v==[True,'Tap again to wipe'])

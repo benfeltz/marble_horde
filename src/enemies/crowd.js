@@ -1,5 +1,5 @@
 // One step for every enemy: walk, push apart, meet the edges, then meet the marble.
-import { ground, inCol, inPit, isFloor, hasRooms, roomAt } from '../world/level.js';
+import { ground, inCol, inPit, isFloor, isGap, hasRooms, roomAt } from '../world/level.js';
 import { iceAt, mudAt, strike, vineAt } from '../world/surfaces.js';
 import { stepBoss } from './boss/boss.js';
 import { touch } from './contact.js';
@@ -7,7 +7,7 @@ import { ALONE, hit, smash } from './damage.js';
 import { fly } from './flying.js';
 import { SHOOTERS, isFixed, isShooter, isSpecial, shoot, think } from './kinds/index.js';
 import { quit } from './kinds/shared.js';
-import { pointToMarble } from './paths.js';
+import { canReach, pointToMarble } from './paths.js';
 import * as roster from './roster.js';
 
 /** @typedef {import('../../types/enemies').Enemy} Enemy */
@@ -18,6 +18,7 @@ import * as roster from './roster.js';
 
 const APPEAR = 0.35; // seconds before a new one does anything
 const DIRECT = 9; // metres: this near, it comes straight at you
+const EDGE = 0.8; // metres it keeps from a gap
 const SLAM = 11; // metres a second into an edge or column that hurts
 const WAY_OUT = { x: 0, z: 0, r: 3 }; // the arena's open hole, which it walks round
 
@@ -66,7 +67,9 @@ function follow(e, { dx, dz, d }, { marble }) {
   dir[1] = dz / d;
   if (!hasRooms() || d < DIRECT) return;
   const room = roomAt(e.x, e.z);
-  if (room < 0 || room !== roomAt(marble.x, marble.z)) pointToMarble(e.x, e.z, dir);
+  if (room >= 0 && room === roomAt(marble.x, marble.z)) return;
+  if (canReach(e.x, e.z)) pointToMarble(e.x, e.z, dir);
+  else dir[0] = dir[1] = 0;
 }
 
 /** Deeper is quicker. @param {Enemy} e @param {Game} game */
@@ -116,6 +119,7 @@ function pushApart(e, walk) {
 
 /** False if a slam or a pit took it. One smashed by your Second wind as it landed still counts as there, so you bounce off it. @param {Enemy} e @param {Walk} walk @param {Way} way @param {Game} game */
 function move(e, walk, way, dt, game) {
+  if (isAtGap(e, walk)) walk.mx = walk.mz = 0;
   let stopped = slide(e, walk, dt);
   if (!e.gone && roundPost(e, walk, way, dt, game)) stopped = true;
   if (stopped && hitVine(e, game)) stopped = false;
@@ -132,6 +136,12 @@ function move(e, walk, way, dt, game) {
   }
   e.y = ground(e.x, e.z).h;
   return true;
+}
+
+/** It never walks into a gap by itself, but can be thrown in. @param {Enemy} e @param {Walk} walk */
+function isAtGap(e, { mx, mz }) {
+  const v = Math.hypot(mx, mz) || 1;
+  return isGap(e.x + (mx / v) * EDGE, e.z + (mz / v) * EDGE);
 }
 
 /** True if the edge stopped it. @param {Enemy} e @param {Walk} walk */

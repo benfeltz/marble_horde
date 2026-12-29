@@ -125,7 +125,8 @@ function overPit(M, { radius, feel }) {
   const pit = inPit(M.x, M.z);
   if (!pit) return false;
   M.air = true;
-  if (M.y < pit.y + radius - 0.45) {
+  const edge = pit.gap ? ground(M.x, M.z).h : pit.y;
+  if (M.y < edge + radius - 0.45) {
     M.fall = 0.001;
     M.pit = pit;
     M.vx *= 0.3;

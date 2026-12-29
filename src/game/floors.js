@@ -4,7 +4,7 @@ import * as race from '../downhill/race.js';
 import { resetPaths, stepPaths } from '../enemies/paths.js';
 import { deepestSideRoom, fillFloor } from '../enemies/placing.js';
 import * as roster from '../enemies/roster.js';
-import { LESSON } from '../flags.js';
+import { LESSON, ONLY_MINES } from '../flags.js';
 import * as steering from '../input/steering.js';
 import { isWanted } from '../lesson/layout.js';
 import * as boosting from '../marble/boost.js';
@@ -23,6 +23,7 @@ import * as fires from '../skills/fires.js';
 import { sfx, thump } from '../sound/play.js';
 import { isBossFloor } from '../world/boss-floors.js';
 import { dungeonWorld } from '../world/dungeon.js';
+import { mineWorld } from '../world/mine.js';
 import * as level from '../world/level.js';
 import { spawnBoss } from './bosses.js';
 import { newEnemy } from './game.js';
@@ -61,7 +62,7 @@ export function descend() {
   race.resetRace();
   den.resetVisit();
   for (const floor of [run.floor, run.floor + 1]) assets.preload(assets.group('floor.' + floor)); // the next one's art loads while you play this one
-  const world = dungeonWorld(run.floor);
+  const world = (ONLY_MINES ? mineWorld : dungeonWorld)(run.floor);
   enterLevel(world, run.floor > 1 && !isBossFloor(run.floor) && Math.random() < 0.5);
   roster.clear();
   fires.resetFires();

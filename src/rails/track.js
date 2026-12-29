@@ -32,8 +32,8 @@ function rounded(corners, isLoop, radius) {
   return line;
 }
 
-/** @param {number[][]} corners x and z of each @param {{isLoop?: boolean, radius?: number}} [how] `radius`: metres of straight track a bend takes up on either side @returns {Track} */
-export function layTrack(corners, { isLoop = false, radius = 6 } = {}) {
+/** @param {number[][]} corners x and z of each @param {{isLoop?: boolean, radius?: number, reach?: number}} [how] `radius`: metres of straight track a bend takes up on either side, `reach`: how far off it catches you @returns {Track} */
+export function layTrack(corners, { isLoop = false, radius = 6, reach = 0.95 } = {}) {
   const line = rounded(corners, isLoop, radius);
   const far = [0];
   for (let i = 1; i < line.length; i++)
@@ -47,7 +47,7 @@ export function layTrack(corners, { isLoop = false, radius = 6 } = {}) {
     const t = (s - far[i - 1]) / (far[i] - far[i - 1] || 1);
     points.push(Object.freeze([line[i - 1][0] + (line[i][0] - line[i - 1][0]) * t, line[i - 1][1] + (line[i][1] - line[i - 1][1]) * t])); // prettier-ignore
   }
-  return Object.freeze({ points: Object.freeze(points), length, isLoop });
+  return Object.freeze({ points: Object.freeze(points), length, isLoop, reach });
 }
 
 /** The same place on a loop, or the nearest end of an open track. @param {Track} track @param {number} s */

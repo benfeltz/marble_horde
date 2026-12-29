@@ -40,5 +40,5 @@ export interface Marble {
   /** seconds it has been falling into a hole, 0 if it isn't */
   fall: number;
   /** the hole it is falling into */
-  pit?: { x0: number; x1: number; z0: number; z1: number; y: number; exit?: boolean; out?: readonly number[] };
+  pit?: { x0: number; x1: number; z0: number; z1: number; y: number; exit?: boolean; gap?: boolean; out?: readonly number[] };
 }

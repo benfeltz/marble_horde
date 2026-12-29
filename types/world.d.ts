@@ -5,6 +5,8 @@ export interface Pit extends Box {
   y: number;
   /** the hole to the next floor */
   exit?: boolean;
+  /** a corridor without a floor, under a track. It is as high as the corridor would be, so it slopes, and enemies stop at its edge */
+  gap?: boolean;
   /** where you are put back after falling in, downhill */
   out?: readonly number[];
 }
@@ -29,8 +31,8 @@ export interface Column { x: number; z: number; r: number; y?: number; rm?: numb
 export interface Strip { a: string; at: number; in: number; from: number; to: number; rm?: number; vine?: boolean; web?: boolean; r?: undefined }
 export interface Patch { x: number; z: number; r: number; rm?: number }
 
-/** A mine track, see src/rails/track.js. `points`: x and z, evenly spaced, `length`: metres. */
-export interface Track { points: readonly (readonly number[])[]; length: number; isLoop: boolean }
+/** A mine track, see src/rails/track.js. `points`: x and z, evenly spaced, `length`: metres. `reach`: how far off it catches you, metres. */
+export interface Track { reach: number; points: readonly (readonly number[])[]; length: number; isLoop: boolean }
 /** A minecart. `track`: which one it stands on, `s`: how far along, metres. */
 export interface LaidCart { track: number; s: number }
 

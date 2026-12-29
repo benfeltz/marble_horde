@@ -2,11 +2,13 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import * as afterBounce from '../../src/marble/after-bounce.js';
+import { canReach, resetPaths, stepPaths } from '../../src/enemies/paths.js';
 import * as carts from '../../src/rails/carts.js';
 import { isRiding, resetRide, stepRide } from '../../src/rails/ride.js';
 import { layTrack, nearest, onTrack, placeAt } from '../../src/rails/track.js';
 import * as level from '../../src/world/level.js';
 import { mineRoom } from '../../src/world/mine-room.js';
+import { mineWorld } from '../../src/world/mine.js';
 
 const DT = 1 / 120;
 const TOP = 16;
@@ -203,4 +205,63 @@ test('a bounce from before you got on is over', () => {
   ride(marbleAt(-9, 7.5, 12, 0), 0.1);
   assert.equal(afterBounce.isBank(1.1), false);
   assert.equal(afterBounce.flickAway(DT, { x: 0, z: 1 }), null);
+});
+
+/* ---------- Mine floors ---------- */
+
+/** Every bridge of a floor: its track, and the gap below it. */
+const bridgesOf = world => {
+  const gaps = world.PITS.filter(p => p.gap);
+  return gaps.map((gap, i) => ({ gap, track: world.tracks[i] }));
+};
+
+/** Roll at it from beside the rails, leaning sideways all the way over. True if you end in a room, having been over the gap. */
+function crosses(track, way) {
+  resetRide();
+  const { x, z, tx, tz } = placeAt(track, way > 0 ? 0.5 : track.length - 0.5);
+  const [ux, uz] = [tx * way, tz * way];
+  const M = marbleAt(x - uz * 1.8, z + ux * 1.8, ux * 9, uz * 9);
+  M.y = level.ground(M.x, M.z).h + RADIUS;
+  let wasOver = false;
+  for (let t = 0; t < 3 && (t < 0.05 || isRiding()); t += DT) {
+    const isOver = level.isGap(M.x, M.z);
+    lean(isOver ? uz : 0, isOver ? -ux : 0);
+    stepRide(M, DT, now);
+    wasOver ||= level.isGap(M.x, M.z);
+  }
+  return wasOver && !level.inPit(M.x, M.z) && level.roomAt(M.x, M.z) >= 0;
+}
+
+test('every mine floor has a bridge into the exit room, and every bridge carries you over both ways', () => {
+  for (let n = 0; n < 300; n++) {
+    const world = mineWorld(1 + (n % 12));
+    level.enterWorld(world);
+    const bridges = bridgesOf(world);
+    const isIn = ([x, z]) => level.roomAt(x, z) === world.D.exit.id;
+    assert.ok(bridges.some(({ track }) => isIn(track.points[0]) || isIn(track.points.at(-1))));
+    for (const { track } of bridges) assert.ok(crosses(track, 1) && crosses(track, -1), 'over, and in the next room');
+  }
+});
+
+test('tracks keep clear of columns, and carts stand on loops', () => {
+  for (let n = 0; n < 40; n++) {
+    const world = mineWorld(4 + (n % 6));
+    level.enterWorld(world);
+    for (const track of world.tracks)
+      for (const [x, z] of track.points) {
+        assert.ok(level.isFloor(x, z));
+        assert.ok(!level.inCol(x, z, 1));
+      }
+    assert.ok(world.carts.every(c => world.tracks[c.track].isLoop));
+  }
+});
+
+test('enemies beyond a gap know there is no way, and the rest still find you', () => {
+  const world = mineWorld(4);
+  level.enterWorld(world);
+  const [start] = level.rooms();
+  resetPaths();
+  stepPaths(1, start.cx, start.cz);
+  assert.ok(canReach(start.cx + 3, start.cz));
+  assert.equal(canReach(level.exitRoom().cx + 6, level.exitRoom().cz), false);
 });
