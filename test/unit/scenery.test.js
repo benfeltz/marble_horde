@@ -174,16 +174,18 @@ test('braziers stand off the floor: three a room, one a stretch downhill', () =>
   assert.equal(brazierSpots().length, 0, 'they would hang in the air');
 });
 
-test('the lower dungeon has half the fires and less light, but no room is without', () => {
-  for (const floor of DUNGEONS) {
-    const world = dungeonWorld(floor);
+test('the lower dungeon has half the torches, a brazier in every room, less light and never the forge below', () => {
+  const worlds = [...DUNGEONS.map(floor => dungeonWorld(floor)), arenaWorld(false)];
+  for (const world of worlds) {
     level.enterWorld(world);
-    const bright = { ...level.mood(), torches: torchSpots(tallPieces(wallHeights())).length };
-    level.enterWorld({ ...world, dark: true });
+    const bright = level.mood();
     const torches = torchSpots(tallPieces(wallHeights())).length;
-    assert.ok(level.mood().air < bright.air && level.mood().below < bright.below);
-    assert.ok(torches > 0 && torches < bright.torches * 0.75, `${torches} of ${bright.torches}`);
-    assert.equal(brazierSpots().length, level.rooms().length);
+    assert.equal(bright.view, undefined, 'the one that goes with the stone');
+    level.enterWorld({ ...world, dark: true });
+    assert.ok(level.mood().air < bright.air && level.mood().below < bright.below && level.mood().columns < 1);
+    assert.equal(torchSpots(tallPieces(wallHeights())).length, Math.ceil(torches / 2));
+    assert.equal(brazierSpots().length, level.hasRooms() ? level.rooms().length : 1);
+    assert.equal(level.mood().view, 'back.crystal');
   }
 });
 

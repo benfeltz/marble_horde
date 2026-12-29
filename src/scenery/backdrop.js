@@ -13,6 +13,7 @@ const COVERS = 54; // metres one copy of the picture spans
 const SPEED = 0.45; // against the floor's
 const BRIGHT = 0.45; // of the picture itself
 
+/** The picture that goes with a floor's stone. @param {string} stone */
 export const pictureFor = stone => BELOW[stone] || 'back.crystal';
 
 export class Backdrop {
@@ -40,10 +41,10 @@ export class Backdrop {
     this.#plain.set(colour);
   }
 
-  /** Hang the picture that goes with this stone, now or when it has loaded. @param {string} stone @param {number} light 1 for as bright as the dungeon's */
-  hang(stone, light) {
+  /** Hang a picture, now or when it has loaded. @param {string} id @param {number} light 1 for as bright as the dungeon's */
+  hang(id, light) {
     this.#light = light;
-    this.#id = pictureFor(stone);
+    this.#id = id;
     this.#show();
   }
 

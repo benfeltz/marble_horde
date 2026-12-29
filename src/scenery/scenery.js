@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { PadArt } from '../downhill/pad-art.js';
 import { RailArt } from '../rails/art.js';
 import { colours, isBare, mood, pits, stone } from '../world/level.js';
-import { Backdrop } from './backdrop.js';
+import { Backdrop, pictureFor } from './backdrop.js';
 import { Bats } from './bats.js';
 import { Beams } from './beams.js';
 import { Braziers } from './braziers.js';
@@ -123,7 +123,8 @@ export class Scenery {
   /** The stone and the view below that go with this floor, now or when they have loaded. */
   dressFloor() {
     this.#wearStone();
-    this.backdrop.hang(this.#stoneId, mood().below);
+    const { view, below } = mood();
+    this.backdrop.hang(view ?? pictureFor(this.#stoneId), below);
   }
 
   #wearStone() {
