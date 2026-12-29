@@ -13,7 +13,7 @@ import { abilityFeel } from './classes/feel.js';
 import { trackFeel } from './downhill/feel.js';
 import { haptic } from './native.js';
 import { connectAbility, drawAbility, dressAbility, hintAbility } from './screen/ability-button.js';
-import { drawBossBar, drawSpeedBar, drawTimers } from './screen/bars.js';
+import { drawBossBar, drawSpeedBar, drawPowerupBars } from './screen/bars.js';
 import { drawRunGold, dressBoard, hideGame, hideRunGold, showBoard, showClock, showGame, showRunGold, showXp } from './screen/board.js';
 import { drawMap } from './screen/map.js';
 import { hideMessage, say, stepMessage } from './screen/message.js';
@@ -416,7 +416,7 @@ const game={marble:M,time:()=>run.time,isSlowed:()=>run.slow>0,isFrozen:powerups
  meetBoss,slam,pull:(vx,vz)=>{if(!M.fall&&!ability.isShielded()){M.vx+=vx;M.vz+=vz}},addHelper:(x,z,rm)=>{newEnemy(x,z,false,rm,'grunt',true).awake=true;level.enemyJoined(rm)},
  you:{get radius(){return R},get smashSpeed(){return tuning.smash},get topSpeed(){return tuning.top},get heavy(){return skill.heavy},get power(){return skill.power}},isOn:()=>run.on,isShielded:()=>ability.isShielded(),isRushing:powerups.isRushing,isSafe:()=>run.safe>0,isImmune:immune,isRacing:()=>race.isRacing(),
  speed,isFast:()=>speed()>=tuning.top*.72,power,enemySpeed:()=>tuning.espeed,stage:()=>level.hasRooms()?run.floor:run.wave,isWayOutOpen:()=>den.isWayOutOpen(),hurt,push:pushed,burst:({x,y,z},{radius,kill,damage:d,colour})=>burst(x,y,z,radius,kill,colour,d),useDoubles:()=>{return (useDouble()?2:1)*(relic.feather&&M.air?2:1)},
- clang:(e,p,isHard)=>showHit(bits,e,{x:M.x,z:M.z,radius:R,isHard}),breakUp:(e,p,gen)=>{if(!e.fell){commit();showBreak(bits,e,M,p,gen)}},reward,score,roomEmpty:id=>{if(!race.isRacing()&&!den.isInside())roomCleared(level.rooms()[id])},
+ clang:(e,p,isBoss)=>showHit(bits,e,{x:M.x,z:M.z,radius:R,isBoss}),breakUp:(e,p,gen)=>{if(!e.fell){commit();showBreak(bits,e,M,p,gen)}},reward,score,roomEmpty:id=>{if(!race.isRacing()&&!den.isInside())roomCleared(level.rooms()[id])},
  bossDown,dropHeart:(x,z)=>{powerups.putDown('heart',{x,y:groundY(x,z),z},20)}};
 /* The snake's slime saps your speed. */
 function stepSlime(dt){
@@ -480,7 +480,7 @@ function render(){
  ball.moveTo(M.x,M.y,M.z);outfit.draw(M,lookNow(),{time:run.time,size:R/R0,glow:ball.glow});scenery.shadows.begin();view.moveLamp(M);scenery.draw({time:run.time,marble:{x:M.x,y:M.y,z:M.z,radius:R},push:stick,camera:cam,isExitLit:den.isWayOutOpen(),calm});drawTerrain();drawLesson();const blink=run.safe>0&&run.hp<run.max&&Math.floor(run.safe*10)%2===1;
  const sp=speed(),hot=sp>=tuning.smash;ball.glow=glowOf({time:run.time,isRushing:powerups.isRushing(),isBlinking:blink,isFast:hot});
  hotStone.draw(run.time,scenery.stonePicture);
- skillArt.draw(run.time);pickupArt.draw(run.time,run.on);ring.draw(1/60);drawTimers();drawRunGold(1/60);bits?.draw(cam.quaternion);classArt.draw(M,R);drawAbility(save.cls);attackArt.draw({enemies:roster.all(),time:run.time,painted:!!hordeArt.sheets.extras});traceArt.draw(roster.all(),run.time);chestArt.draw(run.time,run.on||run.dead);drawBoss();if(run.on)drawMap(M,scenery.hatch.isShut);
+ skillArt.draw(run.time);pickupArt.draw(run.time,run.on);ring.draw(1/60);drawPowerupBars();drawRunGold(1/60);bits?.draw(cam.quaternion);classArt.draw(M,R);drawAbility(save.cls);attackArt.draw({enemies:roster.all(),time:run.time,painted:!!hordeArt.sheets.extras});traceArt.draw(roster.all(),run.time);chestArt.draw(run.time,run.on||run.dead);drawBoss();if(run.on)drawMap(M,scenery.hatch.isShut);
  hordeArt.draw(roster.all(),{time:run.time,frozen:powerups.isFrozen(),marble:M,facing:cam.quaternion});scenery.shadows.end();
  view.follow(M,{ground:M.fall?M.pit.y:groundY(M.x,M.z),speed:sp,isRacing:race.isRacing(),shake:calm?0:howShaken()*.5});
  drawHalo();drawSpeedBar({speed:sp,top:tuning.top,smash:tuning.smash,boost:boosting.howFull(),hasBoost:boosting.isReady()});
