@@ -33,8 +33,8 @@ export const chooseMode = mode => void (data.mode = mode);
 
 /** Everything back to the start, except the mode, where you stand and how long you are safe. */
 export function startRun() {
-  const { mode, sx, sz, safe, won, hat } = data;
-  Object.assign(data, fresh(), { mode, sx, sz, safe, won, hat, on: true });
+  const { mode, sx, sz, safe } = data;
+  Object.assign(data, fresh(), { mode, sx, sz, safe, hat: '', on: true });
 }
 
 /** It has just ended: the game goes on in slow motion behind the last words. */
@@ -46,9 +46,9 @@ export const leaveRun = () => void Object.assign(data, { on: false, dead: false 
 /** In the menus time still passes, for the crowd behind the title. @param {number} dt */
 export const passTime = dt => void (data.time += dt);
 
-/** The points a run earns for the skill tree. */
+/** The points a run earns for the skill tree. None in the test room or the daily downhill. */
 export function pointsEarned() {
-  if (data.mode === 'lab') return 0;
+  if (data.mode === 'lab' || data.mode === 'daily') return 0;
   const far = data.mode === 'dungeon' ? (data.floor - 1) * 2 : data.wave - 1;
   return far + Math.floor(data.ko / 40) + 3 * data.bosses;
 }
@@ -156,7 +156,7 @@ export const setFloor = floor => void (data.floor = floor);
 /** Where you come back after a fall. @param {number} x @param {number} z */
 export const setStart = (x, z) => void Object.assign(data, { sx: x, sz: z });
 
-/** On a new floor nothing carries over that was counting. */
+/** Slow motion and a double hit don't carry over to a new floor. The combo does, unless you `endCombo`. */
 export const clearTimers = () => void (data.slow = data.dbl = 0);
 
 /** Slow motion for everyone but you. @param {number} seconds */
@@ -172,14 +172,14 @@ export function stepStandstill(dt) {
   return true;
 }
 
-/** @param {number} dt */
+/** Before the marble rolls, so that a hit in this step finds the combo and your safety as they are now. @param {number} dt */
 export function stepRun(dt) {
   data.time += dt;
   data.safe = Math.max(0, data.safe - dt);
   if (data.comboT > 0 && (data.comboT -= dt) <= 0) endCombo();
 }
 
-/** Slow motion, the double hit and the quake. @param {number} dt */
+/** Slow motion, the double hit and the quake. After the marble has rolled: a bounce or a quake in this step counts from here. @param {number} dt */
 export function stepTimers(dt) {
   data.quakeT -= dt;
   data.slow = Math.max(0, data.slow - dt);

@@ -11,18 +11,18 @@ const STRAW = new THREE.Color('#e3b95a');
 
 const isNear = (e, marble) => Math.hypot(e.x - marble.x, e.z - marble.z) < NEAR;
 
-/** It took the hit. `isHard`: a knock on a shield or a boss. @param {Bits} bits @param {Enemy} e @param {{x: number, z: number, radius: number, isHard: boolean}} marble */
+/** It took the hit. `isBoss`: more sparks, and a bigger flash. @param {Bits} bits @param {Enemy} e @param {{x: number, z: number, radius: number, isBoss: boolean}} marble */
 export function showHit(bits, e, marble) {
   if (!bits || !isNear(e, marble)) return;
-  const { isHard, radius } = marble;
-  bits.power = isHard || e.big ? 1.8 : 1;
+  const { isBoss, radius } = marble;
+  bits.power = isBoss || e.big ? 1.8 : 1;
   const [dx, dz] = [e.x - marble.x, e.z - marble.z];
   const far = Math.hypot(dx, dz) || 1;
   const x = marble.x + (dx / far) * radius * 1.3;
   const z = marble.z + (dz / far) * radius * 1.3;
   const y = e.y + 0.8;
-  bits.sparks(isHard ? 14 : 9, x, y, z, -dx / far, -dz / far, 8);
-  if (isHard) bits.flash(x, y + 0.3, z, 3);
+  bits.sparks(isBoss ? 14 : 9, x, y, z, -dx / far, -dz / far, 8);
+  if (isBoss) bits.flash(x, y + 0.3, z, 3);
   else bits.flash(x, y + 0.2, z, 2);
   if (e.arm > 0) bits.chunks([SHARD], 3, x, y, z, -dx / far, -dz / far, 5, 0.65);
 }

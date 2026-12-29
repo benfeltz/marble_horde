@@ -166,3 +166,80 @@ test('shaking adds up to a limit, never gets less from a smaller hit, and settle
   shaking.stepShake(1);
   assert.equal(shaking.howShaken(), 0);
 });
+
+test('a new run keeps where you were put down and how long you are safe, but not what the last one won', () => {
+  running.setStart(4, -7);
+  running.keepSafe(2);
+  running.takeHome({ points: 12, hat: 'mage' });
+  running.startRun();
+  assert.deepEqual([run.sx, run.sz, run.safe], [4, -7, 2]);
+  assert.deepEqual([run.won, run.hat], [0, '']);
+});
+
+test('back in the menus a run is neither going on nor just over', () => {
+  running.stopRun();
+  running.leaveRun();
+  assert.deepEqual([run.on, run.dead], [false, false]);
+});
+
+test('what you take home is kept for the screen after the run', () => {
+  running.takeHome({ points: 9, hat: 'archer' });
+  assert.deepEqual([run.won, run.hat], [9, 'archer']);
+});
+
+test('the daily downhill earns no points', () => {
+  running.chooseMode('daily');
+  running.countBoss();
+  assert.equal(running.pointsEarned(), 0);
+});
+
+test('a smashed boss is counted, and its bar goes', () => {
+  running.setBoss(/** @type {any} */ ({ kind: 'boss' }));
+  running.countBoss();
+  assert.deepEqual([run.boss, run.bosses], [null, 1]);
+});
+
+test('put down after a fall you are safe for 2 seconds', () => {
+  running.startRun();
+  running.makeSafe('placed');
+  assert.equal(run.safe, 2);
+});
+
+test('a double hit waits 2.5 seconds', () => {
+  running.readyDouble();
+  running.stepTimers(2.5 - BIT);
+  assert.equal(running.useDouble(), true);
+  running.readyDouble();
+  running.stepTimers(2.5 + BIT);
+  assert.equal(running.useDouble(), false);
+});
+
+test('slow motion wears off, and neither it nor a double hit goes to the next floor', () => {
+  running.slowOthers(2);
+  running.stepTimers(1.5);
+  assert.equal(run.slow, 0.5);
+  running.stepTimers(1);
+  assert.equal(run.slow, 0);
+  running.slowOthers(2);
+  running.readyDouble();
+  running.clearTimers();
+  assert.equal(run.slow, 0);
+  assert.equal(running.useDouble(), false);
+});
+
+test('a level as a prize costs no XP', () => {
+  running.addXp(5);
+  running.giveLevel();
+  assert.deepEqual([run.lvl, run.xp], [2, 5]);
+});
+
+test('a new wave starts coming at once, whatever was left of the last', () => {
+  let came = 0;
+  const arena = { letIn: () => void came++, isEmpty: () => false };
+  running.startWave(1, 100);
+  running.stepWave(BIT, arena); // the next one would be 0.04 seconds away
+  assert.equal(came, 1);
+  running.startWave(1, 100);
+  running.stepWave(BIT, arena);
+  assert.ok(came > 1);
+});
