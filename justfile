@@ -43,6 +43,10 @@ check: lint build test
 build:
     npm run build
 
+# Put a version of the game at marblehorde.app/play: the newest main, or the one you name (just release-web web-3 goes back)
+release-web *version:
+    scripts/release-web.sh {{version}}
+
 # Try the working copy on a phone, over https so tilt works
 phone:
     npm run phone

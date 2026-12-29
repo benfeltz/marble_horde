@@ -1,6 +1,7 @@
 name: Website
 
-# Publishes marblehorde.app: site/ at the front, the game under /play.
+# Publishes marblehorde.app: site/ at the front, the newest web-N tag of the game under /play, and main under /next.
+# So merging never changes the game people play. `just release-web` makes the next tag and runs this. It runs on main because only main may publish.
 on:
   push:
     branches: [main]
@@ -27,7 +28,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Find the live game
+        run: TAG=$(scripts/live-tag.sh) && echo "LIVE_TAG=$TAG" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ env.LIVE_TAG }}
+          path: live
       - run: node scripts/web.mjs
+        env:
+          LIVE_DIR: live
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

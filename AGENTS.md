@@ -110,7 +110,7 @@ ios/             the iPhone app around the game
 
 ### Tests and pull requests
 
-- **`main` is locked** and publishes the website at once. One change per pull request, merged when `all tests` has passed.
+- **`main` is locked.** One change per pull request, merged when `all tests` has passed. Merging publishes the website's pages and the experimental game at `/next` at once, but not the game people play: `/play` is the newest `web-N` tag, and `just release-web` makes the next one. Only release when Ben asks.
 - **Recorded runs:** `test/replay.py` plays seeded runs that must come out exactly as recorded, which proves that a clean-up changed nothing. Changed the game on purpose? Run `just record` and say so in the pull request. Never record to get past a failure you can't explain.
 - A bug fix comes with a test that fails without it. A new suite goes in the list in `ci.yml`.
 - `eslint-suppressions.json` and `types-known.json` hold complaints from before the checks. They only shrink: `npx eslint . --prune-suppressions`, `just types --prune`.
