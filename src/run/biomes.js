@@ -1,8 +1,8 @@
 // Which part of the dungeon each floor of a run is in, and what that looks like. A new part after each boss, and not in the same order every run.
 import { bossTier } from '../world/boss-floors.js';
-import { COLD, MINES, STONES } from '../world/looks.js';
+import { MINES, PRISON, STONES } from '../world/looks.js';
 
-/** `stone`: what a part that isn't a mine is made of. @typedef {{kind: 'dungeon' | 'dark dungeon' | 'mine' | 'depths', stone?: string}} Part */
+/** `stone`: what the upper dungeon is made of. @typedef {{kind: 'dungeon' | 'dark dungeon' | 'mine' | 'depths', stone?: string}} Part */
 /** @typedef {{tex: string, pal?: readonly string[], dark?: boolean}} Look */
 
 const [PLANKS, EARTH, BASALT] = MINES;
@@ -20,11 +20,10 @@ export const forgetPlan = () => void (parts = []);
 /** For a new run: the upper dungeon, then the mines and the dark dungeon in either order, then the depths. What isn't wanted is left out, and the rest moves up. @param {Wanted} wanted */
 export function planBiomes(wanted) {
   const upper = pick(STONES);
-  const other = pick(STONES.filter(stone => stone !== upper));
   /** @type {Part[]} */
   const middle = [];
   if (wanted.mines) middle.push({ kind: 'mine' });
-  if (wanted.dark) middle.push({ kind: 'dark dungeon', stone: other });
+  if (wanted.dark) middle.push({ kind: 'dark dungeon' });
   if (Math.random() < 0.5) middle.reverse();
   parts = middle;
   if (wanted.upper) parts.unshift({ kind: 'dungeon', stone: upper });
@@ -43,7 +42,7 @@ export function lookOf(floor) {
   const part = partOf(floor);
   if (!part) return null;
   if (part.kind === 'dungeon') return { tex: part.stone };
-  if (part.kind === 'dark dungeon') return { tex: part.stone, pal: COLD, dark: true };
+  if (part.kind === 'dark dungeon') return PRISON[(floor - 1) % PRISON.length];
   if (part.kind === 'depths') return BASALT;
   return floor % 2 ? EARTH : PLANKS;
 }

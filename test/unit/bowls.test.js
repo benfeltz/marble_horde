@@ -3,11 +3,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
 import { isLit, isRoomLit, burnedFor, strike } from '../../src/bowls/bowls.js';
-import { lampOf } from '../../src/bowls/art.js';
+import { BowlArt, lampOf } from '../../src/bowls/art.js';
 import { RADIUS, placeBowls } from '../../src/bowls/placing.js';
-import { Stone, brightnessAt } from '../../src/scenery/stone.js';
+import { brightnessAt } from '../../src/scenery/figure-light.js';
+import { Stone } from '../../src/scenery/stone.js';
+import { flatMesh } from '../../src/enemies/flat-mesh.js';
 import { dungeonWorld } from '../../src/world/dungeon.js';
 import * as level from '../../src/world/level.js';
+import * as chests from '../../src/pickups/chests.js';
 
 const enter = floor => {
   const world = dungeonWorld(floor);
@@ -17,19 +20,19 @@ const enter = floor => {
 };
 const FAST = { isFast: true, time: 5 };
 
-test('every room has bowls, on clear floor, apart from each other and from where you arrive', () => {
+test('every room but the first has bowls, on clear floor and apart from each other', () => {
   for (const floor of [4, 5, 6, 7, 8, 9, 4, 5, 6, 7, 8, 9]) {
     enter(floor);
     const [start] = level.rooms();
     for (const { x, z, rm } of level.bowls()) {
       assert.equal(level.roomAt(x, z), rm);
       assert.ok(!level.nearPit(x, z, RADIUS + 1), `floor ${floor}: by a pit or a column`);
-      assert.ok(Math.hypot(x - start.cx, z - start.cz) >= 6);
+      assert.notEqual(rm, start.id, 'the first room is plain');
       assert.ok(![...level.muds(), ...level.ices()].some(o => Math.hypot(o.x - x, o.z - z) < o.r + RADIUS));
       const near = level.bowls().filter(o => Math.hypot(o.x - x, o.z - z) < 8.9);
       assert.equal(near.length, 1, 'two bowls light the same spot');
     }
-    for (const room of level.rooms()) {
+    for (const room of level.rooms().slice(1)) {
       const count = level.bowls().filter(b => b.rm === room.id).length;
       assert.ok(count >= 1 && count <= 3, `floor ${floor}, room ${room.id} (${room.kind}) has ${count}`);
     }
@@ -63,7 +66,8 @@ test('a room is lit when all its bowls are, and one without bowls never is', () 
     strike(bowl, FAST);
   }
   assert.equal(isRoomLit(1), true);
-  assert.equal(isRoomLit(0), false);
+  assert.equal(isRoomLit(2), false);
+  assert.equal(isRoomLit(0), false, 'the first room has none');
   assert.equal(isRoomLit(99), false);
 });
 
@@ -87,4 +91,46 @@ test('a lamp lit later gives the stone the same light as one that was always the
   stone.light(always, lamps);
   const glow = mesh => [...mesh.geometry.attributes.glow.array].map(v => v.toFixed(4));
   assert.deepEqual(glow(later), glow(always));
+});
+
+/** @param {boolean} hasPictures */
+function drawn(hasPictures) {
+  enter(5);
+  const scene = new THREE.Scene();
+  const assets = { texture: () => (hasPictures ? new THREE.Texture() : null) };
+  const art = new BowlArt({ scene, assets, groundY: () => 0 });
+  art.place();
+  return { art, scene, draw: time => art.draw(time, new THREE.Quaternion(), false) };
+}
+
+test('flames burn in the lit ones only', () => {
+  const { art, draw } = drawn(true);
+  draw(5);
+  assert.equal(art.meshes.flames.count, 0);
+  strike(level.bowls()[0], FAST);
+  draw(7);
+  assert.equal(art.meshes.flames.count, 1);
+  const [lit, cold] = art.meshes.dishes.map(dish => dish.material.emissive.r);
+  assert.ok(lit > cold * 2);
+});
+
+test('a dish never covers the mark of an attack', () => {
+  const { art, scene } = drawn(true);
+  const mark = flatMesh(scene, new THREE.CircleGeometry(1), { color: '#f00', opacity: 1, max: 1 });
+  assert.ok(art.meshes.dishes.every(dish => dish.renderOrder > 0 && dish.renderOrder < mark.renderOrder));
+});
+
+test('without its picture a dish is a dark disc, not a white one', () => {
+  const { art, draw } = drawn(false);
+  draw(1);
+  assert.ok(art.meshes.dishes.every(({ material }) => material.emissive.r < 0.15));
+});
+
+test('a chest never stands on one', () => {
+  for (let n = 0; n < 60; n++) {
+    enter(4 + (n % 6));
+    chests.forTests.length = 0;
+    chests.addChest(level.rooms()[1], false, { x: 0, z: 0 });
+    for (const { x, z } of chests.forTests) assert.ok(!level.nearBowl(x, z, 1.5));
+  }
 });

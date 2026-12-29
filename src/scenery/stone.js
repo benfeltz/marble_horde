@@ -15,18 +15,6 @@ export function lightOn(spot, normal, lamp) {
   return near * near * (0.45 + 0.55 * facing);
 }
 
-/** How bright a figure standing here is, up to 1: `dark` away from every lamp. The marble carries one too. @param {{x: number, z: number}} at @param {{lamps: Lamp[], marble: {x: number, z: number}, dark: number}} light */
-export function brightnessAt({ x, z }, { lamps, marble, dark }) {
-  let light = dark + shine(x - marble.x, z - marble.z, CARRIED);
-  for (let i = 0; i < lamps.length && light < 1; i++) light += shine(x - lamps[i].x, z - lamps[i].z, lamps[i].r);
-  return Math.min(1, light);
-}
-const CARRIED = 7; // metres the marble's own light reaches
-const shine = (dx, dz, r) => {
-  const near = 1 - (dx * dx + dz * dz) / (r * r);
-  return near > 0 ? near : 0;
-};
-
 export class Stone {
   #flicker = { value: new THREE.Vector2(1, 1) };
   material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
@@ -70,12 +58,13 @@ export class Stone {
   /** One more lamp, lit while you play. `k`: its place among the lamps. @param {THREE.Mesh} mesh @param {Lamp} lamp @param {number} k */
   brighten(mesh, lamp, k) {
     const { position, normal, glow } = mesh.geometry.attributes;
+    const [at, turned] = [position.array, normal.array];
     const spot = { x: 0, y: 0, z: 0 };
     const facing = { x: 0, y: 0, z: 0 };
-    for (let i = 0; i < position.count; i++) {
-      Object.assign(spot, { x: position.getX(i), y: position.getY(i), z: position.getZ(i) });
-      if (Math.abs(spot.x - lamp.x) > lamp.r || Math.abs(spot.z - lamp.z) > lamp.r) continue;
-      Object.assign(facing, { x: normal.getX(i), y: normal.getY(i), z: normal.getZ(i) });
+    for (let i = 0, v = 0; i < position.count; i++, v += 3) {
+      if (Math.abs(at[v] - lamp.x) > lamp.r || Math.abs(at[v + 2] - lamp.z) > lamp.r) continue; // most of the level: this has to fit in a frame
+      [spot.x, spot.y, spot.z] = [at[v], at[v + 1], at[v + 2]];
+      [facing.x, facing.y, facing.z] = [turned[v], turned[v + 1], turned[v + 2]];
       glow.array[i * 2 + (k & 1)] += lightOn(spot, facing, lamp);
     }
     glow.needsUpdate = true;

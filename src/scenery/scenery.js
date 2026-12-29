@@ -3,17 +3,19 @@ import * as THREE from 'three';
 import { BowlArt, lampOf } from '../bowls/art.js';
 import { PadArt } from '../downhill/pad-art.js';
 import { RailArt } from '../rails/art.js';
-import { bowls, colours, isBare, mood, pits, stone } from '../world/level.js';
+import { colours, isBare, isDark, mood, pits, stone } from '../world/level.js';
 import { Backdrop, pictureFor } from './backdrop.js';
 import { Bats } from './bats.js';
 import { Beams } from './beams.js';
 import { Braziers } from './braziers.js';
+import { Cells } from './cells.js';
 import { Columns } from './columns.js';
+import { brightnessAt } from './figure-light.js';
 import { floorShape } from './floor.js';
 import { Gate } from './gate.js';
 import { Hatch } from './hatch.js';
 import { Shadows } from './shadows.js';
-import { Stone, brightnessAt } from './stone.js';
+import { Stone } from './stone.js';
 import { TerrainArt } from './terrain-art.js';
 import { Torches, burning } from './torches.js';
 import { wallShape } from './walls.js';
@@ -54,6 +56,7 @@ export class Scenery {
     this.columns = new Columns({ scene, assets, shadow: (x, z, r) => this.shadows.add(x, z, r) });
     this.torches = new Torches({ scene, assets });
     this.beams = new Beams({ scene, assets });
+    this.cells = new Cells({ scene, assets });
     this.bats = new Bats({ scene, assets });
     this.braziers = new Braziers({ scene, assets });
     this.rails = new RailArt({ scene, groundY });
@@ -105,6 +108,7 @@ export class Scenery {
   dress() {
     this.dressFloor();
     this.beams.build(isMine(this.#stoneId) ? this.#pieces : []);
+    this.cells.build(isDark() ? this.#pieces : []);
     this.bats.place(isMine(this.#stoneId) ? pits().filter(pit => pit.gap) : []);
     this.columns.build(this.#stoneId);
     const fires = this.braziers.place();
@@ -113,7 +117,7 @@ export class Scenery {
     this.#stone.light(this.#walls, this.#lamps);
     this.terrain.dress();
     if (isMine(this.#stoneId)) this.#fetch('mine');
-    if (bowls().length) this.#fetch('dark');
+    if (isDark()) this.#fetch('dark');
   }
 
   /** What only some parts of the dungeon have isn't in the first download. @param {'mine' | 'dark'} group */
@@ -144,8 +148,7 @@ export class Scenery {
   /** The stone and the view below that go with this floor, now or when they have loaded. */
   dressFloor() {
     this.#wearStone();
-    const { view, below } = mood();
-    this.backdrop.hang(view ?? pictureFor(this.#stoneId), below);
+    this.backdrop.hang(pictureFor(this.#stoneId), mood().below);
   }
 
   #wearStone() {

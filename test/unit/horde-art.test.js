@@ -227,3 +227,13 @@ test('health bars hang over the hurt, and never over the thrown or untouchable',
       [0, 0],
     );
 });
+
+test('in the dark an enemy and its helmet are dim, but a flash is as bright as ever', () => {
+  const lightOf = more => {
+    const { art } = newArt(() => true);
+    art.draw([foe(more)], { ...now, light: () => 0.4 });
+    return ['horde', 'extras'].map(name => +art.sheets[name].mesh.instanceColor.array[0].toFixed(2));
+  };
+  assert.deepEqual(lightOf({ arm: 1 }), [0.4, 0.4]);
+  assert.equal(lightOf({ flash: 1 })[0], 1);
+});

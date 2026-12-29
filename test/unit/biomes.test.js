@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { forgetPlan, isMineFloor, lookOf, planBiomes } from '../../src/run/biomes.js';
-import { STONES, isMine } from '../../src/world/looks.js';
+import { PRISON, STONES, isMine } from '../../src/world/looks.js';
 
 const ALL = { upper: 1, mines: 1, dark: 1, depths: 1 };
 const NONE = { upper: 0, mines: 0, dark: 0, depths: 0 };
@@ -23,7 +23,7 @@ test('a run starts in the dungeon, goes through mines and dark dungeon in either
     uppers.add(lookOf(1).tex);
     assert.equal(lookOf(1).tex, lookOf(3).tex);
     const from = isMineFloor(4) ? 7 : 4;
-    assert.notEqual(lookOf(1).tex, lookOf(from).tex);
+    assert.deepEqual(floors(from, from + 2).map(lookOf), [...PRISON], 'each of its three floors has its own stone'); // prettier-ignore
     assert.ok(
       floors(1, 14).every(f => !!lookOf(f).dark === (f >= from && f < from + 3)),
       'only the dark dungeon is dark',

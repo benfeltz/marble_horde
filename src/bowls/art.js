@@ -11,14 +11,15 @@ const MOST = 40;
 const [FRAMES, A_SECOND] = [4, 9]; // pictures of the flames, and how many it shows
 const [TALL, GROWS] = [2.3, 0.35]; // metres, and seconds to get there
 const COLD = 0.75; // how much an unlit one shows by itself, so you can find it in the dark
-const SIDES = 10; // squares across the dish, so it lies on uneven stone
+const PLAIN = 0.12; // of that, for a dish without its picture, or it would be white
+const [SIDES, RINGS] = [28, 5]; // of the dish, so it lies on uneven stone
 
 /** The light of a burning one. @param {Bowl} bowl @param {number} y the floor there @returns {Lamp} */
 export const lampOf = ({ x, z }, y) => ({ x, y: y + 3, z, r: 12.5, fire: new THREE.Vector3(x, y + 1, z), big: true });
 
 export class BowlArt {
   #shown;
-  /** @type {THREE.Mesh<THREE.PlaneGeometry, THREE.MeshLambertMaterial>[]} */
+  /** @type {THREE.Mesh<THREE.RingGeometry, THREE.MeshLambertMaterial>[]} */
   #dishes = [];
   /** Made for the first level with bowls. @type {SpriteSheet | null} */
   #flames = null;
@@ -56,13 +57,13 @@ export class BowlArt {
   /** @param {Bowl} bowl @param {THREE.Texture | null} map */
   #lay({ x, z, r }, map) {
     const { scene, groundY } = this.#shown;
-    const shape = new THREE.PlaneGeometry(r * 2, r * 2, SIDES, SIDES).rotateX(-Math.PI / 2);
+    const shape = new THREE.RingGeometry(0, r, SIDES, RINGS).rotateX(-Math.PI / 2);
     const at = shape.attributes.position;
     for (let i = 0; i < at.count; i++) at.setY(i, groundY(x + at.getX(i), z + at.getZ(i)) + 0.09);
     const look = map ? { map, emissiveMap: map, transparent: true } : { color: '#2b2f3d' };
     const dish = new THREE.Mesh(shape, new THREE.MeshLambertMaterial({ ...look, depthWrite: false }));
     dish.position.set(x, 0, z);
-    dish.renderOrder = 1;
+    dish.renderOrder = 0.5; // over the floor, under the marks of an attack
     scene.add(dish);
     return dish;
   }
@@ -72,7 +73,9 @@ export class BowlArt {
     const { groundY } = this.#shown;
     bowls().forEach((bowl, i) => {
       const heat = Math.min(1, burnedFor(bowl, time) / GROWS);
-      this.#dishes[i]?.material.emissive.setRGB(COLD + 3.2 * heat, COLD + 1.1 * heat, COLD + 0.1 * heat);
+      const material = this.#dishes[i]?.material;
+      const share = material?.map ? 1 : PLAIN;
+      material?.emissive.setRGB((COLD + 3.2 * heat) * share, (COLD + 1.1 * heat) * share, (COLD + 0.1 * heat) * share);
     });
     if (!this.#flames) return;
     this.#flames.begin();

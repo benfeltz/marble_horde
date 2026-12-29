@@ -82,6 +82,8 @@ export const isBare = () => !!WORLD.bare;
 export const isLab = () => !!WORLD.lab;
 export const colours = () => WORLD.pal; // frozen in looks.js
 export const stone = () => WORLD.tex;
+/** Whether this is the dark dungeon. */
+export const isDark = () => !!WORLD.dark;
 /** How it is lit. */
 export const mood = () => moodOf(WORLD.tex, WORLD.dark);
 export const isRamp = (x, z) => WORLD.ramp(x, z);
@@ -160,6 +162,8 @@ export const ices = () => shown.ices;
 export const tracks = () => shown.tracks; // for minecarts, and for you to ride
 export const carts = () => shown.carts; // where they start
 export const bowls = () => shown.bowls; // to set alight, in the dark dungeon
+/** @param {number} x @param {number} z @param {number} r metres from its edge */
+export const nearBowl = (x, z, r) => shown.bowls.some(bowl => Math.hypot(bowl.x - x, bowl.z - z) < bowl.r + r);
 
 /* ---------- Rooms ---------- */
 

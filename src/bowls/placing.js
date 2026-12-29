@@ -1,4 +1,4 @@
-// Where the fire bowls of a dark floor go: in every room, on level ground, where you can roll over them at speed.
+// Where the fire bowls of a dark floor go: in every room but the first, on level ground, where you can roll over them at speed.
 import { nearBox } from '../world/plan.js';
 import { feature } from '../world/rooms.js';
 
@@ -22,7 +22,6 @@ function steepness(room, x, z) {
 
 /** Clear of holes, columns, corridors, mud and ice, and with room to get up to speed. @param {World} world @param {Room} room @param {number} x @param {number} z */
 function isFree({ PITS, PILLARS = [], muds = [], ices = [], D }, room, x, z) {
-  if (room.id === 0 && Math.hypot(x - room.cx, z - room.cz) < 6) return false; // where you arrive
   if (PITS.some(pit => nearBox(pit, x, z, RADIUS + 1.5))) return false;
   if (D.halls.some(hall => nearBox(hall, x, z, RADIUS + 1.5))) return false;
   return ![...PILLARS, ...muds, ...ices].some(o => Math.hypot(o.x - x, o.z - z) < o.r + RADIUS + 1.2);
@@ -30,7 +29,8 @@ function isFree({ PITS, PILLARS = [], muds = [], ices = [], D }, room, x, z) {
 
 /** @param {World} world a floor with rooms @returns {Bowl[]} */
 export function placeBowls(world) {
-  return world.D.rooms.flatMap(room => {
+  const [, ...rooms] = world.D.rooms; // the one you arrive in is always plain
+  return rooms.flatMap(room => {
     const mine = [];
     const want = FEWEST + Math.floor(Math.random() * (MOST - FEWEST + 1));
     for (let tries = 0; tries < TRIES && mine.length < want; tries++) {
