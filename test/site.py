@@ -20,6 +20,7 @@ with sync_playwright() as p:
     ok('every menu link has its section',pg.evaluate("[...document.querySelectorAll('a[href^=\"#\"]')].every(a=>document.querySelector(a.getAttribute('href')))"))
     social=pg.evaluate("[...document.querySelectorAll('.follow a,footer a')].map(a=>a.href).filter(h=>/youtube|instagram/.test(h)).sort()")
     ok(f'YouTube and Instagram are linked under the pictures and in the footer {social}',social==['https://www.instagram.com/marblehordegame/']*2+['https://www.youtube.com/@MarbleHordeGame']*2)
+    ok('the App Store button opens the game there',pg.get_attribute('a.store','href')=='https://apps.apple.com/app/marble-horde/id6851892545')
     share=pg.get_attribute('meta[property="og:image"]','content');ok('the share picture exists',(ROOT/'_site'/share.split('marblehorde.app/')[-1]).is_file())
     HERO="()=>{const v=document.querySelector('.hero video');return [v.classList.contains('on'),v.currentSrc.split('/').pop()]}"
     pg.wait_for_selector('.hero video.on',timeout=15000);ok('the top picture moves, with a tall one for phones',pg.evaluate(HERO)==[True,'hero-tall.mp4'])
