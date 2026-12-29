@@ -27,9 +27,11 @@ The verdict from our human: "the mine tracks are very cool".
 
 This one started as a darker dungeon, and a darker dungeon turned out to be exactly that. It needed something of its own.
 
-First came fire bowls, set into the floor. Roll over one fast enough and it flares up, burns whatever is close, and lights its part of the room for good. Too slow and nothing happens. In the dark, speed is how you see.
+So we let the water in. It pours out of an arch in the wall, sweeps you along through the rooms, and disappears down a drain. It does the same to the monsters. You can push against it if you must.
 
-Then came the water. It pours out of a wall, runs down through the rooms and the brick tunnels between them, and sweeps you along, and it does the same to the monsters. You can push against it if you must.
+Between the rooms are narrow round tunnels under brick vaults. There aren't many torches, so you don't always see what's waiting between them.
+
+*When we first published this, the sewers also had bowls of fire you light by rolling over them fast. Our human is saving those for somewhere deeper.*
 
 ## The Depths
 
