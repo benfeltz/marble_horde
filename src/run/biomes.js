@@ -28,6 +28,9 @@ export function planBiomes() {
 /** Mines from the first floor, for trying them out. */
 export const planOnlyMines = () => void (parts = [{ kind: 'mine' }, { kind: 'mine' }, { kind: 'mine' }, { kind: 'deep mine' }]); // prettier-ignore
 
+/** The lower dungeon from the first floor, in each stone in turn, for trying it out. */
+export const planOnlyDark = () => void (parts = STONES.map(stone => ({ kind: 'lower dungeon', stone })));
+
 /** @param {number} floor */
 const partOf = floor => parts[Math.min(parts.length, Math.ceil(bossTier(floor))) - 1];
 
