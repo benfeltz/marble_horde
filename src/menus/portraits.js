@@ -1,7 +1,7 @@
 // Pictures of the four classes for the opening page, drawn once with the real marble and hats.
 import * as THREE from 'three';
 import { CLS } from '../classes/table.js';
-import { Rack, frame } from '../gear.js';
+import { Rack, frame } from '../wardrobe/gear.js';
 
 const SIZE = 192; // pixels
 const LOOK_AT = 0.32; // metres above the marble's middle

@@ -8,7 +8,7 @@ import * as ability from '../../src/classes/ability.js';
 import { aim, stepClass, useAbility } from '../../src/classes/cast.js';
 import * as shots from '../../src/classes/shots.js';
 import { CLS } from '../../src/classes/table.js';
-import { resetSkills } from '../../src/skills/effects.js';
+import { resetSkills } from '../../src/skills/step.js';
 import * as fires from '../../src/skills/fires.js';
 import { raise } from '../../src/skills/levels.js';
 import { arenaWorld } from '../../src/world/arena.js';

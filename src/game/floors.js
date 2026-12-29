@@ -12,7 +12,7 @@ import { marble } from '../marble/marble.js';
 import { haptic } from '../native.js';
 import * as chests from '../pickups/chests.js';
 import * as coins from '../pickups/coins.js';
-import { clearPickups } from '../pickups/floor.js';
+import { clearPickups } from '../pickups/all.js';
 import * as gems from '../pickups/gems.js';
 import * as powerups from '../pickups/powerups.js';
 import { clearTimers, heal, nextFloor, run, setStart } from '../run/run.js';

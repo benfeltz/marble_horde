@@ -15,10 +15,10 @@ import { run, stepRun, stepStandstill, stepTimers } from '../run/run.js';
 import { save } from '../save.js';
 import { stepMessage } from '../screen/message.js';
 import { stepShake } from '../screen/shake.js';
-import * as effects from '../skills/effects.js';
+import * as effects from '../skills/step.js';
 import { tuning } from '../tuning.js';
 import { hasRooms } from '../world/level.js';
-import { arenaDoes, stepGate } from './arena.js';
+import { denDoes, stepGate } from './den.js';
 import { keepAlive, stepWaves } from './arena-mode.js';
 import { powerupDoes, stepXp } from './collecting.js';
 import { chestOpened, stepFloor } from './floors.js';
@@ -43,7 +43,7 @@ function roll(dt) {
 function stepLevel(dt) {
   stepFloor(dt);
   if (race.isRacing() && race.stepRace(dt, marble)) stepPads(dt, game);
-  if (den.isInside()) den.stepVisit(dt, marble, arenaDoes);
+  if (den.isInside()) den.stepVisit(dt, marble, denDoes);
   else stepGate();
   if (!hasRooms()) return true;
   stepXp(dt);

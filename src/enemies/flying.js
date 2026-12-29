@@ -1,7 +1,7 @@
 // Bodies you have thrown: they bounce, bowl over others, spring back off vines and stick to webs.
 import { rnd } from '../util.js';
 import { ground, inPit, isFloor } from '../world/level.js';
-import { COLUMN_HEIGHT, GRAVITY } from '../world/shared.js';
+import { COLUMN_HEIGHT, GRAVITY } from '../world/physics.js';
 import { strike, vineAt } from '../world/surfaces.js';
 import { hit } from './damage.js';
 import * as roster from './roster.js';

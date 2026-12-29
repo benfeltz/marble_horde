@@ -4,7 +4,7 @@ import { beforeEach, test } from 'node:test';
 import { blast } from '../../src/enemies/damage.js';
 import { addEnemy } from '../../src/enemies/newcomers.js';
 import * as roster from '../../src/enemies/roster.js';
-import { resetSkills, stepSkills } from '../../src/skills/effects.js';
+import { resetSkills, stepSkills } from '../../src/skills/step.js';
 import * as fires from '../../src/skills/fires.js';
 import * as levels from '../../src/skills/levels.js';
 import * as minis from '../../src/skills/minis.js';

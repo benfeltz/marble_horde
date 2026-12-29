@@ -9,7 +9,7 @@
       "count": 3
     }
   },
-  "src/gear.js": {
+  "src/wardrobe/gear.js": {
     "complexity": {
       "count": 1
     },
@@ -17,7 +17,7 @@
       "count": 2
     }
   },
-  "src/packs.js": {
+  "src/wardrobe/packs.js": {
     "complexity": {
       "count": 1
     }
@@ -32,7 +32,7 @@
       "count": 3
     }
   },
-  "src/wardrobe.js": {
+  "src/wardrobe/wardrobe.js": {
     "complexity": {
       "count": 1
     }

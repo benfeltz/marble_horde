@@ -1,9 +1,9 @@
 // Gold coins: spilled by big enemies, bosses and chests, and laid along the fast way downhill. What one is worth is up to the game.
 import * as den from '../den/visit.js';
 import { isRacing } from '../downhill/race.js';
-import { coinSpots } from '../downhill/track.js';
+import { coinSpots } from '../downhill/layout.js';
 import { readOnly } from '../util.js';
-import { LIFE, REACH, clearAway, fly, isCaught, toss } from './loose.js';
+import { LIFE, REACH, clearAway, fly, isCaught, toss } from './flight.js';
 
 /** @typedef {import('../../types/pickups').Loose} Loose */
 

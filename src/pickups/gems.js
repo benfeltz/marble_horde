@@ -1,6 +1,6 @@
 // XP gems: they burst out of smashed enemies, bosses and chests.
 import { readOnly } from '../util.js';
-import { LIFE, REACH, clearAway, fly, toss } from './loose.js';
+import { LIFE, REACH, clearAway, fly, toss } from './flight.js';
 
 /** @typedef {import('../../types/pickups').Loose} Loose */
 

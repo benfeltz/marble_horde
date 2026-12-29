@@ -6,7 +6,7 @@ import { ground } from '../world/level.js';
 import * as coins from './coins.js';
 import * as gems from './gems.js';
 import { asCss, drawnIcon, paintedIcon } from './icons.js';
-import { LIFE } from './loose.js';
+import { LIFE } from './flight.js';
 import * as powerups from './powerups.js';
 
 const { POWERUPS } = powerups;
