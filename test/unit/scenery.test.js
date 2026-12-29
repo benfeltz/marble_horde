@@ -174,6 +174,19 @@ test('braziers stand off the floor: three a room, one a stretch downhill', () =>
   assert.equal(brazierSpots().length, 0, 'they would hang in the air');
 });
 
+test('the lower dungeon has half the fires and less light, but no room is without', () => {
+  for (const floor of DUNGEONS) {
+    const world = dungeonWorld(floor);
+    level.enterWorld(world);
+    const bright = { ...level.mood(), torches: torchSpots(tallPieces(wallHeights())).length };
+    level.enterWorld({ ...world, dark: true });
+    const torches = torchSpots(tallPieces(wallHeights())).length;
+    assert.ok(level.mood().air < bright.air && level.mood().below < bright.below);
+    assert.ok(torches > 0 && torches < bright.torches * 0.75, `${torches} of ${bright.torches}`);
+    assert.equal(brazierSpots().length, level.rooms().length);
+  }
+});
+
 /* ---------- Light ---------- */
 
 test('torchlight fades with distance, reaches no further than it should, and is less on stone turned away', () => {

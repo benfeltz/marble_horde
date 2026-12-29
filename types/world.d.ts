@@ -49,7 +49,7 @@ export interface Dungeon {
 export interface World {
   N: number; F: Uint8Array; H: Float32Array; RID: Int8Array;
   PITS: LivePit[]; PILLARS?: Column[]; strips?: Strip[]; muds?: Patch[]; ices?: Patch[]; tracks?: Track[]; carts?: LaidCart[];
-  pal: readonly string[]; tex: string; D: Dungeon | null; lab?: boolean;
+  pal: readonly string[]; tex: string; dark?: boolean; D: Dungeon | null; lab?: boolean;
   /** draws itself */
   bare?: boolean;
   ramp(x: number, z: number): boolean;

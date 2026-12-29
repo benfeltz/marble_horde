@@ -22,6 +22,10 @@ test('a run starts in the dungeon, goes through mines and lower dungeon in eithe
     assert.equal(lookOf(1).tex, lookOf(3).tex);
     const lower = isMineFloor(4) ? 7 : 4;
     assert.notEqual(lookOf(1).tex, lookOf(lower).tex);
+    assert.ok(
+      floors(1, 14).every(f => !!lookOf(f).dark === (f >= lower && f < lower + 3)),
+      'only the lower dungeon is dark',
+    );
     assert.ok(floors(10, 14).every(f => lookOf(f).tex === 'floor.basalt'));
     assert.ok(floors(1, 14).every(f => isMine(lookOf(f).tex) === isMineFloor(f)));
   }

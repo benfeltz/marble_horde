@@ -1,6 +1,6 @@
 // The torches on the tall walls, and the glow in the air round every fire. Without the picture you get just the glow.
 import * as THREE from 'three';
-import { corner, door, size } from '../world/level.js';
+import { corner, door, mood, size } from '../world/level.js';
 import { radial } from './gradients.js';
 import { TALL, neighbours } from '../world/walls.js';
 
@@ -10,7 +10,6 @@ const SIZE = 3.7; // metres, the picture's width
 const PLATE = [200 / 512, 1 - 383 / 512]; // where in the picture it is fixed to the wall, and where it burns
 const FIRE = [283 / 512, 1 - 265 / 512];
 const [MOST, MOST_GLOWS] = [90, 130];
-const EVERY = 8; // metres
 const ONE = new THREE.Vector3(1, 1, 1);
 
 /** Upright pictures that face the camera, which never turns. */
@@ -18,17 +17,18 @@ export const FACING = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.
 const RIGHT = new THREE.Vector3(Math.SQRT1_2, 0, -Math.SQRT1_2);
 const UP = new THREE.Vector3(0, 1, 0).applyQuaternion(FACING);
 
-/** Where the plates go: every eight metres, away from corners and from the arena's gate. @param {import('../world/walls.js').Piece[]} pieces of tall wall */
+/** Where the plates go: every so many metres, away from corners and from the arena's gate. @param {import('../world/walls.js').Piece[]} pieces of tall wall */
 export function torchSpots(pieces) {
   const HALF = size() / 2;
   const has = neighbours(pieces);
   const gate = door();
+  const every = mood().torchEvery;
   const spots = [];
   for (const piece of pieces) {
     const { i, j, left } = piece;
     const along = left ? j - HALF : i - HALF;
     if (gate && Math.hypot(i - HALF - gate.x, j - HALF - gate.z) < 4.5) continue;
-    if (((along % EVERY) + EVERY) % EVERY !== EVERY / 2 || !has(piece, [-1, 1])) continue;
+    if (((along % every) + every) % every !== every / 2 || !has(piece, [-1, 1])) continue;
     const foot = ((left ? corner(i + 1, j) : corner(i, j + 1)) + corner(i + 1, j + 1)) / 2;
     const y = foot + TALL * 0.52;
     const at = left ? [i - HALF + 1, y, along + 0.5] : [along + 0.5, y, j - HALF + 1]; // on the wall's face

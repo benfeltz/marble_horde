@@ -1,23 +1,21 @@
 // The braziers: big fires just outside the far corners of each room, where they can't block the view or a roll.
 import * as THREE from 'three';
-import { hasRooms, isFloor, isSlope, rooms, size, stone } from '../world/level.js';
-import { isMine } from '../world/looks.js';
+import { hasRooms, isFloor, isSlope, mood, rooms, size } from '../world/level.js';
 
 const MOST = 40;
 const HEIGHT = 8; // metres
 const OUT = 2; // metres beyond the corner
 const SUNK = 3.6; // metres its foot is below the floor
 
-/** Where they stand, `[x, y, z]`. None in the mines: with bridges and open drops beside the rooms they would hang in the air. */
+/** Where they stand, `[x, y, z]`: as many a room as the level's mood allows, where there is no floor. */
 export function brazierSpots() {
-  if (isMine(stone())) return [];
+  const most = mood().braziers;
+  const free = spots => spots.filter(([x, , z]) => !isFloor(x, z)).slice(0, most);
   const HALF = size() / 2 + OUT;
   const corner = (m, x, z) => [m.cx + x * (m.hx + OUT), m.y, m.cz + z * (m.hz + OUT)];
-  let spots;
-  if (isSlope()) spots = rooms().map(m => corner(m, -1, -1));
-  else if (hasRooms()) spots = rooms().flatMap(m => [corner(m, -1, -1), corner(m, 1, -1), corner(m, -1, 1)]);
-  else spots = [[-HALF, 0, -HALF], [HALF, 0, -HALF], [-HALF, 0, HALF]]; // prettier-ignore
-  return spots.filter(([x, , z]) => !isFloor(x, z)).slice(0, MOST);
+  if (!hasRooms()) return free([[-HALF, 0, -HALF], [HALF, 0, -HALF], [-HALF, 0, HALF]]); // prettier-ignore
+  const corners = isSlope() ? [[-1, -1]] : [[-1, -1], [1, -1], [-1, 1]]; // prettier-ignore
+  return rooms().flatMap(m => free(corners.map(([x, z]) => corner(m, x, z)))).slice(0, MOST); // prettier-ignore
 }
 
 export class Braziers {

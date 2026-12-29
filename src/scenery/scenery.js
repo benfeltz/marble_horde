@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { PadArt } from '../downhill/pad-art.js';
 import { RailArt } from '../rails/art.js';
-import { colours, isBare, pits, stone } from '../world/level.js';
+import { colours, isBare, mood, pits, stone } from '../world/level.js';
 import { Backdrop } from './backdrop.js';
 import { Bats } from './bats.js';
 import { Beams } from './beams.js';
@@ -16,7 +16,7 @@ import { Stone } from './stone.js';
 import { TerrainArt } from './terrain-art.js';
 import { Torches, burning } from './torches.js';
 import { wallShape } from './walls.js';
-import { isMine, moodOf } from '../world/looks.js';
+import { isMine } from '../world/looks.js';
 import { tallPieces, wallHeights } from '../world/walls.js';
 
 const PLAIN = 'floor.tile'; // stands in until a floor's own stone has loaded, or for good if it can't
@@ -123,7 +123,7 @@ export class Scenery {
   /** The stone and the view below that go with this floor, now or when they have loaded. */
   dressFloor() {
     this.#wearStone();
-    this.backdrop.hang(this.#stoneId, moodOf(this.#stoneId).below);
+    this.backdrop.hang(this.#stoneId, mood().below);
   }
 
   #wearStone() {
