@@ -55,7 +55,8 @@ import { BR, UP } from './skills/table.js';
 import * as playing from './sound/play.js';
 import * as tuningPanel from './tuning.js';
 import { seeded } from './util.js';
-import { worn } from './wardrobe/wardrobe.js';
+import { worn } from './wardrobe/owning.js';
+import { award } from './game/award.js';
 import { KEEP, arenaWorld, denWorld } from './world/arena.js';
 import { dungeonWorld } from './world/dungeon.js';
 import * as level from './world/level.js';
@@ -161,7 +162,7 @@ const data = {
 
 /** Tables and questions. */
 const facts = {
-  DEBUG, CLS, BR, UP, SPECIALS, KEEP, BT: TRAITS, RELIC: relics.RELIC, seeded, worn, along, mudAt, iceAt, prizeAt, pickSpecials, rollBoss, bossName,
+  DEBUG, CLS, BR, UP, SPECIALS, KEEP, BT: TRAITS, RELIC: relics.RELIC, seeded, worn, award, along, mudAt, iceAt, prizeAt, pickSpecials, rollBoss, bossName,
   arenaWorld, labWorld, denWorld, dungeonWorld, slopeWorld,
   isFloor: level.isFloor, ground: level.ground, roomAt: level.roomAt, nearPit: level.nearPit, doorOpen: level.isDoorOpen,
   medalTimes: race.medalTimes, xpNeed: running.xpNeed, avail: skillsLeft, dayNow: daily.dayNow, artReady,

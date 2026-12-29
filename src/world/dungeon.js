@@ -2,7 +2,8 @@
 // Every room is built round something to roll on. The last room is a funnel with the hole to the next floor.
 import { blankPlan, fill, nearBox, raise } from './plan.js';
 import { KINDS, feature } from './rooms.js';
-import { PALETTES, STONES } from './looks.js';
+import { isBossFloor, stoneOf } from './boss-floors.js';
+import { PALETTES } from './looks.js';
 import { bankLeft, spin } from './shapes.js';
 import { growTerrain } from './terrain.js';
 
@@ -52,7 +53,7 @@ function layRooms(floor) {
   }
   const exit = rooms.reduce((a, b) => (b.depth >= a.depth ? b : a));
   exit.kind = 'exit';
-  if (floor % 3 === 0) exit.hx = exit.hz = 15; // room for a boss
+  if (isBossFloor(floor)) exit.hx = exit.hz = 15; // room for a boss
   const kinds = [...KINDS].sort(() => Math.random() - 0.5);
   for (const m of rooms) if (m.kind === 'start' && m.id) m.kind = kinds[m.id % kinds.length];
   const shortcuts = rooms.flatMap(a =>
@@ -149,7 +150,7 @@ export function dungeonWorld(floor) {
     PITS,
     PILLARS,
     pal: PALETTES[floor % PALETTES.length],
-    tex: STONES[Math.floor((floor - 1) / 3) % STONES.length],
+    tex: stoneOf(floor),
     ...terrain,
     D: { rooms, halls, exit },
     ramp: (x, z) => onRamp(rooms, x, z),

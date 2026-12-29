@@ -21,7 +21,11 @@ let bursts;
 
 /** @returns {any} */
 const add = (x, z, more = {}) =>
-  Object.assign(addEnemy({ x, z, rm: -1, plain: true }, { depth: 1, stage: 1 }), { t: 1, s: 1, hp: 50, y: 0 }, more);
+  Object.assign(
+    addEnemy({ x, z, rm: -1, plain: true }, { depth: 1, floorOrWave: 1 }),
+    { t: 1, s: 1, hp: 50, y: 0 },
+    more,
+  );
 const learn = (k, times = 1) => {
   for (let i = 0; i < times; i++) raise(k);
 };
@@ -46,7 +50,7 @@ beforeEach(() => {
     push: () => game.tilt,
     burst: (at, how) => bursts.push({ ...at, ...how }),
     power: () => 1,
-    stage: () => 1,
+    floorOrWave: () => 1,
     time: () => 10,
     groundY: () => 0,
     effect: name => effects.push(name),

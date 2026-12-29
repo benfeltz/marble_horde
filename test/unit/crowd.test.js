@@ -21,7 +21,7 @@ let said;
 /** @returns {any} */
 const add = (x, z, more = {}) => {
   const { depth = 1, ...wish } = more;
-  const e = addEnemy({ x, z, rm: -1, plain: true, ...wish }, { depth, stage: 1 });
+  const e = addEnemy({ x, z, rm: -1, plain: true, ...wish }, { depth, floorOrWave: 1 });
   return Object.assign(e, { t: 1, atk: 9, s: 1 });
 };
 const step = (seconds = DT) => {
@@ -65,7 +65,7 @@ beforeEach(() => {
     power: () => 1,
     enemySpeed: () => 3,
     depth: () => 1,
-    stage: () => 1,
+    floorOrWave: () => 1,
     groundY: () => 0,
     enemies: roster.all,
     useDoubles: () => 1,
@@ -88,7 +88,8 @@ test('leaving for the arena and coming back restores the same enemies', () => {
 });
 
 test('depth makes them tougher, and brings elites and armor only from floor 4', () => {
-  const many = depth => Array.from({ length: 300 }, () => addEnemy({ x: 0, z: 0, rm: 0 }, { depth, stage: depth }));
+  const many = depth =>
+    Array.from({ length: 300 }, () => addEnemy({ x: 0, z: 0, rm: 0 }, { depth, floorOrWave: depth }));
   const shallow = many(3);
   const deep = many(8);
   assert.ok(shallow.every(e => !e.el && !e.arm && !e.sk));

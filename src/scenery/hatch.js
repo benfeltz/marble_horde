@@ -63,9 +63,6 @@ export class Hatch {
   shut() {
     this.#lid.visible = true;
   }
-  get isShut() {
-    return this.#lid.visible;
-  }
 
   /** @param {number} time @param {boolean} isLit */
   draw(time, isLit) {

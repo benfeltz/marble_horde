@@ -4,7 +4,7 @@ import { enemyJoined, enemyLeft, hasRooms, inPit, isFloor } from '../world/level
 import { dropBomb } from './attacks/bombs.js';
 import { takeHit } from './boss/boss.js';
 import { bury } from './kinds/graves.js';
-import { SPECIALS, isSpecial } from './kinds/index.js';
+import { SPECIALS, isFixed, isSpecial } from './kinds/index.js';
 import { block } from './kinds/knight.js';
 import { quit } from './kinds/shared.js';
 import { addEnemy } from './newcomers.js';
@@ -44,7 +44,7 @@ export function hit(e, damage, push, gen, game) {
   if (gen === 0) game.clang(e, push, e.kind === 'boss');
   e.flash = 0.12;
   e.stun = Math.max(e.stun, 0.45);
-  if (e.kind !== 'turret' && e.kind !== 'boss') {
+  if (!isFixed(e) && e.kind !== 'boss') {
     e.kx += push.vx * 0.7;
     e.kz += push.vz * 0.7;
   }
@@ -110,7 +110,7 @@ export function smash(e, push, gen, game) {
 function leaveBehind(e, game) {
   if (isSpecial(e)) quit(e);
   if (inPit(e.x, e.z)) return;
-  if (e.kind === 'grunt' && !e.raised && hasRooms() && game.stage() >= SPECIALS.caller.from) bury(e);
+  if (e.kind === 'grunt' && !e.raised && hasRooms() && game.floorOrWave() >= SPECIALS.caller.from) bury(e);
   if (e.el === 'bomb') dropBomb(e);
   if (e.el === 'split') splitUp(e, game);
 }
@@ -121,7 +121,10 @@ function splitUp(e, game) {
   for (const side of [-1, 1]) {
     const x = e.x + side * 0.7;
     if (!isFloor(x, e.z)) continue;
-    const half = addEnemy({ x, z: e.z, rm: e.rm, plain: true }, { depth: game.depth(), stage: game.stage() });
+    const half = addEnemy(
+      { x, z: e.z, rm: e.rm, plain: true },
+      { depth: game.depth(), floorOrWave: game.floorOrWave() },
+    );
     Object.assign(half, { sk: e.sk, s: 0.75, hp: e.mhp * 0.5, mhp: e.mhp * 0.5, awake: true, c: TINT.split });
     half.sp *= 1.25;
     enemyJoined(e.rm);
@@ -142,7 +145,7 @@ export function blast({ x, z }, { radius, kill, damage }, game) {
     e.awake = true;
     const near = d < kill + 0.4 * e.s;
     if (near && hit(e, damage, { vx: (dx / d) * 14, vy: rnd(6, 10), vz: (dz / d) * 14 }, ALONE, game)) continue;
-    const shove = e.kind === 'turret' ? 4 : 30;
+    const shove = isFixed(e) ? 4 : 30;
     e.kx = (dx / d) * shove;
     e.kz = (dz / d) * shove;
     e.stun = Math.max(e.stun, 0.5);

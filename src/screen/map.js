@@ -65,7 +65,7 @@ function roomColour(room) {
   return isKnown(room) ? COLOURS.unseen : null;
 }
 
-function drawRooms(isExitShut, dotSize) {
+function drawRooms(dotSize) {
   for (const h of level.halls()) if (level.isSeen(h.a.id) || level.isSeen(h.b.id)) rect(h, COLOURS.unseen);
   for (const m of level.rooms()) {
     const colour = roomColour(m);
@@ -73,7 +73,7 @@ function drawRooms(isExitShut, dotSize) {
     rect({ x0: m.cx - m.hx, x1: m.cx + m.hx, z0: m.cz - m.hz, z1: m.cz + m.hz }, colour);
     if (m !== level.exitRoom() || !level.isSeen(m.id)) continue;
     const hole = level.exitPit();
-    const shade = isExitShut ? COLOURS.exitShut : COLOURS.exit;
+    const shade = level.isExitOpen() ? COLOURS.exit : COLOURS.exitShut;
     dot((hole.x0 + hole.x1) / 2, (hole.z0 + hole.z1) / 2, 7 * dotSize, shade);
   }
 }
@@ -93,8 +93,8 @@ function drawDoor() {
   if (door && !level.isDoorUsed() && level.isSeen(door.id)) dot(door.x, door.z, 5, COLOURS.door);
 }
 
-/** Every frame; it draws every few. @param {{x: number, z: number}} marble @param {boolean} isExitShut */
-export function drawMap(marble, isExitShut) {
+/** Every frame; it draws every few. @param {{x: number, z: number}} marble */
+export function drawMap(marble) {
   if (!level.hasRooms() || frame++ % EVERY) return;
   pen ??= /** @type {HTMLCanvasElement} */ (document.getElementById('map')).getContext('2d');
   pen.setTransform(1, 0, 0, 1, 0, 0);
@@ -102,7 +102,7 @@ export function drawMap(marble, isExitShut) {
   const { scale, x, y } = level.isSlope() ? fitTrack() : { scale: 1.3 * TURN, x: SIZE / 2, y: SIZE / 2 };
   pen.setTransform(scale, scale, -scale, scale, x, y);
   const dotSize = 0.92 / scale; // the same on every map
-  drawRooms(isExitShut, dotSize);
+  drawRooms(dotSize);
   drawChests();
   drawDoor();
   dot(marble.x, marble.z, 5 * dotSize, COLOURS.you);

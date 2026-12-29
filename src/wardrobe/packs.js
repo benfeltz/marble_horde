@@ -1,14 +1,16 @@
 /** Cosmetic packs: everything the marble can wear is data in assets/packs/<pack>/pack.json, with its meshes beside it. The format is in PACKS.md.
  *  This file knows the format and nothing about drawing, so scripts/check-packs.mjs can use it too. Looks only: a pack can't change how the marble plays. */
+import { readOnlyDeep } from '../util.js';
 
 /* Each slot: label, plural, and what its default look is called. The default is always there, so you can always go back. */
 export const SLOTS = { hat: ['Hat', 'Hats', 'No hat'], back: ['Cape', 'Capes', 'Nothing'], wrap: ['Wrap', 'Wraps', 'Nothing'], inside: ['Inside', 'Inside', 'Solid'] };
 /* What an item can be, and where it can go. Only `mesh` is a fixed shape; the others move, and are built in gear.js. */
 export const KINDS = { mesh: ['hat', 'back', 'wrap'], cape: ['back'], banner: ['back'], wrap: ['wrap'], glass: ['inside'] };
-/* What an item can be earned with instead of gold. The game calls `wardrobe.award(feat)` when it happens. */
+/* What an item can be earned with instead of gold. The game calls `award(feat)` in src/game/award.js when it happens. */
 export const FEATS = { arena10: 'Beat the arena boss on wave 10', run_archer: 'Reach floor 2 as the Archer', run_mage: 'Reach floor 2 as the Mage', run_bruiser: 'Reach floor 2 as the Bruiser', run_guardian: 'Reach floor 2 as the Guardian' };
-/** id: item, from every pack, in shop order. Filled by Closet.open. */
-export const ITEMS = {};
+const items = {};
+/** id: item, from every pack, in shop order. Filled by Closet.open, for everyone else to read. */
+export const ITEMS = readOnlyDeep(items);
 
 /** Every mesh an item uses, as { src, ...how to place it }. */
 export function meshes(item) {
@@ -51,7 +53,7 @@ export class Closet {
       if (!p) return; if (p.format !== 1 || !Array.isArray(p.items)) return warn(names[i], 'not format 1');
       for (const it of p.items) {
         const bad = faults(it, names[i]); if (ITEMS[it?.id]) bad.push('id is taken'); if (bad.length) { warn(`${names[i]}/${it?.id}`, bad.join('; ')); continue; }
-        ITEMS[it.id] = { ...it, pack: names[i] }; for (const f of pictures(it)) assets.manifest.assets[this.#key(ITEMS[it.id], f)] = { src: `packs/${names[i]}/${f}` }; for (const m of meshes(it)) assets.manifest.assets[this.#key(ITEMS[it.id], m)] = { ...m, src: `packs/${names[i]}/${m.src}`, pivot: m.pivot || (m.height ? undefined : 'keep') };
+        items[it.id] = { ...it, pack: names[i] }; for (const f of pictures(it)) assets.manifest.assets[this.#key(items[it.id], f)] = { src: `packs/${names[i]}/${f}` }; for (const m of meshes(it)) assets.manifest.assets[this.#key(items[it.id], m)] = { ...m, src: `packs/${names[i]}/${m.src}`, pivot: m.pivot || (m.height ? undefined : 'keep') };
       }
     });
     this.opened = true;

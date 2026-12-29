@@ -1,6 +1,6 @@
 // How each kind of enemy moves in its pictures. Bosses have their own in ../boss/art.js. Looks only.
 import { hop, stride } from '../../sprites.js';
-import { SHOOTERS, isSpecial } from './index.js';
+import { SHOOTERS, isFixed, isSpecial } from './index.js';
 
 /** @typedef {import('../../../types/enemies').Enemy} Enemy */
 /** `dt`: since the last picture. @typedef {{time: number, dt: number, frozen: boolean, marble: {x: number, z: number}}} Now */
@@ -18,7 +18,7 @@ function walk(e, dt, length, fast = false) {
 const reel = (e, time) => Math.sin(time * 9 + e.ph) * 0.13;
 const isReeling = e => e.stun > 0 && e.awake;
 
-const isIdle = (e, frozen) => !!e.mode || frozen || !e.awake || e.kind === 'turret' || e.stun > 0;
+const isIdle = (e, frozen) => !!e.mode || frozen || !e.awake || isFixed(e) || e.stun > 0;
 
 /** @type {Record<string, (e: Enemy, now: Now) => Pose>} */
 const POSE = {

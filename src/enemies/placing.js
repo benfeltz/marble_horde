@@ -1,10 +1,10 @@
 // Where enemies stand when a floor is new, and where the arena mode lets the next one in. The order of the random draws matters to the recorded runs.
 import { rnd } from '../util.js';
+import { isBossFloor } from '../world/boss-floors.js';
 import { exitRoom, inPit, nearPit, rooms } from '../world/level.js';
 import { SHOOTERS, pickSpecials } from './kinds/index.js';
 import * as roster from './roster.js';
 
-const BOSS_EVERY = 3; // floors
 /** Room kept free in the roster for those that turn up later: helpers, bones that rise. */
 export const FULL = roster.MOST - 60;
 
@@ -58,7 +58,7 @@ export function fillFloor(floor, { enemy, boss }) {
   const [, ...others] = rooms();
   for (const room of others) {
     const isExit = room === exitRoom();
-    if (isExit && floor % BOSS_EVERY === 0) {
+    if (isExit && isBossFloor(floor)) {
       boss(room);
       continue;
     }

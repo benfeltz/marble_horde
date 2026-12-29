@@ -161,7 +161,7 @@ export interface Game {
   /** a grunt's on the first floor, metres a second */
   enemySpeed(): number;
   /** the floor, or the wave in the arena mode */
-  stage(): number;
+  floorOrWave(): number;
   /** the arena's, behind a gate */
   isWayOutOpen(): boolean;
   /** how deep you are: the floor, or more in the arena behind a gate */

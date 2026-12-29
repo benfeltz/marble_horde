@@ -14,7 +14,9 @@ import * as turret from './turret.js';
 /** @typedef {import('../../../types/enemies').Enemy} Enemy */
 /** @typedef {import('../../../types/enemies').Game} Game */
 /** @typedef {import('../../../types/enemies').Way} Way */
-/** What both have. `from`: the floor it starts on. `s`: size. `range`: how far it shoots, metres. `row`: in the picture sheet. `h`: height of the picture. @typedef {Readonly<{from: number, s: number, range: number, row: number, h: number}>} ShooterStats */
+/**
+ * What both have. `from`: the floor it starts on. `s`: size. `range`: how far it shoots, metres. `row`: in the picture sheet. `h`: height of the picture.
+ * `fixed`: it never moves, hardly gives when hit, and is safe to touch. `armored`: deeper ones can have armor. @typedef {Readonly<{from: number, s: number, range: number, row: number, h: number, fixed: boolean, armored: boolean}>} ShooterStats */
 /** `from`: the floor it starts on. `row`: in the picture sheet. `s`: size. `hp`, `sp`: health and speed against a grunt's 1. `h`: height of the picture. @typedef {Readonly<{from: number, row: number, s: number, hp: number, sp: number, h: number}>} Stats */
 
 /* ---------- Specials: from floor 4 on. They think for themselves, and each asks for a different way of rolling ---------- */
@@ -50,9 +52,12 @@ export function think(e, way, dt, game) {
 
 /* ---------- Shooters ---------- */
 
+/** `healthAt`: if it isn't a grunt's. `steer`: turns `dir`, where it will walk. @typedef {{stats: ShooterStats, shoot: (e: Enemy, way: any, dt: number, game: Game) => void, healthAt?: (depth: number) => number, steer?: (e: Enemy, d: number, dir: number[]) => void}} Shooter */
+/** @type {Readonly<Record<string, Shooter>>} */
 export const SHOOTERS = Object.freeze({ toad, turret });
 
 export const isShooter = e => e.kind in SHOOTERS;
+export const isFixed = e => !!SHOOTERS[e.kind]?.stats.fixed;
 
 /** @param {Enemy} e @param {{dx: number, dz: number, d: number}} way to the marble @param {number} dt @param {Game} game */
 export function shoot(e, way, dt, game) {

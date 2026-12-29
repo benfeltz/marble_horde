@@ -20,7 +20,7 @@ function fill(floor, seed = 1) {
     const bosses = [];
     fillFloor(floor, {
       boss: room => void bosses.push(room.id),
-      enemy: (x, z, room, more) => void addEnemy({ x, z, rm: room.id, ...more }, { depth: floor, stage: floor }),
+      enemy: (x, z, room, more) => void addEnemy({ x, z, rm: room.id, ...more }, { depth: floor, floorOrWave: floor }),
     });
     return { all: roster.all(), bosses };
   });

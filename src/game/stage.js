@@ -20,7 +20,7 @@ import { haptic } from '../native.js';
 import { Closet, SLOTS } from '../wardrobe/packs.js';
 import { PickupArt } from '../pickups/art.js';
 import { ChestArt } from '../pickups/chest-art.js';
-import { buyItem, save, wearItem, winItems } from '../save.js';
+import { buyItem, save, wearItem } from '../save.js';
 import { Scenery } from '../scenery/scenery.js';
 import { hintAbility } from '../screen/ability-button.js';
 import { say } from '../screen/message.js';
@@ -29,7 +29,8 @@ import { ShockRing } from '../screen/shock-ring.js';
 import { View } from '../screen/view.js';
 import { SkillArt } from '../skills/art.js';
 import { sfx, thump } from '../sound/play.js';
-import { Wardrobe, gearOf, worn } from '../wardrobe/wardrobe.js';
+import { worn } from '../wardrobe/owning.js';
+import { Wardrobe, gearOf } from '../wardrobe/wardrobe.js';
 import { arenaWorld } from '../world/arena.js';
 import * as level from '../world/level.js';
 import { showPurse } from './report.js';
@@ -79,7 +80,6 @@ export const wardrobe = new Wardrobe({
   save,
   classes: CLS,
   skin: ball.skin,
-  win: winItems,
   choose: wearItem,
   buy(id, cost) {
     buyItem(id, cost);

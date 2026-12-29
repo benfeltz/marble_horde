@@ -114,7 +114,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
 - **Specials:** the six kinds from floor 4 on that think for themselves (`SPECIALS`). Each file has `stats` (floor it starts on, size, health, picture row) and `think`; `shared.js` is what they share (`quit` drops whatever one was doing), `slime.js` and `graves.js` what the snake and the caller leave, `poses.js` how every kind moves, `traces.js` what lies on the floor. `src/game/game.js` says what enemies may ask and do.
   Knight (4) blocks the front, ram (5) charges a marked line, spider (6) leaps to a mark, mole (7) comes up at a mark, snake (7) leaves
   slime that saps speed, caller (8) raises `graves` until smashed. `e.gone` = untouchable. `pickSpecials` picks each room's kinds; `test/deep.py`.
-- **Bosses:** every third floor, in the exit room. `rollBoss` picks one trait each from `TRAITS` in `src/enemies/boss/traits.js` (move, attack, weak, twist) and
+- **Bosses:** every third floor (`src/world/boss-floors.js`), in the exit room. `rollBoss` picks one trait each from `TRAITS` in `src/enemies/boss/traits.js` (move, attack, weak, twist) and
   re-rolls unfair pairs. Each trait shows on the body (`boss/art.js`; `boss/body-3d.js` is the 3D fallback) and has its own warning and a line in the health bar.
   `src/enemies/boss/boss.js` is how it fights, one function per state (`STATE`), move (`MOVE`) and attack (`ATTACK`); `hitShare` decides how much of a hit gets through. `test/boss.py` fights all 212.
 - **The den:** what the code calls the arena behind a gate, so it isn't mistaken for the arena mode; players only read "arena". `descend` asks for one (`enterLevel`'s second argument) on about a third of floors; `src/scenery/gate.js` hangs a gate (three painted ones take turns) on a side room's tall wall, open once the room is clear. `enterDen` (`src/game/den.js`) swaps in `denWorld`
@@ -137,7 +137,7 @@ Monsters, terrain and props are 2D sprites whenever possible; the marble and its
   A wrap is a band on that group (the marble rolls inside it) and a tail on a `Rope`, which lives in the world and follows the way you really went.
   Things inside turn the marble to glass: `roll` parts are children of `ball`, and `shell` swaps its material, so glow it through `hot` as well as the marble's own `glow` (`src/marble/ball.js`).
   A class always wears its own hat; ending a dungeon run on floor 2 or deeper earns that hat for any class (`run_mage` and so on, in `endRun`). "Class hat" means no choice, and follows the class. A hat you pick stays on whatever you play.
-  An item with `earn` instead of `cost` is won, never sold: `wardrobe.award(feat)`, listed in `FEATS`. The crown comes from the arena's wave 10 boss, and is kept even if you drop later.
+  An item with `earn` instead of `cost` is won, never sold: `award(feat)` in `src/game/award.js`, listed in `FEATS`. The crown comes from the arena's wave 10 boss, and is kept even if you drop later.
   Every slot always offers its default. Never rename an item's id. `worn(save, slot)` says what to draw. `test/wardrobe.py`.
 - **Power-ups:** timed pickups on the ground (`POWERUPS`). Rush and Freeze are timers in `powerups.js` (`isRushing`, `isFrozen`); Blast and
   Heart are instant. Pictures come from `sprite.pickups` (the drawn ones in `icons.js` are the fallback), one draw call for power-ups, coins and gems; `.far` elements pin those off screen to its edge.

@@ -15,6 +15,7 @@ import { say } from '../screen/message.js';
 import { shakeTo } from '../screen/shake.js';
 import { skill } from '../skills/levels.js';
 import { isTuning, tuning } from '../tuning.js';
+import { isBossFloor } from '../world/boss-floors.js';
 import * as sling from '../world/sling.js';
 import { commit, leaveDen } from './den.js';
 import { finishRace, startDownhill } from './downhill.js';
@@ -32,7 +33,7 @@ function throughExit() {
   if (den.isInside()) return leaveDen(true);
   heal();
   refreshBoard();
-  if (run.floor % 3) descend();
+  if (!isBossFloor(run.floor)) descend();
   else startDownhill();
 }
 

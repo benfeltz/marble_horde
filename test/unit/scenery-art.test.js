@@ -73,17 +73,17 @@ test('with less motion the light over the hole, the gate and the fires stand sti
 test('the hole is covered until the exit opens, and only where there is one', () => {
   const hatch = new Hatch(shown());
   hatch.place();
-  assert.equal(hatch.isShut, true);
+  assert.equal(hatch.meshes.lid.visible, true);
   const { x0, x1, z0, z1 } = level.exitPit();
   assert.deepEqual([hatch.meshes.lid.position.x, hatch.meshes.lid.position.z], [(x0 + x1) / 2, (z0 + z1) / 2]);
   hatch.open();
-  assert.equal(hatch.isShut, false);
+  assert.equal(hatch.meshes.lid.visible, false);
   level.openExit();
   hatch.place();
-  assert.equal(hatch.isShut, false);
+  assert.equal(hatch.meshes.lid.visible, false);
   level.enterWorld(arenaWorld(false));
   hatch.place();
-  assert.equal(hatch.isShut, false);
+  assert.equal(hatch.meshes.lid.visible, false);
 });
 
 test('three gates take turns, and a floor never gets a second one', () => {

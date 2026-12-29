@@ -20,13 +20,14 @@ import * as fires from '../skills/fires.js';
 import { sfx, thump } from '../sound/play.js';
 import { denWorld } from '../world/arena.js';
 import * as level from '../world/level.js';
+import { award } from './award.js';
 import { spawnBoss } from './bosses.js';
 import { depth, newEnemy, pushed } from './game.js';
 import { lookAtStart, putDown, sweep } from './place.js';
 import { gainGold } from './gold.js';
 import { offer } from './offer.js';
 import { refreshBoard } from './report.js';
-import { assets, enterLevel, scenery, view, wardrobe } from './stage.js';
+import { assets, enterLevel, scenery, view } from './stage.js';
 import { offerRelics } from './upgrades.js';
 
 /** Everything on the floor you leave, to put back later. */
@@ -107,7 +108,7 @@ function clearWave() {
   const { wave, boss, won } = den.winWave();
   const gold = goldOf(boss);
   gainGold(gold);
-  const trophy = boss ? wardrobe.award('arena10').join(' and ') : '';
+  const trophy = boss ? award('arena10').join(' and ') : '';
   if (trophy) den.winTrophy(trophy);
   fires.resetFires();
   graves.resetGraves();

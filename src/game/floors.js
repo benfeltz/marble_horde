@@ -16,11 +16,12 @@ import { clearPickups } from '../pickups/all.js';
 import * as gems from '../pickups/gems.js';
 import * as powerups from '../pickups/powerups.js';
 import { clearTimers, heal, nextFloor, run, setStart } from '../run/run.js';
-import { save } from '../save.js';
+import { rememberLesson, save } from '../save.js';
 import { say } from '../screen/message.js';
 import { shakeTo } from '../screen/shake.js';
 import * as fires from '../skills/fires.js';
 import { sfx, thump } from '../sound/play.js';
+import { isBossFloor } from '../world/boss-floors.js';
 import { dungeonWorld } from '../world/dungeon.js';
 import * as level from '../world/level.js';
 import { spawnBoss } from './bosses.js';
@@ -61,7 +62,7 @@ export function descend() {
   den.resetVisit();
   for (const floor of [run.floor, run.floor + 1]) assets.preload(assets.group('floor.' + floor)); // the next one's art loads while you play this one
   const world = dungeonWorld(run.floor);
-  enterLevel(world, run.floor > 1 && run.floor % 3 > 0 && Math.random() < 0.5);
+  enterLevel(world, run.floor > 1 && !isBossFloor(run.floor) && Math.random() < 0.5);
   roster.clear();
   fires.resetFires();
   clearPickups();
@@ -88,7 +89,7 @@ export function openExit() {
 
 /** On boss floors the relic in the chest opens the hole. @param {Room} room */
 function exitCleared(room) {
-  if (run.floor % 3) return openExit();
+  if (!isBossFloor(run.floor)) return openExit();
   chests.addChest(room, true, marble);
   say('Take the chest', 1.8);
   sfx('pickup', 0.5, 0.8) || thump(330, 0.35, 0.5);
@@ -133,6 +134,7 @@ export function stepFloor(dt) {
   if (id >= 0 && level.wakeRoom(id) && !race.isRacing()) {
     for (const e of roster.all()) if (e.rm === id) e.awake = true;
   }
+  if (lesson.isOn && lesson.hasLeft()) rememberLesson();
   if (!air && !fall && !level.nearPit(x, z, 3) && level.isFloor(x, z)) setStart(x, z);
   stepPaths(dt, x, z);
 }
