@@ -28,8 +28,8 @@ with sync_playwright() as p:
     T('the second wipes it, and the iPhone copy does not bring it back',ev("()=>[proto.SAVE.gold,proto.SAVE.pts,localStorage.getItem('marble-tune'),(JSON.parse(sessionStorage.getItem('test-prefs')||'{}')['marble-save']||'').includes('2005')]"),lambda v:v==[0,0,None,False])
     T('still in debug',pg.is_visible('#dbg'),lambda v:v);
     DUEL='''mode=>{const P=proto,{S,M}=P,go=n=>{for(let i=0;i<n;i++){P.update(1/60);if(i%10===0)P.render()}};P.setMode(mode);P.begin();go(90);const R=P.duel.rival,out=[S.hp,!document.getElementById('boss').hidden,document.querySelectorAll('#bossL i').length===R.most];
-      S.safe=9;P.duel.rim().forEach((p,i)=>P.duel.breakPiece(i,S.time));Object.assign(R,{x:13.5,z:0,y:1,vx:9,vz:0});const had=R.hearts;go(70);out.push(had-R.hearts);
-      Object.assign(M,{x:-13.5,z:0,y:.6,vx:-5,vz:0,fall:0});R.mind.doing='tired';R.mind.left=9;const hp=S.hp;go(70);out.push(hp-S.hp,Math.hypot(M.x,M.z)<13);
-      R.hearts=1;Object.assign(R,{x:13.5,z:0,y:1,vx:9,falling:0});go(70);out.push(S.on);const pts=P.SAVE.pts;P.setMode('dungeon');P.begin();go(30);P.render();out.push(document.getElementById('bossL').hidden,P.SAVE.pts===pts,S.floor);return out}'''
+      S.safe=9;P.duel.rim().forEach((p,i)=>P.duel.breakPiece(i,S.time));Object.assign(R,{x:16.5,z:0,y:1,vx:9,vz:0});const had=R.hearts;go(70);out.push(had-R.hearts);
+      Object.assign(M,{x:-16.5,z:0,y:.6,vx:-5,vz:0,fall:0});R.mind.doing='tired';R.mind.left=9;const hp=S.hp;go(70);out.push(hp-S.hp,Math.hypot(M.x,M.z)<16);
+      R.hearts=1;Object.assign(R,{x:16.5,z:0,y:1,vx:9,falling:0});go(70);out.push(S.on);const pts=P.SAVE.pts;P.setMode('dungeon');P.begin();go(30);P.render();out.push(document.getElementById('bossL').hidden,P.SAVE.pts===pts,S.floor);return out}'''
     for mode in('duel','chains'):T(mode+': hearts for both, lava costs two of them, and winning ends it',ev(DUEL,mode),lambda v:v==[v[0],True,True,2,2,True,False,True,True,1] and v[0]>=5)
 print('bad',bad);sys.exit(1 if bad else 0)

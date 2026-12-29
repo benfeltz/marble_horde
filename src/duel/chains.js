@@ -5,7 +5,7 @@ import { PIECES, breakPiece, pieceAt } from './rim.js';
 const COUNT = 4;
 const STRENGTH = 2;
 const HARD = 6; // metres a second into the rim beside it
-const WIDE = 0.24; // radians either side of a chain that count as hitting it
+const WIDE = 0.2; // radians either side of a chain that count as hitting it
 const DROP = 0.15; // how steep one missing chain makes it: metres down for each metre out
 const TIPS = 1.6; // how fast it tips over
 

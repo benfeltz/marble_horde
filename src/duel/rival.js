@@ -39,7 +39,7 @@ export const has = skill => !!data.who?.skills.includes(skill);
 
 /** @param {Character} who */
 export function arrive(who) {
-  Object.assign(data, fresh(), { isHere: true, who, x: -7, z: -7, y: BACK.up });
+  Object.assign(data, fresh(), { isHere: true, who, x: -8.5, z: -8.5, y: BACK.up });
   const heavy = has('heavy');
   data.radius = START_RADIUS * SIZE * (heavy ? HEAVY.size : 1);
   data.mass = MASS * (heavy ? HEAVY.mass : 1);

@@ -47,7 +47,7 @@ test('hung from chains the rim itself holds; a broken chain drops its corner', (
   assert.equal(chains.strikeChain({ angle: 0.8, into: 9 }, 1), null, 'no chain there');
   assert.equal(chains.strikeChain({ ...hit, into: 3 }, 1), null, 'too soft');
   assert.deepEqual([chains.strikeChain(hit, 1).end, chains.strikeChain(hit, 1).end], ['cracked', 'broke']);
-  assert.ok(rim.isGap(13, 0.1) && rim.isGap(13, -0.1));
+  assert.ok(rim.isGap(16, 0.1) && rim.isGap(16, -0.1));
   let lean = { x: 0, z: 0 };
   for (let i = 0; i < 300; i++) lean = chains.stepLean(1 / 60);
   assert.ok(lean.x < -0.1, 'down towards the gap');
@@ -115,7 +115,7 @@ test('it takes aim, then charges the way it last aimed', () => {
 
 test('it keeps away from a gap, unless it is dazed', () => {
   rim.breakPiece(0, 1);
-  const me = { x: 11, z: 1, vx: 4, vz: 0 };
+  const me = { x: 14, z: 1, vx: 4, vz: 0 };
   const mind = brain.newMind();
   brain.tire(mind, 1);
   assert.ok(brain.think(mind, me, { x: 0, z: 0, vx: 0, vz: 0 }, 0.01).push.x < -0.9);
@@ -127,7 +127,7 @@ test('over the edge it falls, reaches the lava once, and comes back while it has
   rivals.arrive({ name: 'Test', cls: 'mage', skills: ['tough'], hat: null, back: null });
   assert.equal(rivals.rival.hearts, 6);
   rim.breakPiece(0, 1);
-  Object.assign(rivals.forTests, { x: 13.5, z: 1, y: 1, vx: 9 });
+  Object.assign(rivals.forTests, { x: 16.5, z: 1, y: 1, vx: 9 });
   const seen = [];
   const doing = {
     began() {},

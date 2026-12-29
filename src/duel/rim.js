@@ -3,8 +3,8 @@ import { readOnly } from '../util.js';
 
 /** @typedef {import('../../types/duel').Roller} Roller */
 
-export const RADIUS = 13; // metres, to the inside of the rim
-export const PIECES = 16;
+export const RADIUS = 16; // metres, to the inside of the rim
+export const PIECES = 20; // a multiple of four, so a chain hangs between two
 const STRENGTH = 2;
 const HARD = 6; // metres a second into it that cracks it
 const HARDEST = 12; // and that breaks it at once

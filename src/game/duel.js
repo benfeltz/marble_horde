@@ -13,7 +13,6 @@ import { haptic } from '../native.js';
 import * as powerups from '../pickups/powerups.js';
 import { healAll, isDuel, keepSafe, loseHeart, makeSafe, run } from '../run/run.js';
 import { save } from '../save.js';
-import { say } from '../screen/message.js';
 import { shake, shakeTo } from '../screen/shake.js';
 import { pickThree, raise, skill } from '../skills/levels.js';
 import { sfx, thump } from '../sound/play.js';
@@ -56,13 +55,12 @@ export function startDuel() {
   closet.load([who.hat, who.back].filter(Boolean));
   assets.preload(['floor.flagstone']);
   putDown();
-  Object.assign(marble, { x: 7, z: 7 });
+  Object.assign(marble, { x: 8.5, z: 8.5 });
   standIn = newEnemy({ x: rival.x, z: rival.z, rm: -1, plain: true });
   Object.assign(standIn, { self: true, hp: PLENTY, mhp: PLENTY, s: rival.radius * 2, awake: true });
   for (let i = 0; i < YOUR_SKILLS; i++) pickThree(save).slice(0, 1).forEach(raise);
   if (skill.twin) ability.addCharge();
   powerups.waitForNext(Infinity);
-  say(who.name, 2.2);
 }
 
 /** After your skills are counted, which may give you more hearts. */
@@ -97,12 +95,12 @@ function crumble(end, isChain) {
   if (end === 'held') return;
   const isBroken = end === 'broke';
   shakeTo(isBroken ? 0.9 : 0.35);
-  sfx(isBroken ? (isChain ? 'slam' : 'boom') : 'big', isBroken ? 0.8 : 0.5, isChain ? 1.3 : 0.8) ||
-    thump(isChain ? 240 : 60, 0.5, 0.35);
+  const [loud, rate] = isBroken ? [1, 1] : [0.4, 1.35];
+  if (isChain) sfx('snap', loud, rate) || thump(240, 0.5, 0.35);
+  if (!isChain || isBroken) sfx('crumble', loud, rate, isChain ? 0.25 : 0) || thump(60, 0.5, 0.35); // the rim falls after its chain
   if (!isBroken) return;
   haptic('HEAVY');
   if (isChain) hotStone.clear(); // it was drawn on a floor that didn't lean like this
-  say(isChain ? 'A chain breaks!' : 'The edge gives way!', 1);
 }
 
 /** Either marble hit the stone. @param {{x: number, y: number, z: number, radius: number}} M @param {NonNullable<ReturnType<typeof rim.strikeRim>>} hit */
@@ -126,16 +124,18 @@ function slammed(at, reach) {
   marble.vz += (dz / d) * 15;
 }
 
+const sizzle = () => sfx('sizzle', 1) || thump(90, 0.6, 0.35);
+
 const doing = {
   began(what) {
     if (what === 'aim') sfx('roar', 0.35, 1.3) || thump(150, 0.4, 0.3);
   },
   hitRim: hit => hitRim(rival, hit),
-  wentOver() {
-    say('Over the edge!', 1);
-    keepSafe(1);
+  wentOver: () => keepSafe(1),
+  inLava() {
+    sizzle();
+    rivalHurt(LAVA_COSTS);
   },
-  inLava: () => rivalHurt(LAVA_COSTS),
 };
 
 /* ---------- You ---------- */
@@ -187,6 +187,7 @@ function stepYou() {
 
 /** For `rolling.js`: you are in the lava. */
 export function fellInLava() {
+  sizzle();
   putDown();
   rivals.rest(1.6);
   let isLast = false;

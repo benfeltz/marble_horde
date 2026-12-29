@@ -1,6 +1,6 @@
-# Design philosophy
+# Design and style
 
-What Marble Horde is trying to feel like. Check new ideas against this before building them, and change it when playing proves it wrong.
+What Marble Horde is trying to feel like, and how it looks and sounds. Check new ideas against this before building them, and change it when playing proves it wrong.
 
 ## Speed is the reward. Slowing down is the price of a mistake.
 
@@ -60,6 +60,19 @@ New things arrive a few floors apart, so each one is learned before the next. Th
 
 Vines and webs never go in rooms with a pit, so a throw can't drop you in one. Corridors, corners and the downhill keep their banks.
 
+## Show it, don't say it
+
+Resist the urge to narrate the game with text on screen. When something happens, the player should see it and hear it, not read about it.
+
+- **Reach for these first, in this order:** the thing itself changes (a crack, a gap, a glow), then a sound of its own, then a shake or a buzz. Words come last.
+- **Never put words on what is already plain to see.** The edge crumbles with the sound of falling rock, not "The edge gives way!". Lava sizzles, instead of "Over the edge!".
+- **If it isn't clear without words, fix the picture or the sound.** A text that explains is a sign that one of them isn't doing its job.
+- **Let players find things out.** Noticing is part of the fun, so don't point at secrets or explain how something works.
+- **One sound, one meaning,** like terrain: a sound that tells you something is used for nothing else, and is never lost in a crowd's noise (`ALWAYS` in `src/sound/mixer.js`).
+- **People play with the sound off,** so whatever matters must also be visible.
+
+Words are for what a picture can't say: names (a boss, a rival, a relic you picked up), numbers (floor, wave, time, gold), and choices in menus and on cards. Keep those to a few words.
+
 ## Pictures for the crowd, models for the hero
 
 The marble is the one thing always on screen, always turning, and the thing players dress up. Detail goes there first.
@@ -72,6 +85,8 @@ The marble is the one thing always on screen, always turning, and the thing play
 | **The marble and what it wears** | High quality 3D models, whenever possible | They turn, tip and stream behind you, which a flat picture can't do |
 
 - **One style.** Sprites and models should look painted by the same hand: chunky shapes, bright clean colours, dark only for depth.
+- **A dim, cool world lit by warm things.** Stone is blue and purple; torches, lava, gold and your own speed are the warm lights in it, so the eye goes to them.
+- **Colours mean something.** Red on the ground is an attack about to land. Orange is your speed. Gold is what you should press or pick up. Scenery stays darker than all three: the duel's lava is deep red so it can't be taken for a warning.
 - **High quality means how it looks on a phone,** not how many triangles it has. `PACKS.md` has the limits.
 - **Use a model for a monster or prop only if a sprite can't do the job,** such as something that has to turn freely. Try it with a full room on a phone first.
 
