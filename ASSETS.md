@@ -14,8 +14,8 @@
 | `sprite.traits` | what a boss wears and carries | 4x3 grid. Attack: thunder, mortars, embers, void. Weakness: front shield, target, collar, dizzy star. Twist: split, summon, rage, mines |
 | `back.crystal`, `back.forge`, `back.ruins`, `back.mine`, `back.prison` | the void below floors 1-3, 4-6, 7-9, the mines and the dark dungeon (`src/scenery/backdrop.js`) | must tile; keep it darker and calmer than the floor. `scripts/seamless.py` fixes the edges |
 | `sprite.chests` | chests | 4 cells: wood shut, wood open, gold shut, gold open |
-| `sprite.prisoncolumns` | the dark dungeon's columns | 2048x512, laid out like `sprite.decor`: one for each of its floors, then the bouncy one with mushrooms |
-| `sprite.mushrooms` | its bouncy walls | 1024x256 like `sprite.vinewall`, but standing on the lower edge |
+| `sprite.prisoncolumns` | the dark dungeon's columns | 2048x512, laid out like `sprite.decor`: one for each of its floors, the last place empty |
+| `sprite.mushrooms` | its bouncy walls and columns (`src/scenery/mushrooms.js`) | four clumps in a row, 256px each, seen from above at 45 degrees, standing on the lower edge. Without them: vines |
 | `sprite.cells` | what hangs on the dark dungeon's walls (`src/scenery/cells.js`) | four side by side, 256x307 each, reaching from the bottom to the top: barred cell, shackles, iron door, hook |
 | `sprite.firebowl`, `sprite.flames` | the dark dungeon's fire bowls | the bowl from straight above, 320px, transparent round it; four pictures of the flames in a row, 256px each, bottoms on one line. Without them: a dark square, and only the glow |
 | `sprite.lesson` | the first room's floor carvings | 3x2 grid of 256px cells, gold on transparent. Top: phone, pair of arrows, hand. Bottom: tap rings, swipe arrow, empty. The game draws the dark groove and the glow. Without it there is no lesson |
@@ -41,7 +41,7 @@
 | `floor.tile` | arena floor, and the stand-in for the ones below | seamless, near-white; multiplied by each floor's colours. Covers 4x4 world units |
 | `floor.cracked`, `floor.flagstone`, `floor.mossy` | dungeon floors 1-3, 4-6, 7-9, then round again (`STONES`) | same rules; `"tile": 8` makes one copy cover 8x8 units. Slabs 2 units wide line up with the checker |
 | `sfx.*` | one per event; search `src/` for `sfx('name'` | must be in `core`. A missing one falls back to a beep |
-| `floor.cobbles`, `floor.ironbound`, `floor.crypt` | the dark dungeon (`PRISON` in `src/world/looks.js`) | as for the mines, below |
+| `floor.slabs`, `floor.ironbound`, `floor.crypt` | the dark dungeon (`PRISON` in `src/world/looks.js`) | as for the mines, below |
 | `floor.planks`, `floor.earth`, `floor.basalt` | the mines (`MINES` in `src/world/looks.js`) | same rules. `scripts/floor-picture.py` makes a generated picture seamless, bright and nearly colourless. Paint nothing that seems to stick up: the player would steer round it |
 | `music.menu`, `.crystal`, `.forge`, `.ruins`, `.boss` | menu, floors 1-3, 4-6, 7-9, boss fights (`pickMusic`) | `loop` is the loop length in seconds, printed by `scripts/make-sounds.py` |
 

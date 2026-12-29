@@ -8,6 +8,8 @@ import { beamShape } from '../../src/scenery/beams.js';
 import { cellShape, cellSpots } from '../../src/scenery/cells.js';
 import { isBehind, wearOf } from '../../src/scenery/columns.js';
 import { TerrainArt } from '../../src/scenery/terrain-art.js';
+import { clumps, squash } from '../../src/scenery/mushrooms.js';
+import { strike } from '../../src/world/surfaces.js';
 import { floorShape } from '../../src/scenery/floor.js';
 import { Stone, lightOn } from '../../src/scenery/stone.js';
 import { burning, torchSpots } from '../../src/scenery/torches.js';
@@ -176,7 +178,7 @@ test('braziers stand off the floor: three a room, one a stretch downhill', () =>
   assert.equal(brazierSpots().length, 0, 'they would hang in the air');
 });
 
-test('the dark dungeon has half the torches, a brazier in every room, less light and dim enemies', () => {
+test('the dark dungeon has a third of the torches, no fire that burns by itself, less light and dim enemies', () => {
   const worlds = [...DUNGEONS.map(floor => dungeonWorld(floor)), arenaWorld(false)];
   for (const world of worlds) {
     level.enterWorld(world);
@@ -185,8 +187,8 @@ test('the dark dungeon has half the torches, a brazier in every room, less light
     assert.equal(bright.figures, 1, 'enemies are dim in the dark dungeon only');
     level.enterWorld({ ...world, dark: true });
     assert.ok(level.mood().air < bright.air && level.mood().below < bright.below && level.mood().columns < 1);
-    assert.equal(torchSpots(tallPieces(wallHeights())).length, Math.ceil(torches / 2));
-    assert.equal(brazierSpots().length, level.hasRooms() ? level.rooms().length : 1);
+    assert.equal(torchSpots(tallPieces(wallHeights())).length, Math.ceil(torches / 3));
+    assert.equal(brazierSpots().length, 0);
     assert.ok(level.mood().figures < 1);
   }
 });
@@ -269,7 +271,7 @@ test('cells hang flat on the tall walls, clear of torches and the gate', () => {
   }
 });
 
-test('the prison has a column for each of its floors, and mushrooms where others have vines', () => {
+test('the prison has a column for each of its floors', () => {
   const assets = { texture: id => id };
   const wear = (world, vine) => {
     level.enterWorld(world);
@@ -278,22 +280,45 @@ test('the prison has a column for each of its floors, and mushrooms where others
   };
   const prison = PRISON.map(look => ({ ...dungeonWorld(4), ...look }));
   assert.deepEqual(prison.map(world => wear(world, false)[1]), [0, 1, 2]); // prettier-ignore
-  assert.deepEqual(wear(prison[1], true), ['sprite.prisoncolumns', 3]);
+  assert.deepEqual(wear(prison[1], true), ['sprite.prisoncolumns', 1], 'mushrooms stand round it');
   assert.deepEqual(wear(dungeonWorld(4), true), ['sprite.vinecolumn', null]);
   assert.deepEqual(wear(dungeonWorld(4), false), ['sprite.decor', 1]);
   assert.deepEqual(wear({ ...dungeonWorld(4), ...MINES[0] }, false), ['sprite.beamcolumn', null]);
 });
 
-test('mushrooms take the place of vines in the prison, stems at the foot of every wall', () => {
+test('mushrooms take the place of vines in the prison: along the walls, on top of the low ones, and round columns', () => {
   const strip = way => ({ a: 'x', at: way * -5, in: way, from: -3, to: 3, vine: true });
-  const hung = (look, missing = '') => {
-    level.enterWorld({ ...dungeonWorld(4), ...look, strips: [strip(1), strip(-1)] });
+  const column = { x: 0, y: 0, z: 0, r: 1, vine: true };
+  const enter = look => level.enterWorld({ ...dungeonWorld(4), ...look, strips: [strip(1), strip(-1)], PILLARS: [column, { ...column, x: 9, vine: false }] }); // prettier-ignore
+  const hung = missing => {
     const assets = { texture: id => (id === missing ? null : id) };
     const art = new TerrainArt({ scene: new THREE.Scene(), assets, groundY: () => 0 });
     art.dress();
-    return art.hangings.map(({ mesh }) => [mesh.material.map, mesh.geometry.attributes.uv.getY(0)]);
+    return art.hangings.map(({ mesh }) => mesh.material.map);
   };
-  assert.deepEqual(hung(PRISON[0]), [['sprite.mushrooms', 0], ['sprite.mushrooms', 1]]); // prettier-ignore
-  assert.deepEqual(hung({}), [['sprite.vinewall', 0], ['sprite.vinewall', 0]]); // prettier-ignore
-  assert.equal(hung(PRISON[0], 'sprite.mushrooms')[0][0], 'sprite.vinewall', 'until they have loaded');
+  enter({});
+  assert.deepEqual([clumps(() => 0).length, hung('')], [0, ['sprite.vinewall', 'sprite.vinewall']]);
+  enter(PRISON[0]);
+  assert.deepEqual([hung(''), hung('sprite.mushrooms')], [[], ['sprite.vinewall', 'sprite.vinewall']]);
+  const all = clumps(() => 0);
+  assert.deepEqual(
+    clumps(() => 0),
+    all,
+    'the same each time it is drawn again',
+  );
+  const [tall, low, round] = [-5, 5, 0].map(at => all.filter(c => Math.abs(c.x - at) < 1.6));
+  assert.ok(tall.length > 8 && low.length > 8 && round.length > 5);
+  assert.equal(tall.length + low.length + round.length, all.length);
+  assert.ok(tall.every(c => c.x > -5 && c.y === 0) && low.every(c => c.x > 5 && c.y > 0.5));
+  assert.ok(round.every(c => Math.hypot(c.x, c.z) >= 1));
 });
+
+test('mushrooms are squashed where you hit the wall, and settle', () => {
+  enterPrison();
+  const wall = level.strips()[0];
+  const at = along => squash({ x: 0, y: 0, z: 0, size: 1, kind: 0, on: wall, along }, 10.04);
+  strike(wall, 10, wall.from);
+  assert.ok(at(wall.from) > 0.5 && Math.abs(at(wall.from + 5)) < 0.01);
+  assert.equal(squash({ x: 0, y: 0, z: 0, size: 1, kind: 0, on: wall, along: wall.from }, 11), 0);
+});
+const enterPrison = () => level.enterWorld({ ...dungeonWorld(4), ...PRISON[0], strips: [{ a: 'x', at: -5, in: 1, from: -3, to: 3, vine: true }] }); // prettier-ignore

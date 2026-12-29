@@ -14,6 +14,7 @@ import { brightnessAt } from './figure-light.js';
 import { floorShape } from './floor.js';
 import { Gate } from './gate.js';
 import { Hatch } from './hatch.js';
+import { Mushrooms } from './mushrooms.js';
 import { Shadows } from './shadows.js';
 import { Stone } from './stone.js';
 import { TerrainArt } from './terrain-art.js';
@@ -57,6 +58,7 @@ export class Scenery {
     this.torches = new Torches({ scene, assets });
     this.beams = new Beams({ scene, assets });
     this.cells = new Cells({ scene, assets });
+    this.mushrooms = new Mushrooms({ scene, assets, groundY });
     this.bats = new Bats({ scene, assets });
     this.braziers = new Braziers({ scene, assets });
     this.rails = new RailArt({ scene, groundY });
@@ -116,6 +118,7 @@ export class Scenery {
     this.#stone.light(this.#floor, this.#lamps);
     this.#stone.light(this.#walls, this.#lamps);
     this.terrain.dress();
+    this.mushrooms.plant();
     if (isMine(this.#stoneId)) this.#fetch('mine');
     if (isDark()) this.#fetch('dark');
   }
@@ -168,6 +171,7 @@ export class Scenery {
     this.torches.draw(this.#lamps, camera.quaternion, fire);
     this.columns.draw(time, marble);
     this.terrain.draw(time, marble, marble.radius, push);
+    this.mushrooms.draw(time, camera.quaternion);
     this.pads.draw(time);
     this.rails.draw(time);
     this.bowls.draw(time, camera.quaternion, calm);

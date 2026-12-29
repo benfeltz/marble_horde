@@ -1,9 +1,10 @@
 """Makes a picture tile by fading each edge into the opposite one. Needs pillow and numpy.
 
-    python3 scripts/seamless.py in.png out.webp [SIZE] [cut]
+    python3 scripts/seamless.py in.png out.webp [SIZE] [cut | free]
 
 cut: join the edges along the line where they differ least instead. Better for bricks and slabs, which show double in a fade.
 Their rows run from left to right, so top and bottom are joined along a straight joint.
+free: the same for slabs that don't lie in rows: that join may wander too.
 """
 import sys
 import numpy as np
@@ -24,7 +25,7 @@ def cut(a, b, step):
 a = np.asarray(Image.open(src).convert('RGB')).astype(float)
 for ax in (0, 1):
     a = np.moveaxis(a, ax, 0); n = len(a); b = n // 6
-    if 'cut' in sys.argv: a = np.moveaxis(min((cut(a[:n - k], b, 2 * ax) for k in range(0, 72, 3)), key=lambda r: r[1])[0], 0, ax); continue
+    if 'cut' in sys.argv or 'free' in sys.argv: a = np.moveaxis(min((cut(a[:n - k], b, 2 if 'free' in sys.argv else 2 * ax) for k in range(0, 72, 3)), key=lambda r: r[1])[0], 0, ax); continue
     t = np.linspace(0, 1, b)[:, None, None]; t = t * t * (3 - 2 * t)
     a = np.concatenate([a[n - b:] * (1 - t) + a[:b] * t, a[b:n - b]]); a = np.moveaxis(a, 0, ax)
 Image.fromarray(a.clip(0, 255).astype('uint8')).resize((size, size), Image.LANCZOS).save(out, quality=80, method=6); print(out, size)

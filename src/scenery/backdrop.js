@@ -8,7 +8,7 @@ const BELOW = {
   'floor.planks': 'back.mine',
   'floor.earth': 'back.mine',
   'floor.basalt': 'back.forge',
-  'floor.cobbles': 'back.prison',
+  'floor.slabs': 'back.prison',
   'floor.ironbound': 'back.prison',
   'floor.crypt': 'back.prison',
 };

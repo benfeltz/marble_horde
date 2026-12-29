@@ -25,7 +25,6 @@ export function isBehind(column, marble) {
 
 const WHOLE = '#dcdce8';
 const OF_FOUR = '#c9c2e2';
-const [MUSHROOMS, GLOWING] = [3, '#ffffff']; // the last of the prison's four, and it lights itself
 
 /** Light doesn't reach pictures, so they are painted as dark as the level. */
 const dimmed = colour => new THREE.Color(colour).multiplyScalar(mood().columns);
@@ -33,8 +32,7 @@ const dimmed = colour => new THREE.Color(colour).multiplyScalar(mood().columns);
 /** Null without the picture. @param {Column} column @param {string} stone the floor's @param {any} assets @returns {Wear | null} */
 export function wearOf(column, stone, assets) {
   const prison = isDark() && assets.texture('sprite.prisoncolumns');
-  if (prison) {
-    if (column.vine) return { map: prison, cell: MUSHROOMS, color: new THREE.Color(GLOWING) };
+  if (prison && !(column.vine && !assets.texture('sprite.mushrooms')))
     return {
       map: prison,
       cell: Math.max(
@@ -42,8 +40,7 @@ export function wearOf(column, stone, assets) {
         PRISON.findIndex(look => look.tex === stone),
       ),
       color: dimmed(OF_FOUR),
-    };
-  }
+    }; // mushrooms grow round the bouncy ones
   const vines = column.vine && assets.texture('sprite.vinecolumn');
   const whole = vines || (isMine(stone) && assets.texture('sprite.beamcolumn'));
   if (whole) return { map: whole, cell: null, color: dimmed(WHOLE) };

@@ -1,9 +1,9 @@
 """Turns a generated floor into one the game can colour: seamless, bright and nearly without colour of its own. Needs pillow and numpy.
 
-    python3 scripts/floor-picture.py in.png assets/textures/floor-earth.webp [COLOUR] [cut]
+    python3 scripts/floor-picture.py in.png assets/textures/floor-earth.webp [COLOUR] [cut | free]
 
 COLOUR: how much of its own colour stays, 0 to 1 (0.25). The game multiplies the picture by the level's colours.
-cut: see seamless.py.
+cut, free: see seamless.py.
 """
 import subprocess
 import sys

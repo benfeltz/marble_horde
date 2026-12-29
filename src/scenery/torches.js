@@ -39,14 +39,16 @@ export function torchSpots(pieces) {
 }
 
 /** Drawn where it is, but sorted as if `by` metres nearer, so it doesn't sink into the wall. */
-function inFront(material, by) {
-  material.onBeforeCompile = shader => {
+export function inFront(material, by) {
+  const { onBeforeCompile, customProgramCacheKey } = material;
+  material.onBeforeCompile = (shader, renderer) => {
+    onBeforeCompile.call(material, shader, renderer);
     shader.vertexShader = shader.vertexShader.replace(
       '#include <project_vertex>',
       `#include <project_vertex>\nvec4 nz=projectionMatrix*(mvPosition+vec4(0.,0.,${by.toFixed(2)},0.));gl_Position.z=nz.z/nz.w*gl_Position.w;`,
     );
   };
-  material.customProgramCacheKey = () => 'front' + by;
+  material.customProgramCacheKey = () => customProgramCacheKey.call(material) + 'front' + by;
   return material;
 }
 

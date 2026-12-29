@@ -23,20 +23,16 @@ function edging(s, y) {
   return new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#b98a3e', side: THREE.DoubleSide }));
 }
 
-/** `look`: its picture, how the picture is tinted, and its colour without one. `grows`: it stands on the wall's foot, so on a low wall, which you see from behind, it has to be turned round. @typedef {{map: THREE.Texture | null, tint: string, plain: string, grows?: boolean}} Look */
-
-/** @param {import('../../types/world').Strip} s @param {number} y @param {Look} look */
-function hanging(s, y, { map, tint, plain, grows }) {
+function hanging(s, y, map) {
   const a = s.from - 1.2;
   const b = s.to + 1.2;
   const points = [];
   const uv = [];
   const index = [];
-  const isTurned = grows && s.in < 0;
   (s.in > 0 ? TALL : LOW).forEach(([d, h], r) => {
     for (let c = 0; c <= COLS; c++) {
       points.push(...wallPoint(s, y, a + ((b - a) * c) / COLS, d, h));
-      uv.push(c / COLS, isTurned ? 1 - r / 3 : r / 3);
+      uv.push(c / COLS, r / 3);
       const k = r * (COLS + 1) + c;
       if (r && c) index.push(k - COLS - 2, k - COLS - 1, k, k - COLS - 2, k, k - 1);
     }
@@ -45,7 +41,8 @@ function hanging(s, y, { map, tint, plain, grows }) {
   g.setAttribute('position', positions(points));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(index);
-  const look = { map, color: map ? tint : plain, transparent: true, alphaTest: 0.05, side: THREE.DoubleSide };
+  const color = map ? '#d4d5e0' : s.vine ? '#5fae2e' : '#dfe6f5';
+  const look = { map, color, transparent: true, alphaTest: 0.05, side: THREE.DoubleSide };
   const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial(look));
   mesh.renderOrder = 2;
   return { s, mesh, rest: points, bent: false };
@@ -114,16 +111,13 @@ export class TerrainArt {
     this.meshes = [];
     const art = id => this.assets.texture('sprite.' + id);
     this.hangings = [];
-    const web = { map: art('webwall'), tint: '#d4d5e0', plain: '#dfe6f5' };
-    const mushrooms = level.isDark() && art('mushrooms');
-    const bouncy = mushrooms
-      ? { map: mushrooms, tint: '#ffffff', plain: '', grows: true }
-      : { map: art('vinewall'), tint: '#d4d5e0', plain: '#5fae2e' };
+    const isMushrooms = level.isDark() && art('mushrooms'); // they stand there instead: mushrooms.js
     for (const s of level.strips()) {
       const mid = (s.from + s.to) / 2;
       const inside = s.at + s.in * 0.2;
       const y = s.a === 'x' ? this.groundY(inside, mid) : this.groundY(mid, inside);
-      if (s.vine || s.web) this.hangings.push(hanging(s, y, s.web ? web : bouncy));
+      if (s.vine && isMushrooms) continue;
+      if (s.vine || s.web) this.hangings.push(hanging(s, y, art(s.vine ? 'vinewall' : 'webwall')));
       else this.add(edging(s, y));
     }
     for (const h of this.hangings) this.add(h.mesh);

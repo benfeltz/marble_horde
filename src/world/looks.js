@@ -24,7 +24,7 @@ export const isMine = stone => MINES.some(look => look.tex === stone);
 /** The dark dungeon's floors, an old prison, and the cold colours that go with each. As in the mines, the two tiles are almost alike. */
 export const PRISON = Object.freeze(
   [
-    { tex: 'floor.cobbles', pal: ['#10182b', '#aebbdc', '#a8b5d6', '#3a4668', '#ffab2e', '#ffc661'] },
+    { tex: 'floor.slabs', pal: ['#10182b', '#aebbdc', '#a8b5d6', '#3a4668', '#ffab2e', '#ffc661'] },
     { tex: 'floor.ironbound', pal: ['#10182b', '#b9c0d2', '#b2b9cc', '#3c4358', '#ffab2e', '#ffc661'] },
     { tex: 'floor.crypt', pal: ['#10182b', '#a9c4cf', '#a2bdc9', '#34505e', '#ffab2e', '#ffc661'] },
   ].map(({ tex, pal }) => Object.freeze({ tex, pal: Object.freeze(pal), dark: true })),
@@ -55,16 +55,16 @@ const MINE = Object.freeze({
   torchOf: 1,
   braziers: 0,
 });
-/** The prison below is painted dark already. @type {Readonly<Mood>} */
+/** You bring the light: few torches, and no fire that burns before you light it. The prison below is painted dark already. @type {Readonly<Mood>} */
 const DARK = Object.freeze({
-  air: 0.45,
-  below: 0.8,
+  air: 0.28,
+  below: 0.4,
   timber: 1,
-  cells: 0.75,
-  columns: 0.6,
-  figures: 0.4,
-  torchOf: 2,
-  braziers: 1,
+  cells: 0.5,
+  columns: 0.45,
+  figures: 0.35,
+  torchOf: 3,
+  braziers: 0,
 });
 
 /** @param {string} stone @param {boolean} [isDark] the dark dungeon */
