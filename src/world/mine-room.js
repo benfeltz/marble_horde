@@ -1,12 +1,12 @@
 // The mine's test room: a loop of track with a cart, a short track over a hole, and a dead end with a cart. Only with the debug flag.
 import { layTrack } from '../rails/track.js';
-import { PALETTES } from './looks.js';
+import { MINES } from './looks.js';
 
 const HALF = 24;
 const BANK = 3; // metres
 
-/** @returns {import('../../types/world').World} */
-export function mineRoom() {
+/** @param {number} [look] which of the mines' floors, round and round @returns {import('../../types/world').World} */
+export function mineRoom(look = 0) {
   const N = HALF * 2;
   const H = new Float32Array((N + 1) ** 2);
   for (let j = 0; j <= N; j++)
@@ -24,8 +24,7 @@ export function mineRoom() {
       { x: -11, z: 0, r: 0.95 },
       { x: 11, z: 1, r: 0.95 },
     ],
-    pal: PALETTES[3],
-    tex: 'floor.flagstone',
+    ...MINES[look % MINES.length],
     D: null,
     ramp: () => false,
     lab: true,

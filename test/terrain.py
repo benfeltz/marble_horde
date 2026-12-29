@@ -50,6 +50,10 @@ with sync_playwright() as p:
     T('a minute of rolling about in the mine: you ride often, are never stuck, and nothing breaks',pg.evaluate('''()=>{const P=proto,{S,M}=P;P.setMode('mine');P.begin();let still=0,most=0,rides=0,was=false,bad=0,seed=7;const next=()=>(seed=seed*16807%2147483647)/2147483647;
       for(let i=0;i<3600;i++){S.queue=S.quiet=0;P.E.length=0;if(i%40===0){const a=next()*6.28;P.inp.keys={r:+(Math.cos(a)>.3),l:+(Math.cos(a)<-.3),u:+(Math.sin(a)>.3),d:+(Math.sin(a)<-.3)}}S.hp=5;P.update(1/60);if(i%30===0)P.render();
       const on=P.isRiding();if(on&&!was)rides++;was=on;const v=Math.hypot(M.vx,M.vz);still=v<.5&&!M.fall?still+1:0;most=Math.max(most,still);if(!Number.isFinite(M.x+M.y+M.vx)||!P.isFloor(M.x,M.z))bad++}P.inp.keys={};return [rides,most,bad]}'''),lambda v:v[0]>5 and v[1]<120 and v[2]==0)
+    seen=[]
+    for _ in range(3):
+        pg.evaluate("()=>{proto.setMode('mine');proto.begin();proto.render()}");pg.wait_for_function("proto.landMat.map&&proto.landMat.map===proto.assets.texture(proto.floorId)&&proto.scene.background?.isTexture",timeout=8000);seen.append(pg.evaluate('()=>proto.floorId'))
+    T('the mine shows its three floors by turns, each with its picture',sorted(seen),lambda v:v==['floor.basalt','floor.earth','floor.planks'])
     T('the dungeon has no tracks or carts left over',pg.evaluate("()=>{proto.setMode('dungeon');proto.begin();proto.render();return [proto.WORLD.tracks===undefined,proto.isRiding()]}"),lambda v:v==[True,False])
     pg.evaluate("()=>{proto.setMode('lab');proto.begin()}")
     T('the test room loads its own floor and backdrop',pg.wait_for_function("proto.assets.texture('floor.mossy')&&proto.assets.texture('back.ruins')&&['vinecolumn','vinewall','webwall','mud','ice'].every(k=>proto.assets.texture('sprite.'+k))",timeout=8000) is not None,lambda v:v)

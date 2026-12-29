@@ -13,11 +13,12 @@ import { labWorld } from '../world/test-room.js';
 import { newEnemy } from './game.js';
 import { putDown } from './place.js';
 import { refreshBoard } from './report.js';
-import { assets, enterLevel, scenery } from './stage.js';
+import { enterLevel } from './stage.js';
 import { offerSkills } from './upgrades.js';
 
 /** The test rooms, by mode. */
-const ROOMS = { lab: labWorld, mine: mineRoom };
+const ROOMS = { lab: labWorld, mine: () => mineRoom(visits++) };
+let visits = 0; // to the mine: it shows its floors by turns
 
 export function nextWave() {
   startWave(tuning.horde, FULL);
@@ -46,10 +47,6 @@ export function startArenaMode() {
   enterLevel((ROOMS[run.mode] ?? arenaWorld)());
   putDown();
   nextWave();
-  if (!isLab()) return;
-  assets.preload(['floor.mossy', 'back.ruins', 'floor.flagstone', 'back.forge']).then(() => {
-    if (isLab()) scenery.dressFloor();
-  });
 }
 
 /** A test room never ends a run. */

@@ -30,7 +30,12 @@ export function setSound(music, fx) {
   mixer.set();
 }
 
-const PLACES = { 'back.crystal': 'music.crystal', 'back.forge': 'music.forge', 'back.ruins': 'music.ruins' };
+const PLACES = {
+  'back.crystal': 'music.crystal',
+  'back.forge': 'music.forge',
+  'back.ruins': 'music.ruins',
+  'back.mine': 'music.forge', // until the mines have their own
+};
 
 /** Which music fits, or null for silence. `isFight`: a boss, a race or the arena. `view`: the picture under the floor. @param {{isOver: boolean, isPlaying: boolean, isFight: boolean, view: string}} now @returns {string | null} */
 export function musicFor({ isOver, isPlaying, isFight, view }) {

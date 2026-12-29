@@ -12,7 +12,7 @@
 | `sprite.decor` | columns and wall torch | 4 cells of 512px: column for floors 1-3, 4-6, 7-9, then the torch, mounted on the left-hand wall (the game mirrors it). If you replace the torch, update `PLATE` and `FIRE` in `src/scenery/torches.js` |
 | `sprite.bosses` | bosses, one row per move | same layout, 340px cells. Bull: stand, run, run. Toad: sit, gather, leap. Boulder: stand, step, tucked in. Ghost: float, sway, boo |
 | `sprite.traits` | what a boss wears and carries | 4x3 grid. Attack: thunder, mortars, embers, void. Weakness: front shield, target, collar, dizzy star. Twist: split, summon, rage, mines |
-| `back.crystal`, `back.forge`, `back.ruins` | the void below floors 1-3, 4-6, 7-9 (`src/scenery/backdrop.js`) | must tile; keep it darker and calmer than the floor. `scripts/seamless.py` fixes the edges |
+| `back.crystal`, `back.forge`, `back.ruins`, `back.mine` | the void below floors 1-3, 4-6, 7-9 and the mines (`src/scenery/backdrop.js`) | must tile; keep it darker and calmer than the floor. `scripts/seamless.py` fixes the edges |
 | `sprite.chests` | chests | 4 cells: wood shut, wood open, gold shut, gold open |
 | `sprite.lesson` | the first room's floor carvings | 3x2 grid of 256px cells, gold on transparent. Top: phone, pair of arrows, hand. Bottom: tap rings, swipe arrow, empty. The game draws the dark groove and the glow. Without it there is no lesson |
 | `sprite.extras` | armor helmets and toad spit | 4x2 grid of 256px cells. Top: the helmet from the front, facing right, back, facing left, spike in the middle of the cell. Bottom: spit round, squashed, stretched, drips on the right. `FIT` in `src/enemies/art/helmets.js` says how each body wears the helmet |
@@ -34,6 +34,7 @@
 | `floor.tile` | arena floor, and the stand-in for the ones below | seamless, near-white; multiplied by each floor's colours. Covers 4x4 world units |
 | `floor.cracked`, `floor.flagstone`, `floor.mossy` | dungeon floors 1-3, 4-6, 7-9, then round again (`STONES`) | same rules; `"tile": 8` makes one copy cover 8x8 units. Slabs 2 units wide line up with the checker |
 | `sfx.*` | one per event; search `src/` for `sfx('name'` | must be in `core`. A missing one falls back to a beep |
+| `floor.planks`, `floor.earth`, `floor.basalt` | the mines, only in their test room so far (`MINES` in `src/world/looks.js`) | same rules. `scripts/floor-picture.py` makes a generated picture seamless, bright and nearly colourless. Paint nothing that seems to stick up: the player would steer round it |
 | `music.menu`, `.crystal`, `.forge`, `.ruins`, `.boss` | menu, floors 1-3, 4-6, 7-9, boss fights (`pickMusic`) | `loop` is the loop length in seconds, printed by `scripts/make-sounds.py` |
 
 Other ids need a line of code in `useArt()` first.

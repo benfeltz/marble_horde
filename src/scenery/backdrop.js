@@ -2,7 +2,13 @@
 import * as THREE from 'three';
 
 /** By floor stone; crystal cavern otherwise. A new one needs music too: PLACES in src/sound/play.js. */
-const BELOW = { 'floor.flagstone': 'back.forge', 'floor.mossy': 'back.ruins' };
+const BELOW = {
+  'floor.flagstone': 'back.forge',
+  'floor.mossy': 'back.ruins',
+  'floor.planks': 'back.mine',
+  'floor.earth': 'back.mine',
+  'floor.basalt': 'back.forge',
+};
 const COVERS = 54; // metres one copy of the picture spans
 const SPEED = 0.45; // against the floor's
 
