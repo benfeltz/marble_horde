@@ -1,0 +1,43 @@
+// What you hear and see when enemies do something or are hit. Looks and sound only; when it happens is up to them (`game.effect`).
+import { sfx, thump } from '../sound/play.js';
+import { rnd } from '../util.js';
+
+/** @param {import('../../types/looks').Looks} looks */
+export function enemyFeel({ shake, shakeTo, shakeAtLeast, say }) {
+  const blocked = () => sfx('wall', 0.6, 1.5) || thump(1300, 0.2, 0.07);
+  return {
+    /* getting ready */
+    charge: () => sfx('roar', 0.25, 1.9) || thump(240, 0.25, 0.2),
+    leap: () => sfx('spit', 0.3, 1.5) || thump(500, 0.12, 0.12),
+    dig: () => sfx('pound', 0.25, 1.7) || thump(70, 0.4, 0.12),
+    raise: () => sfx('bones', 0.5, 0.6) || thump(300, 0.6, 0.25),
+    call: () => sfx('roar', 0.4, 1.5) || thump(740, 0.3, 0.5),
+    run: () => sfx('roar', 0.5, 1.25) || thump(120, 0.4, 0.3),
+    /* attacking; a random pitch here is a draw from the run's own random numbers */
+    lob: () => sfx('spit', 0.7, 0.7) || thump(150, 0.4, 0.3),
+    spit: () => sfx('spit', 0.4, rnd(0.92, 1.08)) || thump(180, 0.12, 0.2),
+    bolts: () => sfx('shots', 0.35) || thump(420, 0.12, 0.1),
+    /* running into things */
+    crash() {
+      shakeTo(0.7);
+      sfx('pound', 0.7) || thump(60, 0.6, 0.3);
+    },
+    bounce() {
+      shakeAtLeast(0.35);
+      sfx('wall', 0.8, 0.6) || thump(80, 0.4, 0.2);
+    },
+    dazed() {
+      shake(0.25, 0.6);
+      sfx('wall', 0.6, 0.7) || thump(70, 0.4, 0.2);
+    },
+    /* you hit one, and it held */
+    held: () => shake(0.12, 0.6),
+    hit: () => sfx('hit', 0.25, 0.75) || thump(220, 0.16, 0.07),
+    armor: () => sfx('wall', 0.4, 1.7) || thump(1300, 0.16, 0.07),
+    blocked,
+    broken() {
+      blocked();
+      say('Guard broken');
+    },
+  };
+}

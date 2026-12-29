@@ -15,6 +15,23 @@ export function readOnly(o) {
   return view;
 }
 
+/** @type {WeakMap<object, any>} */
+const deepViews = new WeakMap();
+const lockedDeep = {
+  ...locked,
+  get(o, key) {
+    const inside = Reflect.get(o, key);
+    return inside && typeof inside === 'object' ? readOnlyDeep(inside) : inside;
+  },
+};
+
+/** Like `readOnly`, and so is everything inside. For plain data. @template {object} T @param {T} o @returns {Readonly<T>} */
+export function readOnlyDeep(o) {
+  let view = deepViews.get(o);
+  if (!view) deepViews.set(o, (view = new Proxy(o, lockedDeep)));
+  return view;
+}
+
 /** Lends `Math.random` a seed while `fn` runs, then gives it back. The same seed always gives the same numbers. */
 export function seeded(seed, fn) {
   const real = Math.random;

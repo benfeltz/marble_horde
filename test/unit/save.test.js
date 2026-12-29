@@ -1,0 +1,147 @@
+// The save: old, damaged and missing ones, what a run adds, and forgetting it all.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+/** @type {Map<string, string>} */
+const drawer = new Map();
+const storage = {
+  getItem: key => drawer.get(key) ?? null,
+  setItem: (key, text) => void drawer.set(key, text),
+  removeItem: key => void drawer.delete(key),
+};
+Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true });
+
+let times = 0;
+/** The game starting, with this in the browser. */
+async function start(text) {
+  drawer.clear();
+  if (text !== undefined) drawer.set('marble-save', text);
+  const url = `../../src/save.js?start=${times++}`;
+  return /** @type {typeof import('../../src/save.js')} */ (await import(url));
+}
+const written = () => JSON.parse(drawer.get('marble-save') ?? 'null');
+
+/** Runs `fn` as if inside the iPhone app, whose own copy is `copy`. */
+async function inTheApp(copy, fn) {
+  const app = { copy };
+  const Preferences = {
+    get: async () => ({ value: app.copy }),
+    set: async ({ value }) => void (app.copy = value),
+    remove: async () => void (app.copy = null),
+  };
+  const world = /** @type {any} */ (globalThis);
+  world.Capacitor = { isNativePlatform: () => true, Plugins: { Preferences } };
+  try {
+    await fn(app);
+  } finally {
+    delete world.Capacitor;
+  }
+}
+
+test('a new player starts with nothing, as an archer', async () => {
+  const { save } = await start();
+  assert.deepEqual({ ...save }, { pts: 0, gold: 0, own: [], cls: 'archer', have: [], wear: {}, stats: {} });
+});
+
+test('a damaged save never stops the game', async () => {
+  for (const text of ['{oops', 'null', '[]', '""']) assert.equal((await start(text)).save.cls, 'archer', text);
+  const { save } = await start('{"pts":4,"have":"hat","wear":[],"stats":3,"gold":-5}');
+  assert.deepEqual([save.pts, save.have, save.wear, save.stats, save.gold], [4, [], {}, {}, 0]);
+});
+
+test('what a newer version wrote is kept', async () => {
+  const { store } = await start('{"later":{"a":1}}');
+  store();
+  assert.deepEqual(written().later, { a: 1 });
+});
+
+test('others can read the save but not write to it', async () => {
+  const { save } = await start();
+  assert.throws(() => void (/** @type {any} */ (save.gold = 9)), TypeError);
+});
+
+test('gold is yours at once and written a moment later', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { save, earnGold } = await start();
+  earnGold(2);
+  t.mock.timers.tick(500);
+  earnGold(3);
+  assert.equal(save.gold, 5);
+  t.mock.timers.tick(599);
+  assert.equal(written(), null);
+  t.mock.timers.tick(1);
+  assert.equal(written().gold, 5);
+});
+
+test('a run adds to the sheet and keeps the bests; a race is no run', async () => {
+  const { save, tally } = await start();
+  tally({ ko: 10, combo: 7, floor: 4, bosses: 1 });
+  tally({ ko: 5, combo: 3, floor: 2 });
+  assert.deepEqual(save.stats, { ko: 15, combo: 7, floor: 4, bosses: 1, runs: 2 });
+  tally({ ko: 6, combo: 20, isRace: true });
+  assert.deepEqual(save.stats, { ko: 21, combo: 20, floor: 4, bosses: 1, runs: 2 });
+});
+
+test('points, class and the lesson', async () => {
+  const { earnPoints, chooseClass, rememberLesson } = await start();
+  earnPoints(4);
+  chooseClass('mage');
+  assert.deepEqual([written().pts, written().cls, written().taught], [4, 'mage', undefined]);
+  rememberLesson();
+  assert.equal(written().taught, true);
+});
+
+test('the app brings a lost save back, but never over one that is there', async () => {
+  await inTheApp('{"pts":7,"wear":null}', async () => {
+    const lost = await start();
+    assert.equal(await lost.bringBack(), true);
+    assert.deepEqual([lost.save.pts, lost.save.wear], [7, {}]);
+    const kept = await start('{"pts":1}');
+    assert.equal(await kept.bringBack(), false);
+    assert.equal(kept.save.pts, 1);
+  });
+  assert.equal(await (await start()).bringBack(), false, 'a browser has no copy');
+});
+
+test('wiping forgets both copies, and nothing is written on the way out', async () => {
+  await inTheApp(null, async app => {
+    const { store, wipe } = await start('{"pts":3}');
+    store();
+    assert.equal(JSON.parse(app.copy).pts, 3);
+    await wipe();
+    store();
+    assert.deepEqual([written(), app.copy], [null, null]);
+  });
+});
+
+test('with storage full or switched off the game plays on', async () => {
+  const { getItem, setItem, removeItem } = storage;
+  const fail = () => {
+    throw new Error('no storage');
+  };
+  try {
+    Object.assign(storage, { getItem: fail, setItem: fail, removeItem: fail });
+    const { save, store, wipe, earnPoints } = await import(`../../src/save.js?start=${times++}`);
+    earnPoints(3);
+    store();
+    await wipe();
+    assert.equal(save.pts, 3);
+  } finally {
+    Object.assign(storage, { getItem, setItem, removeItem });
+  }
+});
+
+test('gold still waiting to be written goes with the next save, and not after a wipe', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { earnGold, store, wipe } = await start('{"gold":1}');
+  earnGold(2);
+  store();
+  assert.equal(written().gold, 3);
+  drawer.clear();
+  t.mock.timers.tick(1000);
+  assert.equal(written(), null, 'no second write');
+  earnGold(2);
+  await wipe();
+  t.mock.timers.tick(1000);
+  assert.equal(written(), null);
+});

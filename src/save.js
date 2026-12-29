@@ -1,0 +1,126 @@
+// Your save: what lasts between runs. It lives in the browser, with a copy in the iPhone app, because iOS may clear a web view's storage.
+import { dropSave, mirrorSave, restoreSave } from './native.js';
+import { readOnlyDeep } from './util.js';
+
+const KEY = 'marble-save';
+const SOON = 600; // ms
+
+/**
+ * `pts`: points to spend in the skill tree. `own`: skills bought there. `cls`: your class. `have`, `wear`: cosmetics, and which you chose per slot.
+ * `hand`: the side of the ability button. `music`, `fx`: on unless false. `taught`: had the first lesson. `daily`: today's downhill. `stats`: for the character sheet.
+ * @typedef {{pts: number, gold: number, own: string[], cls: string, have: string[], wear: Record<string, string>, stats: Record<string, number>,
+ *   hand?: string, music?: boolean, fx?: boolean, taught?: boolean, daily?: any}} Save
+ */
+
+/** @type {Save} */
+const data = { pts: 0, gold: 0, own: [], cls: 'archer', have: [], wear: {}, stats: {} };
+let isWiped = false;
+/** @type {ReturnType<typeof setTimeout>} */
+let waiting;
+
+/** Old or damaged saves: make sure the lists are there and hold nothing odd. */
+function tidy() {
+  if (!Array.isArray(data.have)) data.have = [];
+  if (!data.wear || typeof data.wear !== 'object' || Array.isArray(data.wear)) data.wear = {};
+  if (!data.stats || typeof data.stats !== 'object') data.stats = {};
+  if (!(data.gold >= 0)) data.gold = 0;
+}
+
+/** @param {string | null} text */
+function read(text) {
+  try {
+    Object.assign(data, JSON.parse(text || '{}'));
+  } catch {
+    // damaged: start afresh
+  }
+  tidy();
+}
+
+function stored() {
+  try {
+    return localStorage.getItem(KEY);
+  } catch {
+    return null; // storage is switched off
+  }
+}
+
+const found = stored();
+read(found);
+
+/** The save, to read. */
+export const save = readOnlyDeep(data);
+/**
+ * The same, to write. For now only for the wardrobe (`have`, `wear`, `gold`), the skill tree (`own`, `pts`), the settings (`hand`, `music`, `fx`)
+ * and the daily downhill (`daily`), which call `store` after. Everyone else uses the functions below; so should these, once they are split up.
+ */
+export const writableSave = data;
+
+export function store() {
+  clearTimeout(waiting);
+  if (isWiped) return;
+  const text = JSON.stringify(data);
+  try {
+    localStorage.setItem(KEY, text);
+  } catch {
+    // storage is full or switched off
+  }
+  mirrorSave(KEY, text);
+}
+
+/** Nothing in the browser: look for the app's own copy. True if there was one. */
+export async function bringBack() {
+  if (found) return false;
+  const copy = await restoreSave(KEY);
+  if (!copy) return false;
+  read(copy);
+  return true;
+}
+
+/** Forget everything, here and in the app. Nothing is saved again until the page has loaded anew. */
+export async function wipe() {
+  isWiped = true;
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    // nothing to forget
+  }
+  await dropSave(KEY);
+}
+
+/* ---------- What a run gives you ---------- */
+
+/** Yours at once, however the run ends. Coins come in a stream, so it is written a moment later. @param {number} n */
+export function earnGold(n) {
+  data.gold += n;
+  clearTimeout(waiting);
+  waiting = setTimeout(store, SOON);
+}
+
+/** Not written until you call `store`. @param {number} n */
+export function earnPoints(n) {
+  data.pts += n;
+}
+
+/** Add a run to the character sheet. A race isn't counted as a run. Not written until you call `store`. @param {{ko: number, combo: number, floor?: number, bosses?: number, isRace?: boolean}} run */
+export function tally({ ko, combo, floor = 0, bosses = 0, isRace = false }) {
+  const { stats } = data;
+  stats.ko = (stats.ko || 0) + ko;
+  stats.combo = Math.max(stats.combo || 0, combo);
+  if (isRace) return;
+  stats.floor = Math.max(stats.floor || 0, floor);
+  stats.bosses = (stats.bosses || 0) + bosses;
+  stats.runs = (stats.runs || 0) + 1;
+}
+
+/** @param {string} cls */
+export function chooseClass(cls) {
+  data.cls = cls;
+  store();
+}
+
+/** The first lesson never comes back. */
+export function rememberLesson() {
+  if (data.taught) return;
+  data.taught = true;
+  store();
+}
