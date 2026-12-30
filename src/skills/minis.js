@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { hit } from '../enemies/damage.js';
 import { all } from '../enemies/roster.js';
 import { readOnly } from '../util.js';
-import { isAbove } from '../world/level.js';
+import { isUpLedge } from '../world/level.js';
 import { skill } from './levels.js';
 
 /** @typedef {import('../../types/enemies').Enemy} Enemy */
@@ -92,9 +92,7 @@ function roll(m, to, dt, { marble: M, you, groundY }) {
     m.vz *= TOP / v;
   }
   const [x, z] = [m.x + m.vx * dt, m.z + m.vz * dt];
-  const foot = M.y - you.radius;
-  if (isAbove(x, z, foot) && !isAbove(m.x, m.z, foot))
-    m.vx = m.vz = 0; // against a ledge, unless you just left it behind up there
+  if (isUpLedge(m, x, z, m.y - RADIUS)) m.vx = m.vz = 0;
   else [m.x, m.z] = [x, z];
   const floor = groundY(m.x, m.z) + RADIUS;
   const beside = M.y - you.radius + RADIUS; // in the air with you

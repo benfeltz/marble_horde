@@ -1,7 +1,7 @@
 // Power-ups: where they lie, how long they stay, and how long Rush and Freeze last.
 import { skill } from '../skills/levels.js';
 import { readOnly, rnd } from '../util.js';
-import { ground, hasRooms, isAbove, isFloor, nearPit } from '../world/level.js';
+import { ground, hasRooms, isFloor, isUpLedge, nearPit } from '../world/level.js';
 import { clearAway } from './flight.js';
 
 /** @typedef {import('../../types/pickups').PowerUp} PowerUp */
@@ -71,7 +71,7 @@ export function appear(marble, { isLow, kind }) {
 }
 
 /** On a platform above you: there is no way back up. */
-const isOutOfReach = (marble, x, z) => isAbove(x, z, ground(marble.x, marble.z).h);
+const isOutOfReach = (marble, x, z) => isUpLedge(marble, x, z, ground(marble.x, marble.z).h);
 
 const hasFloorAround = (x, z) => [-1.5, 1.5].every(a => isFloor(x + a, z) && isFloor(x, z + a));
 

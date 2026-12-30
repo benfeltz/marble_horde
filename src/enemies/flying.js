@@ -1,6 +1,6 @@
 // Bodies you have thrown: they bounce, bowl over others, spring back off vines and stick to webs.
 import { rnd } from '../util.js';
-import { ground, inPit, isFloor } from '../world/level.js';
+import { ground, inPit, isFloor, isUpLedge } from '../world/level.js';
 import { COLUMN_HEIGHT, GRAVITY } from '../world/physics.js';
 import { strike, vineAt } from '../world/surfaces.js';
 import { hit } from './damage.js';
@@ -17,6 +17,7 @@ export function fly(e, dt, game) {
   if (e.hung) e.vx = e.vy = e.vz = e.spin = 0;
   else {
     e.vy -= GRAVITY * dt;
+    if (isUpLedge(e, e.x + e.vx * dt, e.z + e.vz * dt, e.y)) [e.vx, e.vz] = [-0.5 * e.vx, -0.5 * e.vz];
     e.x += e.vx * dt;
     e.y += e.vy * dt;
     e.z += e.vz * dt;

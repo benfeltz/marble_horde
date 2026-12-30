@@ -20,7 +20,7 @@ const isClear = ({ PITS, PILLARS = [] }, x, z) =>
 
 /** @param {World} world @param {Room} room @returns {number[]} x and z */
 function landing(world, { cx, cz }) {
-  const [x, z] = SPOTS.find(([a, b]) => isClear(world, cx + a, cz + b));
+  const [x, z] = SPOTS.find(([a, b]) => isClear(world, cx + a, cz + b)) ?? SPOTS[0];
   return [cx + x, cz + z];
 }
 

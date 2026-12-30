@@ -54,11 +54,11 @@ function rimsOf(room, halls, holds) {
   });
 }
 
-/** Along the foot of a ledge: what you bounce off there, since the platform above floats. The ground rises to it within a metre. @param {Hall} ledge @returns {Rim} */
+/** Along the foot of a ledge: what you bounce off there, since the platform above floats. @param {Hall} ledge @returns {Rim} */
 const footOf = ({ flat, x0, x1, z0, z1, b }) =>
   flat
-    ? { a: 'x', at: x0 + 1, in: 1, from: z0, to: z1, rm: b.id, holds: true }
-    : { a: 'z', at: z0 + 1, in: 1, from: x0, to: x1, rm: b.id, holds: true };
+    ? { a: 'x', at: x0, in: 1, from: z0, to: z1, rm: b.id, holds: true }
+    : { a: 'z', at: z0, in: 1, from: x0, to: x1, rm: b.id, holds: true };
 
 /** `firm`: a room whose whole rim holds. @param {{rooms: readonly Room[], halls: readonly Hall[]}} plan @param {Room | null} firm @returns {Rim[]} */
 export const layRims = ({ rooms, halls }, firm) => [

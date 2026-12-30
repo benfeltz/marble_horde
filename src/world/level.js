@@ -22,6 +22,8 @@ let WORLD = null; // as built by dungeon.js, arena.js or slope.js
 const layouts = new WeakMap();
 const kept = new WeakMap();
 
+let hasLedges = false; // platforms one above the other: the depths
+
 /** How the whole level leans: metres up for each metre along x and z. Only the duel's platform does. */
 const lean = { x: 0, z: 0 };
 
@@ -33,6 +35,7 @@ export function enterWorld(w) {
   ({ N, H, F, RID, PITS, D } = WORLD);
   PILLARS = WORLD.PILLARS || [];
   HALF = N / 2;
+  hasLedges = !!WORLD.rims?.length;
   if (!layouts.has(WORLD)) layouts.set(WORLD, layoutOf(WORLD));
   shown = layouts.get(WORLD);
   tip(0, 0);
@@ -128,6 +131,13 @@ export function tip(x, z) {
 export const slant = () => ({ ...lean });
 
 const gs = { h: 0, gx: 0, gz: 0 };
+/** Where a platform of the depths ends above the next, the lower one simply begins. @param {number} h */
+function levelAt(h) {
+  gs.h = h;
+  gs.gx = gs.gz = 0;
+  return gs;
+}
+
 /** Height `h` and slope `gx`, `gz` at a point. Always the same object, so use it before asking again. */
 export function ground(x, z) {
   const u = clamp(x + HALF, 0, N - 0.001);
@@ -141,17 +151,26 @@ export function ground(x, z) {
   const q = H[k + 1];
   const r = H[k + N + 1];
   const s = H[k + N + 2];
+  if (hasLedges && Math.max(p, q, r, s) - Math.min(p, q, r, s) > STOREY) return levelAt(Math.min(p, q, r, s));
   gs.h = (p * (1 - a) + q * a) * (1 - b) + (r * (1 - a) + s * a) * b + lean.x * x + lean.z * z;
   gs.gx = (q - p) * (1 - b) + (s - r) * b + lean.x;
   gs.gz = (r - p) * (1 - a) + (s - q) * a + lean.z;
   return gs;
 }
 
-/** Whether the floor at a point is a storey or more above height `y`: a wall, for whoever stands below it. Only in the depths: elsewhere a steep bank is still a slope. @param {number} x @param {number} z @param {number} y */
-export const isAbove = (x, z, y) => isOverLava() && isFloor(x, z) && ground(x, z).h - y > STOREY;
-
 /** On two platforms of the depths: what goes off on one doesn't reach the other. @param {{x: number, z: number}} a @param {{x: number, z: number}} b */
-export const areApart = (a, b) => isOverLava() && roomAt(a.x, a.z) !== roomAt(b.x, b.z);
+export function areApart(a, b) {
+  if (!isOverLava()) return false;
+  const [p, q] = [roomAt(a.x, a.z), roomAt(b.x, b.z)];
+  return p >= 0 && q >= 0 && p !== q;
+}
+
+const LIP = 0.3; // metres
+/** Is there a higher platform at x, z, for something at `from` whose foot is at `y`? Then it is a wall. @param {{x: number, z: number}} from @param {number} x @param {number} z @param {number} y */
+export function isUpLedge(from, x, z, y) {
+  if (!isOverLava() || !isFloor(x, z)) return false;
+  return ground(x, z).h - y > (areApart(from, { x, z }) ? LIP : STOREY);
+}
 
 /* ---------- Pits, columns and terrain ---------- */
 
@@ -195,25 +214,26 @@ export const nearBowl = (x, z, r) => shown.bowls.some(bowl => Math.hypot(bowl.x 
 
 export const rims = () => shown.rims; // round the platforms, piece by piece
 /** Platforms with rims instead of walls, and lava all round: the depths. */
-export const isOverLava = () => shown.rims.length > 0;
+export const isOverLava = () => hasLedges;
 /** Which piece stands on the line `at` across axis `a`, at `along`: its place in `rims()`, or -1. @param {string} a @param {number} at @param {number} along */
 export const rimAt = (a, at, along) =>
   shown.rims.findIndex(r => r.a === a && Math.abs(r.at - at) < 0.1 && along >= r.from && along < r.to);
 
-/** Does a corner of the grid belong to the floor of another room? The next platform can begin right where a drop ends. @param {number} x @param {number} z @param {number} room */
-const isOfOther = (x, z, room) =>
-  [[0, 0], [-1, 0], [0, -1], [-1, -1]].some(([a, b]) => ![-1, room].includes(roomAt(x + a + 0.5, z + b + 0.5))); // prettier-ignore
+/** May a drop beside platform `room` take over this cell? The void, and what is beside a higher platform, but no floor. @param {number} x @param {number} z @param {number} room */
+const isForDrop = (x, z, room) =>
+  !isFloor(x, z) || roomAt(x, z) === room || (roomAt(x, z) < room && !!inPit(x, z)?.overLava);
 
 /** The grid goes on over a drop, as level as the platform, so that everything can move there and fall. @param {import('../../types/world').Rim} rim @param {import('./plan.js').Box} drop */
-function openGrid(rim, { x0, x1, z0, z1 }) {
+function openGrid({ a, at, rm }, { x0, x1, z0, z1 }) {
+  const cells = [];
+  const around = [[0, 0], [-1, 0], [0, -1], [-1, -1]]; // prettier-ignore
   for (let z = z0; z <= z1; z++)
     for (let x = x0; x <= x1; x++) {
-      if ((rim.a === 'x' ? x : z) !== rim.at && !isOfOther(x, z, rim.rm))
-        H[(z + HALF) * (N + 1) + x + HALF] = D.rooms[rim.rm].y;
-      if (x === x1 || z === z1) continue;
-      F[cellIndex(x, z)] = 1;
-      RID[cellIndex(x, z)] = rim.rm;
+      const isFree = around.every(([i, j]) => isForDrop(x + i + 0.5, z + j + 0.5, rm));
+      if ((a === 'x' ? x : z) !== at && isFree) H[(z + HALF) * (N + 1) + x + HALF] = D.rooms[rm].y;
+      if (x < x1 && z < z1 && isForDrop(x + 0.5, z + 0.5, rm)) cells.push(cellIndex(x, z));
     }
+  for (const k of cells) [F[k], RID[k]] = [1, rm];
 }
 
 /** A hard hit on a piece of rim: the first cracks it, the next breaks it, and a boost breaks it at once. @param {number} i its place in `rims()` @param {boolean} isBoost @returns {'held' | 'cracked' | 'broke'} */

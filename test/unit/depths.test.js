@@ -45,7 +45,9 @@ test('every edge of every platform has one piece of rim, on the edge', () => {
     for (const rim of level.rims()) {
       const middle = (rim.from + rim.to) / 2;
       const [inside, outside] = [across(rim, middle, 0.5), across(rim, middle, -0.9)];
-      const isWall = !level.isFloor(...outside) || level.isAbove(...outside, level.ground(...inside).h);
+      const isWall =
+        !level.isFloor(...outside) ||
+        level.isUpLedge({ x: inside[0], z: inside[1] }, ...outside, level.ground(...inside).h);
       assert.ok(level.isFloor(...inside) && isWall);
     }
   }
@@ -292,8 +294,8 @@ test('from below a ledge is a wall, from above it is open', () => {
     bounceOffEdges(M, /** @type {any} */ (now));
     return M[flat ? 'vx' : 'vz'];
   };
-  assert.ok(roll(1.1, 0.6, -10) > 0, 'thrown back');
-  assert.equal(roll(1.1, 9, -10), -10, 'over it');
+  assert.ok(roll(0.5, 0.6, -10) > 0, 'thrown back');
+  assert.equal(roll(0.5, 9, -10), -10, 'over it');
   assert.equal(roll(-0.3, 0.6, 10), 10, 'off it');
 });
 
@@ -346,7 +348,7 @@ test('the platforms float: air under each edge, and a rim at the foot of every l
       if (isHere) lowest = Math.min(lowest, position.getY(k));
     }
     assert.ok(lowest < a.y - 1 && lowest > b.y + 4, `${a.y - lowest} metres of rock`);
-    const foot = level.rims()[flat ? level.rimAt('x', x0 + 1, z0 + 2) : level.rimAt('z', z0 + 1, x0 + 2)];
+    const foot = level.rims()[flat ? level.rimAt('x', x0, z0 + 2) : level.rimAt('z', z0, x0 + 2)];
     assert.ok(foot.holds && foot.rm === b.id);
   }
 });
@@ -395,12 +397,87 @@ test('nothing gets up a ledge: not loot, not small marbles, not a power-up, not 
       /** @type {any} */ ({ marble: { x: 999, y: 0, z: 999, fall: 0 }, you: { radius: 0.6 }, groundY }),
     );
   assert.notEqual(level.roomAt(coin.x, coin.z), upstairs);
+  assert.ok(coin.y < y + 1, 'nor hangs in the air');
   assert.ok(level.areApart({ x, z }, { x: upX, z: upZ }) && !level.areApart({ x, z }, { x: x + 0.5, z }));
   seeded(3, () => {
     for (let i = 0; i < 60; i++) {
       powerups.clearPowerups();
       if (!powerups.appear(/** @type {any} */ ({ x, z }), { isLow: false })) continue;
-      for (const lying of powerups.views()) assert.ok(!level.isAbove(lying.x, lying.z, y));
+      for (const lying of powerups.views()) assert.ok(!level.isUpLedge({ x, z }, lying.x, lying.z, y));
     }
   });
+});
+
+test('a ledge is a clean drop: right beside it the lower platform is level', () => {
+  enter(10);
+  const { at } = underLedge();
+  const [{ a, b }] = level.halls();
+  assert.ok(Math.abs(level.ground(...at(-0.05)).h - a.y) < 0.01);
+  for (const by of [0.05, 0.5, 0.95]) {
+    const { h, gx, gz } = level.ground(...at(by));
+    assert.deepEqual([h, gx, gz], [b.y, 0, 0]);
+  }
+});
+
+test('gaps on two platforms that lie side by side both open, whichever breaks first', () => {
+  const overlaps = (p, q) => p.x0 < q.x1 && q.x0 < p.x1 && p.z0 < q.z1 && q.z0 < p.z1;
+  let count = 0;
+  for (let seed = 0; seed < 8; seed++) {
+    enter(10, seed);
+    const all = breakable().map(i => ({ i, ...level.rims()[i] }));
+    const pairs = all.flatMap(p => all.filter(q => q.rm > p.rm && overlaps(p.drop, q.drop)).map(q => [p, q]));
+    for (const pair of pairs)
+      for (const order of [pair, [...pair].reverse()]) {
+        enter(10, seed);
+        for (const { i } of order) assert.ok(level.breakRim(i));
+        count++;
+        const [, low] = pair;
+        const [inside, over] = [0.5, -0.5].map(by => across(low, (low.from + low.to) / 2, by));
+        const from = { x: inside[0], z: inside[1] };
+        assert.ok(level.isFloor(...over) && !level.isUpLedge(from, ...over, level.ground(...inside).h));
+      }
+  }
+  assert.ok(count > 10);
+});
+
+test('out through a gap beside a higher platform you stop at its side, and are not lifted onto it', () => {
+  let count = 0;
+  for (let seed = 0; seed < 8; seed++) {
+    enter(10, seed);
+    for (const i of breakable()) level.breakRim(i);
+    for (const { x0, x1, z0, z1 } of level.pits().filter(p => p.overLava))
+      for (const [x, z, vx, vz] of [
+        [x0, z0, -1, 0],
+        [x1, z0, 1, 0],
+        [x0, z0, 0, -1],
+        [x0, z1, 0, 1],
+      ]) {
+        const from = { x: x + (vx ? -0.3 * vx : 0.5), z: z + (vz ? -0.3 * vz : 0.5) };
+        const y = level.ground(from.x, from.z).h;
+        if (!level.isUpLedge(from, from.x + 0.6 * vx, from.z + 0.6 * vz, y)) continue;
+        const M = /** @type {any} */ ({ ...from, y: y + 0.6, vx: vx * 9, vy: 0, vz: vz * 9 });
+        bounceOffEdges(M, /** @type {any} */ ({ radius: 0.6 }));
+        assert.ok(M.vx * vx + M.vz * vz <= 0);
+        count++;
+      }
+  }
+  assert.ok(count > 5, `${count}`);
+});
+
+test('a gap that begins below a higher platform never lifts you either, though it is all one platform', () => {
+  let count = 0;
+  const check = (x, z) => {
+    const [here, there] = [level.ground(x, z).h, level.ground(x + 1, z).h];
+    if (Math.abs(here - there) < 3) return;
+    const [low, high] = here < there ? [x, x + 1] : [x + 1, x];
+    assert.ok(level.isUpLedge({ x: low, z }, high, z, Math.min(here, there)));
+    count++;
+  };
+  for (let seed = 0; seed < 8; seed++) {
+    enter(10, seed);
+    for (const i of breakable()) level.breakRim(i);
+    for (const { x0, x1, z0, z1 } of level.pits().filter(p => p.overLava))
+      for (let x = x0 + 0.5; x < x1 - 1; x++) for (let z = z0 + 0.5; z < z1; z++) check(x, z);
+  }
+  assert.ok(count > 5, `${count}`);
 });

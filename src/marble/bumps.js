@@ -1,6 +1,6 @@
 // The marble against walls and columns: stone gives some speed back, flat walls most of it, vines throw it, webs catch it.
 import { relic } from '../pickups/relics.js';
-import { inCol, inPit, isAbove, isFloor, rimAt, size, strikeRim } from '../world/level.js';
+import { inCol, inPit, isUpLedge, isFloor, rimAt, size, strikeRim } from '../world/level.js';
 import { COLUMN_HEIGHT } from '../world/physics.js';
 import * as sling from '../world/sling.js';
 import { springSpeed, strike, stripAt, tryThrow } from '../world/surfaces.js';
@@ -32,11 +32,11 @@ export function bounceOffEdges(M, now) {
   return AXES.some(axis => bounceOffEdge(M, axis, now));
 }
 
-/** Past a broken rim there is no stone to hit, only the end of the grid: from there it goes straight down. @param {Marble} M @param {number} radius */
+/** Past a broken rim there is no stone to hit, only the end of the grid or a higher platform: from there it goes straight down. @param {Marble} M @param {number} radius */
 function stopPastRim(M, radius) {
   for (const axis of AXES) {
     const at = touching(M, axis, Math.sign(M[axis.va]) * radius);
-    if (!isFloor(at.x, at.z)) M[axis.va] = 0;
+    if (!isFree(M, at, radius)) M[axis.va] = 0;
   }
   return false;
 }
@@ -44,8 +44,8 @@ function stopPastRim(M, radius) {
 /** Where it touches a wall that way. @param {Marble} M @param {Axis} axis @param {number} by metres */
 const touching = ({ x, y, z }, { a }, by) => (a === 'x' ? { x: x + by, y, z } : { x, y, z: z + by });
 
-/** Floor it can roll onto, not the void or a platform a storey up. @param {{x: number, y: number, z: number}} at @param {number} radius */
-const isFree = ({ x, y, z }, radius) => isFloor(x, z) && !isAbove(x, z, y - radius);
+/** Floor it can roll onto, not the void or a higher platform. @param {Marble} M @param {{x: number, z: number}} at @param {number} radius */
+const isFree = (M, { x, z }, radius) => isFloor(x, z) && !isUpLedge(M, x, z, M.y - radius);
 
 /** @param {Marble} M @param {Axis} axis @param {Rolling} now */
 function bounceOffEdge(M, axis, now) {
@@ -53,7 +53,7 @@ function bounceOffEdge(M, axis, now) {
   const { radius } = now;
   const way = Math.sign(M[va]);
   const at = touching(M, axis, way * radius);
-  if (!way || isFree(at, radius)) return false;
+  if (!way || isFree(M, at, radius)) return false;
   const v = Math.abs(M[va]);
   const off = a === 'x' ? { nx: -way, nz: 0 } : { nx: 0, nz: -way };
   const strip = stripAt(a, at[a], M[along], way);
