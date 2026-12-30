@@ -74,7 +74,7 @@ export function rimShape(rims) {
 export function rockShape() {
   const half = size() / 2;
   const faces = new Triangles();
-  const isRock = (x, z) => isFloor(x, z) && !inPit(x, z)?.open;
+  const isRock = (x, z) => isFloor(x, z) && !inPit(x, z)?.overLava;
   const depth = (x, z) => SHALLOW + (DEEP - SHALLOW) * roughness(x, z);
   /** From one corner of the floor to the next. */
   const cliff = ([x0, z0], [x1, z1]) => {

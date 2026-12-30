@@ -1,6 +1,6 @@
 // The shape of the floor: checkered slabs, ramps in their own colours, and the shafts of the holes.
 import * as THREE from 'three';
-import { corner, isFloor, isRamp, pits, rims, size } from '../world/level.js';
+import { corner, isFloor, isOverLava, isRamp, pits, size } from '../world/level.js';
 import { Triangles } from './triangles.js';
 
 const SHAFT = 6; // metres the walls of a hole go down
@@ -22,8 +22,8 @@ function addHole(faces, { x0, x1, z0, z1, y, exit }) {
   side(d, a, DARK_SIDE);
   /** @returns {import('./triangles.js').Point} */
   const bottom = ([x, , z]) => [x, y - SHAFT + 0.1, z];
-  const isOverLava = rims().length > 0;
-  const glow = exit ? (isOverLava ? COLD_GLOW : EXIT_GLOW) : isOverLava ? LAVA : BOTTOM;
+  const [below, wayOut] = isOverLava() ? [LAVA, COLD_GLOW] : [BOTTOM, EXIT_GLOW];
+  const glow = exit ? wayOut : below;
   faces.quad(bottom(a), bottom(d), bottom(c), bottom(b), glow);
 }
 
@@ -57,6 +57,6 @@ export function floorShape(colours) {
     }
   }
   const rock = colour(colours.slabs[1]).multiplyScalar(0.45);
-  for (const p of pits().filter(pit => !pit.open)) p.gap ? addGap(faces, p, rock) : addHole(faces, p);
+  for (const p of pits().filter(pit => !pit.overLava)) p.gap ? addGap(faces, p, rock) : addHole(faces, p);
   return faces.geometry();
 }

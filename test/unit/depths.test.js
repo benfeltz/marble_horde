@@ -8,6 +8,7 @@ import { DROP } from '../../src/depths/rims.js';
 import { rocksShape } from '../../src/depths/sea.js';
 import { rockShape } from '../../src/depths/shapes.js';
 import * as boost from '../../src/marble/boost.js';
+import { bounceOffEdges } from '../../src/marble/bumps.js';
 import { seeded } from '../../src/util.js';
 import { isBossFloor } from '../../src/world/boss-floors.js';
 import { dungeonWorld } from '../../src/world/dungeon.js';
@@ -77,10 +78,13 @@ test('break them all: you can fall beside every platform, and still not cross to
       const rim = level.rims()[i];
       const middle = (rim.from + rim.to) / 2;
       const over = across(rim, middle, -1);
-      assert.ok(rim.broken && level.isFloor(...over) && level.inPit(...over)?.open);
-      assert.ok(!level.inPit(...across(rim, middle, 0.5))?.open);
+      assert.ok(rim.broken && level.isFloor(...over) && level.inPit(...over)?.overLava);
+      assert.ok(!level.inPit(...across(rim, middle, 0.5))?.overLava);
       const beyond = across(rim, middle, -DROP - 0.5);
-      assert.ok(!level.isFloor(...beyond) || level.inPit(...beyond)?.open, 'never onto a bridge or another platform');
+      assert.ok(
+        !level.isFloor(...beyond) || level.inPit(...beyond)?.overLava,
+        'never onto a bridge or another platform',
+      );
     }
     enter(floor, seed);
     assert.equal(level.pits().length, was, 'a new floor is whole');
@@ -172,4 +176,58 @@ test('the rock hangs below the floor, and the rocks in the lava never reach it',
   const rocks = rocksShape();
   assert.ok(rocks.attributes.position.count > 200);
   assert.ok([...rocks.attributes.position.array].every(Number.isFinite));
+});
+
+/** The marble with its edge just past a rim, going `into` it, and what it would touch off. */
+function hitting(rim, into, by = 0.4) {
+  const [x, z] = across(rim, (rim.from + rim.to) / 2, by);
+  const speed = -rim.in * into;
+  const M = /** @type {any} */ ({ x, y: 0, z, vx: 0, vy: 0, vz: 0, [rim.a === 'x' ? 'vx' : 'vz']: speed });
+  const did = [];
+  const feel = { wall: () => did.push('wall'), rimBreak: () => did.push('break') };
+  const now = /** @type {any} */ ({
+    radius: 0.45,
+    time: () => 5,
+    feel,
+    doing: { brokeRim() {} },
+    settings: { top: 14 },
+  });
+  bounceOffEdges(M, now);
+  return { M, did };
+}
+
+test('a graze breaks nothing and leaves you your boost for the real hit; a hard one breaks it once', () => {
+  enter(10);
+  const [i, j] = breakable();
+  boost.refill();
+  hitting(level.rims()[i], 20);
+  assert.ok(!level.rims()[i].broken, 'fast, but no boost');
+  boost.forTests.boosted(5);
+  assert.deepEqual(hitting(level.rims()[i], 3).did, ['wall']);
+  assert.deepEqual(hitting(level.rims()[i], 20).did, ['wall', 'break']);
+  assert.ok(level.rims()[i].broken);
+  hitting(level.rims()[j], 20);
+  assert.ok(!level.rims()[j].broken, 'it was used up');
+});
+
+test('past a broken rim there is no wall in the air', () => {
+  enter(10);
+  const [i] = breakable();
+  level.breakRim(i);
+  const rim = level.rims()[i];
+  const { M, did } = hitting(rim, 25, 0.4 - DROP);
+  assert.deepEqual([did, Math.abs(M.vx), Math.abs(M.vz)], [[], 0, 0]);
+});
+
+test('over a drop the grid goes on, as high as the platform and in the same room', () => {
+  enter(10);
+  const [i] = breakable();
+  const rim = level.rims()[i];
+  const middle = (rim.from + rim.to) / 2;
+  const edge = level.ground(...across(rim, middle, 0.01)).h;
+  level.breakRim(i);
+  for (const by of [-0.5, -2, -3.5]) {
+    assert.ok(Math.abs(level.ground(...across(rim, middle, by)).h - edge) < 0.05);
+    assert.equal(level.roomAt(...across(rim, middle, by)), rim.rm);
+  }
 });

@@ -1,5 +1,5 @@
 // One step for every enemy: walk, push apart, meet the edges, then meet the marble.
-import { ground, inCol, inPit, isFloor, isGap, hasRooms, roomAt } from '../world/level.js';
+import { ground, inCol, inPit, isFloor, hasRooms, roomAt } from '../world/level.js';
 import { DRIFT, waterAt } from '../sewers/water.js';
 import { iceAt, mudAt, strike, vineAt } from '../world/surfaces.js';
 import { stepBoss } from './boss/boss.js';
@@ -149,10 +149,11 @@ function move(e, walk, way, dt, game) {
   return true;
 }
 
-/** It never walks into a gap by itself, but can be thrown in. @param {Enemy} e @param {Walk} walk */
+/** It never walks into a gap or off a broken rim by itself, but can be thrown in. A charging ram can be lured over a rim. @param {Enemy} e @param {Walk} walk */
 function isAtGap(e, { mx, mz }) {
   const v = Math.hypot(mx, mz) || 1;
-  return isGap(e.x + (mx / v) * EDGE, e.z + (mz / v) * EDGE);
+  const ahead = inPit(e.x + (mx / v) * EDGE, e.z + (mz / v) * EDGE);
+  return !!ahead?.gap || (!!ahead?.overLava && e.st !== 'run');
 }
 
 /** True if the edge stopped it. @param {Enemy} e @param {Walk} walk */

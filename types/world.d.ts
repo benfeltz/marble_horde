@@ -6,7 +6,7 @@ export interface Pit extends Box {
   /** the hole to the next floor */
   exit?: boolean;
   /** beside a platform whose rim has broken off: lava far below, and no walls */
-  open?: boolean;
+  overLava?: boolean;
   /** a corridor without a floor, under a track. It is as high as the corridor would be, so it slopes, and enemies stop at its edge */
   gap?: boolean;
   /** of a gap: the corridor runs along x */
@@ -36,7 +36,7 @@ export interface Strip { a: string; at: number; in: number; from: number; to: nu
 export interface Patch { x: number; z: number; r: number; rm?: number }
 
 /** A piece of the rim round a platform. `a`: the axis across it, `at`: where it stands on that axis, `in`: which way is onto the platform, `from`, `to`: along it. `holds`: nothing breaks it. */
-export interface Rim { a: string; at: number; in: number; from: number; to: number; rm: number; holds: boolean; broken?: boolean }
+export interface Rim { a: string; at: number; in: number; from: number; to: number; rm: number; holds: boolean; broken?: boolean; drop?: Box }
 /** A fire bowl of the depths. */
 export interface Bowl { x: number; z: number; r: number; rm: number }
 

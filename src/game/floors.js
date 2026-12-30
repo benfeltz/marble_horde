@@ -62,8 +62,8 @@ function fill() {
 
 /** A new floor as this part of the dungeon has it. @returns {import('../../types/world').World} */
 function layFloor() {
+  if (isDepthsFloor(run.floor)) return depthsWorld(run.floor);
   const look = lookOf(run.floor);
-  if (isDepthsFloor(run.floor)) return { ...depthsWorld(run.floor), ...look };
   const isSewer = !!look?.dark;
   const plan = isMineFloor(run.floor) ? mineWorld(run.floor) : dungeonWorld(run.floor, { hasPipes: isSewer });
   const world = { ...plan, ...look };
