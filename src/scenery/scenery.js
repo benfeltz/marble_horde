@@ -164,8 +164,9 @@ export class Scenery {
   /** A platform's rim was hit hard: a piece cracks or falls, or the chain it hangs from does, with all it held. @param {number} i its place in `rims()` @param {'cracked' | 'broke'} end @param {number} time */
   hitRim(i, end, time) {
     const { chain } = rims()[i];
-    if (end === 'cracked') return chain === undefined ? this.rim.crack(i) : this.chains.crack(chain);
-    if (chain === undefined) return this.rim.drop(i, time);
+    if (chain === undefined) return end === 'cracked' ? this.rim.crack(i) : this.rim.drop(i, time);
+    this.chains.glow();
+    if (end === 'cracked') return;
     this.chains.drop(chain, time);
     rims().forEach((rim, k) => rim.chain === chain && this.rim.drop(k, time));
   }

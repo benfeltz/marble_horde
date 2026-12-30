@@ -26,6 +26,8 @@ test('every platform hangs from chains at its edge, nearly always two or more, a
       for (const { x, z, ux, uz } of ofRoom(id).map(k => level.chains()[k])) {
         assert.ok(Math.abs(x - cx) === hx || Math.abs(z - cz) === hz);
         assert.ok(Math.abs(Math.hypot(ux, uz) - 1) < 1e-9);
+        const isNearest = x === cx + hx && z === cz + hz;
+        assert.ok(!isNearest || (ux > 0.5 && uz > 0.5), 'none crosses the screen in front of you');
         for (let by = 1; by < OUT; by++) {
           const over = level.roomAt(x + ux * by, z + uz * by);
           assert.ok(over < 0 || over > id, 'no higher platform in its way');
@@ -54,11 +56,16 @@ test('two boosts break a chain, and all the rim it held goes with it; rolling in
   assert.equal(level.chains()[k].strength, 0, 'as you left it');
 });
 
-test('the last chain of a platform always holds', () => {
+test('the last chain of a platform always holds, and shows it', () => {
   enter();
-  const mine = ofRoom(0).filter(k => heldBy(k).length);
-  const ends = mine.map(k => [level.strikeRim(heldBy(k)[0], true), level.strikeRim(heldBy(k)[0], true)][1]);
-  assert.deepEqual(ends, [...mine.slice(1).map(() => 'broke'), 'held']);
+  const mine = ofRoom(0);
+  const hit = k => level.strikeRim(heldBy(k)[0], true);
+  const last = mine.at(-1);
+  assert.equal(hit(last), 'cracked');
+  const ends = mine.slice(0, -1).map(k => [hit(k), hit(k)][1]);
+  assert.ok(ends.every(end => end === 'broke'));
+  assert.equal(level.chains()[last].strength, STRENGTH, 'and no longer looks as if it will break');
+  assert.deepEqual([hit(last), hit(last)], ['held', 'held']);
 });
 
 test('platforms have no hills, ramps or bowls: level from edge to edge', () => {

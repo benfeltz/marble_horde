@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { chains, isOverLava, rooms } from '../world/level.js';
 import { clamp } from '../util.js';
-import { OUT, UP } from './chains.js';
+import { OUT, STRENGTH, UP } from './chains.js';
 import { CRACKED } from './shapes.js';
 import { STEP } from './staircase.js';
 
@@ -29,6 +29,8 @@ export class ChainArt {
   #anchors = null;
   /** @type {{k: number, since: number}[]} */
   #falling = [];
+  /** @type {THREE.Material | null} */
+  #iron = null;
   /** @type {number[]} */
   #seen = [];
   #at = new THREE.Matrix4();
@@ -61,16 +63,15 @@ export class ChainArt {
     this.#makeMeshes(chains().length);
     chains().forEach(({ strength }, k) => {
       for (let i = 0; i < LINKS; i++) this.#links.setColorAt(k * LINKS + i, NEAR.clone().lerp(FAR, i / LINKS));
-      this.#anchors.setColorAt(k, NEAR);
       this.#lay(k, strength > 0 ? 0 : FALLS);
-      if (strength === 1) this.crack(k);
     });
+    this.glow();
   }
 
   /** @param {number} count chains */
   #makeMeshes(count) {
-    const iron = new THREE.MeshStandardMaterial({ color: '#a9adc6', roughness: 0.6, metalness: 0.15 });
-    const link = new THREE.TorusGeometry(0.42, 0.14, 5, 9).scale(1, 1.45, 1);
+    const iron = (this.#iron ??= new THREE.MeshStandardMaterial({ color: '#a9adc6', roughness: 0.6, metalness: 0.15 }));
+    const link = new THREE.TorusGeometry(0.42, 0.14, 4, 7).scale(1, 1.45, 1);
     this.#links = new THREE.InstancedMesh(link, iron, count * LINKS);
     this.#anchors = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.75, 0.95, ANCHOR.high, 8), iron, count);
     this.#anchors.castShadow = true;
@@ -80,9 +81,9 @@ export class ChainArt {
     }
   }
 
-  /** It glows. @param {number} k its place in `chains()` */
-  crack(k) {
-    this.#anchors.setColorAt(k, CRACKED);
+  /** The cracked ones glow. */
+  glow() {
+    chains().forEach(({ strength }, k) => this.#anchors.setColorAt(k, strength < STRENGTH ? CRACKED : NEAR));
     this.#anchors.instanceColor.needsUpdate = true;
   }
 

@@ -1,6 +1,7 @@
 // The level you are on. This file keeps its data; everyone else asks or tells it through these functions.
 // Layouts handed out are frozen: writing to one is an error. What changes while you play is asked for by room id.
 import { clamp } from '../util.js';
+import { STRENGTH } from '../depths/chains.js';
 import { moodOf } from './looks.js';
 import { STOREY } from './physics.js';
 
@@ -240,13 +241,16 @@ function openGrid({ a, at, rm }, { x0, x1, z0, z1 }) {
 /** What the platforms hang from. */
 export const chains = () => shown.chains;
 
-/** Only a boost hurts a chain. When it goes, so does the rim it held up. The last one of a platform always holds. @param {number} k its place in `chains()` @param {boolean} isBoost @returns {'held' | 'cracked' | 'broke'} */
+/** Only a boost hurts a chain. When it goes, so does the rim it held up. The last one of a platform always holds, and doesn't look as if it won't. @param {number} k its place in `chains()` @param {boolean} isBoost @returns {'held' | 'cracked' | 'broke'} */
 function strikeChain(k, isBoost) {
   const chain = WORLD.chains[k];
   const others = WORLD.chains.filter(c => c !== chain && c.rm === chain.rm && c.strength > 0);
-  if (!isBoost || (chain.strength === 1 && !others.length)) return 'held';
+  if (!isBoost || !others.length) return 'held';
   chain.strength--;
-  if (!chain.strength) WORLD.rims.forEach((rim, i) => rim.chain === k && breakRim(i));
+  if (!chain.strength) {
+    WORLD.rims.forEach((rim, i) => rim.chain === k && breakRim(i));
+    if (others.length === 1) others[0].strength = STRENGTH;
+  }
   shown = { ...shown, chains: list(WORLD.chains, copy) };
   layouts.set(WORLD, shown);
   return chain.strength ? 'cracked' : 'broke';

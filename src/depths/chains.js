@@ -20,17 +20,13 @@ function isClear(rooms, { rm, x, z, ux, uz }) {
   return true;
 }
 
-/** Straight away from the corner if it can, else along one side. @param {Room} room @returns {Place[]} */
+/** Straight away from the corner if it can, else along one side. Not at the corner nearest the camera: along a side it would hang in front of you there. @param {Room} room @returns {Place[]} */
 const cornersOf = ({ cx, cz, hx, hz }) =>
-  CORNERS.map(([sx, sz]) => ({
-    x: cx + sx * hx,
-    z: cz + sz * hz,
-    ways: [
-      [sx * Math.SQRT1_2, sz * Math.SQRT1_2],
-      [sx, 0],
-      [0, sz],
-    ],
-  }));
+  CORNERS.map(([sx, sz]) => {
+    const isNearest = sx > 0 && sz > 0;
+    const [away, ...aside] = [[sx * Math.SQRT1_2, sz * Math.SQRT1_2], [sx, 0], [0, sz]]; // prettier-ignore
+    return { x: cx + sx * hx, z: cz + sz * hz, ways: isNearest ? [away] : [away, ...aside] };
+  });
 
 /** Halfway along the two edges at the top of the screen, between two pieces of rim: there you see it from anywhere, and it hides nothing. @param {Room} room @param {readonly Rim[]} rims @returns {Place[]} */
 const middlesOf = ({ id, cx, cz, hx, hz }, rims) =>
