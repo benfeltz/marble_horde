@@ -164,6 +164,23 @@ test('until its armour has loaded one wears a cap', () => {
   assert.deepEqual([art.sheets.horde.n, shapes(scene)[3]], [2, 1]);
 });
 
+test('until the miners have loaded they are skeletons, never plain shapes', () => {
+  const miners = [0, 1].map(arm => foe({ body: 'miner', arm }));
+  const drawnBy = missing => {
+    const { art, scene } = newArt(id => !missing.includes(id));
+    art.draw(miners, now);
+    const { horde, armoured, miners: own } = art.sheets;
+    return [own?.n ?? 0, horde.n, armoured?.n ?? 0, shapes(scene)[0], shapes(scene)[3]];
+  };
+  assert.deepEqual(drawnBy([]), [2, 0, 0, 0, 0]);
+  assert.deepEqual(drawnBy(['sprite.miners']), [0, 1, 1, 0, 0]);
+  assert.deepEqual(drawnBy(['sprite.miners', 'sprite.armoured']), [0, 2, 0, 0, 1]);
+});
+
+test('every shooter that can have armour is painted in it', () => {
+  for (const { stats } of Object.values(SHOOTERS)) assert.equal(stats.armored, stats.armourRow !== undefined);
+});
+
 test('straw dummies and scarecrows have their own sheets', () => {
   const { art, shadows } = newArt(() => true);
   art.draw([foe({ dummy: true }), foe({ dummy: true, look: 2 }), foe({ dummy: true, look: 0, mode: 2 })], now);

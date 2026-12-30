@@ -1,5 +1,4 @@
 // The arena mode, the original game: one level and ever bigger waves, with a skill after each. Also the test room.
-import { TOUGH_FROM } from '../enemies/newcomers.js';
 import { FULL, openSpot } from '../enemies/placing.js';
 import * as roster from '../enemies/roster.js';
 import { marble } from '../marble/marble.js';
@@ -14,7 +13,7 @@ import { labWorld } from '../world/test-room.js';
 import { newEnemy } from './game.js';
 import { putDown } from './place.js';
 import { refreshBoard } from './report.js';
-import { assets, enterLevel } from './stage.js';
+import { enterLevel } from './stage.js';
 import { offerSkills } from './upgrades.js';
 
 /** The test rooms, by mode. */
@@ -23,7 +22,6 @@ let visits = 0; // to the mine: it shows its floors by turns
 
 export function nextWave() {
   startWave(tuning.horde, FULL);
-  if (run.wave + 1 >= TOUGH_FROM) assets.preload(['sprite.armoured']);
   say('Wave ' + run.wave, 1.3);
   refreshBoard();
 }

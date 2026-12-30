@@ -37,4 +37,8 @@ with sync_playwright() as p:
     T('the shut exit has doors on it',pg.evaluate('()=>[proto.lid.visible,proto.lid.children.length,!!proto.lid.children[0]?.material.map]'),lambda v:v==[True,1,True])
     T('one hat, the class one',pg.evaluate('''()=>Object.keys(proto.CLS).map(k=>{proto.setClass(k);proto.render();return proto.hats.on===k&&proto.hats.group.children.length===1})'''),lambda v:v==[True]*4)
     T('hat stays upright while the marble rolls',pg.evaluate('''()=>{const {M}=proto;proto.E.length=0;let low=1;for(let i=0;i<120;i++){proto.inp.keys.r=1;proto.update(1/60);proto.render();proto.hats.part.updateWorldMatrix(true,false);low=Math.min(low,proto.hats.part.matrixWorld.elements[5]/Math.hypot(...proto.hats.part.matrixWorld.elements.slice(4,7)))}proto.inp.keys.r=0;return +low.toFixed(2)}'''),lambda v:v>.85)
+    p2=b.new_page();asked=[];p2.on('request',lambda r:asked.append(r.url));p2.add_init_script("window.__manual=true;localStorage.setItem('marble-tune',JSON.stringify({lesson:0}))");p2.goto(serve());ready(p2);got=lambda:any('armoured.webp' in u for u in asked);seen=[]
+    p2.evaluate("()=>{proto.setMode('arena');proto.begin();for(let i=0;i<6;i++)proto.nextWave?.()}");p2.wait_for_timeout(150);seen.append(got())
+    for f in(1,2,3):p2.evaluate("f=>{proto.setMode('dungeon');if(f===1)proto.begin();else{proto.S.floor=f-1;proto.descend()}}",f);p2.wait_for_timeout(150);seen.append(got())
+    T('armour is fetched on floor 3, just before anyone wears it, and never for the arena',seen,lambda v:v==[False,False,False,True]);p2.close()
     T('no errors',errs,lambda v:v==[]);print('bad',bad);b.close();assert not bad

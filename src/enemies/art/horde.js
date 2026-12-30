@@ -29,7 +29,6 @@ const SHEETS = {
 const ROWS = { imp: [0, 2], bones: [1, 3], slime: [4, 5] };
 /** Metres a miner is taller, for the candle on top. */
 const CANDLE = 0.35;
-const TURRET = 6; // its row in armour
 /** @typedef {keyof typeof SHEETS} SheetName */
 
 /** Which picture an enemy has, and how tall it is, metres for one of size 1. @param {Pick<Enemy, 'kind' | 'big' | 'body' | 'arm'>} e @returns {{name: SheetName, row: number, tall: number}} */
@@ -39,8 +38,8 @@ export function pictureOf(e) {
     return { name: sheet, row, tall: h };
   }
   if (isShooter(e)) {
-    const { row, h } = SHOOTERS[e.kind].stats;
-    if (e.arm > 0) return { name: 'armoured', row: TURRET, tall: h };
+    const { row, h, armourRow } = SHOOTERS[e.kind].stats;
+    if (e.arm > 0 && armourRow !== undefined) return { name: 'armoured', row: armourRow, tall: h };
     return { name: 'shooters', row, tall: h };
   }
   const [size, tall] = e.big ? [1, 1.62] : [0, 1.75];
@@ -145,9 +144,11 @@ export class HordeArt {
 
   /** @param {Enemy} e @param {Now & {dt: number}} now */
   #addEnemy(e, now) {
-    let picture = pictureOf(e);
+    // until the miners have loaded they are skeletons, and until its armour has, one wears a cap
+    const like = e.body === 'miner' && !this.sheets.miners ? { ...e, body: /** @type {const} */ ('bones') } : e;
+    let picture = pictureOf(like);
     const hasCap = e.arm > 0 && !this.sheets[picture.name];
-    if (hasCap) picture = pictureOf({ ...e, arm: 0 }); // until its armour has loaded
+    if (hasCap) picture = pictureOf({ ...like, arm: 0 });
     const sheet = this.sheets[picture.name];
     if (sheet) this.#addPicture(sheet, picture, e, now, hasCap);
     else this.#addPlain(e, now);

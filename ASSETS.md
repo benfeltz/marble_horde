@@ -7,7 +7,7 @@
 | Id | What | Notes |
 | --- | --- | --- |
 | `sprite.horde` | every regular, big and elite enemy | 12x6 grid of 256px cells. Rows: imp, skeleton, big imp, big skeleton, slime, big slime. Columns: front, facing right, back, facing left; then the same four views for one step, then for the other (slimes: squashed, stretched) |
-| `sprite.armoured` | every enemy with armour, from floor 4 on | same layout and first six rows as `sprite.horde`, painted in steel, then the turret in silver and gold. Paint armour on the finished picture of the monster, so the poses stay the same; never lay a helmet over one |
+| `sprite.armoured` | every enemy with armour but the miners, from floor 4 on | same layout and first six rows as `sprite.horde`, painted in steel, then the turret in silver and gold. Paint armour on the finished picture of the monster, so the poses stay the same; never lay a helmet over one |
 | `sprite.miners` | the crowd of the mines: goblin miners | same layout, four rows: ordinary, big, then both in armour. A file of its own, so only runs with mines fetch it |
 | `sprite.ranged` | spitters and turrets | same layout. Toad: sit, gather, leap. Gargoyle: rest, aim, fire. `zoom` in the manifest is printed by the cutter |
 | `sprite.deep` | enemies that think for themselves | same layout, six rows. Knight: walk. Minotaur: stand, charge, gather. Spider: stand, crouch, leap. Mole: stand, burst up, dizzy. Snake: two sways. Caller: stand, glide, cast |
