@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
 import { widths } from '../../src/enemies/art/health-bars.js';
-import { fitOf } from '../../src/enemies/art/helmets.js';
 import { HordeArt, pictureOf, sizeOf, tintOf } from '../../src/enemies/art/horde.js';
 import { SHOOTERS, SPECIALS } from '../../src/enemies/kinds/index.js';
 import { hopOf, poseOf } from '../../src/enemies/kinds/poses.js';
@@ -93,6 +92,7 @@ test('without pictures they hop, unless they stand still', () => {
 test('every kind has a picture of its own', () => {
   const kinds = [{ kind: 'grunt' }, { kind: 'grunt', body: 'bones' }, { kind: 'grunt', big: true }, { kind: 'grunt', big: true, body: 'bones' }]; // prettier-ignore
   for (const kind of [...Object.keys(SPECIALS), ...Object.keys(SHOOTERS)]) kinds.push({ kind });
+  for (const body of ['slime', 'miner']) kinds.push({ kind: 'grunt', body }, { kind: 'grunt', big: true, body });
   const seen = kinds.map(e => pictureOf(e)).map(({ name, row }) => name + row);
   assert.equal(new Set(seen).size, kinds.length);
   assert.deepEqual(seen.slice(0, 4), ['horde0', 'horde1', 'horde2', 'horde3']);
@@ -126,24 +126,29 @@ test('the bar shows how much health is left, never quite nothing', () => {
   assert.equal(widths({ s: 4, hp: 1, mhp: 1 }).full, full * 2);
 });
 
-test('helmets fit the body they are on', () => {
-  const fits = [{}, { body: 'bones' }, { big: true }, { big: true, body: 'bones' }, { kind: 'turret' }].map(m => fitOf(foe(m))); // prettier-ignore
-  assert.equal(new Set(fits).size, 5);
+test('armour has a picture of its own, on the same row as without', () => {
+  for (const e of [{}, { big: true }, { body: 'bones' }, { body: 'slime', big: true }]) {
+    const [plain, armoured] = [0, 1].map(arm => pictureOf(foe({ ...e, arm })));
+    assert.deepEqual(armoured, { ...plain, name: 'armoured' });
+  }
+  const others = [{ kind: 'turret' }, { body: 'miner' }, { body: 'miner', big: true }];
+  const seen = others.flatMap(e => [0, 1].map(arm => pictureOf(foe({ ...e, arm })))).map(({ name, row }) => name + row);
+  assert.deepEqual(seen, ['shooters1', 'armoured6', 'miners0', 'miners2', 'miners1', 'miners3']);
 });
 
-test('with pictures: one each, a helmet for armour, a shadow, and a bar for the hurt', () => {
+test('with pictures: one each, one more in armour, a shadow, and a bar for the hurt', () => {
   const { art, scene, shadows, spat } = newArt(() => true);
   const kinds = [...Object.keys(SPECIALS), ...Object.keys(SHOOTERS), 'grunt'];
   const all = kinds.map(kind => foe({ kind }));
   all.push(foe({ arm: 1, hp: 1, mhp: 2 }), foe({ kind: 'boss' }), foe({ kind: 'mole', gone: true }));
   art.draw(all, now);
-  const { horde, shooters, specials, locals, extras, crows } = art.sheets;
-  assert.deepEqual([horde.n, shooters.n, specials.n, locals.n, extras.n, crows], [2, 2, 6, 6, 1, undefined]);
+  const { horde, armoured, shooters, specials, locals, extras, crows } = art.sheets;
+  assert.deepEqual([horde.n, armoured.n, shooters.n, specials.n, locals.n, crows], [1, 1, 2, 6, 6, undefined]);
   assert.deepEqual(shapes(scene).slice(0, 6), [0, 0, 0, 0, 1, 1]);
   assert.equal(shadows.length, 16);
   assert.deepEqual(spat, [extras]);
   art.draw([], now);
-  assert.deepEqual([horde.n, extras.n, ...shapes(scene).slice(0, 6)], [0, 0, 0, 0, 0, 0, 0, 0]);
+  assert.deepEqual([horde.n, armoured.n, ...shapes(scene).slice(0, 6)], [0, 0, 0, 0, 0, 0, 0, 0]);
 });
 
 test('without pictures: shapes, and a steel cap', () => {
@@ -153,10 +158,27 @@ test('without pictures: shapes, and a steel cap', () => {
   assert.deepEqual(spat, []);
 });
 
-test('a picture without the helmet sheet still wears a cap', () => {
+test('until its armour has loaded one wears a cap', () => {
   const { art, scene } = newArt(id => id === 'sprite.horde');
   art.draw([foe({ arm: 1 }), foe()], now);
   assert.deepEqual([art.sheets.horde.n, shapes(scene)[3]], [2, 1]);
+});
+
+test('until the miners have loaded they are skeletons, never plain shapes', () => {
+  const miners = [0, 1].map(arm => foe({ body: 'miner', arm }));
+  const drawnBy = missing => {
+    const { art, scene } = newArt(id => !missing.includes(id));
+    art.draw(miners, now);
+    const { horde, armoured, miners: own } = art.sheets;
+    return [own?.n ?? 0, horde.n, armoured?.n ?? 0, shapes(scene)[0], shapes(scene)[3]];
+  };
+  assert.deepEqual(drawnBy([]), [2, 0, 0, 0, 0]);
+  assert.deepEqual(drawnBy(['sprite.miners']), [0, 1, 1, 0, 0]);
+  assert.deepEqual(drawnBy(['sprite.miners', 'sprite.armoured']), [0, 2, 0, 0, 1]);
+});
+
+test('every shooter that can have armour is painted in it', () => {
+  for (const { stats } of Object.values(SHOOTERS)) assert.equal(stats.armored, stats.armourRow !== undefined);
 });
 
 test('straw dummies and scarecrows have their own sheets', () => {
@@ -199,19 +221,6 @@ test('a picture is as high as its enemy leaps, and as big as the manifest says',
   assert.ok(Math.abs(draw({ yo: 0 }, zoom).size / flat.size - 2) < 1e-5);
 });
 
-test('a helmet sits on the head and grows with its owner', () => {
-  const { extras, horde } = newDrawn({ arm: 1 }).sheets;
-  const [helmet, body] = [placed(extras.mesh), placed(horde.mesh)];
-  assert.ok(helmet.y > body.y - body.size && helmet.size < body.size);
-  assert.ok(placed(newDrawn({ arm: 1, s: 2 }).sheets.extras.mesh).size > helmet.size);
-});
-
-function newDrawn(more) {
-  const { art } = newArt(() => true);
-  art.draw([foe(more)], now);
-  return art;
-}
-
 test('health bars hang over the hurt, and never over the thrown or untouchable', () => {
   const bars = more => {
     const { art, scene } = newArt(() => true);
@@ -229,12 +238,11 @@ test('health bars hang over the hurt, and never over the thrown or untouchable',
     );
 });
 
-test('in the dark an enemy and its helmet are dim, but a flash is as bright as ever', () => {
+test('in the dark an enemy is dim, in armour or not, but a flash is as bright as ever', () => {
   const lightOf = more => {
     const { art } = newArt(() => true);
     art.draw([foe(more)], { ...now, light: () => 0.4 });
-    return ['horde', 'extras'].map(name => +art.sheets[name].mesh.instanceColor.array[0].toFixed(2));
+    return +art.sheets[more.arm ? 'armoured' : 'horde'].mesh.instanceColor.array[0].toFixed(2);
   };
-  assert.deepEqual(lightOf({ arm: 1 }), [0.4, 0.4]);
-  assert.equal(lightOf({ flash: 1 })[0], 1);
+  assert.deepEqual([lightOf({}), lightOf({ arm: 1 }), lightOf({ flash: 1 })], [0.4, 0.4, 1]);
 });

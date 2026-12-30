@@ -1,38 +1,15 @@
-// The helmet of an armoured enemy: a picture that turns with its owner, or a steel cap without it.
+// The steel cap of an armoured enemy, for as long as the picture of it in armour hasn't loaded.
 import * as THREE from 'three';
 import { isShooter } from '../kinds/index.js';
 import { HIT } from '../tints.js';
 import { Bodies, merged } from './plain-bodies.js';
 
 /** @typedef {import('../../../types/enemies').Enemy} Enemy */
-/** How the body is drawn: `tall` in metres, `up` off the floor, leaning by `turn`, seen from side `view` (see sprites.js), `s` its size now, `tint` as for a sheet. @typedef {{tall: number, up: number, turn: number, view: number, s: number, tint: [THREE.Color | null, number]}} Body */
+/** How the body is drawn: `tall` in metres, `up` off the floor, leaning by `turn`, `s` its size now. @typedef {{tall: number, up: number, turn: number, s: number}} Body */
 
-/** Per body: how far up it sits, how wide it is, and how far forward in a side view. All in body heights. */
-const FIT = {
-  turret: [0.8, 0.52, 0],
-  // the crowd: ordinary, big
-  imp: [
-    [0.79, 0.64, 0.06],
-    [0.8, 0.5, 0],
-  ],
-  bones: [
-    [0.79, 0.64, -0.04],
-    [0.79, 0.53, -0.02],
-  ],
-  slime: [
-    [0.7, 0.6, 0],
-    [0.7, 0.6, 0],
-  ],
-};
 const STEEL = new THREE.Color('#aab4c8');
 const X = new THREE.Vector3(1, 0, 0);
 const Z = new THREE.Vector3(0, 0, 1);
-
-/** @param {Pick<Enemy, 'kind' | 'big' | 'body'>} e */
-export function fitOf(e) {
-  if (e.kind === 'turret') return FIT.turret;
-  return FIT[e.body ?? 'imp'][e.big ? 1 : 0];
-}
 
 const cap = () =>
   merged([
@@ -60,16 +37,6 @@ export class Helmets {
   }
   end() {
     this.#caps.end();
-  }
-
-  /** @param {import('../../sprites.js').SpriteSheet} sheet @param {Enemy} e @param {Body} body @param {THREE.Quaternion} facing the camera */
-  addPicture(sheet, e, { tall, up, turn, view, tint }, facing) {
-    const [rise, girth, forward] = fitOf(e);
-    const side = view === 1 ? 1 : view === 3 ? -1 : 0;
-    const at = this.#middle(e, up, tall, facing);
-    this.#offset.set(side * forward * tall, (rise - 0.5) * tall, 0.12);
-    at.add(this.#offset.applyAxisAngle(Z, turn).applyQuaternion(facing));
-    sheet.pin(view, 0, at, girth * tall, girth * tall, facing, turn, ...tint);
   }
 
   /** A cap on the brow of a painted enemy, clear of the eyes. @param {Enemy} e @param {Body} body @param {THREE.Quaternion} facing */

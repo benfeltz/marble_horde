@@ -98,6 +98,8 @@ const looking = {
   get rangeS() { return hordeArt.sheets.shooters; },
   get specialS() { return hordeArt.sheets.specials; },
   get localS() { return hordeArt.sheets.locals; },
+  get armourS() { return hordeArt.sheets.armoured; },
+  get minerS() { return hordeArt.sheets.miners; },
   get extraS() { return hordeArt.sheets.extras; },
   get crowS() { return hordeArt.sheets.crows; },
   get bossS() { return bossArt.sheet; },

@@ -1,6 +1,6 @@
-// What flies off an enemy: sparks when it takes a hit, bones, straw or horns when it breaks. Looks only, and only near you.
+// What flies off an enemy: sparks when it takes a hit, bones, straw, horns or a miner's ore when it breaks. Looks only, and only near you.
 import * as THREE from 'three';
-import { BONE, HORN, SHARD, SKULL, SPARK as STALK } from '../../bits.js';
+import { BONE, HORN, SHARD, SKULL, STONE, SPARK as STALK } from '../../bits.js';
 
 const NEAR = 20; // metres
 const DUSTY = new THREE.Color('#e8d3b0');
@@ -36,6 +36,7 @@ function bodyPieces(bits, e, { x, y, z }, { dx, dz, force }, isClose) {
   if (e.body === 'slime') return;
   if (e.body === 'bones')
     return bits.chunks([BONE, BONE, SKULL], isClose ? 6 * size : 3, x, y, z, dx, dz, force, 0.72 * size);
+  if (e.body === 'miner') return bits.chunks([STONE], isClose ? 4 * size : 2, x, y, z, dx, dz, force, 0.6 * size);
   const isGrunt = e.kind === 'grunt';
   bits.chunks([HORN], isGrunt && isClose ? 2 : 0, x, y, z, dx, dz, force, 0.6 * size, isGrunt ? null : e.c);
 }

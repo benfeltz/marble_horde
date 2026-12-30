@@ -1,6 +1,6 @@
 // The kinds of enemy that think or shoot. Grunts, big ones and elites only walk and are made in newcomers.js; bosses are in ../boss/.
 // A new special: a file here, a line in THINKERS, a pose in poses.js, a colour in ../tints.js, and a row in the picture `sprite.deep` or `sprite.locals` with its zoom in the manifest.
-// A new shooter: a file here, a line in SHOOTERS, a pose, a colour, a row in `sprite.ranged` with its zoom in the manifest, how it wears a helmet (`FIT` in ../art/helmets.js), and its place where rooms are filled (../placing.js).
+// A new shooter: a file here, a line in SHOOTERS, a pose, a colour, a row in `sprite.ranged` with its zoom in the manifest, if it can have armor a row in `sprite.armoured` (`armourRow`), and its place where rooms are filled (../placing.js).
 // Either lives in a part of the dungeon: ../homes.js. How many share a room: ../company.js.
 import { hasRooms, roomAt } from '../../world/level.js';
 import { othersOf } from '../homes.js';
@@ -25,7 +25,7 @@ import * as wheelback from './wheelback.js';
 /** @typedef {import('../../../types/enemies').Way} Way */
 /**
  * What both have. `from`: the floor it starts on in a run without parts. `s`: size. `range`: how far it shoots, metres. `row`: in the picture sheet. `h`: height of the picture.
- * `fixed`: it never moves, hardly gives when hit, and is safe to touch. `armored`: deeper ones can have armor. @typedef {Readonly<{from: number, s: number, range: number, row: number, h: number, fixed: boolean, armored: boolean}>} ShooterStats */
+ * `fixed`: it never moves, hardly gives when hit, and is safe to touch. `armored`: deeper ones can have armor, painted on in `armourRow` of `sprite.armoured`. @typedef {Readonly<{from: number, s: number, range: number, row: number, h: number, fixed: boolean, armored: boolean, armourRow?: number}>} ShooterStats */
 /**
  * `from`: the floor it starts on in a run without parts; Infinity if it isn't in those. `sheet`: which picture sheet, `row`: where in it. `s`: size. `hp`, `sp`: health and speed against a grunt's 1. `h`: height of the picture.
  * `middle`: how far up the middle of its body is, for one that rolls, against `h`. `isWet`: it lives in water.

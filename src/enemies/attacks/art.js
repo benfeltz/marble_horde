@@ -145,7 +145,7 @@ export class AttackArt {
       at.position.set(a.x, a.y, a.z);
       const picture = WOBBLE[(time * 11 + a.tx * 3) & 3];
       const [tint, amount] = a.back ? [RETURNED, 0.7] : [null, 0];
-      sheet.pin(picture, 1, at.position, 1.45, 1.45, facing, this.#turnOf(a, facing), tint, amount);
+      sheet.pin(picture, 0, at.position, 1.45, 1.45, facing, this.#turnOf(a, facing), tint, amount);
     }
   }
 

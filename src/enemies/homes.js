@@ -2,7 +2,7 @@
 // A run without parts, and the arena mode, have no homes: there the floor number alone decides, as in kinds/index.js.
 
 /** Where you are: a part of the run, and which floor of it, from 1. @typedef {{kind: import('../run/biomes.js').Part['kind'], nth: number}} Home */
-/** What the crowd is: looks only. @typedef {'imp' | 'bones' | 'slime'} Body */
+/** What the crowd is: looks only. @typedef {'imp' | 'bones' | 'slime' | 'miner'} Body */
 /** For each floor of a part. `crowd`: more of the crowd, `others`: more of the kinds in kinds/. @typedef {{crowd: Body[], others: string[]}} Arrivals */
 
 /** @type {Readonly<Record<Home['kind'], readonly Arrivals[]>>} */
@@ -13,7 +13,7 @@ const HOMES = Object.freeze({
     { crowd: [], others: ['turret', 'hookhand'] },
   ],
   mine: [
-    { crowd: ['bones'], others: ['mole', 'wheelback'] },
+    { crowd: ['miner'], others: ['mole', 'wheelback'] },
     { crowd: [], others: ['spider', 'goblin'] },
     { crowd: [], others: ['minotaur'] },
   ],

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, test } from 'node:test';
 import * as THREE from 'three';
-import { BONE, HORN, SHARD, SKULL, SPARK as STRAW } from '../../src/bits.js';
+import { BONE, HORN, SHARD, SKULL, STONE, SPARK as STRAW } from '../../src/bits.js';
 import { showBreak, showHit } from '../../src/enemies/art/pieces.js';
 import * as powerups from '../../src/pickups/powerups.js';
 import { drawBossBar, drawPowerupBars, drawSpeedBar } from '../../src/screen/bars.js';
@@ -193,6 +193,7 @@ test('an enemy breaks into what it was made of', () => {
   const kinds = more => flying(bits => showBreak(bits, enemy(more), YOU, { vx: 5, vz: 0 }, 0)).kinds;
   assert.deepEqual(kinds({}), [HORN]);
   assert.deepEqual(kinds({ body: 'bones' }), [BONE, SKULL]);
+  assert.deepEqual(kinds({ body: 'miner' }), [STONE]);
   assert.deepEqual(kinds({ dummy: true }), [STRAW]);
   assert.deepEqual(kinds({ arm: 1 }), [HORN, SHARD]);
 });
