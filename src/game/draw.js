@@ -85,7 +85,7 @@ function drawThings() {
   const { time } = run;
   const facing = view.camera.quaternion;
   const enemies = roster.all();
-  stage.duelArt.draw(marble, { time, calm: CALM });
+  stage.duelArt.draw(marble, { time, calm: CALM, facing });
   stage.skillArt.draw(time);
   stage.pickupArt.draw(time, run.on);
   stage.ring.draw(FRAME);

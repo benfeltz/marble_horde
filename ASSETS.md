@@ -24,7 +24,7 @@
 | `sprite.drain` | the stones round a drain, under the water | from straight above like the fire bowl, 320px, transparent round it. Without it: a dark disc |
 | `sprite.grate` | the iron over a drain | `sprite.drain` again, the same size, with only the iron left: water shows between the bars. Without it there is no grate |
 | `sprite.bricks` | the vaults over the tunnels (`src/sewers/vaults.js`) | 256px, must tile, four bricks across and eight down, pale: the game tints it |
-| `sprite.firebowl`, `sprite.flames` | the depths' fire bowls | the bowl from straight above, 320px, transparent round it; four pictures of the flames in a row, 256px each, bottoms on one line. Without them: a dark square, and only the glow |
+| `sprite.firebowl`, `sprite.flames` | the depths' fire bowls; the flames also burn round the Heart | the bowl from straight above, 320px, transparent round it; four pictures of the flames in a row, 256px each, bottoms on one line. Without them: a dark square, and only the glow |
 | `sprite.spires` | the depths' columns | four jagged rocks side by side, 256px each, their feet 3px from the lower edge. Without it: the upper dungeon's columns |
 | `sprite.crags` | the rocks in the lava under the depths (`src/depths/sea.js`) | four in two rows, 512 by 384px each, seen from above at an angle, red at the foot. Without it: only lava |
 | `sprite.lesson` | the first room's floor carvings | 3x2 grid of 256px cells, gold on transparent. Top: phone, pair of arrows, hand. Bottom: tap rings, swipe arrow, empty. The game draws the dark groove and the glow. Without it there is no lesson |
