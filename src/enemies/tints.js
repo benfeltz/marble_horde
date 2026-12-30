@@ -18,7 +18,7 @@ export const TINT = {
   goblin: new THREE.Color('#e58a2e'),
   leech: new THREE.Color('#a63579'),
   plugfish: new THREE.Color('#f08a2c'),
-  slime: new THREE.Color('#7ddc2f'),
+  slime: new THREE.Color('#7f8232'),
   toad: new THREE.Color('#0f9d8f'),
   turret: new THREE.Color('#4a4f9c'),
   quick: new THREE.Color('#19b5d8'),

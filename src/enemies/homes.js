@@ -8,8 +8,8 @@
 /** @type {Readonly<Record<Home['kind'], readonly Arrivals[]>>} */
 const HOMES = Object.freeze({
   dungeon: [
-    { crowd: ['slime'], others: [] },
-    { crowd: ['bones'], others: ['gong'] },
+    { crowd: ['bones'], others: [] },
+    { crowd: [], others: ['gong'] },
     { crowd: [], others: ['turret', 'hookhand'] },
   ],
   mine: [
