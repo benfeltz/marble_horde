@@ -29,7 +29,7 @@ import { ring } from './stage.js';
 const looks = { shake, shakeTo, shakeAtLeast, say };
 const EFFECTS = { ...enemyFeel(looks), ...abilityFeel(looks), ...trackFeel(looks) };
 
-/** The floor whose enemies you meet: the one you are on, unless Tune says otherwise. */
+/** The floor your enemies are as tough as: the one you are on, unless Tune says otherwise. Which ones you meet is up to `home`. */
 export const monsterLevel = () => (run.mode === 'dungeon' && tuning.monsters) || run.floor;
 /** How tough new enemies are: that floor, and in the arena behind a gate its waves on top. */
 export const depth = () => (level.hasRooms() ? monsterLevel() + den.floorsDeeper() : 1);

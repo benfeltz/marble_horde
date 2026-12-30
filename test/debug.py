@@ -44,9 +44,9 @@ with sync_playwright() as p:
     assert not m.errs,m.errs
     p2=b.new_page();p2.add_init_script(TUNED(floor=9));p2.goto(url+'?debug');ready(p2)
     T('a run that skipped floors leaves no record, points, gold or hat',p2.evaluate("()=>{const P=proto,V=()=>JSON.stringify([P.SAVE.pts,P.SAVE.gold,P.SAVE.stats,P.SAVE.have]),a=V();P.setMode('dungeon');P.begin();P.gain(50);P.endRun('x');return V()===a}"),lambda v:v);p2.close()
-    # monsters of another floor, and the skills and boss rewards you ask for, instead of random ones
+    # monsters as tough as on another floor (which ones is up to the place), and the skills and boss rewards you ask for, instead of random ones
     GIVEN="()=>{const P=proto,V=()=>JSON.stringify([P.SAVE.pts,P.SAVE.gold,P.SAVE.stats]),a=V();P.setMode('dungeon');P.begin();const had=[P.S.floor,Object.entries(P.LV).filter(([,n])=>n).map(String).join(),Object.keys(P.RL).join(),P.S.max,P.E.some(e=>e.kind==='caller'||e.kind==='mole'||e.kind==='snake'),Math.max(...P.E.map(e=>e.mhp))>3];P.gain(50);P.endRun('x');return [...had,V()===a]}"
-    for q,tuned,want in (('?debug',{'monsters':12,'skill-tough':2,'skill-quake':1,'relic-greed':1},[1,'tough,2,quake,1','greed',7,True,True,True]),('?debug',{'monsters':1,'floor':8,'skill-heavy':1},[8,'heavy,1','',5,False,False,True]),('',{'monsters':12,'skill-tough':2},[1,'','',5,False,False,False])):
+    for q,tuned,want in (('?debug',{'monsters':12,'skill-tough':2,'skill-quake':1,'relic-greed':1},[1,'tough,2,quake,1','greed',7,False,True,True]),('?debug',{'monsters':1,'floor':8,'skill-heavy':1,'upper':0,'mines':0,'depths':0},[8,'heavy,1','',5,True,False,True]),('',{'monsters':12,'skill-tough':2},[1,'','',5,False,False,False])):
         p2=b.new_page();p2.on('pageerror',lambda e:er.append(str(e)));p2.add_init_script(TUNED(**tuned));p2.goto(url+q);ready(p2);T(f'{q or "a player"} with {tuned}',p2.evaluate(GIVEN),lambda v:v==want);p2.close()
     # Tune opens from the opening page too; only the sewers, from floor 4
     pg.click('#tuneGo');pg.wait_for_timeout(200);pg.screenshot(path='shots/tune.png')
