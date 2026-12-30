@@ -16,7 +16,7 @@ import { sfx, thump } from '../sound/play.js';
 import { rnd } from '../util.js';
 import { bossTier } from '../world/boss-floors.js';
 import * as level from '../world/level.js';
-import { canBeHit, game, monsterLevel, newEnemy, smash } from './game.js';
+import { canBeHit, game, home, monsterLevel, newEnemy, smash } from './game.js';
 import { refreshBoard } from './report.js';
 import { ring } from './stage.js';
 
@@ -24,8 +24,8 @@ import { ring } from './stage.js';
 
 const HALF = 3; // metres: smaller than this is half of one that split
 
-/** Every third floor, with one trait from each list. In the arena behind a gate it is at least as tough as the first. @param {import('../../types/world').Room} room @param {any} [traits] */
-export function spawnBoss(room, traits = rollBoss()) {
+/** Every third floor, one of those that live there, with one trait from each list. In the arena behind a gate it is at least as tough as the first. @param {import('../../types/world').Room} room @param {any} [traits] */
+export function spawnBoss(room, traits = rollBoss(home())) {
   const body = newEnemy({ x: room.cx - 4, z: room.cz - 4, rm: room.id, big: true, kind: 'boss', plain: true });
   const tough = Math.max(den.isInside() ? 2 : 0, bossTier(monsterLevel()));
   const boss = makeBoss(body, traits, room, tough);

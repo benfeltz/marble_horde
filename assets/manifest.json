@@ -22,7 +22,7 @@
     "sprite.deep":    { "src": "textures/deep.webp", "zoom": [0.999, 1.155, 1.213, 1.065, 1.001, 1.241] },
     "sprite.locals":  { "src": "textures/locals.webp", "zoom": [1.024, 1.025, 1.0, 1.029, 1.095, 1.104] },
     "sprite.decor":   { "src": "textures/decor.webp" },
-    "sprite.bosses":  { "src": "textures/bosses.webp", "zoom": [1, 1.361, 1, 1.097] },
+    "sprite.bosses":  { "src": "textures/bosses.webp", "zoom": [1, 1.361, 1, 1.097, 1, 1.127] },
     "sprite.traits":  { "src": "textures/traits.webp" },
     "back.crystal":   { "src": "textures/back-crystal.webp" },
     "back.forge":     { "src": "textures/back-forge.webp" },

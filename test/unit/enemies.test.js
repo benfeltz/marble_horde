@@ -60,12 +60,19 @@ test('paths follow you a few times a second, and at once on a new level', () => 
 test('bosses are never an unfair pair, and every trait turns up', () => {
   const seen = new Set();
   for (let i = 0; i < 2000; i++) {
-    const b = rollBoss();
+    const b = rollBoss(i % 2 ? { kind: 'depths', nth: 1 } : null);
     assert.equal(isUnfair(b), false);
     for (const [list, kind] of Object.entries(b)) seen.add(list + kind);
   }
   assert.equal(seen.size, Object.values(TRAITS).flatMap(Object.keys).length);
   assert.equal(isUnfair({ move: 'blink', attack: 'pull', weak: 'thick' }), true);
+});
+
+test('each part of a run has its own two bosses, and without parts there are the four from before', () => {
+  const movesOf = home => [...new Set(Array.from({ length: 400 }, () => rollBoss(home).move))].sort();
+  const at = kind => movesOf({ kind, nth: 3 });
+  assert.deepEqual([at('dungeon'), at('mine'), at('sewers')], [['blink', 'throw'], ['charge', 'roll'], ['flow', 'hop']]); // prettier-ignore
+  assert.deepEqual(movesOf(null), ['blink', 'charge', 'hop', 'roll']);
 });
 
 test('a boss is named after its traits', () => {

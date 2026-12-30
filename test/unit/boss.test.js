@@ -23,7 +23,14 @@ beforeEach(() => {
   bombs.resetBombs();
   enemies = [];
   game = {
-    marble: { x: 8, z: 3, vx: 0, vz: 0, fall: 0 },
+    marble: { x: 8, y: 0.6, z: 3, vx: 0, vz: 0, fall: 0 },
+    you: { radius: 0.6, smashSpeed: 5.5 }, hurts: 0, fast: false,
+    isFast: () => game.fast,
+    speed: () => (game.fast ? 6 : 5),
+    isRushing: () => false,
+    isShielded: () => false,
+    isImmune: () => game.hurts > 0,
+    hurt: () => void game.hurts++,
     met: 0, slams: [], pulled: 0, effects: [], frozen: false, depthNow: 9,
     time: () => 0,
     isSlowed: () => false,
@@ -69,7 +76,7 @@ test('it sleeps until woken, and is announced once', () => {
 });
 
 test('every move is followed by a dizzy moment, then an attack, then a rest', () => {
-  const middle = { charge: ['aim', 'run'], roll: ['aim', 'run'], hop: ['leap'], blink: ['gone'] };
+  const middle = { charge: ['aim', 'run'], roll: ['aim', 'run'], hop: ['leap'], blink: ['gone'], throw: ['aim', 'thrown'], flow: ['melt', 'flow', 'rise'] }; // prettier-ignore
   assert.deepEqual(Object.keys(middle).sort(), Object.keys(TRAITS.move).sort());
   for (const [move, states] of Object.entries(middle)) {
     const e = boss({ move });
@@ -79,11 +86,16 @@ test('every move is followed by a dizzy moment, then an attack, then a rest', ()
 });
 
 test('it lands where it marked, however far you have rolled', () => {
-  for (const move of ['hop', 'blink']) {
+  for (const [move, state] of [
+    ['hop', 'leap'],
+    ['blink', 'gone'],
+    ['flow', 'rise'],
+  ]) {
+    // prettier-ignore
     game.slams = [];
     attacks.resetAttacks();
     const e = boss({ move });
-    untilIn(e, move === 'hop' ? 'leap' : 'gone');
+    untilIn(e, state);
     const [mark] = attacks.views();
     game.marble.x = -14;
     untilIn(e, 'dizzy');
@@ -93,7 +105,80 @@ test('it lands where it marked, however far you have rolled', () => {
   }
 });
 
-test('only a blinking boss is out of reach, and only while it is gone', () => {
+test('the skull comes back by itself: it bounces and stays in the room', () => {
+  for (let n = 0; n < 40; n++) {
+    attacks.resetAttacks();
+    game.marble.x = Math.cos(n) * 9;
+    game.marble.z = Math.sin(n) * 9;
+    game.effects = [];
+    const e = boss({ move: 'throw' });
+    untilIn(e, 'thrown');
+    game.marble.fall = 1; // out of its way
+    const states = fight(e, 9, () => {
+      if (e.skull) assert.ok(Math.abs(e.skull.x) <= 15 && Math.abs(e.skull.z) <= 15);
+      return e.st === 'dizzy';
+    });
+    assert.deepEqual([states.at(-1), e.skull], ['dizzy', null]);
+    assert.ok(game.effects.includes('bounce'));
+    game.marble.fall = 0;
+  }
+});
+
+test('its skull hurts you once, unless you are fast enough to send it back, which leaves it dizzy for longer', () => {
+  const meet = fast => {
+    game.fast = fast;
+    game.hurts = 0;
+    const e = boss({ move: 'throw' });
+    untilIn(e, 'thrown');
+    assert.ok(isOpen(e, game.marble, false), 'the body is open meanwhile');
+    untilIn(e, 'dizzy');
+    return [game.hurts, e.tm > 1.5];
+  };
+  assert.deepEqual([meet(false), meet(true)], [[1, false], [0, true]]); // prettier-ignore
+});
+
+test('the skull rolls over the ground where it is, not where its owner stands', () => {
+  const flat = game.groundY;
+  game.groundY = x => (x > 0 ? 3 : 0);
+  const e = boss({ move: 'throw' }, { x: -4 });
+  Object.assign(game.marble, { x: 8, y: 0.6, z: -4 }); // far below it: the skull goes by overhead
+  Object.assign(game, { hurts: 0, fast: false });
+  untilIn(e, 'thrown');
+  const heights = new Set();
+  fight(e, 9, () => {
+    if (e.skull) heights.add(e.skull.y);
+    return e.st === 'dizzy';
+  });
+  Object.assign(game, { groundY: flat });
+  Object.assign(game.marble, { x: 8, y: 0.6, z: 3 });
+  assert.deepEqual([[...heights].sort(), game.hurts], [[0, 3], 0]);
+});
+
+test('the wave carries you along but never hurts you, and warns before it rises', () => {
+  const e = boss({ move: 'flow' });
+  let warned = 0;
+  untilIn(e, 'flow');
+  fight(e, 9, () => {
+    assert.ok(Math.abs(e.x) < 13.01 && Math.abs(e.z) < 13.01);
+    if (e.st === 'rise') warned += DT;
+    return e.st === 'dizzy';
+  });
+  assert.ok(game.pulled !== 0 && game.hurts === 0 && warned > 0.75, JSON.stringify([game.pulled, game.hurts, warned]));
+  assert.equal(game.slams.length, 1);
+});
+
+test('only a boss that is away is out of reach: blinked, or a wave', () => {
+  const wave = boss({ move: 'flow' });
+  for (const [state, isAway] of [
+    ['melt', false],
+    ['flow', true],
+    ['rise', true],
+    ['dizzy', false],
+  ]) {
+    // prettier-ignore
+    untilIn(wave, state);
+    assert.equal(wave.gone, isAway, String(state));
+  }
   const e = boss({ move: 'blink' });
   untilIn(e, 'gone');
   assert.equal(e.gone, true);
