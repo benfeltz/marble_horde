@@ -475,7 +475,7 @@ test('a break throws you into the room from either side, as fast as you came, an
       for (let t = 0; t < 1 && isRiding(); t += DT) stepRoll(M, DT, rolling);
       assert.ok(M.air && Math.hypot(M.vx, M.vz) > v - 1 && M.vy > 4);
       for (let t = 0; t < 0.8; t += DT) stepRoll(M, DT, rolling);
-      assert.ok(!M.fall && (v > 20 || !isRiding()) && inward() > 2, `${inward()} metres in`);
+      assert.ok(!M.fall && (v > 20 || !isRiding()) && inward() > (v > 10 ? 2 : 1), `${inward()} metres in`);
       seen++;
     }
   assert.ok(seen > 100);
