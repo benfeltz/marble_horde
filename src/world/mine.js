@@ -3,6 +3,7 @@ import { placeAt } from '../rails/track.js';
 import { clamp } from '../util.js';
 import { dungeonWorld } from './dungeon.js';
 import { layPerimeter } from './mine-track.js';
+import { withoutThrowers } from './terrain.js';
 
 /** @typedef {import('../../types/world').World} World */
 /** @typedef {import('../../types/world').Track} Track */
@@ -46,18 +47,19 @@ function putCarts(track, rooms, count) {
 export function mineWorld(floor) {
   const world = dungeonWorld(floor, { hasShortcut: false, cell: CELL }); // the track can only go round a tree
   const track = layPerimeter(world.D);
+  const { PILLARS, strips } = withoutThrowers(world); // the rails are what makes you fast here
   const inside = column => {
     const m = world.D.rooms[column.rm];
     const x = m.cx + clamp(column.x - m.cx, FROM_WALL - m.hx, m.hx - FROM_WALL);
     const z = m.cz + clamp(column.z - m.cz, FROM_WALL - m.hz, m.hz - FROM_WALL);
-    return { ...column, x, z, vine: false }; // timber: no vines down here
+    return { ...column, x, z };
   };
   const isClear = ({ x, z, r }) => track.points.every(([a, b]) => Math.hypot(a - x, b - z) > r + CLEAR);
   return {
     ...world,
     PITS: [...world.PITS, ...pickGaps(world.D)],
-    PILLARS: world.PILLARS.map(inside).filter(isClear),
-    strips: world.strips.map(strip => ({ ...strip, vine: false })),
+    PILLARS: PILLARS.map(inside).filter(isClear),
+    strips,
     tracks: [track],
     carts: putCarts(track, world.D.rooms, 2 + (floor % 2)),
   };

@@ -364,7 +364,7 @@ test('there is always a gap before the exit room, carts stand in side rooms, and
     level.enterWorld(world);
     const { exit } = world.D;
     assert.ok(gapsOf(world).some(({ hall }) => hall.a === exit || hall.b === exit));
-    assert.ok([...world.PILLARS, ...world.strips].every(thing => !thing.vine));
+    assert.ok([...world.PILLARS, ...world.strips].every(thing => !thing.vine && !thing.web));
     posts += world.PILLARS.length;
     assert.ok(world.carts.length > 0);
     for (const { s } of world.carts) {

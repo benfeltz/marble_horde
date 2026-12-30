@@ -21,12 +21,14 @@ If an idea fails one, change it until it passes. Webs did: they only held you, w
 
 ## One look, one meaning
 
+Each part of a run has one thing of its own to play with: bouncers in the upper dungeon, rails and carts in the mines, running water in the sewers, fire bowls in the depths. Don't mix them.
+
 Each kind of terrain always does the same thing, so a player learns it once and can read any room.
 
 | | You | Enemies |
 |---|---|---|
 | **Vines** (walls, columns; not in the mines, sewers or depths) | Bounce you back faster than you came; flick away right after for a harder throw | Bounce off |
-| **Webs** (walls; not in the sewers or depths) | Catch you and stretch: tilt to aim, tap to launch | Held still, ready to be smashed |
+| **Webs** (walls; not in the mines, sewers or depths) | Catch you and stretch: tilt to aim, tap to launch | Held still, ready to be smashed |
 | **Mud** (floor) | Too slow to smash; a fast roll or a jump gets you across | Wade slowly |
 | **Ice** (floor) | Keeps all your speed, but you can hardly turn | Slide a long way when shoved |
 | **Rails** (mine) | Catch you at speed, take you past top speed, round bends and over pits; lean, brake or flick to get off | Walk across them |
