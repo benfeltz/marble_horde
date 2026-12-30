@@ -152,7 +152,9 @@ function move(e, walk, way, dt, game) {
 /** It never walks into a gap or off a broken rim by itself, but can be thrown in. A charging ram can be lured over a rim. @param {Enemy} e @param {Walk} walk */
 function isAtGap(e, { mx, mz }) {
   const v = Math.hypot(mx, mz) || 1;
-  const ahead = inPit(e.x + (mx / v) * EDGE, e.z + (mz / v) * EDGE);
+  const x = e.x + (mx / v) * EDGE;
+  const z = e.z + (mz / v) * EDGE;
+  const ahead = isFloor(x, z) ? inPit(x, z) : (inPit(x, e.z) ?? inPit(e.x, z)); // past a corner it would slide along one side
   return !!ahead?.gap || (!!ahead?.overLava && e.st !== 'run');
 }
 
