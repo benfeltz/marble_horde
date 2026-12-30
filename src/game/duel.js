@@ -77,7 +77,7 @@ function drawSkills() {
 /** Loads what a duel looks like. */
 export function prepareDuel() {
   duelArt.make();
-  assets.preload(['floor.flagstone']);
+  assets.preload(['floor.flagstone', 'music.duel']);
 }
 
 /** Puts you on the platform with a rival. @param {{skills?: number, hearts?: number}} how what it has, if not the usual @param {() => void} whenWon */

@@ -23,6 +23,11 @@ with sync_playwright() as p:
     for f,t in [(4,'forge'),(7,'ruins'),(10,'crystal')]:
         ev('f=>{proto.S.floor=f-1;proto.descend()}',f);now('music.'+t)
     ev('()=>{proto.S.floor=2;proto.descend();const e=proto.E.find(e=>e.kind==="boss");e.seen=true;proto.S.boss=e}');now('music.boss');ev('()=>{proto.S.boss=null}');now('music.crystal');print('music follows floor and boss')
+    for part,track in (('upper','dungeon'),('mines','mines'),('dark','sewers'),('depths','depths')):
+        ev('''part=>{for(const k of ['upper','mines','dark','depths'])proto.T[k]=+(k===part);proto.setMode('dungeon');proto.begin();for(let i=0;i<99&&proto.choice.open;i++)proto.autoPick()}''',part);now('music.'+track)
+        if part=='mines':ev('()=>{proto.S.floor=3;proto.bonus()}');now('music.mines')
+    ev("()=>{proto.setMode('duel');proto.begin()}");now('music.duel');ev("()=>{for(const k of ['upper','mines','dark','depths'])proto.T[k]=0;proto.setMode('dungeon');proto.begin()}");now('music.crystal');print('every part and the duel have their own')
+    ev("()=>{proto.setMode('daily');proto.begin()}");now('music.boss');ev("()=>{proto.setMode('mine');proto.begin()}");now('music.mines');ev("()=>{proto.setMode('dungeon');proto.begin()}");now('music.crystal');print('the daily keeps the boss music, and a test room has some')
     ev('()=>{proto.choice.open=true;proto.render()}');assert ev('()=>proto.snd.low');ev('()=>{proto.choice.open=false;proto.render()}');assert not ev('()=>proto.snd.low')
     n=ev('()=>{for(let i=0;i<200;i++)for(const k of ["hit","bones","big","boom","orb"])proto.snd.play("sfx."+k);return proto.snd.live.size}');print('voices in a pile-up',n);assert 3<=n<=14
     assert ev('()=>{const s=proto.snd,n=()=>s.live.size;s.last.clear();while(n()<14){s.last.clear();s.play("sfx.roar")}const a=n();s.play("sfx.hatch");return n()-a}')==1,'the hatch is heard even over a crowd'
