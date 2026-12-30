@@ -6,7 +6,7 @@ import { RimArt } from '../../src/depths/rim-art.js';
 import { depthsWorld } from '../../src/depths/platforms.js';
 import { DROP } from '../../src/depths/rims.js';
 import { rocksShape } from '../../src/depths/sea.js';
-import { rockShape } from '../../src/depths/shapes.js';
+import { rimShape, rockShape } from '../../src/depths/shapes.js';
 import * as boost from '../../src/marble/boost.js';
 import { bounceOffEdges } from '../../src/marble/bumps.js';
 import { seeded } from '../../src/util.js';
@@ -184,30 +184,53 @@ function hitting(rim, into, by = 0.4) {
   const speed = -rim.in * into;
   const M = /** @type {any} */ ({ x, y: 0, z, vx: 0, vy: 0, vz: 0, [rim.a === 'x' ? 'vx' : 'vz']: speed });
   const did = [];
-  const feel = { wall: () => did.push('wall'), rimBreak: () => did.push('break') };
+  const feel = {
+    wall: () => did.push('wall'),
+    rimHit: (_at, _off, isBroken) => did.push(isBroken ? 'broke' : 'cracked'),
+  };
   const now = /** @type {any} */ ({
     radius: 0.45,
     time: () => 5,
     feel,
-    doing: { brokeRim() {} },
-    settings: { top: 14 },
+    doing: { rimHit() {} },
+    settings: { top: 14, smash: 5.5 },
   });
   bounceOffEdges(M, now);
   return { M, did };
 }
 
-test('a graze breaks nothing and leaves you your boost for the real hit; a hard one breaks it once', () => {
+test('two smashing hits or one boost break a rim, and a graze does nothing', () => {
   enter(10);
   const [i, j] = breakable();
+  const rim = k => level.rims()[k];
   boost.refill();
-  hitting(level.rims()[i], 20);
-  assert.ok(!level.rims()[i].broken, 'fast, but no boost');
+  assert.deepEqual(hitting(rim(i), 5).did, ['wall'], 'too slow to smash');
+  assert.ok(!rim(i).cracked);
+  assert.deepEqual(hitting(rim(i), 6).did, ['wall', 'cracked']);
+  assert.ok(rim(i).cracked && !rim(i).broken);
   boost.forTests.boosted(5);
-  assert.deepEqual(hitting(level.rims()[i], 3).did, ['wall']);
-  assert.deepEqual(hitting(level.rims()[i], 20).did, ['wall', 'break']);
-  assert.ok(level.rims()[i].broken);
-  hitting(level.rims()[j], 20);
-  assert.ok(!level.rims()[j].broken, 'it was used up');
+  assert.deepEqual(hitting(rim(j), 3).did, ['wall'], 'nor does it use up the boost');
+  assert.deepEqual(hitting(rim(j), 20).did, ['wall', 'broke']);
+  assert.deepEqual(hitting(rim(i), 6).did, ['wall', 'broke']);
+  assert.ok(rim(i).broken && rim(j).broken);
+  const holds = level.rims().find(({ holds: isFirm, to, from }) => isFirm && to - from > 3);
+  boost.forTests.boosted(5);
+  assert.deepEqual(hitting(holds, 20).did, ['wall']);
+});
+
+test('a cracked rim still holds, glows, and is as you left it when you come back', () => {
+  enter(10);
+  const [i] = breakable();
+  assert.equal(level.strikeRim(i, false), 'cracked');
+  const rim = level.rims()[i];
+  assert.ok(!level.isFloor(...across(rim, (rim.from + rim.to) / 2, -1)));
+  const before = level.bookmark();
+  const plain = rimShape(level.rims().map(r => ({ ...r, cracked: false }))).shape.attributes.color.array;
+  const glowing = rimShape(level.rims()).shape.attributes.color.array;
+  assert.ok(Math.max(...glowing) > 2 && Math.max(...plain) <= 1);
+  enter(11);
+  level.enterWorld(/** @type {any} */ (before));
+  assert.equal(level.strikeRim(i, false), 'broke');
 });
 
 test('past a broken rim there is no wall in the air', () => {

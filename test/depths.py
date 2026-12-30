@@ -1,4 +1,4 @@
-"""The depths: a boost breaks the rim, nothing else does, and whoever rolls or is thrown through the gap falls into the lava."""
+"""The depths: two smashing hits or one boost break the rim, and whoever rolls or is thrown through the gap falls into the lava."""
 from playwright.sync_api import sync_playwright
 from page import serve, ready
 
@@ -29,7 +29,8 @@ with sync_playwright() as p:
         return pg.evaluate
 
     ev = page()
-    T('rolling into a rim, however fast, only bounces you off', ev('()=>{begin();put(3,24);const fell=run(20);return [fell,!!R.broken,proto.M.vx<0]}'), lambda v: v == [False, False, True])
+    T('a slow bump does nothing to a rim', ev('()=>{begin();put(1.2,5);const fell=run(20);return [fell,!!R.cracked,proto.M.vx<0]}'), lambda v: v == [False, False, True])
+    T('a smashing hit cracks it, the second breaks it, and both throw you back', ev('()=>{const out=[];for(let i=0;i<2;i++){put(2,14);const fell=run(12);proto.render();out.push(fell,!!R.cracked,!!R.broken,proto.M.vx<0)}begin();return out}'), lambda v: v == [False, True, False, True, False, True, True, True])
     T('a boost breaks it, and throws you back', ev('()=>{put(5);const went=flick(),fell=run(25);proto.render();return [went,fell,!!R.broken,proto.M.vx<0]}'), lambda v: v == [True, False, True, True])
     T('roll through the gap and you fall: one heart, like any pit', ev('()=>{proto.S.hp=5;proto.S.safe=0;put(2,9);const fell=run(100);return [fell,proto.S.hp,proto.isFloor(proto.M.x,proto.M.z),!!proto.M.fall]}'), lambda v: v == [True, 4, True, False])
     T('however fast and high you fly out, you fall, and never bounce off thin air', ev('''()=>{const bad=[];for(const v of [10,18,24,30])for(const up of [0,1,2,3]){proto.S.hp=5;put(1,v);proto.M.y+=up;proto.M.air=true;const x=R.at;let back=false,fell=false;for(let i=0;i<200&&!fell;i++){run(1);back=back||proto.M.vx<-.5;fell=!!proto.M.fall}if(!fell||back)bad.push([v,up,fell,back]);run(120)}return bad}'''), lambda v: v == [])

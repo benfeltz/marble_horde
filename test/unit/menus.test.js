@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { after, afterEach, before, beforeEach, test } from 'node:test';
 import * as cards from '../../src/menus/cards.js';
 import * as opening from '../../src/menus/opening.js';
+import * as saveTools from '../../src/menus/save-tools.js';
 import { skillIcon } from '../../src/menus/icons.js';
 import * as pause from '../../src/menus/pause.js';
 import * as settings from '../../src/menus/settings.js';
@@ -218,7 +219,7 @@ test('the purse shows once there is gold in it, or always with the debug flag', 
 test('wiping takes a second tap', t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   let wiped = 0;
-  opening.connectDebug({ giveGold() {}, wipe: () => wiped++ });
+  saveTools.connectSaveTools({ giveGold() {}, wipe: () => wiped++ });
   $('wipe').onclick();
   t.mock.timers.tick(3000);
   $('wipe').onclick();

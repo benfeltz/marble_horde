@@ -76,10 +76,17 @@ export class Feel {
     if (v > 3) sfx('wall', Math.min(0.6, v * 0.035), rnd(...pitch)) || thump(70, 0.2, 0.1);
   }
 
-  /** A piece of rim breaks off and falls. @param {Point} at @param {Off} off */
-  rimBreak({ x, y, z }, { nx, nz }) {
+  /** A piece of rim cracks, or breaks off and falls. @param {Point} at @param {Off} off @param {boolean} isBroken */
+  rimHit({ x, y, z }, { nx, nz }, isBroken) {
     const { sfx, thump, haptic, shake } = this.#senses;
     const bits = this.#bits;
+    if (!isBroken) {
+      bits?.chunks([STONE], 4, x, y, z, nx, nz, 5, 0.4);
+      sfx('crumble', 0.4, 1.35) || thump(60, 0.3, 0.2);
+      haptic('MEDIUM');
+      shake(0.2, 0.6);
+      return;
+    }
     bits?.chunks([STONE], 12, x, y, z, -nx, -nz, 8, 0.7);
     bits?.dust(9, x, y, z, 4, 1.3, DUST, 0.8);
     sfx('crumble', 1) || thump(60, 0.5, 0.35);

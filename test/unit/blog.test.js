@@ -138,7 +138,7 @@ test('the timeline goes by the day a post is about, the feed by when it was publ
     posts.map(p => p.slug),
     ['first-roll', 'second-day'],
   );
-  assert.deepEqual(order(timelinePage(posts), /<h3><a href="([\w-]+)\//g), ['first-roll', 'second-day']);
+  assert.deepEqual(order(timelinePage(posts, ''), /<h3><a href="([\w-]+)\//g), ['first-roll', 'second-day']);
   assert.deepEqual(order(feed(posts), /<guid>.*\/blog\/([\w-]+)\//g), ['first-roll', 'second-day']);
   const late = posts.map(p => (p.slug === 'second-day' ? { ...p, published: dayOf('2027-01-05') } : p));
   assert.deepEqual(order(feed(late), /<guid>.*\/blog\/([\w-]+)\//g), ['second-day', 'first-roll']);
@@ -156,7 +156,7 @@ test('posts about one day share its place, in the order of their times', () => {
 
 test('a post links to its neighbours and lists its own headings at the side', () => {
   const posts = readPosts(FIXTURES);
-  const [first, second] = posts.map(p => postPage(p, posts));
+  const [first, second] = posts.map(p => postPage(p, posts, ''));
   assert.match(first, /rel="next"[^>]*href="\.\.\/second-day\/"/);
   assert.doesNotMatch(first, /rel="prev"/);
   assert.match(second, /rel="prev"[^>]*href="\.\.\/first-roll\/"/);

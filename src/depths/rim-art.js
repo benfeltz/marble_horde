@@ -1,9 +1,10 @@
-// Draws the rims round the platforms: one mesh, and the pieces you break fall out of it.
+// Draws the rims round the platforms: one mesh, and the pieces you hit glow, then fall out of it.
 import * as THREE from 'three';
 import { isOverLava, rims } from '../world/level.js';
-import { rimShape } from './shapes.js';
+import { CRACKED, rimShape } from './shapes.js';
 
 const FALLS = 1.4; // seconds until a piece is out of sight
+const LOOSE = 0.12; // metres a cracked one has moved
 const [OUT, DOWN] = [2.6, 13]; // metres a second, and a second faster every second
 
 export class RimArt {
@@ -41,6 +42,19 @@ export class RimArt {
     this.#mesh.castShadow = this.#mesh.receiveShadow = true;
     this.#mesh.frustumCulled = false; // it is all round you, and pieces of it move
     this.#scene.add(this.#mesh);
+  }
+
+  /** It glows and hangs a little loose. @param {number} i its place in `rims()` */
+  crack(i) {
+    const { first, count } = this.#parts[i];
+    const { a, in: way } = rims()[i];
+    const { position, color } = this.#mesh.geometry.attributes;
+    for (let k = first; k < first + count; k++) {
+      color.setXYZ(k, CRACKED.r, CRACKED.g, CRACKED.b);
+      const [x, z] = a === 'x' ? [-way * LOOSE, 0] : [0, -way * LOOSE];
+      position.setXYZ(k, position.getX(k) + x, position.getY(k) - LOOSE / 2, position.getZ(k) + z);
+    }
+    position.needsUpdate = color.needsUpdate = true;
   }
 
   /** @param {number} i its place in `rims()` @param {number} time */

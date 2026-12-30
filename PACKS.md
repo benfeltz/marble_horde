@@ -41,7 +41,7 @@ The `Models` check on GitHub builds them again and fails if a script and its `.g
 ```
 
 2. Put the meshes beside it and add `"winter"` to `"packs"` in `assets/manifest.json`.
-3. `npm run packs`, then look at it with `?debug` (the +1,000 gold button pays for it).
+3. `npm run packs`, then look at it with `?debug` (the +1,000 gold button in Tune pays for it).
 
 ## Every item
 
