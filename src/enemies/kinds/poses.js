@@ -100,7 +100,7 @@ const POSE = {
     return e.st === 'whirl' ? [2, 0, Math.sin(time * 25) * 0.1] : [0, bob, isReeling(e) ? reel(e, time) : 0];
   },
   grunt(e, { time, dt, frozen }) {
-    if (e.mode) return [e.ph > 3 ? 2 : 1, 0, 0];
+    if (e.mode) return [e.ph > 3 || e.body === 'skull' ? 2 : 1, 0, 0];
     if (e.body === 'slime') return wobble(e, dt, frozen);
     if (e.body === 'skull') return chatter(e, time, dt, frozen);
     const frame = stride(e, dt, 1.5 * e.s);

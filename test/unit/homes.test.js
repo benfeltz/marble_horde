@@ -118,7 +118,8 @@ test('skulls have a room to themselves: one on the second floor of the dungeon, 
 test('a skull is small, quick and weak, and never armoured or an elite', () => {
   level.enterWorld(dungeonWorld(9));
   const [room] = level.rooms();
-  const make = skull => addEnemy({ x: room.cx, z: room.cz, rm: 0, skull, plain: true }, { depth: 9, floorOrWave: 9 });
+  const make = skull =>
+    addEnemy({ x: room.cx, z: room.cz, rm: 0, skull, plain: !skull || undefined }, { depth: 9, floorOrWave: 9 });
   const mean = (list, of) => list.reduce((sum, e) => sum + of(e), 0) / list.length;
   const [skulls, others] = [true, false].map(isSkull => Array.from({ length: 60 }, () => make(isSkull)));
   assert.ok(skulls.every(e => e.body === 'skull' && !e.arm && !e.el));

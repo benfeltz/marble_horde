@@ -121,7 +121,7 @@ export function fillFloor(floor, { enemy, boss }, { as = floor, home = null } = 
       continue;
     }
     if (swarms.includes(room)) {
-      putSwarm(room, crowdOf(isExit, as), enemy);
+      putSwarm(room, crowdOf(false, as), enemy);
       continue;
     }
     if (home) putLocals({ floor: as, home }, room, enemy);

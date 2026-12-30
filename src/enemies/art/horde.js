@@ -30,7 +30,8 @@ const SHEETS = {
 const ROWS = { imp: [0, 2], bones: [1, 3], slime: [4, 5] };
 /** Metres a miner is taller, for the candle on top. */
 const CANDLE = 0.35;
-const SKULL = 1.5; // metres, for one of size 1
+/** Metres, for a skull of size 1. */
+const SKULL_TALL = 1.5;
 /** @typedef {keyof typeof SHEETS} SheetName */
 
 /** Which picture an enemy has, and how tall it is, metres for one of size 1. @param {Pick<Enemy, 'kind' | 'big' | 'body' | 'arm'>} e @returns {{name: SheetName, row: number, tall: number}} */
@@ -45,7 +46,7 @@ export function pictureOf(e) {
     return { name: 'shooters', row, tall: h };
   }
   const [size, tall] = e.big ? [1, 1.62] : [0, 1.75];
-  if (e.body === 'skull') return { name: 'skulls', row: 0, tall: SKULL };
+  if (e.body === 'skull') return { name: 'skulls', row: 0, tall: SKULL_TALL };
   if (e.body === 'miner') return { name: 'miners', row: e.arm > 0 ? size + 2 : size, tall: tall + CANDLE };
   return { name: e.arm > 0 ? 'armoured' : 'horde', row: ROWS[e.body ?? 'imp'][size], tall };
 }
