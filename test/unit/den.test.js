@@ -34,7 +34,7 @@ beforeEach(() => {
   level.enterWorld(denWorld(2));
   roster.clear();
   said = [];
-  plan = { kinds: ['toad', 'ram'], count: 5, boss: false };
+  plan = { kinds: ['toad', 'minotaur'], count: 5, boss: false };
   den.enter(home);
   doing = {
     openWayOut: () => den.setWayOut(true) && said.push('open'),
@@ -100,7 +100,7 @@ test('a rest, then everyone lands one after another, grunts last', () => {
   step(0.1);
   assert.ok(said.length > 1 && said.length < 6, 'not all at once');
   step(0.3);
-  assert.deepEqual(said.slice(1, 6), ['ram', 'toad', 'grunt', 'grunt', 'grunt']);
+  assert.deepEqual(said.slice(1, 6), ['minotaur', 'toad', 'grunt', 'grunt', 'grunt']);
 });
 
 test('a wave is done when nobody is left standing, and the next comes after a rest', () => {

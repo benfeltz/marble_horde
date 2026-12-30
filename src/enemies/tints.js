@@ -7,11 +7,12 @@ export const ICE = new THREE.Color('#9fd0ff');
 /** By kind, or by the trick an elite one has. */
 export const TINT = {
   knight: new THREE.Color('#2f6fd0'),
-  ram: new THREE.Color('#ff7a1a'),
+  minotaur: new THREE.Color('#7a4326'),
   spider: new THREE.Color('#26345c'),
   mole: new THREE.Color('#f5b81f'),
   snake: new THREE.Color('#e9e6f2'),
   caller: new THREE.Color('#d81b7a'),
+  slime: new THREE.Color('#7ddc2f'),
   toad: new THREE.Color('#0f9d8f'),
   turret: new THREE.Color('#4a4f9c'),
   quick: new THREE.Color('#19b5d8'),

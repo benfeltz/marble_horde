@@ -59,7 +59,7 @@ export function standScarecrows(add) {
 function dress(e, g) {
   e.hp = e.mhp = e.big ? 2 : 1;
   e.dummy = true;
-  e.sk = false;
+  e.body = 'imp';
   e.look = e.big ? 3 : all().length % 3;
   e.face = g.ax ? -Math.PI / 2 : Math.PI;
   e.sp *= 0.45;

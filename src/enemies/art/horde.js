@@ -17,21 +17,23 @@ import { newPlainBodies } from './plain-bodies.js';
 const SHEETS = {
   extras: { id: 'sprite.extras', grid: [4, 2, 300] }, // helmets, and what toads spit
   dummies: { id: 'sprite.dummy', grid: [1, 1, 12] },
-  horde: { id: 'sprite.horde', grid: [12, 4, MOST] },
+  horde: { id: 'sprite.horde', grid: [12, 6, MOST] },
   shooters: { id: 'sprite.ranged', grid: [12, Object.keys(SHOOTERS).length, 120] },
   specials: { id: 'sprite.deep', grid: [12, Object.keys(SPECIALS).length, 90] },
   crows: { id: 'sprite.scarecrows', grid: [4, 1, MOST] },
 };
+/** The crowd's rows: ordinary, big. */
+const ROWS = { imp: [0, 2], bones: [1, 3], slime: [4, 5] };
 /** @typedef {keyof typeof SHEETS} SheetName */
 
-/** Which picture an enemy has, and how tall it is, metres for one of size 1. @param {Pick<Enemy, 'kind' | 'big' | 'sk'>} e @returns {{name: SheetName, row: number, tall: number}} */
+/** Which picture an enemy has, and how tall it is, metres for one of size 1. @param {Pick<Enemy, 'kind' | 'big' | 'body'>} e @returns {{name: SheetName, row: number, tall: number}} */
 export function pictureOf(e) {
   if (isSpecial(e)) return { name: 'specials', row: SPECIALS[e.kind].row, tall: SPECIALS[e.kind].h };
   if (isShooter(e)) {
     const { row, h } = SHOOTERS[e.kind].stats;
     return { name: 'shooters', row, tall: h };
   }
-  return { name: 'horde', row: (e.big ? 2 : 0) + (e.sk ? 1 : 0), tall: e.big ? 1.62 : 1.75 };
+  return { name: 'horde', row: ROWS[e.body ?? 'imp'][e.big ? 1 : 0], tall: e.big ? 1.62 : 1.75 };
 }
 
 /** Thrown ones shrink away at the end. */

@@ -1,11 +1,13 @@
 // Makes enemies: health, armor and elites grow with depth.
 import { rnd } from '../util.js';
 import { ground } from '../world/level.js';
+import { bodiesOf } from './homes.js';
 import { SHOOTERS, SPECIALS } from './kinds/index.js';
 import * as roster from './roster.js';
 import { BIG, GRUNTS, TINT } from './tints.js';
 
 /** @typedef {import('../../types/enemies').Enemy} Enemy */
+/** @typedef {import('./homes.js').Home} Home */
 /** `plain`: no armor and not an elite. @typedef {{x: number, z: number, rm: number, big?: boolean, kind?: string, plain?: boolean}} Wish */
 
 const ELITES = ['quick', 'bomb', 'split'];
@@ -45,13 +47,20 @@ function colourOf({ kind, big }, el) {
   return TINT[kind] || (big ? BIG : GRUNTS[roster.all().length % 3]);
 }
 
+/** What it is made of: who lives there says, or without parts the floor. @param {Wish} wish @param {number} floorOrWave @param {Home | null} home @returns {Enemy['body']} */
+function bodyOf({ kind }, floorOrWave, home) {
+  if (!home) return !(kind in SPECIALS) && floorOrWave >= TOUGH_FROM && Math.random() < 0.5 ? 'bones' : 'imp';
+  const bodies = bodiesOf(home);
+  return kind === 'grunt' ? bodies[(Math.random() * bodies.length) | 0] : 'imp';
+}
+
 /**
- * Puts one on the level. `depth` sets how tough it is, `floorOrWave` when skeletons turn up.
+ * Puts one on the level. `depth` sets how tough it is, `floorOrWave` when skeletons turn up, unless `home` says who lives there.
  * The order of the random draws matters to the recorded runs.
- * @param {Wish} wish @param {{depth: number, floorOrWave: number}} where
+ * @param {Wish} wish @param {{depth: number, floorOrWave: number, home?: Home | null}} where
  * @returns {Enemy}
  */
-export function addEnemy(wish, { depth, floorOrWave }) {
+export function addEnemy(wish, { depth, floorOrWave, home = null }) {
   const { x, z, rm, big = false, kind = 'grunt', plain = false } = wish;
   const like = { x, z, rm, big, kind, plain };
   const el = eliteOf(like, depth);
@@ -65,6 +74,7 @@ export function addEnemy(wish, { depth, floorOrWave }) {
   }; // prettier-ignore
   const special = SPECIALS[kind];
   if (special) Object.assign(e, { st: null, tm: rnd(0.5, 2), yo: 0, sp: special.sp * rnd(0.92, 1.08), gone: kind === 'mole', guard: 3 }); // prettier-ignore
-  e.sk = !special && floorOrWave >= TOUGH_FROM && Math.random() < 0.5; // a skeleton; looks only
+  e.body = bodyOf(like, floorOrWave, home);
+  if (e.body === 'slime' && !el) e.c = TINT.slime;
   return roster.add(e);
 }

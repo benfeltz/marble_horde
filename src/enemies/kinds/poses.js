@@ -15,6 +15,14 @@ function walk(e, dt, length, fast = false) {
   return [fast ? 1 + (Math.floor(e.wk) & 1) : frame, lift, Math.cos(a) * 0.06];
 }
 
+/** Squash, stretch, land: slimes have no feet. @returns {Pose} */
+function wobble(e, dt, frozen) {
+  stride(e, dt, 1.9 * e.s);
+  if (isIdle(e, frozen) || e.still >= 0.1) return [0, 0, 0];
+  const [frame, up] = hop(e.wk);
+  return [frame, up * 0.6, 0];
+}
+
 const reel = (e, time) => Math.sin(time * 9 + e.ph) * 0.13;
 const isReeling = e => e.stun > 0 && e.awake;
 
@@ -26,11 +34,13 @@ const POSE = {
     if (e.mode) return [1, 0, 0];
     return isReeling(e) ? [0, 0, reel(e, time)] : walk(e, dt, 1.5);
   },
-  ram(e, { dt, time }) {
-    const walking = walk(e, dt, e.st === 'run' ? 2.4 : 1.6, true);
+  minotaur(e, { dt, time }) {
+    const isCharging = e.st === 'run';
+    const [, lift, sway] = walk(e, dt, isCharging ? 2.4 : 1.6, true);
+    const isStriding = isCharging || (e.still < 0.1 && Math.floor(e.wk) & 1);
     if (e.mode) return [1, 0, 0];
     if (isReeling(e)) return [0, 0, reel(e, time)];
-    return e.wind > 0 ? [2, 0, Math.sin(time * 40) * 0.05] : walking; // shakes before it charges
+    return e.wind > 0 ? [2, 0, Math.sin(time * 40) * 0.05] : [isStriding ? 1 : 0, lift, sway]; // shakes before it charges
   },
   spider(e, { dt }) {
     const [, lift] = walk(e, dt, 0.8);
@@ -53,6 +63,7 @@ const POSE = {
   },
   grunt(e, { dt, frozen }) {
     if (e.mode) return [e.ph > 3 ? 2 : 1, 0, 0];
+    if (e.body === 'slime') return wobble(e, dt, frozen);
     const frame = stride(e, dt, 1.5 * e.s);
     if (isIdle(e, frozen) || e.still >= 0.1) return [0, 0, 0];
     const a = (Math.PI / 2) * (e.wk - 0.5);

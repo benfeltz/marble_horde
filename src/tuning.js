@@ -31,7 +31,7 @@ const TUNE = {
 /** About the next dungeon run. In the same order as TUNE's. @type {typeof TUNE} */
 const RUN = {
   floor: ['Start on floor', 1, 15, 1, 1, ''],
-  monsters: ['Monster level, 0 for that of the floor', 0, 30, 1, 0, ''],
+  monsters: ['Monsters as tough as on floor, 0 for this one', 0, 30, 1, 0, ''],
 };
 
 /** On or off, 1 or 0, also about the next dungeon run: what it is called, how it starts. @type {Record<string, [string, number]>} */

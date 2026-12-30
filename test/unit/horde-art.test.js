@@ -91,7 +91,7 @@ test('without pictures they hop, unless they stand still', () => {
 });
 
 test('every kind has a picture of its own', () => {
-  const kinds = [{ kind: 'grunt' }, { kind: 'grunt', sk: true }, { kind: 'grunt', big: true }, { kind: 'grunt', big: true, sk: true }]; // prettier-ignore
+  const kinds = [{ kind: 'grunt' }, { kind: 'grunt', body: 'bones' }, { kind: 'grunt', big: true }, { kind: 'grunt', big: true, body: 'bones' }]; // prettier-ignore
   for (const kind of [...Object.keys(SPECIALS), ...Object.keys(SHOOTERS)]) kinds.push({ kind });
   const seen = kinds.map(e => pictureOf(e)).map(({ name, row }) => name + row);
   assert.equal(new Set(seen).size, kinds.length);
@@ -127,7 +127,7 @@ test('the bar shows how much health is left, never quite nothing', () => {
 });
 
 test('helmets fit the body they are on', () => {
-  const fits = [{}, { sk: true }, { big: true }, { big: true, sk: true }, { kind: 'turret' }].map(m => fitOf(foe(m))); // prettier-ignore
+  const fits = [{}, { body: 'bones' }, { big: true }, { big: true, body: 'bones' }, { kind: 'turret' }].map(m => fitOf(foe(m))); // prettier-ignore
   assert.equal(new Set(fits).size, 5);
 });
 
@@ -169,12 +169,13 @@ test('straw dummies and scarecrows have their own sheets', () => {
 
 test('each special shows what it is about to do', () => {
   const frame = more => poseOf(foe({ still: 1, wk: 0, tm: 0, ...more }), now)[0];
-  assert.equal(frame({ kind: 'ram', wind: 0.3 }), 2, 'shakes');
+  assert.equal(frame({ kind: 'minotaur', wind: 0.3 }), 2, 'shakes');
   assert.deepEqual([frame({ kind: 'spider', st: 'crouch' }), frame({ kind: 'spider', st: 'leap' })], [1, 2]);
   assert.deepEqual([frame({ kind: 'mole', st: 'up', tm: 2 }), frame({ kind: 'mole', st: 'up', tm: 1 })], [1, 2]);
   assert.deepEqual([frame({ kind: 'caller', st: 'cast' }), frame({ kind: 'caller' })], [2, 0]);
   assert.ok(poseOf(foe({ kind: 'caller' }), now)[1] > 0, 'floats');
-  for (const kind of ['knight', 'ram']) assert.notEqual(poseOf(foe({ kind, stun: 1 }), now)[2], 0, `${kind} reels`);
+  for (const kind of ['knight', 'minotaur'])
+    assert.notEqual(poseOf(foe({ kind, stun: 1 }), now)[2], 0, `${kind} reels`);
 });
 
 /** Where the first of a mesh is, and how big. */

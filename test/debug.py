@@ -42,11 +42,15 @@ with sync_playwright() as p:
         m.evaluate("localStorage.setItem('marble-tune','{}')");m.goto(url+q);ready(m);f=m.evaluate(LOOK);mines=[i+1 for i,x in enumerate(f) if x[1]];print('mines',q,mines)
         assert (mines in([4,5,6],[7,8,9]) and f[9][0]=='floor.obsidian' and all((x[0] in('floor.planks','floor.earth'))==x[1]==x[2]==x[3] for x in f)) if q else ([x[0] for x in f]==['floor.cracked']*3+['floor.flagstone']*3+['floor.mossy']*3+['floor.cracked'] and not mines and not any(x[2] or x[3] for x in f)),f
     assert not m.errs,m.errs
+    # whoever lives there has a picture, also when a part comes first
+    for alone in ('mines','dark','depths'):
+        p2=b.new_page();p2.add_init_script(TUNED(**{k:int(k==alone) for k in ('upper','mines','dark','depths')},floor=2));p2.goto(url+'?debug');ready(p2)
+        T('only '+alone+': its monsters have pictures',p2.evaluate("async()=>{const P=proto;P.setMode('dungeon');P.begin();for(let i=0;i<200&&!P.assets.texture('sprite.deep');i++)await new Promise(q=>setTimeout(q,20));return [P.E.some(e=>P.SPECIALS[e.kind]),!!P.assets.texture('sprite.deep')]}"),lambda v:v==[True,True]);p2.close()
     p2=b.new_page();p2.add_init_script(TUNED(floor=9));p2.goto(url+'?debug');ready(p2)
     T('a run that skipped floors leaves no record, points, gold or hat',p2.evaluate("()=>{const P=proto,V=()=>JSON.stringify([P.SAVE.pts,P.SAVE.gold,P.SAVE.stats,P.SAVE.have]),a=V();P.setMode('dungeon');P.begin();P.gain(50);P.endRun('x');return V()===a}"),lambda v:v);p2.close()
-    # monsters of another floor, and the skills and boss rewards you ask for, instead of random ones
+    # monsters as tough as on another floor (which ones is up to the place), and the skills and boss rewards you ask for, instead of random ones
     GIVEN="()=>{const P=proto,V=()=>JSON.stringify([P.SAVE.pts,P.SAVE.gold,P.SAVE.stats]),a=V();P.setMode('dungeon');P.begin();const had=[P.S.floor,Object.entries(P.LV).filter(([,n])=>n).map(String).join(),Object.keys(P.RL).join(),P.S.max,P.E.some(e=>e.kind==='caller'||e.kind==='mole'||e.kind==='snake'),Math.max(...P.E.map(e=>e.mhp))>3];P.gain(50);P.endRun('x');return [...had,V()===a]}"
-    for q,tuned,want in (('?debug',{'monsters':12,'skill-tough':2,'skill-quake':1,'relic-greed':1},[1,'tough,2,quake,1','greed',7,True,True,True]),('?debug',{'monsters':1,'floor':8,'skill-heavy':1},[8,'heavy,1','',5,False,False,True]),('',{'monsters':12,'skill-tough':2},[1,'','',5,False,False,False])):
+    for q,tuned,want in (('?debug',{'monsters':12,'skill-tough':2,'skill-quake':1,'relic-greed':1},[1,'tough,2,quake,1','greed',7,False,True,True]),('?debug',{'monsters':1,'floor':8,'skill-heavy':1,'upper':0,'mines':0,'depths':0},[8,'heavy,1','',5,True,False,True]),('',{'monsters':12,'skill-tough':2},[1,'','',5,False,False,False])):
         p2=b.new_page();p2.on('pageerror',lambda e:er.append(str(e)));p2.add_init_script(TUNED(**tuned));p2.goto(url+q);ready(p2);T(f'{q or "a player"} with {tuned}',p2.evaluate(GIVEN),lambda v:v==want);p2.close()
     # Tune opens from the opening page too; only the sewers, from floor 4
     pg.click('#tuneGo');pg.wait_for_timeout(200);pg.screenshot(path='shots/tune.png')

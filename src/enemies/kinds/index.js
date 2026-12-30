@@ -1,36 +1,43 @@
 // The kinds of enemy that think or shoot. Grunts, big ones and elites only walk and are made in newcomers.js; bosses are in ../boss/.
 // A new special: a file here, a line in THINKERS, a pose in poses.js, a colour in ../tints.js, and a row in the picture `sprite.deep` with its zoom in the manifest.
 // A new shooter: a file here, a line in SHOOTERS, a pose, a colour, a row in `sprite.ranged` with its zoom in the manifest, how it wears a helmet (`FIT` in ../art/helmets.js), and its place where rooms are filled (../placing.js).
+// Either lives in a part of the dungeon: ../homes.js.
 import { hasRooms, roomAt } from '../../world/level.js';
+import { newestOf, othersOf } from '../homes.js';
 import * as caller from './caller.js';
 import * as knight from './knight.js';
+import * as minotaur from './minotaur.js';
 import * as mole from './mole.js';
-import * as ram from './ram.js';
 import * as snake from './snake.js';
 import * as spider from './spider.js';
 import * as toad from './toad.js';
 import * as turret from './turret.js';
 
 /** @typedef {import('../../../types/enemies').Enemy} Enemy */
+/** @typedef {import('../homes.js').Home} Home */
 /** @typedef {import('../../../types/enemies').Game} Game */
 /** @typedef {import('../../../types/enemies').Way} Way */
 /**
- * What both have. `from`: the floor it starts on. `s`: size. `range`: how far it shoots, metres. `row`: in the picture sheet. `h`: height of the picture.
+ * What both have. `from`: the floor it starts on in a run without parts. `s`: size. `range`: how far it shoots, metres. `row`: in the picture sheet. `h`: height of the picture.
  * `fixed`: it never moves, hardly gives when hit, and is safe to touch. `armored`: deeper ones can have armor. @typedef {Readonly<{from: number, s: number, range: number, row: number, h: number, fixed: boolean, armored: boolean}>} ShooterStats */
-/** `from`: the floor it starts on. `row`: in the picture sheet. `s`: size. `hp`, `sp`: health and speed against a grunt's 1. `h`: height of the picture. @typedef {Readonly<{from: number, row: number, s: number, hp: number, sp: number, h: number}>} Stats */
+/** `from`: the floor it starts on in a run without parts. `row`: in the picture sheet. `s`: size. `hp`, `sp`: health and speed against a grunt's 1. `h`: height of the picture. @typedef {Readonly<{from: number, row: number, s: number, hp: number, sp: number, h: number}>} Stats */
 
-/* ---------- Specials: from floor 4 on. They think for themselves, and each asks for a different way of rolling ---------- */
+/* ---------- Specials: they think for themselves, and each asks for a different way of rolling ---------- */
 
-const THINKERS = { knight, ram, spider, mole, snake, caller }; // in the order they turn up, which the random draws depend on
+const THINKERS = { knight, minotaur, spider, mole, snake, caller }; // in the order they turn up, which the random draws depend on
 /** @type {Readonly<Record<string, Stats>>} */
 export const SPECIALS = Object.freeze(Object.fromEntries(Object.entries(THINKERS).map(([k, { stats }]) => [k, stats])));
 
 export const isSpecial = e => e.kind in SPECIALS;
 
-/** Which kinds a room gets: the newest one always turns up on its first floor, the rest are drawn at random. */
-export function pickSpecials(floor) {
-  const all = Object.keys(SPECIALS).filter(k => SPECIALS[k].from <= floor);
-  const pack = all.filter(k => SPECIALS[k].from === floor);
+/** Whether you can meet that kind there. @param {string} kind a special or a shooter @param {number} floor @param {Home | null} home */
+export const livesAt = (kind, floor, home) =>
+  home ? othersOf(home).includes(kind) : (SPECIALS[kind] ?? SHOOTERS[kind].stats).from <= floor;
+
+/** Which kinds a room gets: the newest one always turns up on its first floor, the rest are drawn at random. @param {number} floor @param {Home | null} [home] */
+export function pickSpecials(floor, home = null) {
+  const all = Object.keys(SPECIALS).filter(k => livesAt(k, floor, home));
+  const pack = all.filter(k => (home ? newestOf(home).includes(k) : SPECIALS[k].from === floor));
   const others = all.filter(k => !pack.includes(k));
   const size = floor < 5 ? 1 : floor < 7 ? 2 : 3;
   while (pack.length < size && others.length) pack.push(...others.splice((Math.random() * others.length) | 0, 1));

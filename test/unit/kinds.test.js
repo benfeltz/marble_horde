@@ -1,4 +1,4 @@
-// The special enemies, from floor 4 on: what each asks of you. `just unit`.
+// The special enemies: what each asks of you. `just unit`.
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -69,7 +69,7 @@ test('a room gets the newest kind on its first floor, and never the same twice',
     assert.equal(new Set(pack).size, pack.length);
     assert.ok(pack.every(k => SPECIALS[k].from <= floor));
   }
-  assert.throws(() => { SPECIALS.ram.s = 9; }, TypeError); // prettier-ignore
+  assert.throws(() => { SPECIALS.minotaur.s = 9; }, TypeError); // prettier-ignore
 });
 
 test('a knight blocks from the front, not from behind, and its guard breaks at the third', () => {
@@ -89,8 +89,8 @@ test('a knight turns slowly, so you can get round it', () => {
   assert.ok(Math.abs(e.face - Math.PI / 2) < 0.9);
 });
 
-test('a ram warns, charges straight on and tires', () => {
-  const e = enemy('ram', 10);
+test('a minotaur warns, charges straight on and tires', () => {
+  const e = enemy('minotaur', 10);
   live(e, DT);
   assert.ok(e.wind > 0 && e.len > 9 && game.effects[0] === 'charge');
   const small = enemy('grunt', 4);
@@ -193,7 +193,7 @@ test('graves and slime are still there when you come back from the arena', () =>
 });
 
 test('slowed, they think at half speed', () => {
-  const e = enemy('ram', 10, { tm: 1 });
+  const e = enemy('minotaur', 10, { tm: 1 });
   game.slowed = true;
   live(e, 1);
   assert.ok(Math.abs(e.tm - 0.5) < 0.01);

@@ -13,6 +13,7 @@ import { stick } from '../input/steering.js';
 import { groundY, marble, radiusNow, speed } from '../marble/marble.js';
 import * as powerups from '../pickups/powerups.js';
 import { relic } from '../pickups/relics.js';
+import { partAt } from '../run/biomes.js';
 import { run, useDouble } from '../run/run.js';
 import { say } from '../screen/message.js';
 import { shake, shakeAtLeast, shakeTo } from '../screen/shake.js';
@@ -28,11 +29,13 @@ import { ring } from './stage.js';
 const looks = { shake, shakeTo, shakeAtLeast, say };
 const EFFECTS = { ...enemyFeel(looks), ...abilityFeel(looks), ...trackFeel(looks) };
 
-/** The floor whose enemies you meet: the one you are on, unless Tune says otherwise. */
+/** The floor your enemies are as tough as: the one you are on, unless Tune says otherwise. Which ones you meet is up to `home`. */
 export const monsterLevel = () => (run.mode === 'dungeon' && tuning.monsters) || run.floor;
 /** How tough new enemies are: that floor, and in the arena behind a gate its waves on top. */
 export const depth = () => (level.hasRooms() ? monsterLevel() + den.floorsDeeper() : 1);
 const power = () => (level.hasRooms() ? 1 + 0.04 * (run.level - 1) : 1) * (relic.glass ? 1.6 : 1);
+/** The part of the run whose monsters you meet, with the arena's waves counted as floors. Null without parts. */
+export const home = () => (level.hasRooms() ? partAt(run.floor, den.floorsDeeper()) : null);
 const floorOrWave = () => (level.hasRooms() ? monsterLevel() : run.wave);
 
 /** Which way you push, in the level's own directions. */
@@ -68,6 +71,7 @@ const known = {
   depth,
   power,
   floorOrWave,
+  home,
   push: pushed,
   time: () => run.time,
   isOn: () => run.on,
@@ -104,7 +108,7 @@ export const game = /** @type {Game} */ (known);
 export const connectGame = events => void Object.assign(game, events);
 
 /** @param {import('../enemies/newcomers.js').Wish} wish */
-export const newEnemy = wish => addEnemy(wish, { depth: depth(), floorOrWave: floorOrWave() });
+export const newEnemy = wish => addEnemy(wish, { depth: depth(), floorOrWave: floorOrWave(), home: home() });
 
 /** @param {Enemy} e @param {number} much @param {{vx: number, vy: number, vz: number}} push @param {number} gen */
 export const hit = (e, much, push, gen) => damage.hit(e, much, push, gen, game);

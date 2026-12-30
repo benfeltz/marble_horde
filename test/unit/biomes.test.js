@@ -1,7 +1,15 @@
 // The parts of the dungeon a run goes through. `just unit`.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { hasThrowers, isDepthsFloor, forgetPlan, isMineFloor, lookOf, planBiomes } from '../../src/run/biomes.js';
+import {
+  hasThrowers,
+  partAt,
+  isDepthsFloor,
+  forgetPlan,
+  isMineFloor,
+  lookOf,
+  planBiomes,
+} from '../../src/run/biomes.js';
 import { SEWERS, STONES, isMine } from '../../src/world/looks.js';
 
 const ALL = { upper: 1, mines: 1, dark: 1, depths: 1 };
@@ -66,4 +74,16 @@ test('the depths come from floor 10, or from the first when nothing else is want
   planBiomes({ ...NONE, dark: 1 });
   assert.ok(!floors(1, 14).some(isDepthsFloor));
   forgetPlan();
+});
+
+test('each floor knows its part, and which floor of it that is', () => {
+  planBiomes(ALL);
+  assert.deepEqual([1, 3, 10, 12, 13].map(f => partAt(f)), [['dungeon', 1], ['dungeon', 3], ['depths', 1], ['depths', 3], ['depths', 4]].map(([kind, nth]) => ({ kind, nth }))); // prettier-ignore
+  assert.deepEqual(
+    [4, 5, 6, 7, 8, 9].map(f => partAt(f).nth),
+    [1, 2, 3, 1, 2, 3],
+  );
+  assert.deepEqual(partAt(2, 3), { kind: 'dungeon', nth: 5 }, 'waves of the arena count as floors');
+  forgetPlan();
+  assert.equal(partAt(4), null);
 });
