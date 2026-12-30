@@ -39,6 +39,8 @@
 .steps-on small{display:block;font-weight:500;font-size:14px;color:var(--dim);margin-bottom:4px}.steps-on .next{grid-column:2;text-align:right}
 .blog a:focus-visible{outline:3px solid #fff;outline-offset:4px;border-radius:8px}
 
+.blog .follow{margin:0;padding:44px 20px;background:var(--panel)}
+
 @media(max-width:860px){
  .cols{grid-template-columns:minmax(0,1fr);gap:56px;padding-top:22px;padding-bottom:60px}
  .toc{position:static;max-height:none;border-top:4px solid var(--sun);padding-top:24px}
