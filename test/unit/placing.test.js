@@ -4,6 +4,7 @@ import { beforeEach, test } from 'node:test';
 import { addEnemy } from '../../src/enemies/newcomers.js';
 import { FULL, deepestSideRoom, fillFloor, openSpot } from '../../src/enemies/placing.js';
 import * as roster from '../../src/enemies/roster.js';
+import { depthsWorld } from '../../src/depths/platforms.js';
 import { arenaWorld } from '../../src/world/arena.js';
 import { dungeonWorld } from '../../src/world/dungeon.js';
 import * as level from '../../src/world/level.js';
@@ -12,10 +13,10 @@ import { seeded } from '../../src/util.js';
 beforeEach(() => roster.clear());
 
 /** Fills a floor. Gives who came, and the rooms that got a boss. */
-function fill(floor, seed = 1) {
+function fill(floor, seed = 1, build = dungeonWorld) {
   return seeded(seed, () => {
     roster.clear();
-    level.enterWorld(dungeonWorld(floor));
+    level.enterWorld(build(floor));
     /** @type {number[]} */
     const bosses = [];
     fillFloor(floor, {
@@ -122,5 +123,13 @@ test('those that shoot or think for themselves stand apart', () => {
     for (const [i, a] of apart.entries()) {
       for (const b of apart.slice(i + 1)) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) >= 2.5);
     }
+  }
+});
+
+test('the platforms of the depths are far less crowded than any other floor that deep', () => {
+  for (const seed of [1, 2, 3]) {
+    const { all } = fill(11, seed, depthsWorld);
+    assert.ok(all.length > 60 && all.length < 115, `${all.length}`);
+    assert.ok(all.length < fill(11, seed).all.length * 0.6);
   }
 });

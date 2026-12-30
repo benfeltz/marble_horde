@@ -1,7 +1,7 @@
 // Where enemies stand when a floor is new, and where the arena mode lets the next one in. The order of the random draws matters to the recorded runs.
 import { rnd } from '../util.js';
 import { isBossFloor } from '../world/boss-floors.js';
-import { exitRoom, inPit, nearPit, rooms } from '../world/level.js';
+import { exitRoom, inPit, isOverLava, nearPit, rooms } from '../world/level.js';
 import { SHOOTERS, pickSpecials } from './kinds/index.js';
 import * as roster from './roster.js';
 
@@ -53,6 +53,9 @@ function putSpecials(floor, room, enemy) {
   }
 }
 
+/** How many of the crowd stand in a room. Few on the platforms of the depths: there you come down fast and need room to stay fast. @param {boolean} isExit @param {number} floor */
+const crowdOf = (isExit, floor) => (isOverLava() ? (isExit ? 16 : 13) : (isExit ? 16 : 11) + Math.min(14, floor * 2));
+
 /** Every room but the one you start in. Every third floor a boss has the exit room to itself. @param {number} floor @param {Hands} hands @param {number} [as] which floor's enemies */
 export function fillFloor(floor, { enemy, boss }, as = floor) {
   const [, ...others] = rooms();
@@ -63,7 +66,7 @@ export function fillFloor(floor, { enemy, boss }, as = floor) {
       continue;
     }
     putSpecials(as, room, enemy);
-    putCrowd(room, (isExit ? 16 : 11) + Math.min(14, as * 2), as, enemy);
+    putCrowd(room, crowdOf(isExit, as), as, enemy);
   }
 }
 

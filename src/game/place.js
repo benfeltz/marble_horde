@@ -12,10 +12,12 @@ import { clearTimers, endCombo, makeSafe, run } from '../run/run.js';
 import * as fires from '../skills/fires.js';
 import * as minis from '../skills/minis.js';
 import { ground, hasRooms } from '../world/level.js';
+import { resetDrop } from './drop.js';
 import { hotStone, outfit, view } from './stage.js';
 
 /** Drop it in where this level starts, or where you last stood firmly. */
 export function putDown() {
+  resetDrop();
   outfit.moved();
   const [x, z] = hasRooms() ? [run.startX, run.startZ] : [0, 0];
   const y = (hasRooms() ? ground(x, z).h : 0) + 6;

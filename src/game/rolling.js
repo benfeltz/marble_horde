@@ -23,6 +23,7 @@ import { gainLevels } from './collecting.js';
 import { commit, leaveDen } from './den.js';
 import * as duel from './duel.js';
 import { finishRace, startDownhill } from './downhill.js';
+import { dropTo, landFromDrop } from './drop.js';
 import { runOut } from './ending.js';
 import { descend } from './floors.js';
 import { burst, game } from './game.js';
@@ -41,10 +42,11 @@ function throughExit() {
   else gainLevels(startDownhill); // XP can still reach you as you fall
 }
 
-/** @param {{exit?: boolean, out?: readonly number[]}} pit */
+/** @param {{exit?: boolean, out?: readonly number[], below?: readonly number[]}} pit */
 function fellThrough(pit) {
   if (duel.isOn()) return duel.fellInLava();
   if (pit.exit) return throughExit();
+  if (pit.below) return dropTo(pit.below);
   if (race.isRacing()) {
     race.hitPit();
     setStart(pit.out[0], pit.out[1]);
@@ -64,6 +66,7 @@ function fellThrough(pit) {
 }
 
 function landedHard() {
+  landFromDrop();
   if (skill.quake && startQuake()) burst(marble, { radius: 7, kill: 5, colour: '#2447e0' });
 }
 

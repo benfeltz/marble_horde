@@ -8,21 +8,23 @@ const GAP = 6; // metres you see of the rock at either end of a bridge
 const colour = c => new THREE.Color(c);
 const [LIGHT_SIDE, DARK_SIDE] = [colour('#3a2f74'), colour('#2f2663')];
 const [EXIT_GLOW, BOTTOM] = [colour('#ff7a1a'), colour('#1f1a45')];
+const [LIT_SIDE, SHADED_SIDE, PLATFORM] = [colour('#9d92f0'), colour('#6c60c4'), colour('#c9c2ff')]; // a hole that is a way down: lit from the platform below
 const LAVA = colour('#ff3d12');
 const COLD_GLOW = colour('#7fe3ff'); // over lava, the way out must look nothing like it
 
 /** @param {Triangles} faces @param {import('../../types/world').Pit} pit */
-function addHole(faces, { x0, x1, z0, z1, y, exit }) {
+function addHole(faces, { x0, x1, z0, z1, y, exit, below: landing }) {
   /** @type {import('./triangles.js').Point[]} */
   const [a, b, c, d] = [[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]]; // prettier-ignore
   const side = (p, q, shade) => faces.quad(p, q, [q[0], y - SHAFT, q[2]], [p[0], y - SHAFT, p[2]], shade);
-  side(a, b, LIGHT_SIDE);
-  side(b, c, DARK_SIDE);
-  side(c, d, LIGHT_SIDE);
-  side(d, a, DARK_SIDE);
+  const [light, dark] = landing ? [LIT_SIDE, SHADED_SIDE] : [LIGHT_SIDE, DARK_SIDE];
+  side(a, b, light);
+  side(b, c, dark);
+  side(c, d, light);
+  side(d, a, dark);
   /** @returns {import('./triangles.js').Point} */
   const bottom = ([x, , z]) => [x, y - SHAFT + 0.1, z];
-  const [below, wayOut] = isOverLava() ? [LAVA, COLD_GLOW] : [BOTTOM, EXIT_GLOW];
+  const [below, wayOut] = isOverLava() ? [landing ? PLATFORM : LAVA, COLD_GLOW] : [BOTTOM, EXIT_GLOW];
   const glow = exit ? wayOut : below;
   faces.quad(bottom(a), bottom(d), bottom(c), bottom(b), glow);
 }

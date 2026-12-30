@@ -49,10 +49,13 @@ const list = (a, each) => Object.freeze((a || []).map(each));
 /** @template T @param {T} o @returns {Readonly<T>} */
 const copy = o => Object.freeze({ ...o });
 
+/** @param {readonly number[] | undefined} at */
+const place = at => at && Object.freeze([...at]);
+
 /** @param {World['PITS']} holes */
 const pitsOf = holes =>
-  list(holes, ({ x0, x1, z0, z1, y, exit, gap, flat, overLava, out }) =>
-    Object.freeze({ x0, x1, z0, z1, y, exit, gap, flat, overLava, out: out && Object.freeze([...out]) }),
+  list(holes, ({ x0, x1, z0, z1, y, exit, gap, flat, overLava, out, below }) =>
+    Object.freeze({ x0, x1, z0, z1, y, exit, gap, flat, overLava, out: place(out), below: place(below) }),
   );
 
 /** @param {World} w */

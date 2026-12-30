@@ -1,18 +1,19 @@
-// The floors of the depths: level platforms of obsidian over lava, joined by stone bridges, with fire bowls to light.
+// The floors of the depths: level platforms of obsidian over lava, each lower than the last and joined by steep stone bridges, with fire bowls to light.
 import { placeBowls } from '../bowls/placing.js';
 import { isBossFloor } from '../world/boss-floors.js';
 import { dungeonWorld } from '../world/dungeon.js';
 import { DEPTHS } from '../world/looks.js';
+import { joinPits } from './landing.js';
 import { layRims } from './rims.js';
-
-const CELL = 42; // metres from room to room: far enough that what you fall into beside one platform never touches the next
+import { staircase } from './staircase.js';
 
 /** Nothing grows down here, and nothing hangs on a rim this low. @param {number} floor @returns {import('../../types/world').World} */
 export function depthsWorld(floor) {
-  const plan = dungeonWorld(floor, { cell: CELL, isOpen: true });
+  const plan = dungeonWorld(floor, { layout: staircase(floor), isOpen: true });
   const world = {
     ...plan,
     ...DEPTHS,
+    PITS: joinPits(plan),
     PILLARS: plan.PILLARS.map(column => ({ ...column, vine: false })),
     strips: [],
     muds: [],

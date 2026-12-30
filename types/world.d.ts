@@ -13,6 +13,8 @@ export interface Pit extends Box {
   flat?: boolean;
   /** where you are put back after falling in, downhill */
   out?: readonly number[];
+  /** x and z of where you land when you fall through it, on the platform below: only in the depths */
+  below?: readonly number[];
 }
 
 export interface LivePit extends Pit { shut?: boolean }

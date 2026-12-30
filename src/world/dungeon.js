@@ -9,7 +9,7 @@ import { growTerrain } from './terrain.js';
 import { clamp } from '../util.js';
 
 const CELL = 38; // metres from room to room
-const [WIDE, PIPE] = [5, 3]; // metres from a corridor's middle to its edge; a sewer's are banked all the way, like the lower half of a pipe
+const [WIDE, BRIDGE, PIPE] = [5, 4, 3]; // metres from a corridor's middle to its edge; a sewer's are banked all the way, like the lower half of a pipe
 const int = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const joins = (link, a, b) => link.includes(a) && link.includes(b);
 
@@ -35,6 +35,14 @@ function newRoom(gx, gz, from, id, cell) {
 const beside = m =>
   [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [m.gx + a, m.gz + b]).filter(([a, b]) => a >= 0 && b >= 0 && a < 3 && b < 3); // prettier-ignore
 
+/** What each room but the first has to roll on, all different as far as they go. @param {import('../../types/world').LiveRoom[]} rooms @param {import('../../types/world').LiveRoom} exit @param {number} floor */
+export function nameKinds(rooms, exit, floor) {
+  exit.kind = 'exit';
+  if (isBossFloor(floor)) exit.hx = exit.hz = 15; // room for a boss
+  const kinds = [...KINDS].sort(() => Math.random() - 0.5);
+  for (const m of rooms) if (m.kind === 'start' && m.id) m.kind = kinds[m.id % kinds.length];
+}
+
 /** Which rooms there are, and which are joined. */
 function layRooms(floor, hasShortcut, cell) {
   const rooms = [];
@@ -54,10 +62,7 @@ function layRooms(floor, hasShortcut, cell) {
     if (free.length) add(...free[int(0, free.length - 1)], m);
   }
   const exit = rooms.reduce((a, b) => (b.depth >= a.depth ? b : a));
-  exit.kind = 'exit';
-  if (isBossFloor(floor)) exit.hx = exit.hz = 15; // room for a boss
-  const kinds = [...KINDS].sort(() => Math.random() - 0.5);
-  for (const m of rooms) if (m.kind === 'start' && m.id) m.kind = kinds[m.id % kinds.length];
+  nameKinds(rooms, exit, floor);
   const shortcuts = rooms.flatMap(a =>
     beside(a)
       .map(c => used[c])
@@ -65,7 +70,7 @@ function layRooms(floor, hasShortcut, cell) {
       .map(b => [a, b]),
   );
   if (hasShortcut && shortcuts.length) links.push(shortcuts[int(0, shortcuts.length - 1)]); // one shortcut, so it isn't all dead ends
-  return { rooms, links, exit };
+  return { rooms, links, exit, across: cell * 3 };
 }
 
 /** `half`: metres from its middle to its edge. */
@@ -145,11 +150,14 @@ function onBridge(halls, x, z) {
   return clamp((flat ? Math.min(x - x0, x1 - x) : Math.min(z - z0, z1 - z)) / 4, 0, 1);
 }
 
-/** `hasShortcut`: one corridor more than it needs, so you can go round in a circle. `cell`: metres from room to room, so more makes the corridors longer. `hasPipes`: narrow, round corridors. `isOpen`: rooms level to their edge, and narrow bridges between them. @param {number} floor */
-export function dungeonWorld(floor, { hasShortcut = true, cell = CELL, hasPipes = false, isOpen = false } = {}) {
-  const { rooms, links, exit } = layRooms(floor, hasShortcut, cell);
-  const halls = links.map(link => hallOf(link, hasPipes || isOpen ? PIPE : WIDE));
-  const plan = blankPlan(cell * 3);
+/** `hasShortcut`: one corridor more than it needs, so you can go round in a circle. `cell`: metres from room to room, so more makes the corridors longer. `hasPipes`: narrow, round corridors. `isOpen`: rooms level to their edge, and bridges between them. `layout`: its rooms, if not the usual 3x3. @param {number} floor */
+export function dungeonWorld(
+  floor,
+  { hasShortcut = true, cell = CELL, hasPipes = false, isOpen = false, layout = null } = {},
+) {
+  const { rooms, links, exit, across } = layout ?? layRooms(floor, hasShortcut, cell);
+  const halls = links.map(link => hallOf(link, hasPipes ? PIPE : isOpen ? BRIDGE : WIDE));
+  const plan = blankPlan(across);
   for (const c of halls) fill(plan, c, -1);
   for (const m of rooms) fill(plan, boxOf(m), m.id);
   const PITS = digPits(rooms);

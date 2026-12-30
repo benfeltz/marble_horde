@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { RimArt } from '../../src/depths/rim-art.js';
 import { depthsWorld } from '../../src/depths/platforms.js';
 import { DROP } from '../../src/depths/rims.js';
+import { STEP } from '../../src/depths/staircase.js';
 import { rocksShape } from '../../src/depths/sea.js';
 import { rimShape, rockShape } from '../../src/depths/shapes.js';
 import * as boost from '../../src/marble/boost.js';
@@ -253,4 +254,46 @@ test('over a drop the grid goes on, as high as the platform and in the same room
     assert.ok(Math.abs(level.ground(...across(rim, middle, by)).h - edge) < 0.05);
     assert.equal(level.roomAt(...across(rim, middle, by)), rim.rm);
   }
+});
+
+test('one way down: every platform is a ramp lower than the last, towards the camera, and wide', () => {
+  for (const [seed, floor] of FLOORS.entries()) {
+    enter(floor, seed);
+    const rooms = level.rooms();
+    assert.equal(rooms.length, 6);
+    assert.equal(level.exitRoom(), rooms[5]);
+    assert.deepEqual(level.halls().map(({ a, b }) => [a.id, b.id]), [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]]); // prettier-ignore
+    for (const { a, b, flat, x0, x1, z0, z1 } of level.halls()) {
+      assert.equal(a.y - b.y, STEP);
+      assert.ok(flat ? b.cx > a.cx : b.cz > a.cz, 'never up the screen, where it would be hidden');
+      const long = flat ? x1 - x0 : z1 - z0;
+      assert.ok(long >= 12 && STEP / long <= 0.5, `${long} metres`);
+      assert.equal(flat ? z1 - z0 : x1 - x0, 8);
+    }
+    for (const { hx, hz } of rooms) assert.ok(hx >= 14 && hz >= 14);
+  }
+});
+
+test('every pit but the way out drops you onto the next platform, clear of holes and columns', () => {
+  let count = 0;
+  for (let seed = 0; seed < 40; seed++) {
+    enter(seed % 2 ? 12 : 10, seed);
+    for (const pit of level.pits()) {
+      if (pit.exit) {
+        assert.equal(pit.below, undefined);
+        continue;
+      }
+      count++;
+      const [x, z] = pit.below;
+      const from = level.roomAt((pit.x0 + pit.x1) / 2, (pit.z0 + pit.z1) / 2);
+      assert.equal(level.roomAt(x, z), from + 1);
+      assert.ok(!level.nearPit(x, z, 1.5));
+    }
+  }
+  assert.ok(count > 40);
+  enter(10);
+  level.breakRim(breakable()[0]);
+  assert.equal(level.pits().at(-1).below, undefined, 'beside a platform there is only lava');
+  level.enterWorld(dungeonWorld(4));
+  assert.ok(level.pits().every(pit => !pit.below));
 });

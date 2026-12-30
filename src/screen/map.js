@@ -38,7 +38,7 @@ function dot(x, z, radius, colour) {
   pen.fill();
 }
 
-/** Scale and middle that make the whole track as big as fits. */
+/** Scale and middle that make a level which runs down the screen as big as fits. */
 function fitTrack() {
   let [left, right, top, bottom] = [1e9, -1e9, 1e9, -1e9];
   for (const m of level.rooms()) {
@@ -100,9 +100,10 @@ export function drawMap(marble) {
   pen ??= /** @type {HTMLCanvasElement} */ (document.getElementById('map')).getContext('2d');
   pen.setTransform(1, 0, 0, 1, 0, 0);
   pen.clearRect(0, 0, SIZE, SIZE);
-  const { scale, x, y } = level.isSlope()
-    ? fitTrack()
-    : { scale: 1.3 * TURN * Math.min(1, FITS / level.size()), x: SIZE / 2, y: SIZE / 2 };
+  const { scale, x, y } =
+    level.isSlope() || level.isOverLava()
+      ? fitTrack()
+      : { scale: 1.3 * TURN * Math.min(1, FITS / level.size()), x: SIZE / 2, y: SIZE / 2 };
   pen.setTransform(scale, scale, -scale, scale, x, y);
   const dotSize = 0.92 / scale; // the same on every map
   drawRooms(dotSize);
