@@ -117,7 +117,7 @@ test('once connected: a missing sound says so, the beep falls, and the switch st
   assert.equal(sfx('hit'), true, 'silence was asked for, so no beep either');
   thump(200);
   assert.deepEqual(log, []);
-  playMusic('music.boss', true);
+  playMusic('music.boss', true, 3);
   assert.deepEqual([mixer.want, mixer.low], ['music.boss', true]);
 });
 

@@ -1,7 +1,7 @@
 // The columns: a picture that fades when you are behind it, or plain stone without the picture.
 import * as THREE from 'three';
-import { columns, hasRooms, isDark, mood } from '../world/level.js';
-import { DEPTHS, SEWERS, STONES, isMine } from '../world/looks.js';
+import { columns, hasRooms, isDark, isDeep, mood } from '../world/level.js';
+import { SEWERS, STONES, isMine } from '../world/looks.js';
 import { COLUMN_HEIGHT } from '../world/physics.js';
 import { swing } from '../world/surfaces.js';
 
@@ -41,7 +41,7 @@ export function wearOf(column, stone, assets) {
       ),
       color: dimmed(OF_FOUR),
     };
-  const spires = stone === DEPTHS.tex && assets.texture('sprite.spires');
+  const spires = isDeep() && assets.texture('sprite.spires');
   if (spires) return { map: spires, cell: Math.abs(Math.round(column.x + column.z)) % 4, color: dimmed(WHOLE) };
   const vines = column.vine && assets.texture('sprite.vinecolumn');
   const whole = vines || (isMine(stone) && assets.texture('sprite.beamcolumn'));

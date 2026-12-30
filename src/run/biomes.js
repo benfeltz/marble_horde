@@ -3,9 +3,10 @@ import { bossTier } from '../world/boss-floors.js';
 import { DEPTHS, MINES, SEWERS, STONES } from '../world/looks.js';
 
 /** `stone`: what the upper dungeon is made of. @typedef {{kind: 'dungeon' | 'sewers' | 'mine' | 'depths', stone?: string}} Part */
-/** @typedef {{tex: string, pal?: readonly string[], dark?: boolean}} Look */
+/** @typedef {{tex: string, pal?: readonly string[], dark?: boolean, deep?: boolean}} Look */
 
 const [PLANKS, EARTH] = MINES;
+const [OBSIDIAN, FLAGSTONE] = DEPTHS;
 
 /** In order, the last one to the end of the run. None: the whole run is the dungeon as it was. @type {Part[]} */
 let parts = [];
@@ -58,6 +59,6 @@ export function lookOf(floor) {
   if (!part) return null;
   if (part.kind === 'dungeon') return { tex: part.stone };
   if (part.kind === 'sewers') return SEWERS[(floor - 1) % SEWERS.length];
-  if (part.kind === 'depths') return DEPTHS;
+  if (part.kind === 'depths') return floor % 2 ? FLAGSTONE : OBSIDIAN;
   return floor % 2 ? EARTH : PLANKS;
 }

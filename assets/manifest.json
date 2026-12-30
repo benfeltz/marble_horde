@@ -100,19 +100,24 @@
     "music.ruins": { "src": "sounds/music-ruins.m4a", "loop": 31.11 },
     "music.boss": { "src": "sounds/music-boss.m4a", "loop": 30.0 },
     "music.dungeon": { "src": "sounds/music-dungeon.m4a", "loop": 25.2633 },
+    "music.dungeon2": { "src": "sounds/music-dungeon2.m4a", "loop": 32.0029 },
     "music.mines": { "src": "sounds/music-mines.m4a", "loop": 36.3624 },
+    "music.mines2": { "src": "sounds/music-mines2.m4a", "loop": 38.0981 },
     "music.sewers": { "src": "sounds/music-sewers.m4a", "loop": 31.9971 },
+    "music.sewers2": { "src": "sounds/music-sewers2.m4a", "loop": 33.6922 },
     "music.depths": { "src": "sounds/music-depths.m4a", "loop": 28.4444 },
-    "music.duel": { "src": "sounds/music-duel.m4a", "loop": 33.3322 }
+    "music.depths2": { "src": "sounds/music-depths2.m4a", "loop": 30.0002 },
+    "music.duel": { "src": "sounds/music-duel.m4a", "loop": 33.3322 },
+    "music.duel2": { "src": "sounds/music-duel2.m4a", "loop": 32.8795 }
   },
   "packs": ["classic"],
   "groups": {
     "core": ["sprite.horde", "sprite.extras", "prop.hatch", "sprite.lesson", "sprite.dummy", "sprite.ranged", "sprite.chests", "sprite.pickups", "sprite.bits", "sprite.vinecolumn", "sprite.gates", "sprite.swirl", "sprite.vinewall", "sprite.webwall", "sprite.mud", "sprite.ice", "sprite.brazier", "sprite.decor", "back.crystal", "floor.tile", "floor.cracked", "sfx.slam", "sfx.chest",
       "sfx.hit", "sfx.bones", "sfx.big", "sfx.hurt", "sfx.wall", "sfx.boing", "sfx.coin", "sfx.twang", "sfx.arrow", "sfx.fire", "sfx.boom", "sfx.pound", "sfx.shield", "sfx.spit", "sfx.shots", "sfx.roar", "sfx.orb", "sfx.level", "sfx.pickup", "sfx.hatch", "sfx.hatchshut", "sfx.gate", "sfx.crumble", "sfx.snap", "sfx.gong", "sfx.chatter", "sfx.rail", "sfx.cart", "sfx.sizzle", "sfx.flare", "sfx.alllit", "sfx.splash", "sfx.tap", "sfx.over"],
     "floor.3": ["sprite.scarecrows", "sprite.bosses", "sprite.traits", "music.boss"],
-    "depths": ["sprite.deep", "sprite.firebowl", "sprite.flames", "sprite.spires", "sprite.crags", "music.depths"],
-    "dark": ["sprite.deep", "sprite.sewerwalls", "sprite.grate", "sprite.drain", "sprite.outlet", "sprite.bricks", "sprite.sewercolumns", "back.sewers", "music.sewers"],
-    "mine": ["sprite.deep", "sprite.miners", "sprite.beamcolumn", "sprite.beams", "sprite.bats", "back.mine", "music.mines"],
+    "depths": ["sprite.deep", "sprite.firebowl", "sprite.flames", "sprite.spires", "sprite.crags", "music.depths", "music.depths2"],
+    "dark": ["sprite.deep", "sprite.sewerwalls", "sprite.grate", "sprite.drain", "sprite.outlet", "sprite.bricks", "sprite.sewercolumns", "back.sewers", "music.sewers", "music.sewers2"],
+    "mine": ["sprite.deep", "sprite.miners", "sprite.beamcolumn", "sprite.beams", "sprite.bats", "back.mine", "music.mines", "music.mines2"],
     "floor.4": ["sprite.deep", "floor.flagstone", "back.forge", "music.forge"],
     "floor.7": ["floor.mossy", "back.ruins", "music.ruins"]
   }

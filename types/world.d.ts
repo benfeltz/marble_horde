@@ -77,6 +77,8 @@ export interface World {
   pal: readonly string[]; tex: string; D: Dungeon | null; lab?: boolean;
   /** lit like the sewers; a mine has its own light all the same */
   dark?: boolean;
+  /** The depths, whatever its floor is made of. */
+  deep?: boolean;
   /** draws itself */
   bare?: boolean;
   ramp(x: number, z: number): boolean;

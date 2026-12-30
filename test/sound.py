@@ -11,7 +11,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(channel='chrome',args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox','--mute-audio'])
     pg=b.new_page(viewport={'width':390,'height':780});errs=[];pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:errs.append(m.text) if '[sound]' in m.text or '[assets]' in m.text else None)
     pg.add_init_script("window.__manual=true;localStorage.setItem('marble-tune','{\"upper\":0,\"mines\":0,\"dark\":0,\"depths\":0}')");pg.goto(serve()+'?debug');ready(pg);ev=pg.evaluate
-    now=lambda id:(ev('()=>proto.render()'),pg.wait_for_function('id=>{proto.render();return (proto.snd.now?.id??null)===id}',arg=id,timeout=8000))
+    now=lambda id:(ev('()=>proto.render()'),pg.wait_for_function('id=>{proto.render();return (proto.snd.now?.id.replace(/\\d$/,"")??null)===id}',arg=id,timeout=8000))
     assert ev('()=>proto.snd.ac===null'),'silent until the first tap'
     pg.click('#mArena');pg.click('#mDungeon');now('music.menu');print('menu music after a tap');pg.screenshot(path='shots/sound.png')
     # the file must sound the same just after the loop ends as it does where the loop starts, or you'd hear a click
@@ -26,6 +26,7 @@ with sync_playwright() as p:
     for part,track in (('upper','dungeon'),('mines','mines'),('dark','sewers'),('depths','depths')):
         ev('''part=>{for(const k of ['upper','mines','dark','depths'])proto.T[k]=+(k===part);proto.setMode('dungeon');proto.begin();for(let i=0;i<99&&proto.choice.open;i++)proto.autoPick()}''',part);now('music.'+track)
         if part=='mines':ev('()=>{proto.S.floor=3;proto.bonus()}');now('music.mines')
+    want=lambda f:ev('f=>{proto.S.floor=f-1;proto.descend();proto.render();return proto.snd.want}',f);takes=[want(f) for f in (10,11,12)];print('floor by floor',takes);assert takes[0]!=takes[1]!=takes[2] and set(takes)=={'music.depths','music.depths2'},takes
     ev("()=>{proto.setMode('duel');proto.begin()}");now('music.duel');ev("()=>{for(const k of ['upper','mines','dark','depths'])proto.T[k]=0;proto.setMode('dungeon');proto.begin()}");now('music.crystal');print('every part and the duel have their own')
     ev("()=>{proto.setMode('daily');proto.begin()}");now('music.boss');ev("()=>{proto.setMode('mine');proto.begin()}");now('music.mines');ev("()=>{proto.setMode('dungeon');proto.begin()}");now('music.crystal');print('the daily keeps the boss music, and a test room has some')
     ev('()=>{proto.choice.open=true;proto.render()}');assert ev('()=>proto.snd.low');ev('()=>{proto.choice.open=false;proto.render()}');assert not ev('()=>proto.snd.low')

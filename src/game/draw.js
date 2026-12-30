@@ -129,7 +129,7 @@ function pickMusic() {
     view: scenery.backdrop.id,
   };
   const isQuiet = run.on && (cards.isChoosing() || pause.isResting() || isTuning());
-  playMusic(musicFor(now), isQuiet);
+  playMusic(musicFor(now), isQuiet, run.floor);
 }
 
 /** @param {number} fps frames a second, for the Tune panel */

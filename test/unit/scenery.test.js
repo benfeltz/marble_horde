@@ -17,7 +17,7 @@ import { dungeonWorld } from '../../src/world/dungeon.js';
 import * as level from '../../src/world/level.js';
 import { mineWorld } from '../../src/world/mine.js';
 import { slopeWorld } from '../../src/world/slope.js';
-import { MINES, SEWERS } from '../../src/world/looks.js';
+import { DEPTHS, MINES, SEWERS } from '../../src/world/looks.js';
 import { TALL, gateSpots, neighbours, tallPieces, wallHeights } from '../../src/world/walls.js';
 
 const near = (a, b, by = 1e-6) => assert.ok(Math.abs(a - b) < by, `${a} is not ${b}`);
@@ -269,7 +269,7 @@ test('cells hang flat on the tall walls, clear of torches and the gate', () => {
   }
 });
 
-test('the sewers have a column for each of its floors', () => {
+test('the sewers have a column for each of its floors, and the depths spires on either stone', () => {
   const assets = { texture: id => id };
   const wear = (world, vine) => {
     level.enterWorld(world);
@@ -281,6 +281,7 @@ test('the sewers have a column for each of its floors', () => {
   assert.deepEqual(wear(dungeonWorld(4), true), ['sprite.vinecolumn', null]);
   assert.deepEqual(wear(dungeonWorld(4), false), ['sprite.decor', 1]);
   assert.deepEqual(wear({ ...dungeonWorld(4), ...MINES[0] }, false), ['sprite.beamcolumn', null]);
+  for (const look of DEPTHS) assert.equal(wear({ ...dungeonWorld(4), ...look }, false)[0], 'sprite.spires', look.tex);
 });
 
 test('vines hang on the bouncy walls, brass on the flat ones', () => {
