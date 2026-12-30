@@ -3,7 +3,7 @@
 /** @typedef {{move: string, attack: string, weak: string, twist: string}} Traits */
 
 export const TRAITS = {
-  move: { charge: 'Bull', hop: 'Toad', roll: 'Boulder', blink: 'Ghost' },
+  move: { charge: 'Bull', hop: 'Toad', roll: 'Boulder', blink: 'Ghost', throw: 'Skeleton', flow: 'Slime' },
   attack: { rings: 'of Thunder', lobs: 'of Mortars', fire: 'of Embers', pull: 'of the Void' },
   weak: {
     back: true, // a plate in front: hit it from behind
@@ -14,19 +14,28 @@ export const TRAITS = {
   twist: { split: 'Splitting', summon: 'Calling', rage: 'Raging', mines: 'Volatile' },
 };
 
-function pick(list) {
-  const kinds = Object.keys(TRAITS[list]);
-  return kinds[(Math.random() * kinds.length) | 0];
-}
+/** Which ones live in each part of a run; you meet one of them. The depths have no boss of their own, only the arena there. @type {Readonly<Record<import('../homes.js').Home['kind'], readonly string[]>>} */
+const LOCALS = Object.freeze({
+  dungeon: ['blink', 'throw'],
+  mine: ['charge', 'roll'],
+  sewers: ['hop', 'flow'],
+  depths: Object.keys(TRAITS.move),
+});
+/** Without parts, as players have it. */
+const ANYWHERE = ['charge', 'hop', 'roll', 'blink'];
+
+const oneOf = kinds => kinds[(Math.random() * kinds.length) | 0];
+const pick = list => oneOf(Object.keys(TRAITS[list]));
 
 /** Pairs you couldn't fairly beat. */
 export const isUnfair = ({ move, attack, weak }) =>
   (move === 'blink' && (weak === 'back' || attack === 'pull')) || (move === 'roll' && weak === 'back');
 
-/** @returns {Traits} */
-export function rollBoss() {
+/** @param {import('../homes.js').Home | null} [home] @returns {Traits} */
+export function rollBoss(home = null) {
+  const moves = home ? LOCALS[home.kind] : ANYWHERE;
   let b;
-  do b = { move: pick('move'), attack: pick('attack'), weak: pick('weak'), twist: pick('twist') };
+  do b = { move: oneOf(moves), attack: pick('attack'), weak: pick('weak'), twist: pick('twist') };
   while (isUnfair(b));
   return b;
 }

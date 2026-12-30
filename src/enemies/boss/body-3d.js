@@ -30,6 +30,12 @@ const PARTS = {
   blink(add) {
     add(new Cone(0.26, 0.62, 12).translate(0, 1.05, 0), '#5b2bd6');
   },
+  throw(add) {
+    for (const x of BOTH) add(new Sphere(0.13, 10, 8).translate(x * 0.55, 0.45, 0.1), BONE);
+  },
+  flow(add, { twist }) {
+    add(new Sphere(0.62, 16, 8).scale(1, 0.25, 1).translate(0, 0.08, 0), COLOUR[twist]);
+  },
   rings(add) {
     for (const x of BOTH) add(new Sphere(0.17, 12, 8).translate(x * 0.62, 0.3, 0.3), GOLD);
   },

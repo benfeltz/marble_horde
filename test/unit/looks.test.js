@@ -35,6 +35,20 @@ test('every trait can be drawn, painted or in 3D, in every state', () => {
       }
 });
 
+test('a skeleton without its skull has it lying elsewhere, and a wave is only a wave', () => {
+  const draw = (move, more) => {
+    const { art } = newArt(true);
+    art.draw([{ ...boss({ move }), ...more }], now);
+    const cells = Array.from({ length: art.parts.n }, (_, i) => [art.parts.cell.getX(i), art.parts.rows - 1 - art.parts.cell.getY(i)].join()); // prettier-ignore
+    return [art.sheet.n, cells.includes('0,3'), art.parts.n];
+  };
+  const skull = { x: 5, z: 5, ux: 1, uz: 0, bounces: 0, isBack: false, isStruck: false };
+  assert.deepEqual(draw('throw', { st: 'rest' }).slice(0, 2), [1, false]);
+  assert.deepEqual(draw('throw', { st: 'thrown', skull }).slice(0, 2), [1, true]);
+  assert.ok(draw('flow', { st: 'melt' })[2] >= 2);
+  for (const st of ['flow', 'rise']) assert.deepEqual(draw('flow', { st }), [1, false, 1], st); // what it wore on its head floats
+});
+
 test('its edge is its own picture, a little behind it, and only when a hit would hurt', () => {
   const { art } = newArt(true);
   const place = new THREE.Matrix4();

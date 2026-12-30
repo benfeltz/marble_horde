@@ -1,9 +1,12 @@
 // How a boss fights: it rests, makes its move, is dizzy for a moment, attacks, and rests again. Its traits are in traits.js.
 import * as attacks from '../attacks/attacks.js';
 import { dropMine } from '../attacks/bombs.js';
+import { begin, clearOf, inside, isInside, step } from './footing.js';
+import { throwSkull, whileThrown } from './skull.js';
 import { hitShare } from './traits.js';
+import { melt, whileFlowing, whileMelting, whileRising } from './wave.js';
 import { clamp, rnd } from '../../util.js';
-import { inCol, roomAt } from '../../world/level.js';
+import { roomAt } from '../../world/level.js';
 
 /** @typedef {import('../../../types/enemies').Boss} Boss */
 /** @typedef {import('../../../types/enemies').Game} Game */
@@ -13,14 +16,13 @@ import { inCol, roomAt } from '../../world/level.js';
 const SIZE = 3.3;
 const HALF = { size: 2.3, shield: 2 }; // after it split
 const SHIELD = { hits: 3, back: 7 }; // seconds until it's whole again
-const BODY = 1.5; // metres from its middle that touch a column
-const CLEAR = 1.52; // where it stands after that, just free of it
 const CHARGE = { speed: 24, time: 1.5 };
 const ROLL = { speed: 12.5, time: 3.4, steer: 2.2 };
 const LEAP = { height: 7, reach: 3.4 };
 const BLINK_REACH = 3;
 const PULL = { reach: 5, from: 17, force: 17, time: 1.9 };
 const MOST_HELPERS = 9;
+const AWAY = ['gone', 'flow', 'rise']; // states in which nothing touches it
 
 /* ---------- Making one ---------- */
 
@@ -44,7 +46,7 @@ export function makeHalf(e, parent, side) {
 function shareOf(e, { x, z }, isFast) {
   if (e.b.weak === 'shield') return e.shieldHp <= 0 ? 1.15 : 0;
   const angle = Math.atan2(x - e.x, z - e.z) - e.face;
-  return hitShare(e.b.weak, { angle, dizzy: e.st === 'dizzy', fast: isFast });
+  return hitShare(e.b.weak, { angle, dizzy: e.st === 'dizzy' || e.st === 'thrown', fast: isFast });
 }
 
 /** Whether a hit from you would hurt it now, which is when it has a golden edge. @param {Boss} e @param {{x: number, z: number}} you @param {boolean} isFast near your top speed */
@@ -59,51 +61,9 @@ export function takeHit(e, you, isFast) {
 
 /* ---------- Getting about ---------- */
 
-const isInside = (m, x, z, margin) =>
-  x > m.cx - m.hx + margin && x < m.cx + m.hx - margin && z > m.cz - m.hz + margin && z < m.cz + m.hz - margin;
-
-/** The nearest point in the room, `margin` metres from its edge. */
-const inside = (m, x, z, margin) => ({
-  x: clamp(x, m.cx - m.hx + margin, m.cx + m.hx - margin),
-  z: clamp(z, m.cz - m.hz + margin, m.cz + m.hz - margin),
-});
-
-/** Columns are solid to a boss too (the arena has both): the nearest spot beside the one it would stand in, or null. */
-function clearOf(x, z) {
-  const c = inCol(x, z, BODY);
-  if (!c) return null;
-  const l = Math.hypot(x - c.x, z - c.z) || 0.01;
-  const [nx, nz] = [(x - c.x) / l, (z - c.z) / l];
-  const out = c.r + CLEAR;
-  return { x: c.x + nx * out, z: c.z + nz * out, nx, nz };
-}
-
-function begin(e, state, seconds) {
-  e.st = state;
-  e.tm = seconds;
-}
-
 function turn(e, { dx, dz, dt }, rate) {
   const a = Math.atan2(dx, dz) - e.face;
   e.face += clamp(Math.atan2(Math.sin(a), Math.cos(a)), -rate * dt, rate * dt);
-}
-
-/** One step at vx, vz. It bounces off the room's edge, and a column stops a charge and turns a roll like a wall; a graze slides past. Returns whether it hit. @param {Boss} e */
-function step(e, vx, vz, dt) {
-  let hit = false;
-  const [x, z] = [e.x + vx * dt, e.z + vz * dt];
-  if (isInside(e.m, x, e.z, 2)) e.x = x;
-  else [hit, e.ux] = [true, -e.ux];
-  if (isInside(e.m, e.x, z, 2)) e.z = z;
-  else [hit, e.uz] = [true, -e.uz];
-  const spot = clearOf(e.x, e.z);
-  if (!spot) return hit;
-  [e.x, e.z] = [spot.x, spot.z];
-  const into = e.ux * spot.nx + e.uz * spot.nz;
-  if (into >= -0.3) return hit;
-  e.ux -= 2 * into * spot.nx;
-  e.uz -= 2 * into * spot.nz;
-  return true;
 }
 
 /** Choose where to land, and mark it. @param {Boss} e */
@@ -114,13 +74,13 @@ function landAt(e, x, z, reach) {
   attacks.mark(e.x1, e.z1, reach, e.tm);
 }
 
-/** Volatile ones drop these as they move. @param {Boss} e @param {Look} look */
-function layMines(e, { dt, game }) {
+/** Volatile ones drop these as they move, or as what they threw does. @param {Boss} e @param {Look} look @param {{x: number, z: number}} [at] */
+function layMines(e, { dt, game }, { x, z } = e) {
   if (e.b.twist !== 'mines') return;
   e.mt = (e.mt || 0) - dt;
   if (e.mt > 0) return;
   e.mt = 0.55;
-  dropMine(e.x, game.groundY(e.x, e.z), e.z);
+  dropMine(x, game.groundY(x, z), z);
 }
 
 /* ---------- Its moves, from `rest` ---------- */
@@ -129,6 +89,8 @@ function layMines(e, { dt, game }) {
 const MOVE = {
   charge: (e, { pace }) => begin(e, 'aim', 0.95 * pace),
   roll: (e, { pace }) => begin(e, 'aim', 0.8 * pace),
+  throw: (e, { pace }) => begin(e, 'aim', 0.95 * pace),
+  flow: melt,
   hop(e, { pace, game: { marble: M } }) {
     begin(e, 'leap', 1.05 * pace);
     Object.assign(e, { x0: e.x, z0: e.z, T: e.tm });
@@ -200,7 +162,7 @@ const STATE = {
     const { dx, dz, d, dt, mad, away, game } = look;
     const speed = mad ? 4 : 2.4;
     turn(e, look, 2.2);
-    if (!away) step(e, (dx / d) * speed, (dz / d) * speed, dt);
+    if (!away) step(e, e.m, { vx: (dx / d) * speed, vz: (dz / d) * speed, dt });
     if (e.tm > 0) return;
     if (away) {
       e.tm = 0.4;
@@ -215,7 +177,8 @@ const STATE = {
   aim(e, { game }) {
     e.face = Math.atan2(e.ux, e.uz);
     if (e.tm > 0) return;
-    begin(e, 'run', e.b.move === 'charge' ? CHARGE.time : ROLL.time);
+    if (e.b.move === 'throw') throwSkull(e);
+    else begin(e, 'run', e.b.move === 'charge' ? CHARGE.time : ROLL.time);
     game.effect('run');
   },
   run(e, look) {
@@ -243,6 +206,16 @@ const STATE = {
     layMines(e, look);
     begin(e, 'dizzy', 1.6);
   },
+  thrown(e, look) {
+    layMines(e, look, e.skull);
+    whileThrown(e, look);
+  },
+  melt: whileMelting,
+  flow(e, look) {
+    layMines(e, look);
+    whileFlowing(e, look);
+  },
+  rise: whileRising,
   dizzy(e, { pace }) {
     e.stun = 0.15;
     if (e.tm <= 0) begin(e, 'wind', 0.75 * pace);
@@ -260,7 +233,7 @@ const STATE = {
 /** Straight on until it hits something. @param {Boss} e @param {Look} look */
 function charge(e, { dt, game }) {
   e.face = Math.atan2(e.ux, e.uz);
-  const hit = step(e, e.ux * CHARGE.speed, e.uz * CHARGE.speed, dt);
+  const hit = step(e, e.m, { vx: e.ux * CHARGE.speed, vz: e.uz * CHARGE.speed, dt });
   if (!hit && e.tm > 0) return;
   game.effect('crash');
   begin(e, 'dizzy', 1.9);
@@ -273,7 +246,7 @@ function roll(e, { dx, dz, d, dt, game }) {
   const l = Math.hypot(e.ux, e.uz);
   e.ux /= l;
   e.uz /= l;
-  if (step(e, e.ux * ROLL.speed, e.uz * ROLL.speed, dt)) {
+  if (step(e, e.m, { vx: e.ux * ROLL.speed, vz: e.uz * ROLL.speed, dt })) {
     game.effect('bounce');
   }
   e.face += dt * 14;
@@ -303,7 +276,7 @@ export function stepBoss(e, dt, game) {
   e.tm -= dt;
   e.yo = 0;
   STATE[e.st](e, lookFor(e, dt, game));
-  e.gone = e.st === 'gone';
+  e.gone = AWAY.includes(e.st);
   e.y = game.groundY(e.x, e.z) + e.yo;
 }
 
