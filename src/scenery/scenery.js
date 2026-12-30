@@ -14,7 +14,6 @@ import { brightnessAt } from './figure-light.js';
 import { floorShape } from './floor.js';
 import { Gate } from './gate.js';
 import { Hatch } from './hatch.js';
-import { Mushrooms } from './mushrooms.js';
 import { Shadows } from './shadows.js';
 import { Stone } from './stone.js';
 import { TerrainArt } from './terrain-art.js';
@@ -66,7 +65,6 @@ export class Scenery {
     this.fittings = new Fittings({ scene, assets });
     this.water = new WaterArt({ scene, assets, groundY });
     this.vaults = new Vaults({ scene, assets, groundY });
-    this.mushrooms = new Mushrooms({ scene, assets, groundY });
     this.bats = new Bats({ scene, assets });
     this.braziers = new Braziers({ scene, assets });
     this.rails = new RailArt({ scene, groundY });
@@ -131,7 +129,6 @@ export class Scenery {
     for (const mesh of this.#lit()) this.#stone.light(mesh, this.#lamps);
     this.sea.fill();
     this.terrain.dress();
-    this.mushrooms.plant();
     this.water.lay();
     this.vaults.build();
     if (isMine(this.#stoneId)) this.#fetch('mine');
@@ -201,7 +198,6 @@ export class Scenery {
     this.torches.draw(this.#lamps, camera.quaternion, fire);
     this.columns.draw(time, marble);
     this.terrain.draw(time, marble, marble.radius, push);
-    this.mushrooms.draw(time, camera.quaternion);
     this.water.draw(calm ? 0 : time, marble);
     this.vaults.draw(time, marble);
     this.sea.draw(calm ? 0 : time, marble);

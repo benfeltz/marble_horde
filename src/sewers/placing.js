@@ -177,7 +177,7 @@ function onward(world, room, ins, outs) {
   return { streams: water.streams, drain };
 }
 
-/** @param {World} world a floor with rooms @returns {{streams: Stream[], sources: Source[], drains: {x: number, z: number}[], tunnels: import('../../types/world').Tunnel[], muds: import('../../types/world').Patch[], ices: import('../../types/world').Patch[]}} */
+/** @param {World} world a floor with rooms @returns {{streams: Stream[], sources: Source[], drains: {x: number, z: number}[], tunnels: import('../../types/world').Tunnel[], PILLARS: World['PILLARS'], strips: World['strips'], muds: import('../../types/world').Patch[], ices: import('../../types/world').Patch[]}} */
 export function digSewers(world) {
   const { rooms, halls } = world.D;
   const [streams, sources, drains] = [[], [], []];
@@ -208,7 +208,10 @@ export function digSewers(world) {
   }
   const isDry = o => !streams.some(({ points }) => points.some(p => Math.hypot(p[0] - o.x, p[1] - o.z) < o.r + HALF));
   const [muds, ices] = [world.muds ?? [], world.ices ?? []].map(list => list.filter(isDry)); // the rest is washed away
+  const bare = list => (list ?? []).map(thing => ({ ...thing, vine: false })); // the water is what makes you fast here
   return {
+    PILLARS: bare(world.PILLARS),
+    strips: bare(world.strips),
     streams,
     sources,
     drains,

@@ -19,7 +19,7 @@ import { overFloor } from './over-floor.js';
  * `fellThrough`: it fell all the way into a hole. `lost`: it is outside the level. `landedHard`: with how it moved before the slope changed that. `flickedAway`: from vines, in time. `readyDouble`: the next hit counts twice. `rimHit`: that piece of rim cracked or broke off.
  * @typedef {{fellThrough: (pit: any) => void, lost: () => void, landedHard: (before: {vx: number, vy: number, vz: number}) => void, flickedAway: () => void, readyDouble: () => void, rimHit: (i: number, end: 'cracked' | 'broke') => void}} Doing
  */
-/** Metres a second, and what they change by; `turn` is how well it keeps speed in a turn, `boost` times top speed, `smash` is how fast smashing takes. @typedef {{top: number, accel: number, turn: number, boost: number, smash: number}} Settings */
+/** Metres a second, and what they change by; `turn` is how well it keeps speed in a turn, `boost` times top speed, `smash` is how fast smashing takes. Running water: `flow` is how hard it pushes, against your own push, and `swept` times top speed is where it stops pushing. @typedef {{top: number, accel: number, turn: number, boost: number, smash: number, flow: number, swept: number}} Settings */
 /**
  * What the marble rolls by. `radius` grows during a run. `push`: right and up on the screen. `time`: the run's clock.
  * @typedef {{readonly radius: number, push: {readonly sx: number, readonly sy: number}, settings: Settings, time: () => number,
