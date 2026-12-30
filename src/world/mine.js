@@ -1,6 +1,8 @@
 // A floor of the mines: the dungeon's rooms with one long track through all of them, over corridors that have lost their floor, and carts on it.
+import { breakAt } from '../rails/breaks.js';
 import { placeAt } from '../rails/track.js';
 import { clamp } from '../util.js';
+import { breakTrack } from './broken-track.js';
 import { dungeonWorld } from './dungeon.js';
 import { layPerimeter } from './mine-track.js';
 import { withoutThrowers } from './terrain.js';
@@ -16,6 +18,7 @@ const BRIDGES = 0.6; // chance of one in a corridor that needn't have one
 const CLEAR = 1.4; // metres between a track and a column
 const FROM_WALL = 5.7; // metres: columns stand inside the track
 const CARTS_APART = 40; // metres along the track
+const FROM_BREAK = 4; // metres
 
 /** A corridor without its floor. @param {Hall} hall */
 const gapIn = ({ x0, x1, z0, z1, flat, a, b }) => ({
@@ -38,7 +41,7 @@ function putCarts(track, rooms, count) {
   for (let tries = 0; tries < 60 && carts.length < count; tries++) {
     const s = Math.random() * track.length;
     const isApart = carts.every(c => Math.abs(c.s - s) > CARTS_APART);
-    if (isApart && isInRoom(placeAt(track, s))) carts.push({ track: 0, s });
+    if (isApart && !breakAt(track, s, FROM_BREAK) && isInRoom(placeAt(track, s))) carts.push({ track: 0, s });
   }
   return carts;
 }
@@ -46,7 +49,7 @@ function putCarts(track, rooms, count) {
 /** @param {number} floor @returns {World} */
 export function mineWorld(floor) {
   const world = dungeonWorld(floor, { hasShortcut: false, cell: CELL }); // the track can only go round a tree
-  const track = layPerimeter(world.D);
+  const whole = layPerimeter(world.D);
   const { PILLARS, strips } = withoutThrowers(world); // the rails are what makes you fast here
   const inside = column => {
     const m = world.D.rooms[column.rm];
@@ -54,11 +57,13 @@ export function mineWorld(floor) {
     const z = m.cz + clamp(column.z - m.cz, FROM_WALL - m.hz, m.hz - FROM_WALL);
     return { ...column, x, z };
   };
-  const isClear = ({ x, z, r }) => track.points.every(([a, b]) => Math.hypot(a - x, b - z) > r + CLEAR);
+  const isClear = ({ x, z, r }) => whole.points.every(([a, b]) => Math.hypot(a - x, b - z) > r + CLEAR);
+  const columns = PILLARS.map(inside).filter(isClear);
+  const track = breakTrack({ ...world, PILLARS: columns }, whole);
   return {
     ...world,
     PITS: [...world.PITS, ...pickGaps(world.D)],
-    PILLARS: PILLARS.map(inside).filter(isClear),
+    PILLARS: columns,
     strips,
     tracks: [track],
     carts: putCarts(track, world.D.rooms, 2 + (floor % 2)),

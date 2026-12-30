@@ -1,12 +1,13 @@
 // Minecarts. They stand on their track until something rams them, then shoot along it and bowl over every enemy in the way.
 // They shove you, but never hurt you.
+import { breakAt } from './breaks.js';
 import { onTrack, placeAt } from './track.js';
 import { carts as laid, isFloor, tracks } from '../world/level.js';
 
 /** @typedef {import('../../types/world').Track} Track */
 /** `s`: metres along its track, `v`: metres a second that way, `rest`: seconds until you can ram it again. @typedef {{track: Track, s: number, v: number, rest: number, hits: Map<object, number>}} Cart */
 /**
- * What carts may ask and do. `ram`: you hit one at this speed. `stopped`: it ran into the end of its track.
+ * What carts may ask and do. `ram`: you hit one at this speed. `stopped`: it ran into the end of its track, or a break in it.
  * @typedef {{marble: import('../../types/run').Marble, radius: number, topSpeed: number, enemies: () => readonly import('../../types/enemies').Enemy[],
  *   groundY: (x: number, z: number) => number, bowl: (e: any, push: {vx: number, vy: number, vz: number}) => void,
  *   ram: (at: {x: number, z: number}, v: number) => void, stopped: (at: {x: number, z: number}, v: number) => void}} Around
@@ -37,9 +38,10 @@ export const views = () => carts.map(({ track, s, v }) => Object.freeze({ ...pla
 function roll(cart, dt, { stopped }) {
   if (!cart.v) return;
   const next = cart.s + cart.v * dt;
-  cart.s = onTrack(cart.track, next);
+  const isAtBreak = !!breakAt(cart.track, onTrack(cart.track, next), HALF);
+  if (!isAtBreak) cart.s = onTrack(cart.track, next);
   cart.v = Math.sign(cart.v) * Math.max(0, Math.abs(cart.v) - DRAG * dt) || 0;
-  if (cart.track.isLoop || next === cart.s) return;
+  if (!isAtBreak && (cart.track.isLoop || next === cart.s)) return;
   stopped(placeAt(cart.track, cart.s), Math.abs(cart.v));
   cart.v *= -BACK;
 }

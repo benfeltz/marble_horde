@@ -179,6 +179,14 @@ export class Feel {
     this.#senses.thump(300, 0.2, 0.12);
     this.#senses.haptic('LIGHT');
   }
+  /** @param {{x: number, y: number, z: number, vx: number, vz: number}} marble */
+  offBrokenRail({ x, y, z, vx, vz }) {
+    const v = Math.hypot(vx, vz) || 1;
+    this.#bits?.sparks(12, x, y - 0.4, z, vx / v, vz / v, 8, GOLD);
+    this.#bits?.dust(8, x, y - 0.3, z, 4, 0.9, DUST, 0.8);
+    this.#senses.sfx('snap', 0.5) || this.#senses.thump(260, 0.4, 0.25);
+    this.#senses.haptic('HEAVY');
+  }
   /** Steel on steel, now and then. @param {{x: number, y: number, z: number, vx: number, vz: number}} marble */
   railSparks({ x, y, z, vx, vz }) {
     this.#sparked = (this.#sparked + 1) % SPARK_EVERY;
