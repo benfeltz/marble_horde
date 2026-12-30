@@ -6,6 +6,7 @@ import { canReach, resetPaths, stepPaths } from '../../src/enemies/paths.js';
 import * as carts from '../../src/rails/carts.js';
 import { groundY as drawnAt } from '../../src/marble/marble.js';
 import { resetRoll, stepRoll } from '../../src/marble/roll.js';
+import { breakAt } from '../../src/rails/breaks.js';
 import { isRiding, resetRide, stepRide } from '../../src/rails/ride.js';
 import { timbers } from '../../src/rails/trestle.js';
 import { wallHeights } from '../../src/world/walls.js';
@@ -394,7 +395,10 @@ test('rails lie on the ground everywhere, also over bumps, slopes and gaps', () 
   for (const kind of [mineRoom(), mineWorld(5), mineWorld(8)]) {
     level.enterWorld(kind);
     const { position } = trackShape(level.tracks(), { groundY: drawnAt, isHole: () => false }).attributes;
+    const breaks = level.tracks().flatMap(t => (t.breaks ?? []).map(({ s0, s1 }) => placeAt(t, (s0 + s1) / 2)));
+    const isTorn = (x, z) => breaks.some(at => Math.hypot(at.x - x, at.z - z) < 3); // there they stick up on purpose
     for (let i = 0; i < position.count; i++) {
+      if (isTorn(position.getX(i), position.getZ(i))) continue;
       const up = position.getY(i) - rideAt(position.getX(i), position.getZ(i));
       assert.ok(up > -0.06 && up < 0.23, 'never sunk in, never floating');
     }
@@ -416,4 +420,76 @@ test('a bridge on the downhill catches you too, from well off the middle', () =>
       for (let t = 0; t < 4 && far() < 20 && !M.fall; t += DT) stepRoll(M, DT, rolling);
       assert.ok(!M.fall && far() >= 20, `${aside} aside at ${speed}: ${far()}`);
     }
+});
+
+/** Every break of some mines, with the level entered. */
+function* brokenTracks() {
+  for (let n = 0; n < 24; n++) {
+    level.enterWorld(mineWorld(4 + (n % 6)));
+    const [track] = level.tracks();
+    for (const gone of track.breaks) yield { track, gone };
+  }
+}
+
+test('you hardly ever ride to the exit without meeting a break, whichever way round, and most long passes through large rooms have one', () => {
+  const [seen, broken] = [[], []];
+  let whole = 0; // one in 300 has nowhere to land on the way
+  for (let n = 0; n < 60; n++) {
+    level.enterWorld(mineWorld(4 + (n % 6)));
+    const [track] = level.tracks();
+    const roomOf = s => (({ x, z }) => level.roomAt(x, z))(placeAt(track, s));
+    const isIn = (from, to) => track.breaks.some(({ s0, s1 }) => s0 > from && s1 < to);
+    const passes = [];
+    for (let s = 0; s < track.length; s++)
+      if (passes.at(-1)?.id === roomOf(s)) passes.at(-1).to = s;
+      else passes.push({ id: roomOf(s), from: s, to: s });
+    const exits = passes.filter(({ id }) => id === level.exitRoom().id);
+    if (!isIn(0, exits[0].to + 1) || !isIn(exits.at(-1).from - 1, track.length)) whole++;
+    for (const { s0, s1 } of track.breaks) assert.ok(roomOf(s0) > 0 && roomOf(s0) === roomOf(s1));
+    for (const { id, from, to } of passes) {
+      const room = level.rooms()[id];
+      if (!room?.id || room.hx + room.hz < 24 || to - from < 20) continue;
+      seen.push(id);
+      if (isIn(from - 1, to + 1)) broken.push(id);
+    }
+  }
+  assert.ok(whole < 4, `${whole} of 60`);
+  assert.ok(broken.length / seen.length > 0.55, `${broken.length} of ${seen.length}`);
+});
+
+/** Which way along the track, and metres a second: slow, usual, and boosted. */
+const RIDES = [[1, 15], [-1, 15], [1, 6], [-1, 6], [1, 26], [-1, 26]]; // prettier-ignore
+
+test('a break throws you into the room from either side, as fast as you came, and you land on your feet', () => {
+  let seen = 0;
+  for (const { track, gone } of brokenTracks())
+    for (const [way, v] of RIDES) {
+      resetRoll();
+      lean(0, 0);
+      const { x, z, tx, tz } = placeAt(track, way > 0 ? gone.s0 - 4 : gone.s1 + 4);
+      const M = marbleAt(x, z, tx * way * v, tz * way * v);
+      M.y = level.ground(x, z).h + RADIUS;
+      const inward = () => ((M.x - x) * gone.inX + (M.z - z) * gone.inZ) / Math.hypot(gone.inX, gone.inZ);
+      stepRoll(M, DT, rolling);
+      assert.ok(isRiding());
+      for (let t = 0; t < 1 && isRiding(); t += DT) stepRoll(M, DT, rolling);
+      assert.ok(M.air && Math.hypot(M.vx, M.vz) > v - 1 && M.vy > 4);
+      for (let t = 0; t < 0.8; t += DT) stepRoll(M, DT, rolling);
+      assert.ok(!M.fall && (v > 20 || !isRiding()) && inward() > (v > 10 ? 2 : 1), `${inward()} metres in`);
+      seen++;
+    }
+  assert.ok(seen > 100);
+});
+
+test('a cart stops at a break and comes back, and none starts in one', () => {
+  for (const { track, gone } of brokenTracks()) {
+    assert.ok(level.carts().every(({ s }) => !breakAt(track, s, 3)));
+    carts.resetCarts();
+    const [cart] = carts.forTests.carts;
+    Object.assign(cart, { s: gone.s0 - 5, v: 20 });
+    let stops = 0;
+    const alone = { marble: marbleAt(999, 999, 0, 0), radius: RADIUS, topSpeed: TOP, enemies: () => [], groundY: () => 0, bowl() {}, ram() {}, stopped: () => void stops++ }; // prettier-ignore
+    for (let t = 0; t < 1; t += DT) carts.stepCarts(DT, t, alone);
+    assert.ok(stops === 1 && cart.v < 0 && cart.s < gone.s0);
+  }
 });

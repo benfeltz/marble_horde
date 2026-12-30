@@ -1,8 +1,10 @@
 // Riding the rails: roll onto them at speed and they carry you along, faster than you could roll, round bends and over holes.
 // Lean across them, brake or flick to get off, and a knock from the side or from below throws you off too. Only by a bridge do they hold you.
+// Where a piece of track is gone they throw you into the room.
 import { forget } from '../marble/after-bounce.js';
 import { overFloor } from '../marble/over-floor.js';
 import { isInBend } from './bend.js';
+import { breakAt, thrownFrom } from './breaks.js';
 import { nearest, onTrack, placeAt } from './track.js';
 import { ground, isGap, isSlope, roomAt, tracks } from '../world/level.js';
 
@@ -24,6 +26,8 @@ const HOP_AFTER = 0.22; // seconds of leaning
 const KNOCK = 3; // metres a second, sideways or up
 const SLOWEST = 2.5; // metres a second: below this you roll off
 const REST = 0.45; // seconds before rails catch you again
+const REST_THROWN = 1.5; // the same after a break: first you land, among whoever is there
+const NO_CATCH = 1.5; // metres round a break
 
 /** `way`: 1 or -1 along the track. `v`: metres a second. `leaning`: seconds. @type {{track: Track, s: number, way: number, v: number, leaning: number} | null} */
 let ride = null;
@@ -51,6 +55,10 @@ function isByGap(track, s, way) {
   return false;
 }
 
+/** Nothing to ride on there: its end, or a break. @param {Track} track */
+const endsAt = (track, s, along) =>
+  !!breakAt(track, s, NO_CATCH) || (!track.isLoop && (along > 0 ? s > track.length - 1 : s < 1));
+
 /** Where on this track it would catch you now, if it does. @param {Track} track @param {Marble} M */
 function catchOn(track, M) {
   const { s, off } = nearest(track, M.x, M.z);
@@ -61,8 +69,8 @@ function catchOn(track, M) {
   const isBridge = (isSlope() || roomAt(M.x, M.z) < 0) && isByGap(track, s, way);
   const { speed, along: share, reach = track.reach } = isBridge ? BRIDGE_CATCHES : CATCHES;
   const v = Math.hypot(M.vx, M.vz);
-  const isLeaving = !track.isLoop && (along > 0 ? s > track.length - 1 : s < 1);
-  if ((rest > 0 && !isBridge) || off > reach || v < speed || Math.abs(along) < v * share || isLeaving) return null;
+  if ((rest > 0 && !isBridge) || off > reach || v < speed || Math.abs(along) < v * share || endsAt(track, s, along))
+    return null;
   return { track, s, way, v, leaning: 0, tx, tz };
 }
 
@@ -117,6 +125,20 @@ function hopOff(M, { tx, tz }, push, feel) {
   feel.offRail(M);
 }
 
+/** Into the room, as fast as you came. @param {Marble} M @param {import('../../types/world').Break} gone */
+function throwOff(M, gone, feel) {
+  const { tx, tz } = placeAt(ride.track, ride.s);
+  const from = { x: M.x, z: M.z, tx: tx * ride.way, tz: tz * ride.way };
+  Object.assign(
+    M,
+    thrownFrom(gone, from, ride.v, (x, z) => ground(x, z).h),
+    { air: true },
+  );
+  letGo();
+  rest = REST_THROWN;
+  feel.offBrokenRail(M);
+}
+
 function speedUp(along, dt, top) {
   const fast = top * FAST;
   if (along < -0.3) ride.v += BRAKE * along * dt;
@@ -163,5 +185,9 @@ export function stepRide(M, dt, now) {
   ride.leaning = isLeaning ? ride.leaning + dt : 0;
   if (ride.leaning > HOP_AFTER) hopOff(M, at, push, now.feel);
   else if (moveAlong(M, dt, now)) letGo();
+  else {
+    const gone = breakAt(ride.track, ride.s);
+    if (gone) throwOff(M, gone, now.feel);
+  }
   return true;
 }
