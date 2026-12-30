@@ -58,7 +58,7 @@ export interface Tunnel extends Box { flat: boolean }
 
 /** A mine track, see src/rails/track.js. `points`: x and z, evenly spaced, `length`: metres. `reach`: how far off it catches you, metres. */
 export interface Track { reach: number; points: readonly (readonly number[])[]; length: number; isLoop: boolean; breaks?: readonly Break[] }
-/** A piece of track that is gone, from `s0` to `s1`, metres along it. `inX`, `inZ`: the way into the room from there. */
+/** A piece of track that is gone, from `s0` to `s1`, metres along it. `inX`, `inZ`: the way into the room from there, longer for a sharper throw. */
 export interface Break { s0: number; s1: number; inX: number; inZ: number }
 /** A minecart. `track`: which one it stands on, `s`: how far along, metres. */
 export interface LaidCart { track: number; s: number }

@@ -35,6 +35,18 @@ export const joinPits = world =>
     return { ...pit, below: landing(world, rooms[room.id + 1]) };
   });
 
+const ROLLS_OUT = [2, 4, 6, 8]; // metres past where a fire bowl drops you: you arrive with speed
+
+/** Clear, and clear beyond too, for whoever comes from that bowl. @param {World} world @param {Room} room @param {{x: number, z: number}} bowl @returns {number[]} x and z */
+function landingFrom(world, room, bowl) {
+  const spots = SPOTS.map(([a, b]) => [room.cx + a, room.cz + b]).filter(([x, z]) => isClear(world, x, z));
+  const isLong = ([x, z]) => {
+    const l = Math.hypot(x - bowl.x, z - bowl.z);
+    return ROLLS_OUT.every(by => isClear(world, x + ((x - bowl.x) / l) * by, z + ((z - bowl.z) / l) * by));
+  };
+  return spots.find(isLong) ?? landing(world, room);
+}
+
 /** The world's fire bowls, each with the place above it. @param {World} world */
 export const joinBowls = world =>
-  world.bowls.map(bowl => ({ ...bowl, above: landing(world, world.D.rooms[bowl.rm - 1]) }));
+  world.bowls.map(bowl => ({ ...bowl, above: landingFrom(world, world.D.rooms[bowl.rm - 1], bowl) }));
