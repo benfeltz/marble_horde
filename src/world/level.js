@@ -146,6 +146,10 @@ export function ground(x, z) {
   return gs;
 }
 
+const STOREY = 2.5; // metres
+/** Whether the floor at a point is a storey or more above height `y`: a wall, for whoever stands below it. @param {number} x @param {number} z @param {number} y */
+export const isAbove = (x, z, y) => isFloor(x, z) && ground(x, z).h - y > STOREY;
+
 /* ---------- Pits, columns and terrain ---------- */
 
 export const pits = () => shown.pits;

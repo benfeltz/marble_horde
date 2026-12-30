@@ -1,5 +1,5 @@
 // One step for every enemy: walk, push apart, meet the edges, then meet the marble.
-import { ground, inCol, inPit, isFloor, hasRooms, roomAt } from '../world/level.js';
+import { ground, inCol, inPit, isAbove, isFloor, hasRooms, roomAt } from '../world/level.js';
 import { DRIFT, waterAt } from '../sewers/water.js';
 import { iceAt, mudAt, strike, vineAt } from '../world/surfaces.js';
 import { stepBoss } from './boss/boss.js';
@@ -163,9 +163,10 @@ function slide(e, { mx, mz }, dt) {
   const x = e.x + (mx + e.kx) * dt;
   const z = e.z + (mz + e.kz) * dt;
   let stopped = false;
-  if (isFloor(x + Math.sign(x - e.x) * 0.5, e.z)) e.x = x;
+  const isOpen = (atX, atZ) => isFloor(atX, atZ) && !isAbove(atX, atZ, e.y);
+  if (isOpen(x + Math.sign(x - e.x) * 0.5, e.z)) e.x = x;
   else stopped = true;
-  if (isFloor(e.x, z + Math.sign(z - e.z) * 0.5)) e.z = z;
+  if (isOpen(e.x, z + Math.sign(z - e.z) * 0.5)) e.z = z;
   else stopped = true;
   return stopped;
 }

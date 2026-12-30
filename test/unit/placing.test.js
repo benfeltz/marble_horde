@@ -126,10 +126,10 @@ test('those that shoot or think for themselves stand apart', () => {
   }
 });
 
-test('the platforms of the depths are far less crowded than any other floor that deep', () => {
+test('the platforms of the depths are less crowded than any other floor that deep', () => {
   for (const seed of [1, 2, 3]) {
     const { all } = fill(11, seed, depthsWorld);
-    assert.ok(all.length > 60 && all.length < 115, `${all.length}`);
-    assert.ok(all.length < fill(11, seed).all.length * 0.6);
+    assert.ok(all.length > 130 && all.length < 185, `${all.length}`);
+    assert.ok(all.length < fill(11, seed).all.length * 0.9);
   }
 });

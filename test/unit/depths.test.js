@@ -8,6 +8,7 @@ import { DROP } from '../../src/depths/rims.js';
 import { STEP } from '../../src/depths/staircase.js';
 import { rocksShape } from '../../src/depths/sea.js';
 import { rimShape, rockShape } from '../../src/depths/shapes.js';
+import * as paths from '../../src/enemies/paths.js';
 import * as boost from '../../src/marble/boost.js';
 import { bounceOffEdges } from '../../src/marble/bumps.js';
 import { seeded } from '../../src/util.js';
@@ -31,7 +32,7 @@ function edges() {
   return cells.flatMap(([x, z]) => ways.filter(([a, b]) => !level.isFloor(x + a, z + b)).map(([a, b]) => [x, z, a, b]));
 }
 
-test('every edge of every platform and bridge has one piece of rim, on the edge', () => {
+test('every edge of every platform has one piece of rim, on the edge', () => {
   for (const [seed, floor] of FLOORS.entries()) {
     enter(floor, seed);
     for (const [x, z, dx, dz] of edges()) {
@@ -46,17 +47,17 @@ test('every edge of every platform and bridge has one piece of rim, on the edge'
   }
 });
 
-test('bridges and their ends hold, and so does the whole rim round a boss', () => {
+test('the ends of a ledge hold, and so does the whole rim round a boss', () => {
   for (const [seed, floor] of FLOORS.entries()) {
     enter(floor, seed);
     for (const i of breakable()) {
       const rim = level.rims()[i];
       if (isBossFloor(floor)) assert.notEqual(rim.rm, level.exitRoom().id);
-      for (const along of [rim.from, rim.to])
-        for (const hall of level.halls()) {
-          const [x, z] = across(rim, along, -0.5);
-          assert.ok(x <= hall.x0 - 0.9 || x >= hall.x1 + 0.9 || z <= hall.z0 - 0.9 || z >= hall.z1 + 0.9);
-        }
+      for (const { flat, x0, x1, z0, z1 } of level.halls()) {
+        const [at, lo, hi] = flat ? [x0, z0, z1] : [z0, x0, x1];
+        const isBeside = (rim.a === 'x') === flat && rim.at === at && rim.to > lo - 1 && rim.from < hi + 1;
+        assert.ok(!isBeside, 'only a post stands right beside a ledge');
+      }
     }
     assert.ok(breakable().length > 40);
     assert.equal(level.breakRim(level.rims().findIndex(rim => rim.holds)), false);
@@ -82,10 +83,7 @@ test('break them all: you can fall beside every platform, and still not cross to
       assert.ok(rim.broken && level.isFloor(...over) && level.inPit(...over)?.overLava);
       assert.ok(!level.inPit(...across(rim, middle, 0.5))?.overLava);
       const beyond = across(rim, middle, -DROP - 0.5);
-      assert.ok(
-        !level.isFloor(...beyond) || level.inPit(...beyond)?.overLava,
-        'never onto a bridge or another platform',
-      );
+      assert.ok(!level.isFloor(...beyond) || level.inPit(...beyond)?.overLava, 'never onto another platform');
     }
     enter(floor, seed);
     assert.equal(level.pits().length, was, 'a new floor is whole');
@@ -108,12 +106,8 @@ test('nothing hangs on or grows by a rim: no walls, vines, webs, mud or ice, and
   assert.equal(level.breakRim(0), false);
 });
 
-test('platforms are level to their edge, bridges are banked', () => {
+test('platforms are level to their edge', () => {
   enter(10);
-  const [hall] = level.halls();
-  const middle = hall.flat ? [(hall.x0 + hall.x1) / 2, hall.z0] : [hall.x0, (hall.z0 + hall.z1) / 2];
-  const inner = hall.flat ? [middle[0], hall.z0 + 3] : [hall.x0 + 3, middle[1]];
-  assert.ok(level.ground(middle[0] + 0.01, middle[1] + 0.01).h > level.ground(inner[0], inner[1]).h + 0.6);
   for (const i of breakable()) {
     const rim = level.rims()[i];
     const at = by => level.ground(...across(rim, (rim.from + rim.to) / 2, by)).h;
@@ -214,7 +208,8 @@ test('two smashing hits or one boost break a rim, and a graze does nothing', () 
   assert.deepEqual(hitting(rim(j), 20).did, ['wall', 'broke']);
   assert.deepEqual(hitting(rim(i), 6).did, ['wall', 'broke']);
   assert.ok(rim(i).broken && rim(j).broken);
-  const holds = level.rims().find(({ holds: isFirm, to, from }) => isFirm && to - from > 3);
+  enter(12);
+  const holds = level.rims().find(({ holds: isFirm, to, from }) => isFirm && to - from > 3); // round the boss
   boost.forTests.boosted(5);
   assert.deepEqual(hitting(holds, 20).did, ['wall']);
 });
@@ -256,22 +251,58 @@ test('over a drop the grid goes on, as high as the platform and in the same room
   }
 });
 
-test('one way down: every platform is a ramp lower than the last, towards the camera, and wide', () => {
+test('every platform lies right against the last, a storey lower, and down the screen', () => {
   for (const [seed, floor] of FLOORS.entries()) {
     enter(floor, seed);
     const rooms = level.rooms();
-    assert.equal(rooms.length, 6);
-    assert.equal(level.exitRoom(), rooms[5]);
-    assert.deepEqual(level.halls().map(({ a, b }) => [a.id, b.id]), [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]]); // prettier-ignore
+    assert.equal(rooms.length, 8);
+    assert.equal(level.exitRoom(), rooms[7]);
+    assert.deepEqual(level.halls().map(({ a, b }) => [a.id, b.id]), rooms.slice(1).map(({ id }) => [id - 1, id])); // prettier-ignore
     for (const { a, b, flat, x0, x1, z0, z1 } of level.halls()) {
       assert.equal(a.y - b.y, STEP);
       assert.ok(flat ? b.cx > a.cx : b.cz > a.cz, 'never up the screen, where it would be hidden');
-      const long = flat ? x1 - x0 : z1 - z0;
-      assert.ok(long >= 12 && STEP / long <= 0.5, `${long} metres`);
-      assert.equal(flat ? z1 - z0 : x1 - x0, 8);
+      const wide = flat ? z1 - z0 : x1 - x0;
+      assert.ok(wide >= 16, `${wide} metres of ledge`);
+      const [x, z] = [(x0 + x1) / 2 + 0.5, (z0 + z1) / 2 + 0.5];
+      const [upper, lower] = flat ? [[x - 1, z], [x, z]] : [[x, z - 1], [x, z]]; // prettier-ignore
+      assert.deepEqual([level.roomAt(...upper), level.roomAt(...lower)], [a.id, b.id]);
     }
-    for (const { hx, hz } of rooms) assert.ok(hx >= 14 && hz >= 14);
   }
+});
+
+/** Just below the first ledge that has nothing lying in front of it, and which way is up. */
+function underLedge() {
+  const { flat, x0, z0, x1, z1 } = level.halls()[0];
+  const [x, z] = [(x0 + x1) / 2, (z0 + z1) / 2];
+  return { flat, at: by => (flat ? [x + by, z + 0.5] : [x + 0.5, z + by]) };
+}
+
+test('from below a ledge is a wall, from above it is open', () => {
+  enter(10);
+  const { flat, at } = underLedge();
+  const roll = (by, height, speed) => {
+    const [x, z] = at(by);
+    const M = /** @type {any} */ ({ x, z, y: level.ground(x, z).h + height, vx: 0, vz: 0, vy: 0 });
+    M[flat ? 'vx' : 'vz'] = speed;
+    const now = { radius: 0.6, time: () => 5, feel: { wall() {} }, doing: { readyDouble() {} }, settings: { top: 14, smash: 5.5 } }; // prettier-ignore
+    bounceOffEdges(M, /** @type {any} */ (now));
+    return M[flat ? 'vx' : 'vz'];
+  };
+  assert.ok(roll(1.1, 0.6, -10) > 0, 'thrown back');
+  assert.equal(roll(1.1, 9, -10), -10, 'over it');
+  assert.equal(roll(-0.3, 0.6, 10), 10, 'off it');
+});
+
+test('enemies follow you down a ledge, but never find a way up', () => {
+  enter(10);
+  const { at } = underLedge();
+  const [up, down] = [at(-3), at(4)];
+  paths.resetPaths();
+  paths.stepPaths(1, down[0], down[1]);
+  assert.ok(paths.canReach(up[0], up[1]));
+  paths.resetPaths();
+  paths.stepPaths(1, up[0], up[1]);
+  assert.ok(!paths.canReach(down[0], down[1]));
 });
 
 test('every pit but the way out drops you onto the next platform, clear of holes and columns', () => {

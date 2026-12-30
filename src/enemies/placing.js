@@ -53,9 +53,9 @@ function putSpecials(floor, room, enemy) {
   }
 }
 
-/** How many of the crowd stand in a room. Few on the platforms of the depths: there you come down fast and need room to stay fast. @param {boolean} isExit @param {number} floor */
+/** How many of the crowd stand in a room. Fewer on the platforms of the depths: there you come down fast and need room to stay fast. @param {boolean} isExit @param {number} floor */
 function crowdOf(isExit, floor) {
-  if (isOverLava()) return isExit ? 16 : 13;
+  if (isOverLava()) return isExit ? 22 : 19;
   return (isExit ? 16 : 11) + Math.min(14, floor * 2);
 }
 
