@@ -118,7 +118,7 @@ One paragraph for each part of the game: what it does, why, and where it is. Loo
   Cloth (capes, banner, tails) moves in code and can wear a `picture` from the pack.
   Swapping a mesh or adding a pack takes no code. A new *kind* of thing that moves does: a builder in `MAKE` and a line in `KINDS`. `test/packs.py`.
 - **Wardrobe:** `src/wardrobe/wardrobe.js` is the character sheet. Looks only. `save.have` is what you bought, `save.wear` what you chose per slot; no choice means the default look, and the default hat follows your class.
-  The same screen is the shop (`open(true)`): trying on is free, buying spends `save.gold`. With the debug flag the opening page has three more buttons: +1,000 gold, Tune, and Wipe data (tap twice), which forgets the save, the tuning and the iPhone's mirrored copy, then reloads.
+  The same screen is the shop (`open(true)`): trying on is free, buying spends `save.gold`. With the debug flag the opening page has a Tune button too. At the bottom of that panel are +1,000 gold and Wipe data (tap twice), which forgets the save, the tuning and the iPhone's mirrored copy, then reloads.
   `gear.js` there draws what is worn, one builder per kind (`Gear`, `MAKE`; `Rack` for the hat): capes and banners hang on a group (`groups.middle` in `src/marble/outfit.js`) that sits at the marble's centre and never rolls. Cloth uses game time, so it stops when the game pauses.
   A wrap is a band on that group (the marble rolls inside it) and a tail on a `Rope`, which lives in the world and follows the way you really went.
   Things inside turn the marble to glass: `roll` parts are children of `ball`, and `shell` swaps its material, so glow it through `hot` as well as the marble's own `glow` (`src/marble/ball.js`).

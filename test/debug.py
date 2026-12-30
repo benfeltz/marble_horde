@@ -1,4 +1,4 @@
-"""The debug buttons on the opening page: gold, wiping what is saved, and Tune, which says what a run is made of. Players never see them. Also the duel, until it has a suite of its own in ci.yml."""
+"""The debug tools: Tune, which says what a run is made of, and in it free gold and wiping what is saved. Players never see them. Also the duel, until it has a suite of its own in ci.yml."""
 import json,subprocess,sys
 from playwright.sync_api import sync_playwright
 from page import serve,ready,ROOT
@@ -17,10 +17,13 @@ with sync_playwright() as p:
     T('players never see them',pg.is_visible('#dbg') or pg.is_visible('#mLab'),lambda v:v is False);pg.close()
     for n,w,h in(('iphone',430,932),('small',375,667),('duo-cover',466,678),('duo-open',669,951),('duo-sideways',951,669)):
         pg=b.new_page(viewport={'width':w,'height':h});pg.add_init_script('window.__manual=true');pg.goto(url+'?debug');ready(pg);pg.wait_for_timeout(250);pg.screenshot(path=f'shots/debug-{n}.png')
-        T(n+': all three on screen, in one row',pg.evaluate("()=>[...document.querySelectorAll('#dbg button')].map(e=>e.getBoundingClientRect()).every((r,i,all)=>all.length===3&&r.top===all[0].top&&r.width>0&&r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight)"),lambda v:v);pg.close()
+        SEEN="q=>[...document.querySelectorAll(q)].map(e=>e.getBoundingClientRect()).filter((r,i,all)=>r.top===all[0].top&&r.width>0&&r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight).length"
+        T(n+': Tune is on the opening page, and gold and wiping are not',[pg.evaluate(SEEN,'#dbg button'),pg.is_visible('#moreGold') or pg.is_visible('#wipe')],lambda v:v==[1,False])
+        pg.click('#tuneGo');pg.locator('#wipe').scroll_into_view_if_needed();pg.screenshot(path=f'shots/tools-{n}.png')
+        T(n+': they are at the bottom of Tune, side by side',pg.evaluate(SEEN,'#moreGold,#wipe'),lambda v:v==2);pg.close()
     pg=b.new_page(viewport={'width':430,'height':932});er=[];pg.on('pageerror',lambda e:er.append(str(e)));pg.add_init_script(APP);pg.goto(url+'?debug');ready(pg);ev=pg.evaluate
-    pg.click('#moreGold');pg.click('#moreGold')
-    T('two taps, 2,000 gold, saved and shown',ev(f"()=>[proto.SAVE.gold,{SV}.gold,document.getElementById('purseN').textContent]"),lambda v:v==[2000,2000,'2,000'])
+    pg.click('#tuneGo');pg.click('#moreGold');pg.click('#moreGold')
+    T('two taps, 2,000 gold, saved and shown',ev(f"()=>[proto.SAVE.gold,{SV}.gold,document.getElementById('purseN').textContent,document.getElementById('tuneGold').textContent]"),lambda v:v==[2000,2000,'2,000','2,000 gold']);pg.click('#tuneX')
     ev("()=>{localStorage.setItem('marble-tune','{}');proto.gain(5)}") # leaves a save waiting to happen
     # what a run is made of is set in Tune, and players' runs don't look at it
     TUNED=lambda **k:"window.__manual=true;if(!localStorage.getItem('marble-tune'))localStorage.setItem('marble-tune','%s')"%json.dumps(k)
@@ -49,7 +52,7 @@ with sync_playwright() as p:
     ev("()=>{proto.begin();while(proto.choice.open)proto.autoPick()}");pg.click('#tuneBtn');pg.focus('#t-mines');pg.keyboard.press('Space');now=ev("()=>document.getElementById('t-mines').checked");pg.keyboard.press('Space');pg.click('#tuneX')
     T('Space ticks a box during a run too',[now,ev("()=>{proto.endRun('x');return document.getElementById('t-mines').checked}")],lambda v:v==[True,False])
     pg.reload();ready(pg);T('and remembers it',ev("()=>['upper','mines','dark','depths','lesson'].map(k=>document.getElementById('t-'+k).checked)"),lambda v:v==[False,False,True,False,False])
-    pg.click('#wipe');T('one tap only asks',ev(f"()=>[{SV}.gold>=2000,document.getElementById('wipe').textContent]"),lambda v:v==[True,'Tap again to wipe'])
+    pg.click('#tuneGo');pg.click('#wipe');T('one tap only asks',ev(f"()=>[{SV}.gold>=2000,document.getElementById('wipe').textContent]"),lambda v:v==[True,'Tap again to wipe'])
     with pg.expect_navigation():pg.click('#wipe')
     ready(pg);pg.wait_for_timeout(900)
     T('the second wipes it, and the iPhone copy does not bring it back',ev("()=>[proto.SAVE.gold,proto.SAVE.pts,localStorage.getItem('marble-tune'),(JSON.parse(sessionStorage.getItem('test-prefs')||'{}')['marble-save']||'').includes('2005')]"),lambda v:v==[0,0,None,False])
