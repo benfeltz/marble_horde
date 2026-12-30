@@ -1,0 +1,44 @@
+"""The depths: a boost breaks the rim, nothing else does, and whoever rolls or is thrown through the gap falls into the lava."""
+from playwright.sync_api import sync_playwright
+from page import serve, ready
+
+TUNED = "window.__manual=true;localStorage.setItem('marble-tune',JSON.stringify({upper:0,mines:0,dark:0,depths:%d,lesson:0,floor:10}));"
+HELP = '''()=>{const {S,M}=proto;let seed=0;
+  window.begin=()=>{proto.setMode('dungeon');proto.seeded(++seed,()=>proto.begin());for(let i=0;i<30&&proto.choice.open;i++)proto.autoPick();for(const id in proto.LV)proto.LV[id]=0;proto.applyUps();proto.E.length=0;
+    const all=proto.WORLD.rims,rm=all.findIndex(r=>r.a==='x'&&r.in<0&&!r.holds&&r.to-r.from>3);window.R=all[rm]};
+  window.put=(by,vx=0)=>Object.assign(M,{x:R.at-by,z:(R.from+R.to)/2,y:proto.ground(R.at-by,(R.from+R.to)/2).h+.45,vx,vz:0,vy:0,air:false,fall:0});
+  window.run=n=>{let fell=false;for(let i=0;i<n;i++){proto.inp.tx=proto.inp.ty=0;proto.update(1/60);fell=fell||!!M.fall}return fell};
+  window.flick=()=>{proto.tank.full=1;return proto.boost(Math.SQRT1_2,-Math.SQRT1_2)}}'''
+
+with sync_playwright() as p:
+    b = p.chromium.launch(channel='chrome', args=['--use-gl=angle', '--use-angle=metal', '--mute-audio'])
+    errs, bad = [], []
+
+    def T(name, v, ok):
+        print('ok  ' if ok(v) else 'FAIL', name, v)
+        if not ok(v):
+            bad.append(name)
+
+    def page(depths=1, more=''):
+        pg = b.new_page(viewport={'width': 390, 'height': 780})
+        pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.add_init_script(TUNED % depths + more)
+        pg.goto(serve() + '?debug')
+        ready(pg)
+        pg.evaluate(HELP)
+        return pg.evaluate
+
+    ev = page()
+    T('rolling into a rim, however fast, only bounces you off', ev('()=>{begin();put(3,24);const fell=run(20);return [fell,!!R.broken,proto.M.vx<0]}'), lambda v: v == [False, False, True])
+    T('a boost breaks it, and throws you back', ev('()=>{put(5);const went=flick(),fell=run(25);proto.render();return [went,fell,!!R.broken,proto.M.vx<0]}'), lambda v: v == [True, False, True, True])
+    T('roll through the gap and you fall: one heart, like any pit', ev('()=>{proto.S.hp=5;proto.S.safe=0;put(2,9);const fell=run(100);return [fell,proto.S.hp,proto.isFloor(proto.M.x,proto.M.z),!!proto.M.fall]}'), lambda v: v == [True, 4, True, False])
+    T('an enemy knocked through it is gone, and its room counts it', ev('''()=>{put(12);const e=proto.newEnemy(R.at-1.5,(R.from+R.to)/2,false,-1,'grunt',true);Object.assign(e,{t:1,hp:99,mhp:99,arm:0,sp:0,kx:22,kz:0});const was=proto.S.ko;run(40);return [e.mode,proto.S.ko-was]}'''), lambda v: v[0] == 2 and v[1] == 1)
+    T('a boost into a bridge rail breaks nothing', ev('''()=>{begin();const {M}=proto,i=proto.WORLD.rims.findIndex(r=>r.rm===-1&&r.a==='x'&&r.in<0);if(i<0)return 'no such bridge';window.R=proto.WORLD.rims[i];put(2.5);flick();const fell=run(25);return [fell,!!R.broken]}'''), lambda v: v == [False, False])
+    ev("async()=>{for(let i=0;i<50&&!proto.assets.has('sprite.crags');i++)await new Promise(r=>setTimeout(r,100));await new Promise(r=>setTimeout(r,200))}")
+    T('lava, embers and rocks lie under it, once their pictures have come', ev('()=>{proto.render();return [proto.sea.length,!!proto.rimArt]}'), lambda v: v == [3, True])
+    T('ten floors down and back in the upper dungeon it still draws', ev('()=>{for(let i=0;i<10;i++){proto.descend();run(2);proto.render()}return proto.S.on}'), lambda v: v is True)
+    T('the other parts of the dungeon have none of this', page(0)('()=>{proto.setMode("dungeon");proto.begin();proto.render();return [(proto.WORLD.rims||[]).length,proto.sea.length,!!proto.rimArt]}'), lambda v: v == [0, 0, False])
+    T('without pictures it still works', page(1, 'window.__noArt=true;')('()=>{begin();put(5);flick();run(25);proto.render();return [!!R.broken,proto.sea.length]}'), lambda v: v == [True, 2])
+    T('no errors', errs, lambda v: v == [])
+    b.close()
+    assert not bad, bad

@@ -28,10 +28,10 @@ test('a run starts in the dungeon, goes through mines and sewers in either order
       floors(1, 14).every(f => !!lookOf(f).dark === (f >= from && f < from + 3)),
       'only the sewers is dark',
     );
-    assert.ok(floors(10, 14).every(f => lookOf(f).tex === 'floor.basalt'));
+    assert.ok(floors(10, 14).every(f => lookOf(f).tex === 'floor.obsidian'));
     assert.ok(floors(1, 14).every(f => isMine(lookOf(f).tex) === isMineFloor(f)));
   }
-  assert.deepEqual([...orders].sort(), ['dddddd' + 'mmm' + 'mmmmm', 'ddd' + 'mmm' + 'ddd' + 'mmmmm']);
+  assert.deepEqual([...orders].sort(), ['dddddd' + 'mmm' + 'ddddd', 'ddd' + 'mmm' + 'ddd' + 'ddddd']);
   assert.deepEqual([...uppers].sort(), [...STONES].sort());
 });
 
@@ -46,9 +46,9 @@ test('what you switch off is left out, and the rest moves up', () => {
     planBiomes({ ...NONE, dark: 1 });
     assert.ok(floors(1, 14).every(f => lookOf(f).dark));
     planBiomes({ ...NONE, depths: 1 });
-    assert.ok(floors(1, 14).every(f => lookOf(f).tex === 'floor.basalt'));
+    assert.ok(floors(1, 14).every(f => lookOf(f).tex === 'floor.obsidian'));
     planBiomes({ ...ALL, mines: 0 });
-    assert.deepEqual([1, 4, 7, 10].map(f => (lookOf(f).dark ? 'dark' : isMineFloor(f) ? 'mine' : 'upper')), ['upper', 'dark', 'mine', 'mine']); // prettier-ignore
+    assert.deepEqual([1, 4, 7, 10].map(f => (lookOf(f).dark ? 'dark' : isDepthsFloor(f) ? 'depths' : 'upper')), ['upper', 'dark', 'depths', 'depths']); // prettier-ignore
   }
   planBiomes(NONE);
   assert.ok(
@@ -57,7 +57,7 @@ test('what you switch off is left out, and the rest moves up', () => {
   );
 });
 
-test('only the depths have fire bowls: from floor 10, or from the first when nothing else is wanted', () => {
+test('the depths come from floor 10, or from the first when nothing else is wanted', () => {
   planBiomes(ALL);
   assert.deepEqual(floors(1, 14).filter(isDepthsFloor), [10, 11, 12, 13, 14]);
   planBiomes({ ...NONE, depths: 1 });

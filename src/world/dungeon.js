@@ -6,6 +6,7 @@ import { isBossFloor, stoneOf } from './boss-floors.js';
 import { PALETTES } from './looks.js';
 import { bankLeft, spin } from './shapes.js';
 import { growTerrain } from './terrain.js';
+import { clamp } from '../util.js';
 
 const CELL = 38; // metres from room to room
 const [WIDE, PIPE] = [5, 3]; // metres from a corridor's middle to its edge; a sewer's are banked all the way, like the lower half of a pipe
@@ -136,10 +137,18 @@ const onRamp = (rooms, x, z) =>
     return Math.abs(u) < 3 && v > -7 && v < -1;
   });
 
-/** `hasShortcut`: one corridor more than it needs, so you can go round in a circle. `cell`: metres from room to room, so more makes the corridors longer. `hasPipes`: narrow, round corridors. @param {number} floor */
-export function dungeonWorld(floor, { hasShortcut = true, cell = CELL, hasPipes = false } = {}) {
+/** How far onto a bridge you are, 0 in the rooms to 1 from a few metres on: the bridges are banked and the rooms are not. */
+function onBridge(halls, x, z) {
+  const hall = halls.find(c => nearBox(c, x, z, 0.1));
+  if (!hall) return 0;
+  const { flat, x0, x1, z0, z1 } = hall;
+  return clamp((flat ? Math.min(x - x0, x1 - x) : Math.min(z - z0, z1 - z)) / 4, 0, 1);
+}
+
+/** `hasShortcut`: one corridor more than it needs, so you can go round in a circle. `cell`: metres from room to room, so more makes the corridors longer. `hasPipes`: narrow, round corridors. `isOpen`: rooms level to their edge, and narrow bridges between them. @param {number} floor */
+export function dungeonWorld(floor, { hasShortcut = true, cell = CELL, hasPipes = false, isOpen = false } = {}) {
   const { rooms, links, exit } = layRooms(floor, hasShortcut, cell);
-  const halls = links.map(link => hallOf(link, hasPipes ? PIPE : WIDE));
+  const halls = links.map(link => hallOf(link, hasPipes || isOpen ? PIPE : WIDE));
   const plan = blankPlan(cell * 3);
   for (const c of halls) fill(plan, c, -1);
   for (const m of rooms) fill(plan, boxOf(m), m.id);
@@ -147,7 +156,8 @@ export function dungeonWorld(floor, { hasShortcut = true, cell = CELL, hasPipes 
   const PILLARS = raiseColumns(rooms, exit, PITS);
   const terrain = growTerrain({ floor, rooms, halls, exit, PITS, PILLARS });
   // the same banked rim as the arena, except where the terrain wants a flat wall
-  raise(plan, 3, (x, z, e) => baseHeight(rooms, halls, x, z) + e * e * 1.8 * bankLeft(terrain.strips, x, z));
+  const bank = (x, z) => (isOpen ? onBridge(halls, x, z) : bankLeft(terrain.strips, x, z));
+  raise(plan, 3, (x, z, e) => baseHeight(rooms, halls, x, z) + e * e * 1.8 * bank(x, z));
   return {
     ...plan,
     PITS,

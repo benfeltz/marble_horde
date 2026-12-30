@@ -20,10 +20,9 @@ function steepness(room, x, z) {
   return Math.max(...heights) - Math.min(...heights);
 }
 
-/** Clear of holes, columns, corridors, tracks, mud and ice, and with room to get up to speed. @param {World} world @param {Room} room @param {number} x @param {number} z */
-function isFree({ PITS, PILLARS = [], muds = [], ices = [], tracks = [], D }, room, x, z) {
+/** Clear of holes, columns, corridors, mud and ice, and with room to get up to speed. @param {World} world @param {Room} room @param {number} x @param {number} z */
+function isFree({ PITS, PILLARS = [], muds = [], ices = [], D }, room, x, z) {
   if (PITS.some(pit => nearBox(pit, x, z, RADIUS + 1.5))) return false;
-  if (tracks.some(({ points, reach }) => points.some(p => Math.hypot(p[0] - x, p[1] - z) < reach + RADIUS + 0.6))) return false; // prettier-ignore
   if (D.halls.some(hall => nearBox(hall, x, z, RADIUS + 1.5))) return false;
   return ![...PILLARS, ...muds, ...ices].some(o => Math.hypot(o.x - x, o.z - z) < o.r + RADIUS + 1.2);
 }

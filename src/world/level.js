@@ -1,5 +1,6 @@
 // The level you are on. This file keeps its data; everyone else asks or tells it through these functions.
 // Layouts handed out are frozen: writing to one is an error. What changes while you play is asked for by room id.
+import { dropBy } from '../depths/rims.js';
 import { clamp } from '../util.js';
 import { moodOf } from './looks.js';
 
@@ -49,11 +50,15 @@ const list = (a, each) => Object.freeze((a || []).map(each));
 /** @template T @param {T} o @returns {Readonly<T>} */
 const copy = o => Object.freeze({ ...o });
 
+/** @param {World['PITS']} holes */
+const pitsOf = holes =>
+  list(holes, ({ x0, x1, z0, z1, y, exit, gap, flat, open, out }) =>
+    Object.freeze({ x0, x1, z0, z1, y, exit, gap, flat, open, out: out && Object.freeze([...out]) }),
+  );
+
 /** @param {World} w */
 function layoutOf({ D: plan, PITS: holes, ...w }) {
-  const pits = list(holes, ({ x0, x1, z0, z1, y, exit, gap, flat, out }) =>
-    Object.freeze({ x0, x1, z0, z1, y, exit, gap, flat, out: out && Object.freeze([...out]) }),
-  );
+  const pits = pitsOf(holes);
   const rooms = list(plan?.rooms, ({ alive: _a, awake: _w, seen: _s, ...room }) => Object.freeze(room));
   return {
     pits,
@@ -66,6 +71,7 @@ function layoutOf({ D: plan, PITS: holes, ...w }) {
     tracks: list(w.tracks, track => track), // frozen in rails/track.js
     carts: list(w.carts, copy),
     bowls: list(w.bowls, copy),
+    rims: list(w.rims, copy),
     streams: list(w.streams, stream => stream), // frozen in sewers/placing.js
     sources: list(w.sources, copy),
     drains: list(w.drains, copy),
@@ -175,6 +181,42 @@ export const nearWater = (x, z, r) =>
 export const tunnels = () => shown.tunnels; // corridors with a vault over them
 /** @param {number} x @param {number} z @param {number} r metres from its edge */
 export const nearBowl = (x, z, r) => shown.bowls.some(bowl => Math.hypot(bowl.x - x, bowl.z - z) < bowl.r + r);
+
+/* ---------- The rims of the depths ---------- */
+
+export const rims = () => shown.rims; // round the platforms, piece by piece
+/** Which piece stands on the line `at` across axis `a`, at `along`: its place in `rims()`, or -1. @param {string} a @param {number} at @param {number} along */
+export const rimAt = (a, at, along) =>
+  shown.rims.findIndex(r => r.a === a && Math.abs(r.at - at) < 0.1 && along >= r.from && along < r.to);
+
+/** The floor's height on a rim's line. @param {import('../../types/world').Rim} rim @param {number} along whole metres */
+const edgeHeight = ({ a, at }, along) =>
+  a === 'x' ? corner(at + HALF, along + HALF) : corner(along + HALF, at + HALF);
+
+/** The grid goes on over a drop, so that everything can move there and fall. @param {import('../../types/world').Rim} rim @param {import('./plan.js').Box} drop */
+function openGrid(rim, { x0, x1, z0, z1 }) {
+  for (let z = z0; z <= z1; z++)
+    for (let x = x0; x <= x1; x++) {
+      const [across, along] = rim.a === 'x' ? [x, z] : [z, x];
+      if (across !== rim.at) H[(z + HALF) * (N + 1) + x + HALF] = edgeHeight(rim, along);
+      if (x === x1 || z === z1) continue;
+      F[cellIndex(x, z)] = 1;
+      RID[cellIndex(x, z)] = rim.rm;
+    }
+}
+
+/** Break a piece off for good: from then on you, and everyone else, can fall there. False if it holds or is gone already. @param {number} i its place in `rims()` */
+export function breakRim(i) {
+  const rim = WORLD.rims?.[i];
+  if (!rim || rim.holds || rim.broken) return false;
+  rim.broken = true;
+  const drop = dropBy(rim);
+  openGrid(rim, drop);
+  PITS.push({ ...drop, y: (edgeHeight(rim, rim.from) + edgeHeight(rim, rim.to)) / 2, open: true });
+  shown = { ...shown, pits: pitsOf(PITS), rims: list(WORLD.rims, copy) };
+  layouts.set(WORLD, shown);
+  return true;
+}
 
 /* ---------- Rooms ---------- */
 

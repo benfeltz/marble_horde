@@ -1,9 +1,10 @@
 // The marble against walls and columns: stone gives some speed back, flat walls most of it, vines throw it, webs catch it.
 import { relic } from '../pickups/relics.js';
-import { inCol, isFloor, size } from '../world/level.js';
+import { breakRim, inCol, isFloor, rimAt, size } from '../world/level.js';
 import { COLUMN_HEIGHT } from '../world/physics.js';
 import * as sling from '../world/sling.js';
 import { springSpeed, strike, stripAt, tryThrow } from '../world/surfaces.js';
+import { spendHit } from './boost.js';
 import { loosen } from './grip.js';
 import * as afterBounce from './after-bounce.js';
 
@@ -15,6 +16,7 @@ const MOST = 1.35; // of top speed: two vines can't pump you up for ever. How ha
 const SOFT = 0.6; // of its speed back, off a banked edge
 const FLAT = 0.85; // off a flat wall
 const RUBBER = 0.95;
+const BREAKS = 8; // metres a second straight into a rim: less is a graze
 
 const speedOf = M => Math.hypot(M.vx, M.vy, M.vz);
 
@@ -56,11 +58,19 @@ function bounceOffEdge(M, axis, now) {
     return false;
   }
   now.feel.wall(at, off, v);
+  hitRim(rimAt(a, edgeBefore(at[a], way), M[along]), at, off, v, now);
   afterStone(v, now);
   M[a] = edgeBefore(at[a], way) - way * (radius + CLEAR);
   M[va] *= -(relic.rubber ? RUBBER : strip ? FLAT : SOFT);
   if (strip && v > 4) loosen(0.2);
   return false;
+}
+
+/** Only a boost breaks a piece of rim. It still throws you back, so you never fall by the hit that opens a gap. @param {number} i @param {{x: number, y: number, z: number}} at @param {{nx: number, nz: number}} off @param {number} v how fast it hit @param {Rolling} now */
+function hitRim(i, at, off, v, now) {
+  if (!spendHit(now.time()) || v < BREAKS || !breakRim(i)) return;
+  now.feel.rimBreak(at, off);
+  now.doing.brokeRim(i);
 }
 
 /** The line between cells it has just crossed, going `way`. @param {number} at @param {number} way */

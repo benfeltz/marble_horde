@@ -14,6 +14,7 @@ import { save } from '../save.js';
 import { say } from '../screen/message.js';
 import { shakeTo } from '../screen/shake.js';
 import { skill } from '../skills/levels.js';
+import { sfx, thump } from '../sound/play.js';
 import { isTuning, tuning } from '../tuning.js';
 import { isBossFloor } from '../world/boss-floors.js';
 import * as sling from '../world/sling.js';
@@ -27,7 +28,7 @@ import { burst, game } from './game.js';
 import { putDown } from './place.js';
 import { refreshBoard } from './report.js';
 import { begin } from './starting.js';
-import { feel } from './stage.js';
+import { feel, scenery } from './stage.js';
 
 /** The way down. */
 function throughExit() {
@@ -39,7 +40,7 @@ function throughExit() {
   else gainLevels(startDownhill); // XP can still reach you as you fall
 }
 
-/** @param {{exit?: boolean, out?: readonly number[]}} pit */
+/** @param {{exit?: boolean, open?: boolean, out?: readonly number[]}} pit */
 function fellThrough(pit) {
   if (duel.isOn()) return duel.fellInLava();
   if (pit.exit) return throughExit();
@@ -49,6 +50,7 @@ function fellThrough(pit) {
     say('Pit! +2 seconds');
     return putDown();
   }
+  if (pit.open) sfx('sizzle', 0.9) || thump(180, 0.5, 0.6);
   putDown();
   if (isTuning()) return;
   const isLast = loseHeart();
@@ -73,7 +75,14 @@ export const rolling = {
   time: () => run.time,
   groundY,
   feel,
-  doing: { fellThrough, lost: putDown, landedHard, flickedAway: stretchCombo, readyDouble },
+  doing: {
+    fellThrough,
+    lost: putDown,
+    landedHard,
+    flickedAway: stretchCombo,
+    readyDouble,
+    brokeRim: i => scenery.rim.drop(i, run.time),
+  },
 };
 
 /** Paused, or choosing a card: then nothing you press may play the game. */

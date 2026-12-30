@@ -16,8 +16,8 @@ import { overFloor } from './over-floor.js';
 
 /** @typedef {import('../../types/run').Marble} Marble */
 /**
- * `fellThrough`: it fell all the way into a hole. `lost`: it is outside the level. `landedHard`, `flickedAway`: from vines, in time. `readyDouble`: the next hit counts twice.
- * @typedef {{fellThrough: (pit: any) => void, lost: () => void, landedHard: () => void, flickedAway: () => void, readyDouble: () => void}} Doing
+ * `fellThrough`: it fell all the way into a hole. `lost`: it is outside the level. `landedHard`, `flickedAway`: from vines, in time. `readyDouble`: the next hit counts twice. `brokeRim`: a boost broke that piece off.
+ * @typedef {{fellThrough: (pit: any) => void, lost: () => void, landedHard: () => void, flickedAway: () => void, readyDouble: () => void, brokeRim: (i: number) => void}} Doing
  */
 /** Metres a second, and what they change by; `turn` is how well it keeps speed in a turn, `boost` times top speed. @typedef {{top: number, accel: number, turn: number, boost: number}} Settings */
 /**

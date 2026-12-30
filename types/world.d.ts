@@ -5,6 +5,8 @@ export interface Pit extends Box {
   y: number;
   /** the hole to the next floor */
   exit?: boolean;
+  /** beside a platform whose rim has broken off: lava far below, and no walls */
+  open?: boolean;
   /** a corridor without a floor, under a track. It is as high as the corridor would be, so it slopes, and enemies stop at its edge */
   gap?: boolean;
   /** of a gap: the corridor runs along x */
@@ -33,6 +35,8 @@ export interface Column { x: number; z: number; r: number; y?: number; rm?: numb
 export interface Strip { a: string; at: number; in: number; from: number; to: number; rm?: number; vine?: boolean; web?: boolean; r?: undefined }
 export interface Patch { x: number; z: number; r: number; rm?: number }
 
+/** A piece of the rim round a platform. `a`: the axis across it, `at`: where it stands on that axis, `in`: which way is onto the platform, `from`, `to`: along it. `holds`: nothing breaks it. */
+export interface Rim { a: string; at: number; in: number; from: number; to: number; rm: number; holds: boolean; broken?: boolean }
 /** A fire bowl of the depths. */
 export interface Bowl { x: number; z: number; r: number; rm: number }
 
@@ -63,7 +67,7 @@ export interface Dungeon {
 
 export interface World {
   N: number; F: Uint8Array; H: Float32Array; RID: Int8Array;
-  PITS: LivePit[]; PILLARS?: Column[]; strips?: Strip[]; muds?: Patch[]; ices?: Patch[]; tracks?: Track[]; carts?: LaidCart[]; bowls?: Bowl[]; streams?: Stream[]; sources?: Source[]; drains?: { x: number; z: number }[]; tunnels?: Tunnel[];
+  PITS: LivePit[]; PILLARS?: Column[]; strips?: Strip[]; muds?: Patch[]; ices?: Patch[]; tracks?: Track[]; carts?: LaidCart[]; bowls?: Bowl[]; rims?: Rim[]; streams?: Stream[]; sources?: Source[]; drains?: { x: number; z: number }[]; tunnels?: Tunnel[];
   pal: readonly string[]; tex: string; D: Dungeon | null; lab?: boolean;
   /** lit like the sewers; a mine has its own light all the same */
   dark?: boolean;
