@@ -92,7 +92,7 @@ function drawThings() {
   stage.classArt.draw(marble, radiusNow());
   stage.attackArt.draw({ enemies, time, painted: !!stage.hordeArt.sheets.extras });
   stage.traceArt.draw(enemies, time);
-  stage.chainArt.draw(enemies, marble);
+  stage.tetherArt.draw(enemies, marble);
   stage.chestArt.draw(time, isOnBoard());
   const frozen = powerups.isFrozen();
   const bosses = /** @type {any[]} */ (isOnBoard() ? enemies.filter(e => e.kind === 'boss') : []);

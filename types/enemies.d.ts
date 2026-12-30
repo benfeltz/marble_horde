@@ -200,8 +200,8 @@ export interface Game {
   roomEmpty(room: number): void;
   /** It lands with its weight on whatever is within `r` metres. */
   pound(e: Enemy, r: number): void;
-  /** One that charges, whirls or throws a hook hits another enemy, along `ax`, `az`. */
-  trample(e: Enemy, other: Enemy): void;
+  /** One that charges, whirls or throws a hook hits another enemy. `way`: which way that goes, length 1; else along `ax`, `az`. */
+  trample(e: Enemy, other: Enemy, way?: { x: number; z: number }): void;
 
   /* Bosses only */
   bossDown(e: Boss): void;

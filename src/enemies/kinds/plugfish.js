@@ -57,9 +57,9 @@ function suck(e, o, dt, game) {
   const [dx, dz] = [e.x - o.x, e.z - o.z];
   const d = Math.hypot(dx, dz) || 0.01;
   if (d >= WHIRL.reach) return;
-  [e.ax, e.az] = [dx / d, dz / d];
-  if (d < GULP) return game.trample(e, o);
+  const way = { x: dx / d, z: dz / d };
+  if (d < GULP) return game.trample(e, o, way);
   o.awake = true;
-  o.kx += e.ax * PULL.others * dt;
-  o.kz += e.az * PULL.others * dt;
+  o.kx += way.x * PULL.others * dt;
+  o.kz += way.z * PULL.others * dt;
 }

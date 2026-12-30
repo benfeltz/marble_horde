@@ -59,7 +59,7 @@ function live(seconds, done = () => false) {
       e.x += dir[0] * speed * DT;
       e.z += dir[1] * speed * DT;
     }
-    tethers.stepTethers(DT, game, o => void (o.mode = 1));
+    tethers.stepTethers(DT, game, (o, damage, way, gen) => hit(o, damage, way, gen, game));
     attacks.stepAttacks(DT, null); // only marks here, and they ask nothing
     M.x += M.vx * DT;
     M.z += M.vz * DT;
@@ -211,4 +211,61 @@ test('chains are still there when you come back from the arena', () => {
   assert.equal(tethers.views().length, 0);
   tethers.restoreTethers(kept);
   assert.equal(tethers.views().length, 1);
+});
+
+/** The arena with one pit, 6 metres across, between x 2 and 8. */
+const withPit = () => level.enterWorld({ ...arenaWorld(false), PILLARS: [], PITS: [{ x0: 2, x1: 8, z0: -3, z1: 3 }] });
+
+test('a hookhand never throws across a pit, and stops you short of one', () => {
+  withPit();
+  const e = add('hookhand', 11);
+  live(4, () => e.st === 'reel');
+  assert.ok(e.st !== 'throw' && e.st !== 'reel' && !speed());
+  Object.assign(e, { st: 'reel', tm: 0.8, wind: 0 });
+  live(1);
+  assert.ok(game.marble.x < 2 && !speed());
+});
+
+test('he lets go of you far away, and slowed time does not hold you longer', () => {
+  const e = add('hookhand', 9, 0, { st: 'reel', tm: 0.8 });
+  game.marble.x = -8;
+  live(DT);
+  assert.ok(e.st === null && !speed());
+  game.isSlowed = () => true;
+  Object.assign(game.marble, { x: 0 });
+  Object.assign(e, { st: 'reel', tm: 0.8, x: 30 });
+  e.x = 12;
+  let held = 0;
+  live(2, () => ((held += DT), e.st === null));
+  assert.ok(held < 0.9);
+});
+
+test('fire and blasts leave no ball behind', () => {
+  const e = add('wheelback', 0);
+  hit(e, 9, push, 9, game);
+  assert.ok(e.mode === 1 && !e.rolls);
+});
+
+test('a rolling body that meets a pit falls in', () => {
+  withPit();
+  const e = add('wheelback', -2);
+  hit(e, 1, push, 0, game);
+  for (let i = 0; i < 60 && e.mode === 1; i++) fly(e, DT, game);
+  assert.equal(e.mode, 2);
+});
+
+test('no chain is pulled tight across a pit, and whirl and chain leave bosses alone', () => {
+  withPit();
+  add('goblin', 5, -4);
+  add('goblin', 5, 4);
+  tethers.join(roster.all()[0], roster.all());
+  for (let i = 0; i < 240; i++) tethers.stepTethers(DT, game, () => {});
+  assert.equal(tethers.views()[0].st, 'slack');
+  roster.clear();
+  const boss = add('grunt', -1, 0, { kind: 'boss' });
+  add('plugfish', -2, 0, { st: 'whirl', tm: 1 });
+  const { kx } = boss;
+  boss.stun = 9; // it doesn't think here
+  live(0.3);
+  assert.ok(boss.kx === kx && !game.trampled.length);
 });

@@ -55,7 +55,7 @@ export function pickSpecials(floor) {
   return pack;
 }
 
-/** What smashed it: your own body, or any body at all. @typedef {{isHitByYou: boolean, isHitByBody: boolean, game: Game}} Smashed */
+/** What smashed it. `isHitByYou`: your own marble. `isStruck`: that, a body you threw or a shot; not fire, a blast or a pit. @typedef {{isHitByYou: boolean, isStruck: boolean, game: Game}} Smashed */
 
 /** Some have a last trick, once they are thrown. @param {Enemy} e @param {Smashed} how */
 export const whenSmashed = (e, how) => THINKERS[e.kind]?.onSmashed?.(e, how);

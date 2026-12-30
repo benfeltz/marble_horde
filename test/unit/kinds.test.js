@@ -209,7 +209,7 @@ test('every kind can be drawn: a colour, and for a special one a pose and a pict
     ['locals', 'sprite.locals'],
   ]) {
     // prettier-ignore
-    const rows = Object.values(SPECIALS).filter(s => s.sheet === name).map(s => s.row); // prettier-ignore
+    const rows = Object.values(SPECIALS).filter(s => s.sheet === name).map(s => s.row);
     assert.deepEqual(rows.toSorted(), [...manifest.assets[id].zoom.keys()], id);
   }
   for (const kind of [...Object.keys(SPECIALS), ...Object.keys(SHOOTERS)]) {

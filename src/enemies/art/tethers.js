@@ -28,7 +28,7 @@ function put(mesh) {
   mesh.setMatrixAt(mesh.count++, at.matrix);
 }
 
-export class ChainArt {
+export class TetherArt {
   #groundY;
   #links;
   #hooks;

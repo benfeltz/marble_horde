@@ -1,5 +1,5 @@
 // What comes in each wave of the arena behind the gates, and where it lands.
-import { companyOf, isTaker } from '../enemies/company.js';
+import { companyOf, takesSpeed } from '../enemies/company.js';
 import { pickSpecials } from '../enemies/kinds/index.js';
 import { rnd } from '../util.js';
 import { nearPit } from '../world/level.js';
@@ -15,7 +15,7 @@ const CLEAR = 11; // metres from you
 /** Those who live in this part of the run. From wave 5 twice as many, but not of those that take your speed. @param {At} at @returns {string[]} */
 function localsFor({ wave, depth, home }) {
   if (wave < 2) return [];
-  const times = kind => (wave > 4 && !isTaker(kind) ? 2 : 1);
+  const times = kind => (wave > 4 && !takesSpeed(kind) ? 2 : 1);
   return companyOf({ home, floor: depth, isDry: true }).flatMap(({ kind, count }) =>
     Array(count * times(kind)).fill(kind),
   );

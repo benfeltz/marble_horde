@@ -14,9 +14,9 @@ export function think(e, { at, speed }) {
   return speed;
 }
 
-/** Only a body rings it, yours or one you threw: a blast doesn't, or one would set off the next. @param {Enemy} e @param {{isHitByBody: boolean, isHitByYou: boolean, game: Game}} how */
-export function onSmashed(e, { isHitByBody, isHitByYou, game }) {
-  if (!isHitByBody) return;
+/** You, a body you threw or a shot rings it. A blast doesn't, or one gong would set off the next. @param {Enemy} e @param {{isStruck: boolean, isHitByYou: boolean, game: Game}} how */
+export function onSmashed(e, { isStruck, isHitByYou, game }) {
+  if (!isStruck) return;
   game.effect('gong');
   game.burst(
     { x: e.x, y: e.y + 0.4, z: e.z },

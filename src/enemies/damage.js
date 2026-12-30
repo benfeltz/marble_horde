@@ -100,7 +100,7 @@ export function smash(e, push, gen, game) {
   if (enemyLeft(e.rm)) game.roomEmpty(e.rm);
   Object.assign(e, { mode: 1, t: 0, gen, vx, vy, vz, spin: rnd(6, 14) });
   game.score(e);
-  if (!inPit(e.x, e.z)) whenSmashed(e, { isHitByYou: gen === 0, isHitByBody: gen < ALONE, game });
+  if (!inPit(e.x, e.z)) whenSmashed(e, { isHitByYou: gen === 0, isStruck: gen < ALONE, game });
   if (e.kind !== 'caller') return;
   for (const o of [...roster.all()])
     // its bones fall apart with it

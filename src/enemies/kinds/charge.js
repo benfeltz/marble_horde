@@ -1,6 +1,6 @@
 // Marking a line on the floor and charging along it: the minotaur and the wheelback. Whoever is in the way is bowled over, their own side too.
 import { inCol, isFloor, isGap } from '../../world/level.js';
-import { orbit, quit, turnTo } from './shared.js';
+import { isRunOver, orbit, quit, turnTo } from './shared.js';
 
 /** @typedef {import('../../../types/enemies').Enemy} Enemy */
 /** @typedef {import('./shared.js').Look} Look */
@@ -37,19 +37,18 @@ function run(e, { dir, game }, { speed, slowed }) {
     e.stun = TIRED;
     return 0;
   }
-  for (const o of game.enemies()) {
-    if (o === e || o.mode || o.gone || o.kind !== 'grunt' || o.big) continue;
-    if (Math.hypot(o.x - e.x, o.z - e.z) < 0.5 * (e.s + o.s)) game.trample(e, o);
-  }
+  const at = { x: e.x, z: e.z, wide: 0.5 * e.s };
+  for (const o of game.enemies()) if (isRunOver(e, o, at)) game.trample(e, o);
   return game.isSlowed() ? slowed : speed;
 }
 
-/** Aim where you'll be in `lead` seconds, and find how far the line goes, `most` metres or up to a wall. @param {Enemy} e @param {Look} look @param {{warning: number, lead: number, most: number}} line */
-export function markLine(e, { dx, dz, game: { marble } }, { warning, lead, most }) {
+/** Aim where you'll be in `lead` seconds, and find how far the line goes, `most` metres or up to a wall. `isBarred`: what else ends it. @param {Enemy} e @param {Look} look @param {{warning: number, lead: number, most: number, isBarred?: (x: number, z: number) => boolean}} line */
+export function markLine(e, { dx, dz, game: { marble } }, { warning, lead, most, isBarred = () => false }) {
   const [x, z] = [dx + marble.vx * lead, dz + marble.vz * lead];
   const l = Math.hypot(x, z) || 1;
   Object.assign(e, { wind: warning, ax: x / l, az: z / l, len: 1 });
   const isOpen = () =>
+    !isBarred(e.x + e.ax * e.len, e.z + e.az * e.len) &&
     !isGap(e.x + e.ax * (e.len + 0.5), e.z + e.az * (e.len + 0.5)) &&
     isFloor(e.x + e.ax * (e.len + 0.5), e.z + e.az * (e.len + 0.5)) &&
     !inCol(e.x + e.ax * e.len, e.z + e.az * e.len, 0.4);

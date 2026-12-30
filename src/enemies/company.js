@@ -6,24 +6,24 @@ import { SPECIALS } from './kinds/index.js';
 /** `isDry`: no water there. @typedef {{home: Home, floor: number, isDry?: boolean}} Place */
 
 /** They can take your speed away. That is fine now and then, so a room has one of these kinds at most. */
-const TAKERS = Object.freeze(['toad', 'goblin', 'plugfish', 'hookhand']);
+const SPEED_TAKERS = Object.freeze(['toad', 'goblin', 'plugfish', 'hookhand']);
 const COUNT = { goblin: 2, spider: 2, knight: 2, leech: 2, turret: 2 };
 
 const oneOf = list => list[(Math.random() * list.length) | 0];
 /** @param {string} kind */
-export const isTaker = kind => TAKERS.includes(kind);
+export const takesSpeed = kind => SPEED_TAKERS.includes(kind);
 
 /** From the second floor of a part there can be two. @param {string} kind @param {Home} home */
-const countOf = (kind, { nth }) => COUNT[kind] ?? (isTaker(kind) && nth > 1 && Math.random() < 0.5 ? 2 : 1);
+const countOf = (kind, { nth }) => COUNT[kind] ?? (takesSpeed(kind) && nth > 1 && Math.random() < 0.5 ? 2 : 1);
 
 /** Those that are new on this floor come first. @param {Place} place @returns {{kind: string, count: number}[]} */
 export function companyOf({ home, floor, isDry = false }) {
   const canLive = kind => !(isDry && SPECIALS[kind]?.isWet);
   const all = othersOf(home).filter(canLive);
   const fresh = newestOf(home).filter(canLive);
-  const taker = oneOf(fresh.filter(isTaker)) ?? oneOf(all.filter(isTaker));
-  const pack = fresh.filter(kind => !isTaker(kind));
-  const rest = all.filter(kind => !isTaker(kind) && !pack.includes(kind));
+  const taker = oneOf(fresh.filter(takesSpeed)) ?? oneOf(all.filter(takesSpeed));
+  const pack = fresh.filter(kind => !takesSpeed(kind));
+  const rest = all.filter(kind => !takesSpeed(kind) && !pack.includes(kind));
   const most = floor < 7 ? 2 : 3;
   while (pack.length < most && rest.length) pack.push(...rest.splice((Math.random() * rest.length) | 0, 1));
   if (taker) pack.push(taker);

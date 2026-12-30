@@ -1,5 +1,5 @@
 // The chains between tether goblins. Slack they do nothing; pulled tight, one stops you, unless you are fast enough to snap it and take them all along.
-import { hasRooms, roomAt } from '../../world/level.js';
+import { hasRooms, inCol, inPit, roomAt } from '../../world/level.js';
 import { readOnly } from '../../util.js';
 
 /** @typedef {import('../../../types/enemies').Enemy} Enemy */
@@ -41,13 +41,32 @@ function measure({ a, b }, { x, z }) {
 /** @param {Tether} tether @param {Tether['st']} st */
 const turn = (tether, st) => void Object.assign(tether, { st, t: LASTS[st] });
 
+/** Nothing in between: no column, no pit. @param {Tether} tether @param {number} long metres */
+function isClear({ a, b }, long) {
+  for (let m = 0.5; m < long; m += 0.5) {
+    const [x, z] = [a.x + ((b.x - a.x) * m) / long, a.z + ((b.z - a.z) * m) / long];
+    if (inCol(x, z, 0.1) || inPit(x, z)) return false;
+  }
+  return true;
+}
+
 /** @param {Tether} tether @param {Game} game */
 function isReady(tether, { marble }) {
   const { a, b } = tether;
   const { long } = measure(tether, marble);
-  const seesYou = !hasRooms() || roomAt(marble.x, marble.z) === roomAt(a.x, a.z);
+  const room = roomAt(marble.x, marble.z);
+  const seesYou = !hasRooms() || (roomAt(a.x, a.z) === room && roomAt(b.x, b.z) === room);
   const isNear = Math.hypot((a.x + b.x) / 2 - marble.x, (a.z + b.z) / 2 - marble.z) < SEES;
-  return seesYou && isNear && !marble.fall && a.awake && b.awake && long > LONG.least && long < LONG.most;
+  return (
+    seesYou &&
+    isNear &&
+    !marble.fall &&
+    a.awake &&
+    b.awake &&
+    long > LONG.least &&
+    long < LONG.most &&
+    isClear(tether, long)
+  );
 }
 
 /** You went through it. @param {Tether} tether @param {Game} game @param {Hit} hit */
@@ -68,7 +87,7 @@ function cross(tether, game, hit) {
   for (const o of taken) hit(o, 3, { vx: M.vx + (M.x - o.x), vy: 6, vz: M.vz + (M.z - o.z) }, 1);
 }
 
-/** @param {number} dt @param {Game} game @param {Hit} hit */
+/** @param {number} dt @param {Game} game @param {Hit} hit handed in, because damage.js itself needs the kinds */
 export function stepTethers(dt, game, hit) {
   tethers = tethers.filter(({ a, b }) => !a.mode && !b.mode);
   for (const tether of tethers) {

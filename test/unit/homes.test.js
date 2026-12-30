@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { planWave } from '../../src/den/waves.js';
-import { companyOf, isTaker } from '../../src/enemies/company.js';
+import { companyOf, takesSpeed } from '../../src/enemies/company.js';
 import { bodiesOf, newestOf, othersOf } from '../../src/enemies/homes.js';
 import { SHOOTERS, SPECIALS, livesAt } from '../../src/enemies/kinds/index.js';
 import { addEnemy } from '../../src/enemies/newcomers.js';
@@ -38,7 +38,7 @@ test('company: the new ones always, one kind that takes your speed at most, and 
         assert.equal(new Set(kinds).size, kinds.length);
         assert.ok(kinds.every(kind => livesAt(kind, floor, home)));
         assert.ok(newestOf(home).every(kind => kinds.includes(kind)));
-        const takers = company.filter(({ kind }) => isTaker(kind));
+        const takers = company.filter(({ kind }) => takesSpeed(kind));
         assert.ok(takers.length <= 1);
         for (const { kind, count } of takers) assert.ok(kind === 'goblin' ? count === 2 : count <= (nth > 1 ? 2 : 1));
       }

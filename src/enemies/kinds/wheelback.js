@@ -21,5 +21,5 @@ const CHARGE = Object.freeze({ warning: 0.85, run: 1.4, speed: 13, slowed: 6 });
 /** @param {Enemy} e @param {Look} look */
 export const think = (e, look) => chargeAt(e, look, CHARGE);
 
-/** @param {Enemy} e */
-export const onSmashed = e => rollOff(e, { speed: 20, seconds: 2.6 });
+/** Fire and blasts give it no way to roll. @param {Enemy} e @param {{isStruck: boolean}} how */
+export const onSmashed = (e, { isStruck }) => void (isStruck && rollOff(e, { speed: 20, seconds: 2.6 }));

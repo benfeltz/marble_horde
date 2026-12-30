@@ -23,5 +23,5 @@ export function think(e, { at, speed }) {
   return speed;
 }
 
-/** @param {Enemy} e */
-export const onSmashed = e => rollOff(e, { speed: 15, seconds: 3 });
+/** Fire and blasts give it no way to roll. @param {Enemy} e @param {{isStruck: boolean}} how */
+export const onSmashed = (e, { isStruck }) => void (isStruck && rollOff(e, { speed: 15, seconds: 3 }));

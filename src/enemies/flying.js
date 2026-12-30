@@ -4,7 +4,7 @@ import { ground, inPit, isFloor, isUpLedge } from '../world/level.js';
 import { COLUMN_HEIGHT, GRAVITY } from '../world/physics.js';
 import { strike, vineAt } from '../world/surfaces.js';
 import { hit } from './damage.js';
-import { roll } from './rolling.js';
+import { roll } from './rolling-bodies.js';
 import * as roster from './roster.js';
 
 /** @typedef {import('../../types/enemies').Enemy} Enemy */
