@@ -52,7 +52,7 @@ export const isDuel = mode => mode === 'duel';
 /** A test room. @param {string} mode */
 const isTest = mode => mode === 'lab' || mode === 'mine';
 
-/** Is this a run to remember: for points, gold, records and hats? Not a test room, nor one that skipped floors. */
+/** Is this a run to remember: for points, gold, records and hats? Not a test room, nor one that skipped floors or was made easier. */
 export const isCounted = () => !isTest(data.mode) && !data.skipped;
 
 /** The points a run earns for the skill tree. None in the test room, a duel or the daily downhill. */
@@ -167,6 +167,8 @@ export const setFloor = floor => void (data.floor = floor);
 
 /** The next floor will be this one, without playing those above it. @param {number} floor */
 export const startAt = floor => void Object.assign(data, { floor: floor - 1, skipped: true });
+/** You were helped, or the monsters were changed: it isn't one to remember. */
+export const dontCount = () => void (data.skipped = true);
 
 /** Where you come back after a fall. @param {number} x @param {number} z */
 export const setStart = (x, z) => void Object.assign(data, { startX: x, startZ: z });

@@ -53,8 +53,8 @@ function putSpecials(floor, room, enemy) {
   }
 }
 
-/** Every room but the one you start in. Every third floor a boss has the exit room to itself. @param {number} floor @param {Hands} hands */
-export function fillFloor(floor, { enemy, boss }) {
+/** Every room but the one you start in. Every third floor a boss has the exit room to itself. @param {number} floor @param {Hands} hands @param {number} [as] which floor's enemies */
+export function fillFloor(floor, { enemy, boss }, as = floor) {
   const [, ...others] = rooms();
   for (const room of others) {
     const isExit = room === exitRoom();
@@ -62,8 +62,8 @@ export function fillFloor(floor, { enemy, boss }) {
       boss(room);
       continue;
     }
-    putSpecials(floor, room, enemy);
-    putCrowd(room, (isExit ? 16 : 11) + Math.min(14, floor * 2), floor, enemy);
+    putSpecials(as, room, enemy);
+    putCrowd(room, (isExit ? 16 : 11) + Math.min(14, as * 2), as, enemy);
   }
 }
 
