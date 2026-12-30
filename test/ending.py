@@ -22,7 +22,7 @@ with sync_playwright() as p:
             pg.route(lambda u:u.split('?')[0]==url,mark)
         pg.goto(url+q);ready(pg);pg.evaluate(SETUP);return pg
     AFTER="floor=>{fall(floor);return [proto.S.floor,proto.duel.rival.isHere]}"
-    for name,q,isNext,want in(('players','',False,[13,False]),('the experimental page','',True,[13,False]),('the experimental page, if you know','?ending',True,[12,True]),('debug','?debug',False,[12,True])):
+    for name,q,isNext,want in(('players','',False,[13,False]),('players who know','?ending',False,[13,False]),('the experimental page','',True,[13,False]),('the experimental page, if you know','?ending',True,[12,True]),('debug','?debug',False,[12,True])):
         pg=page(q,isNext);T(f'{name}: after floor 12',pg.evaluate(AFTER,12),lambda v:v==want);T(f'{name}: the shop keeps the prize a secret',[pg.evaluate("()=>proto.DEBUG"),pg.evaluate("()=>{proto.wardrobe.open(true);const r=[...document.querySelectorAll('#items [data-item]')].map(e=>e.dataset.item);proto.wardrobe.close();return [r.includes('swirl'),r.includes('heart')]}")],lambda v:v==[isNext or q=='?debug',[True,False]])
         if q!='?debug':pg.close()
     ev=pg.evaluate
@@ -33,6 +33,12 @@ with sync_playwright() as p:
         pg.set_viewport_size({'width':w,'height':h})
         T(f'its card fits with ten hearts on {w}x{h}',ev("""()=>{const R=proto.duel.rival;Object.assign(R,{most:10,hearts:10,who:{...R.who,name:'Old Knuckle Chainbiter',skills:['tough','after','twin','power','heavy'],cls:'guardian'}});proto.render();const box=i=>document.getElementById(i).getBoundingClientRect(),c=box('boss');
           return ['info','pause','recenter','tuneBtn'].filter(i=>{const o=box(i);return o.width&&c.left<o.right&&o.left<c.right&&c.top<o.bottom&&o.top<c.bottom}).concat(c.bottom>innerHeight*.42||c.right>innerWidth?['too big']:[])}"""),lambda v:v==[])
+    T('the prize of the last downhill: a heart is one more than you had, and without a medal it just goes on',ev('''()=>{const P=proto,{S}=P,out=[];for(const time of [P=>P.medalTimes()[2],()=>999]){P.setMode('dungeon');P.begin();pick();S.floor=12;P.bonus();P.race.clock=time(P);P.finish();const name=document.querySelector('#cards button').textContent;pick();out.push(/Claim a heart/.test(name),/Onwards/.test(name),S.hp,S.max)}return out}'''),lambda v:v==[True,False,6,6,False,True,5,5])
+    # relics work on the rival as on anyone: how much of a heart one ram costs it, and how far it gets in half a second
+    RELICS='''()=>{const P=proto,{S,M}=P,R=P.duel.rival,out=[];for(const k of [null,'glass','rubber','feather']){fall(12);go(60);if(k)P.RL[k]=1;S.safe=0;Object.assign(R,{x:0,z:0,y:R.radius,vx:0,vz:0,safe:0,worn:0,hearts:9,who:{...R.who,cls:'archer'}});R.mind.doing='tired';R.mind.left=9;
+      if(k==='rubber'){Object.assign(M,{x:15.2,z:0,y:.6,vx:4.5,vz:0,air:false});for(let i=0;i<4;i++)P.update(1/60)}Object.assign(M,{x:-R.radius-.75,z:0,y:k==='feather'?1.5:.6,vx:14,vz:0,vy:0,air:k==='feather'});for(let i=0;i<6&&R.hearts===9&&!R.worn;i++)P.update(1/60);out.push(R.hearts<9?'heart':+R.worn.toFixed(1))}
+      const far=[];for(const slow of [0,9]){fall(12);go(60);S.slow=slow;Object.assign(M,{x:-12,z:0,vx:0,vz:0});Object.assign(R,{x:0,z:0,y:R.radius,vx:8,vz:0});R.mind.doing='tired';R.mind.left=9;for(let i=0;i<30;i++){S.slow=slow;P.update(1/60)}far.push(R.x)}return [...out,far[1]<far[0]*.75&&far[1]>.5]}'''
+    T('relics count against the rival too',ev(RELICS),lambda v:v==[1,1.6,2,2,True])
     SEE="()=>{const {S,SAVE,duel}=proto;return [S.on,S.isWon,duel.heart.isOut,duel.heart.isTaken,SAVE.have.includes('heart'),SAVE.wear.inside??null,(SAVE.wins??[]).length]}"
     ev("()=>{fall(12);go(60);proto.S.safe=0;proto.S.hp=2;proto.RL.wind=2;gap();over(proto.M,.6);go(90)}");T('losing is the end, and wins nothing',ev(SEE),lambda v:v==[False,False,False,False,False,None,0])
     ev("()=>{fall(12);go(60);proto.LV.heavy=2;beat()}");T('the rival in the lava: it is won, and the heart comes down',ev(SEE),lambda v:v==[True,True,True,False,True,None,1])

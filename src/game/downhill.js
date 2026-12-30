@@ -59,7 +59,9 @@ export function startDownhill(seed = 0) {
 }
 
 /** Where the hole at the bottom leads. */
-const goOn = () => (isNearEnd() ? startLastDuel() : descend());
+const goOn = (hasExtra = false) => (isNearEnd() ? startLastDuel(hasExtra) : descend());
+
+const prizeNow = () => prizeFor(race.placeWon(), { relics: unowned().length, skills: skillsLeft().length });
 
 /** The stone and the view load themselves. */
 export const loadDailyArt = () => assets.preload(['sprite.scarecrows', 'music.boss']);
@@ -90,20 +92,21 @@ export function finishRace(again) {
   if (!day) gainGold(gold);
   sfx('level', 0.6) || thump(700, 0.3, 0.4);
   haptic('HEAVY');
-  if (!day) return offer(titleOf(how), [cards.starCard('runGo', col, { ...prizeCard(how), go: takePrize })]);
+  if (!day)
+    return offer(titleOf(how), [cards.starCard('runGo', col, { ...prizeCard(how, prizeNow()), go: takePrize })]);
   const words = dailyCards(how, day);
   const menu = { id: 'dayX', icon: medal('#5a4bb0', HOUSE), ...words.menu, go: toMenu };
   offer(titleOf(how), [cards.starCard('dayGo', col, { ...words.again, go: again }), menu]);
 }
 
 function takePrize() {
-  const prize = prizeFor(race.placeWon(), { relics: unowned().length, skills: skillsLeft().length });
+  const prize = prizeNow();
   cards.closeCards();
-  if (prize === 'relic') return offerRelics('Gold! Take one relic.', goOn);
+  if (prize === 'relic') return offerRelics('Gold! Take one relic.', () => goOn());
   if (prize === 'level') {
     giveLevel();
-    return offerSkills(goOn);
+    return offerSkills(() => goOn());
   }
   if (prize === 'heart') heal();
-  goOn();
+  goOn(prize === 'heart');
 }

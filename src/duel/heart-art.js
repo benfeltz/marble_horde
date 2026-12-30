@@ -2,9 +2,8 @@
 import * as THREE from 'three';
 import { ITEMS } from '../wardrobe/packs.js';
 import { ground } from '../world/level.js';
-import { heart } from './heart.js';
+import { HEART, heart } from './heart.js';
 
-export const HEART = 'heart'; // the item's id
 const BLAZE = new THREE.Color('#ff5a1e'); // out here it lights up the dark; inside a marble the glass does that
 const BIG = 2.8; // times as big as inside a marble
 const [FACING, LEANS] = [Math.PI / 4, 0.6]; // radians, towards the camera, which never turns
@@ -37,7 +36,7 @@ export class HeartArt {
     group.add(this.#group);
   }
 
-  /** Its mesh, once it has loaded. Before you play, never while drawing. */
+  /** Its mesh, once it has loaded. Never while drawing. */
   async load() {
     if (this.#stone.children.length) return;
     await this.#closet.load([HEART]);

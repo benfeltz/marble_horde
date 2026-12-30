@@ -31,10 +31,10 @@ export function prizeFor(place, left) {
   return place < 2 && left.skills ? 'level' : 'heart';
 }
 
-/** Between two floors: your prize, and on you go. @param {Run} run */
-export function prizeCard(run) {
-  const { prize, gold } = medalOf(run.place);
-  return { name: run.place < 0 ? 'On to the next floor' : `Claim ${prize}`, say: `+${gold} gold. ${story(run)}` };
+/** Between two floors: your prize, and on you go. @param {Run} run @param {string} prize what you get, from `prizeFor`, or null */
+export function prizeCard(run, prize) {
+  const { gold } = medalOf(run.place);
+  return { name: prize ? `Claim a ${prize}` : 'Onwards', say: `+${gold} gold. ${story(run)}` };
 }
 
 /** The daily: once more, or back to the menu. @param {Run} run @param {{pay: number, best: string, gold: string, hoursLeft: number}} day */

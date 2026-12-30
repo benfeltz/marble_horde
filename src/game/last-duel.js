@@ -1,6 +1,5 @@
 // How a run is won: after the last downhill you drop onto the platform, beat the rival, and take the Heart of the Mountain.
-import { heart, bringHeart, stepHeart } from '../duel/heart.js';
-import { HEART } from '../duel/heart-art.js';
+import { HEART, bringHeart, heart, stepHeart } from '../duel/heart.js';
 import * as race from '../downhill/race.js';
 import * as roster from '../enemies/roster.js';
 import { HAS_ENDING } from '../flags.js';
@@ -9,7 +8,7 @@ import { marble } from '../marble/marble.js';
 import { haptic } from '../native.js';
 import { relic } from '../pickups/relics.js';
 import { isLastFloor } from '../run/last.js';
-import { countBoss, healAll, isCounted, run, winRun } from '../run/run.js';
+import { addHeart, countBoss, healAll, isCounted, run, winRun } from '../run/run.js';
 import { rememberWin, save, wearItem } from '../save.js';
 import { dressBoard } from '../screen/board.js';
 import { say } from '../screen/message.js';
@@ -37,14 +36,15 @@ export function prepareLastDuel() {
   duelArt.loadHeart();
 }
 
-export function startLastDuel() {
+/** @param {boolean} hasExtra the downhill won you a heart: one more than you had, since you get those back anyway */
+export function startLastDuel(hasExtra) {
   race.resetRace();
   roster.clear();
   sweep();
   boosting.refill();
   healAll();
   const who = meetRival({ skills: SKILLS, hearts: run.max + EXTRA }, won);
-  prepareLastDuel();
+  if (hasExtra) addHeart();
   lookAtStart();
   dressBoard(false);
   refreshBoard();

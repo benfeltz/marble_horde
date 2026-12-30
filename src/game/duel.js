@@ -12,10 +12,11 @@ import { marble, radiusNow } from '../marble/marble.js';
 import { haptic } from '../native.js';
 import * as powerups from '../pickups/powerups.js';
 import { resetHeart } from '../duel/heart.js';
-import { healAll, keepSafe, loseHeart, makeSafe, run, winRun } from '../run/run.js';
+import { healAll, keepSafe, loseHeart, makeSafe, readyDouble, run, winRun } from '../run/run.js';
 import { save } from '../save.js';
 import { say } from '../screen/message.js';
 import { shake, shakeTo } from '../screen/shake.js';
+import { relic } from '../pickups/relics.js';
 import { offers, raise, skill } from '../skills/levels.js';
 import { UP } from '../skills/table.js';
 import { sfx, thump } from '../sound/play.js';
@@ -32,10 +33,12 @@ import { playAs } from './you.js';
 const { rival } = rivals;
 const LAVA_COSTS = 2; // hearts, yours and its own
 const YOUR_SKILLS = 4; // you'd have more by the end of a real run
+const BOUNCE = 3; // metres a second into the rim that count for Rubber core, as at any wall
 const REFILL = 4; // seconds for a new boost: there is no crowd to smash
 const CLEAN_HIT_FILLS = 0.5; // of a boost
 const ABILITIES_COUNT = 0.5; // of their usual damage: the lava should decide it
 const YOUR_PLACE = 8.5; // metres along x and z from the middle, where you start
+const SLOWED = 0.45; // of its pace, like a boss
 const PLENTY = 1e6; // health of the stand-in, which never runs out
 const THROWN = { rival: 14, you: 5 }; // metres a second extra for whoever lost the clash, before its weight
 
@@ -111,7 +114,7 @@ export function startDuel() {
 /** After your skills are counted, which may give you more hearts. */
 export const readyForDuel = () => healAll();
 
-/** For a new run of any kind, and back in the menu. */
+/** For a new run of any kind. */
 export function resetDuel() {
   playAs(null);
   rivals.leave();
@@ -210,7 +213,7 @@ function meet() {
     if (isBoost) rivals.carryBoost();
     rivals.shove(nx * THROWN.rival, nz * THROWN.rival);
     if (boosting.fill(CLEAN_HIT_FILLS)) feel.boostReady();
-    if (rivals.takeHit()) rivalHurt(1);
+    if (rivals.takeHit(game.power() * game.useDoubles())) rivalHurt(1);
   } else if (winner === 'b' && !ability.isShielded()) {
     if (isCharge) boosting.carryHit(run.time);
     marble.vx -= nx * THROWN.you;
@@ -235,6 +238,7 @@ function stepYou(dt) {
     const { x, z, vx, vz } = you;
     Object.assign(marble, { x, z, vx, vz });
     hitRim(you, hit);
+    if (relic.rubber && hit.into > BOUNCE) readyDouble();
   }
   if (!rim.isOver(marble)) return;
   Object.assign(marble, { fall: 0.001, pit: LAVA });
@@ -280,8 +284,9 @@ export function stepDuel(dt) {
   if (rivals.isBeaten()) return;
   const isStill = powerups.isFrozen() || marble.fall > 0;
   const now = { you: marble, settings: tuning, time: run.time, isStill };
+  const pace = game.isSlowed() ? dt * SLOWED : dt;
   for (let i = 0; i < 2 && isInPlay(); i++) {
-    rivals.stepRival(dt / 2, now, doing);
+    rivals.stepRival(pace / 2, now, doing);
     if (isInPlay()) meet();
   }
   if (!isInPlay()) return;
