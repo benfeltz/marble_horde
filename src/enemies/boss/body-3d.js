@@ -1,4 +1,4 @@
-// The boss as 3D shapes, for when its pictures didn't load: a gumdrop, plus one part for each trait.
+// The boss as 3D shapes, for when its pictures didn't load: a gumdrop, plus parts for its move and its weakness. Its colour is the twist.
 import * as THREE from 'three';
 import { clamp } from '../../util.js';
 import { isMad } from './boss.js';
@@ -13,7 +13,7 @@ const GOLD = '#ffc531';
 const { ConeGeometry: Cone, SphereGeometry: Sphere, BoxGeometry: Box, TorusGeometry: Torus } = THREE;
 const BOTH = [-1, 1];
 
-/** What each trait adds. `add(geometry, colour, more)` puts one shape on the body. */
+/** What a trait adds. `add(geometry, colour, more)` puts one shape on the body. */
 const PARTS = {
   charge(add) {
     for (const x of BOTH) add(new Cone(0.09, 0.42, 8).rotateZ(-x * 0.9).translate(x * 0.42, 0.76, 0.12), BONE);
@@ -36,21 +36,6 @@ const PARTS = {
   flow(add, { twist }) {
     add(new Sphere(0.62, 16, 8).scale(1, 0.25, 1).translate(0, 0.08, 0), COLOUR[twist]);
   },
-  rings(add) {
-    for (const x of BOTH) add(new Sphere(0.17, 12, 8).translate(x * 0.62, 0.3, 0.3), GOLD);
-  },
-  lobs(add, { move }) {
-    const top = move === 'blink' ? 0.62 : 0.82;
-    add(new THREE.CylinderGeometry(0.16, 0.13, 0.4, 12).rotateX(0.5).translate(0, top, -0.22), DARK);
-  },
-  fire(add) {
-    const glow = { emissive: '#d6003c', emissiveIntensity: 0.6 };
-    for (let i = 0; i < 5; i++)
-      add(new Cone(0.07, 0.3, 6).translate(0, 0.95, 0.2).rotateY((i / 5) * 6.283), '#d6003c', glow);
-  },
-  pull(add) {
-    add(new Torus(0.2, 0.07, 8, 14, Math.PI).rotateZ(Math.PI).translate(0, 1.12, 0), '#7a2cf0');
-  },
   back(add) {
     const plate = new Sphere(0.56, 18, 10, 0, Math.PI, 0, Math.PI * 0.6).scale(1, 1.1, 1).translate(0, 0.3, 0.02);
     add(plate, '#aab4c8', { side: THREE.DoubleSide, transparent: true, opacity: 0.75 });
@@ -63,17 +48,6 @@ const PARTS = {
       add(new Torus(0.49 - (y - 0.2) * 0.35, 0.045, 8, 24).rotateX(Math.PI / 2).translate(0, y, 0), DARK);
   },
   shield() {}, // the bubble, in `newBody`
-  summon(add) {
-    const horn = new Cone(0.1, 0.4, 10, 1, true).rotateX(Math.PI / 2).translate(0.3, 0.36, 0.55);
-    add(horn, GOLD, { side: THREE.DoubleSide });
-  },
-  mines(add) {
-    for (const x of [-0.2, 0.2]) add(new Sphere(0.13, 10, 8).translate(x, 0.22, -0.52), DARK);
-  },
-  rage() {}, // it glows
-  split(add) {
-    add(new Box(0.05, 0.92, 1.02).translate(0, 0.44, 0), '#ffffff');
-  },
 };
 
 const PROFILE = [[0, 0], [0.46, 0], [0.5, 0.14], [0.46, 0.42], [0.32, 0.72], [0.14, 0.86], [0, 0.9]]; // prettier-ignore
@@ -115,7 +89,7 @@ function newBody(b) {
   const drop = new THREE.LatheGeometry(PROFILE.map(([x, y]) => new THREE.Vector2(x, y)), 22); // prettier-ignore
   const body = add(drop, b.weak === 'thick' ? '#7d879c' : COLOUR[b.twist], { side: THREE.DoubleSide });
   face(add);
-  for (const trait of [b.move, b.attack, b.weak, b.twist]) PARTS[trait](add, b);
+  for (const trait of [b.move, b.weak]) PARTS[trait](add, b);
   const bubble = b.weak === 'shield' ? newBubble() : null;
   if (bubble) group.add(bubble);
   const stars = newStars();
