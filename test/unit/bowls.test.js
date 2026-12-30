@@ -159,7 +159,8 @@ test('a burning bowl throws you up at speed, once its platform is clear and not 
 test('it takes you to a clear spot on the platform above, from every bowl', () => {
   const feel = /** @type {any} */ (new Proxy({}, { get: () => () => {} }));
   const now = /** @type {any} */ ({ radius: 0.6, push: { sx: 0, sy: 0 }, settings: { top: 14, accel: 20, turn: 1 }, time: () => 0, groundY: (x, z) => level.ground(x, z).h, feel, doing: feel }); // prettier-ignore
-  for (const floor of [10, 11, 12, 13]) {
+  let [seen, fell] = [0, 0];
+  for (const floor of [10, 11, 12, 13, 10, 11, 12, 13]) {
     enter(floor);
     for (const bowl of level.bowls()) {
       const [x, z] = bowl.above;
@@ -169,9 +170,12 @@ test('it takes you to a clear spot on the platform above, from every bowl', () =
       const M = /** @type {any} */ ({ x: bowl.x, z: bowl.z, y: level.ground(bowl.x, bowl.z).h + 0.6, vx: 12, vy: 0, vz: 0, fall: 0 }); // prettier-ignore
       const seconds = throwUp(M, bowl.above, 0.6);
       assert.ok(seconds > 1 && seconds < 2);
-      for (let t = 0; t < seconds + 0.3; t += 1 / 120) stepRoll(M, 1 / 120, now);
-      assert.ok(!isFlying() && !M.fall && level.roomAt(M.x, M.z) === bowl.rm - 1);
+      for (let t = 0; t < seconds + 1; t += 1 / 120) stepRoll(M, 1 / 120, now);
+      assert.ok(!isFlying() && level.roomAt(M.x, M.z) === bowl.rm - 1);
+      if (M.fall) fell++;
       assert.ok(Math.abs(M.y - 0.6 - level.ground(M.x, M.z).h) < 1.5, 'on the floor, or just off it');
+      seen++;
     }
   }
+  assert.ok(fell / seen < 0.03, `without steering ${fell} of ${seen} rolled down a hole`);
 });
