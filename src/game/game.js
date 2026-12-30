@@ -35,10 +35,7 @@ export const monsterLevel = () => (run.mode === 'dungeon' && tuning.monsters) ||
 export const depth = () => (level.hasRooms() ? monsterLevel() + den.floorsDeeper() : 1);
 const power = () => (level.hasRooms() ? 1 + 0.04 * (run.level - 1) : 1) * (relic.glass ? 1.6 : 1);
 /** The part of the run whose monsters you meet, with the arena's waves counted as floors. Null without parts. */
-export function home() {
-  const here = level.hasRooms() ? partAt(run.floor) : null;
-  return here && { ...here, nth: here.nth + den.floorsDeeper() };
-}
+export const home = () => (level.hasRooms() ? partAt(run.floor, den.floorsDeeper()) : null);
 const floorOrWave = () => (level.hasRooms() ? monsterLevel() : run.wave);
 
 /** Which way you push, in the level's own directions. */

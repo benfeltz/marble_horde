@@ -18,11 +18,11 @@ import * as turret from './turret.js';
 /** @typedef {import('../../../types/enemies').Game} Game */
 /** @typedef {import('../../../types/enemies').Way} Way */
 /**
- * What both have. `from`: the floor it starts on. `s`: size. `range`: how far it shoots, metres. `row`: in the picture sheet. `h`: height of the picture.
+ * What both have. `from`: the floor it starts on in a run without parts. `s`: size. `range`: how far it shoots, metres. `row`: in the picture sheet. `h`: height of the picture.
  * `fixed`: it never moves, hardly gives when hit, and is safe to touch. `armored`: deeper ones can have armor. @typedef {Readonly<{from: number, s: number, range: number, row: number, h: number, fixed: boolean, armored: boolean}>} ShooterStats */
-/** `from`: the floor it starts on. `row`: in the picture sheet. `s`: size. `hp`, `sp`: health and speed against a grunt's 1. `h`: height of the picture. @typedef {Readonly<{from: number, row: number, s: number, hp: number, sp: number, h: number}>} Stats */
+/** `from`: the floor it starts on in a run without parts. `row`: in the picture sheet. `s`: size. `hp`, `sp`: health and speed against a grunt's 1. `h`: height of the picture. @typedef {Readonly<{from: number, row: number, s: number, hp: number, sp: number, h: number}>} Stats */
 
-/* ---------- Specials: from floor 4 on. They think for themselves, and each asks for a different way of rolling ---------- */
+/* ---------- Specials: they think for themselves, and each asks for a different way of rolling ---------- */
 
 const THINKERS = { knight, minotaur, spider, mole, snake, caller }; // in the order they turn up, which the random draws depend on
 /** @type {Readonly<Record<string, Stats>>} */

@@ -1,4 +1,4 @@
-// The special enemies, from floor 4 on: what each asks of you. `just unit`.
+// The special enemies: what each asks of you. `just unit`.
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { readFileSync } from 'node:fs';

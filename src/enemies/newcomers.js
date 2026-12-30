@@ -1,7 +1,7 @@
 // Makes enemies: health, armor and elites grow with depth.
 import { rnd } from '../util.js';
 import { ground } from '../world/level.js';
-import { crowdOf } from './homes.js';
+import { bodiesOf } from './homes.js';
 import { SHOOTERS, SPECIALS } from './kinds/index.js';
 import * as roster from './roster.js';
 import { BIG, GRUNTS, TINT } from './tints.js';
@@ -47,9 +47,10 @@ function colourOf({ kind, big }, el) {
   return TINT[kind] || (big ? BIG : GRUNTS[roster.all().length % 3]);
 }
 
-/** What it is made of, if it is one of the crowd. @param {Wish} wish @param {Home} home @returns {Enemy['body']} */
-function inCrowd({ kind }, home) {
-  const bodies = crowdOf(home);
+/** What it is made of: who lives there says, or without parts the floor. @param {Wish} wish @param {number} floorOrWave @param {Home | null} home @returns {Enemy['body']} */
+function bodyOf({ kind }, floorOrWave, home) {
+  if (!home) return !(kind in SPECIALS) && floorOrWave >= TOUGH_FROM && Math.random() < 0.5 ? 'bones' : 'imp';
+  const bodies = bodiesOf(home);
   return kind === 'grunt' ? bodies[(Math.random() * bodies.length) | 0] : 'imp';
 }
 
@@ -73,7 +74,7 @@ export function addEnemy(wish, { depth, floorOrWave, home = null }) {
   }; // prettier-ignore
   const special = SPECIALS[kind];
   if (special) Object.assign(e, { st: null, tm: rnd(0.5, 2), yo: 0, sp: special.sp * rnd(0.92, 1.08), gone: kind === 'mole', guard: 3 }); // prettier-ignore
-  e.body = home ? inCrowd(like, home) : !special && floorOrWave >= TOUGH_FROM && Math.random() < 0.5 ? 'bones' : 'imp';
+  e.body = bodyOf(like, floorOrWave, home);
   if (e.body === 'slime' && !el) e.c = TINT.slime;
   return roster.add(e);
 }
