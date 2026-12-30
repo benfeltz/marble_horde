@@ -59,6 +59,7 @@ src/
   screen/        what lies over the game: board, bars, map, messages, camera
   menus/         opening page, cards, skill tree, pause, settings
   wardrobe/      what the marble wears, and the shop
+  win/           the end of a won run: white, then your marble, its name and title
   sound/         music and effects
   save.js        what lasts between runs; the only file that writes it
   tuning.js      the numbers worth playing with
