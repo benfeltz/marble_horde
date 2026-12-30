@@ -97,9 +97,9 @@
     "music.boss": { "src": "sounds/music-boss.m4a", "loop": 30.0 },
     "music.dungeon": { "src": "sounds/music-dungeon.m4a", "loop": 25.2633 },
     "music.mines": { "src": "sounds/music-mines.m4a", "loop": 36.3624 },
-    "music.sewers": { "src": "sounds/music-sewers.m4a", "loop": 33.6922 },
+    "music.sewers": { "src": "sounds/music-sewers.m4a", "loop": 31.9971 },
     "music.depths": { "src": "sounds/music-depths.m4a", "loop": 28.4444 },
-    "music.duel": { "src": "sounds/music-duel.m4a", "loop": 32.8795 }
+    "music.duel": { "src": "sounds/music-duel.m4a", "loop": 33.3322 }
   },
   "packs": ["classic"],
   "groups": {

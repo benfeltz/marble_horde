@@ -120,7 +120,14 @@ function drawBoard() {
 /** Called every frame; only a change does anything. */
 function pickMusic() {
   const isFight = !!run.boss || race.isTimed() || den.isInside();
-  const now = { isOver: run.dead, isPlaying: run.on, isDuel: duel.isFighting(), isFight, part: partAt(run.floor)?.kind, view: scenery.backdrop.id };
+  const now = {
+    isOver: run.dead,
+    isPlaying: run.on,
+    isDuel: duel.isFighting(),
+    isFight,
+    part: partAt(run.floor)?.kind,
+    view: scenery.backdrop.id,
+  };
   const isQuiet = run.on && (cards.isChoosing() || pause.isResting() || isTuning());
   playMusic(musicFor(now), isQuiet);
 }
