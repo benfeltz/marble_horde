@@ -1,13 +1,10 @@
 /** What the marble can wear, the character sheet where you choose, and the shop where you buy with gold you earned. Looks only: nothing here may change how the marble plays. */
-import * as THREE from 'three';
 import { ITEMS, SLOTS, FEATS } from './packs.js';
 import { NONE, owns, worn } from './owning.js';
-import { Gear, Rack, frame, loadEmblems } from './gear.js';
+import { loadEmblems } from './gear.js';
+import { MarbleStage } from './marble-stage.js';
 
 const CLASS = 'class', FACE = { back: 2.6, wrap: 2.2 };                                                       // FACE: which way to turn the marble to show a slot off
-/** The things worn besides the hat, for Gear. */
-export const gearOf = look => Object.keys(SLOTS).filter(s => s !== 'hat' && look[s]).map(s => look[s]);
-
 const COIN = '<i class="coin" aria-hidden="true"></i>';
 const $ = id => document.getElementById(id);
 /** The screen. `closet` holds the packs, `classes` is the game's class table, `skin` the marble's own striped picture. It only reads `save`; `buy` and `choose` change it. */
@@ -16,53 +13,33 @@ export class Wardrobe {
   /** @type {typeof import('../save.js').save} */ save;
   /** @type {Record<string, any>} */ classes;
   /** @type {string} how to earn what you tapped, kept while pictures arrive and the screen is drawn again */ hint = '';
-  /** @type {THREE.Texture} */ skin;
+  /** @type {import('three').Texture} */ skin;
+  /** @type {MarbleStage} */ stage;
   /** @type {Record<string, string>} pictures of items, by class, slot and id */ shots;
   /** @type {(id: string, cost: number) => void} */ buy;
   /** @type {(slot: string, id: string | null) => void} */ choose;
   constructor({ closet, save, classes, skin, buy, choose }) {
-    Object.assign(this, { closet, save, classes, skin, buy, choose, slot: 'hat', shop: false, tab: '', trying: null, shots: {}, yaw: .45, spin: 0 });
+    Object.assign(this, { closet, save, classes, skin, buy, choose, slot: 'hat', shop: false, tab: '', trying: null, shots: {}, stage: new MarbleStage({ closet, skin }) });
     loadEmblems(classes); $('sheetX').onclick = () => this.close(); $('sheetB').onclick = () => this.#press();
-    const v = $('sheetV'); let from = null;                                                  // drag to turn the marble round
-    v.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; from = e.clientX; v.setPointerCapture(e.pointerId); });
-    v.addEventListener('pointermove', e => { if (from === null) return; this.yaw += (e.clientX - from) * .012; from = e.clientX; this.held = 2; });
-    for (const n of ['pointerup', 'pointercancel']) v.addEventListener(n, () => { from = null; });
+    this.stage.listen($('sheetV'));
   }
   open(shop = false) { this.closet.load(Object.keys(ITEMS)).then(() => { if (!$('sheet').hidden) this.draw(); });                   // pictures appear as their meshes arrive
-    this.shop = shop; this.trying = null; this.tab = ''; this.hint = ''; $('sheet').hidden = false; if (this.ren) return this.draw(); this.#light(); this.draw(); const go = t => { if ($('sheet').hidden) return; this.#turn(t); this.raf = requestAnimationFrame(go); }; this.raf = requestAnimationFrame(go); }
+    this.shop = shop; this.trying = null; this.tab = ''; this.hint = ''; $('sheet').hidden = false; if (this.stage.isOpen) return this.draw(); this.stage.open($('sheetV')); this.draw(); const go = t => { if ($('sheet').hidden) return; this.#turn(t); this.raf = requestAnimationFrame(go); }; this.raf = requestAnimationFrame(go); }
   close() {
-    $('sheet').hidden = true; cancelAnimationFrame(this.raf); const r = this.ren; this.ren = null;
-    if (r) { r.dispose(); r.forceContextLoss(); r.domElement.remove(); }                     // a phone only allows a few of these at once
+    $('sheet').hidden = true; cancelAnimationFrame(this.raf); this.stage.close();
   }
-  /* A small stage of its own, lit like the class portraits. It exists only while the screen is open. */
-  #light() {
-    if (this.ren) return;
-    try {
-      const r = this.ren = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.domElement.setAttribute('aria-hidden', 'true'); $('sheetV').prepend(r.domElement);
-    } catch (e) { this.ren = null; return; }                                                 // without it you can still choose by name
-    if (this.scene) return;
-    const s = this.scene = new THREE.Scene(), l = new THREE.DirectionalLight('#fff3d6', 2.6); l.position.set(-2, 4, 4); s.add(l, new THREE.HemisphereLight('#ffffff', '#a58be0', 2));
-    this.cam = new THREE.PerspectiveCamera(26, 1, .1, 20); this.ball = new THREE.Mesh(new THREE.SphereGeometry(.6, 40, 28), new THREE.MeshStandardMaterial({ map: this.skin, roughness: .25, metalness: .1 }));
-    this.up = new THREE.Group(); const top = new THREE.Group(); top.position.y = .4; this.up.add(top); this.hats = new Rack(top, this.closet); s.add(this.ball, this.up); this.gear = new Gear(this.up, s, this.ball, this.closet);
-  }
-  #pose(look, yaw, far, aim, { still = false, t = 0, dt = 0, wide = 1 } = {}) {
-    this.gear.set(gearOf(look), this.save.cls, this.classes[this.save.cls].col); this.up.rotation.set(.1, yaw, 0, 'YXZ');
-    const air = { v: .3, k: 1, floor: () => -9, wind: 26, trim: .55 }; if (still) for (let i = 0; i < 70; i++) this.gear.tick({ ...air, t: i / 60, dt: 1 / 60 }); else this.gear.tick({ ...air, t, dt });
-    this.hats.set(look.hat, this.save.cls, this.classes[this.save.cls].col); if (still) [far, aim] = frame(this.hats.top, far, aim); else { this.tall = (this.tall || 0) + (this.hats.top - (this.tall || 0)) * Math.min(1, dt * 8); [far, aim] = frame(this.tall, far, aim, 1); }      // step back for a tall hat
-    this.ball.rotation.set(.25, .5 + yaw, .2); this.cam.aspect = wide; this.cam.updateProjectionMatrix(); this.cam.position.set(0, 1.5, far); this.cam.lookAt(0, aim, 0); this.ren.render(this.scene, this.cam);
-  }
+  get #who() { return { cls: this.save.cls, colour: this.classes[this.save.cls].col }; }
   /* A small picture of one item on your marble. Each is drawn once per class and kept. */
   shot(slot, id) {
-    const key = [this.save.cls, slot, id].join(); if (this.shots[key]) return this.shots[key]; if (!this.ren || id && !this.closet.ready(id)) return '';
-    this.ren.setPixelRatio(1); this.ren.setSize(176, 176, false); this.#pose({ [slot]: id }, FACE[slot] || .45, slot === 'back' ? 5.6 : slot === 'wrap' ? 5.4 : slot === 'inside' ? 3.7 : 4.7, slot === 'inside' ? 0 : .2, { still: true }); return this.shots[key] = this.ren.domElement.toDataURL();
+    const key = [this.save.cls, slot, id].join(); if (this.shots[key]) return this.shots[key]; if (!this.stage.isOpen || id && !this.closet.ready(id)) return '';
+    const isIn = slot === 'inside', far = slot === 'back' ? 5.6 : slot === 'wrap' ? 5.4 : isIn ? 3.7 : 4.7;
+    return this.shots[key] = this.stage.picture(176, { [slot]: id }, this.#who, { yaw: FACE[slot] || .45, far, aim: isIn ? 0 : .2 });
   }
   look() { const o = {}; for (const s in SLOTS) o[s] = worn(this.save, s); if (this.shop && this.trying) o[ITEMS[this.trying].slot] = this.trying; return o; }      // trying on costs nothing
-  #face(slot) { this.yaw = FACE[slot] || .45; this.held = 1.5; }
+  #face(slot) { this.stage.face(FACE[slot]); }
   #turn(t) {
-    if (!this.ren) return; const dt = Math.min(.05, (t - (this.last || t)) / 1000); this.last = t; this.held = Math.max(0, (this.held || 0) - dt);
-    if (!this.held && !matchMedia('(prefers-reduced-motion:reduce)').matches) this.yaw += dt * .5;
-    const px = Math.min(2, devicePixelRatio || 1), w = $('sheetV').clientWidth, h = $('sheetV').clientHeight, look = this.look(), back = look.back || look.wrap ? 1 : 0; if (!h) return;
-    this.far = (this.far || 0) + (back - (this.far || 0)) * Math.min(1, dt * 6); this.ren.setPixelRatio(px); this.ren.setSize(w, h, false); this.#pose(look, this.yaw, 5.1 + 1.2 * this.far, .16 + .14 * this.far, { t: t / 1000, dt, wide: w / h });      // step back for a cape or banner
+    const dt = Math.min(.05, (t - (this.last || t)) / 1000), look = this.look(), back = look.back || look.wrap ? 1 : 0; this.last = t;
+    this.far = (this.far || 0) + (back - (this.far || 0)) * Math.min(1, dt * 6); this.stage.draw(t, look, this.#who, { far: 5.1 + 1.2 * this.far, aim: .16 + .14 * this.far });      // step back for a cape or banner
   }
   wear(id) {
     const slot = id === NONE || id === CLASS ? this.slot : ITEMS[id].slot;

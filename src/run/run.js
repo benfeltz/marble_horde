@@ -17,7 +17,7 @@ const fresh = () => ({
   hp: 5, max: 5, xp: 0, level: 1,
   ko: 0, bosses: 0, boss: null, combo: 0, best: 0, comboLeft: 0,
   gold: 0, points: 0, skipped: false, isWon: false, prize: '',
-  safe: 0, slow: 0, doubleLeft: 0, quakeLeft: 0, stillLeft: 0,
+  lost: 0, safe: 0, slow: 0, doubleLeft: 0, quakeLeft: 0, stillLeft: 0,
   queue: 0, toNext: 0, quiet: 0,
 }); // prettier-ignore
 
@@ -77,7 +77,10 @@ export const heal = (n = 1) => void (data.hp = Math.min(data.max, data.hp + n));
 export const healAll = () => void (data.hp = data.max);
 
 /** True if it was the last one. */
-export const loseHeart = () => --data.hp <= 0;
+export function loseHeart() {
+  data.lost++;
+  return --data.hp <= 0;
+}
 
 /** Never more than you can have. @param {number} hp */
 export const setHearts = hp => void (data.hp = Math.min(data.max, hp));

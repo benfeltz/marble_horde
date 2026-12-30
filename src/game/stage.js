@@ -34,7 +34,8 @@ import { View } from '../screen/view.js';
 import { SkillArt } from '../skills/art.js';
 import { sfx, thump } from '../sound/play.js';
 import { worn } from '../wardrobe/owning.js';
-import { Wardrobe, gearOf } from '../wardrobe/wardrobe.js';
+import { MarbleStage, gearOf } from '../wardrobe/marble-stage.js';
+import { Wardrobe } from '../wardrobe/wardrobe.js';
 import { arenaWorld } from '../world/arena.js';
 import * as level from '../world/level.js';
 import { showPurse } from './report.js';
@@ -95,6 +96,8 @@ export const wardrobe = new Wardrobe({
     haptic('MEDIUM');
   },
 });
+/** For the page after you win. */
+export const winStage = new MarbleStage({ closet, skin: ball.skin });
 export const attackArt = new AttackArt({ scene, groundY });
 export const traceArt = new TraceArt({ scene, groundY });
 export const tetherArt = new TetherArt({ scene, groundY });

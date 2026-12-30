@@ -26,20 +26,30 @@ export const CHAMPIONS_USE = [
 const pick = list => list[(Math.random() * list.length) | 0];
 
 const CHAMPIONS = ['Bram', 'Isolde', 'Pip', 'Rowan', 'Marigold', 'Tobin', 'Wren', 'Hazel', 'Alder', 'Juniper'];
-/** What a champion is called for its best skill. */
-const EARNED = {
+/** What a marble is called for its best skill. */
+export const EARNED = Object.freeze({
   heavy: 'the Unmoved',
   tough: 'the Stout',
+  plow: 'the Unstoppable',
+  quake: 'Earthshaker',
   split: 'the Many',
   wide: 'the Encircled',
   shell: 'Ironfriend',
   pinball: 'the Restless',
   fire: 'Emberborn',
+  embers: 'Sparkmaker',
   after: 'the Swift',
   loop: 'Ringmaker',
+  magnet: 'the Hoarder',
+  drag: 'of the Undertow',
+  recharge: 'the Tireless',
+  hole: 'the Devourer',
   power: 'the Masterful',
   twin: 'Twice-Ready',
-};
+});
+
+/** What your own marble is called, at first. */
+export const championName = () => pick(CHAMPIONS);
 
 /** @param {{hats: readonly string[], backs: readonly string[]}} wardrobe ids to choose from @param {number} [many] how many skills @returns {import('../../types/duel').Character} */
 export function newCharacter({ hats, backs }, many = SKILLS) {
@@ -63,7 +73,7 @@ export const titleOf = levels => EARNED[Object.keys(levels).sort((a, b) => level
 
 /** The champion you play. It wears its class's hat, so you know at a glance what a tap does. @param {string} cls the one you chose @param {Record<string, number>} levels its skills @param {readonly string[]} backs @returns {import('../../types/duel').Character} */
 export function newChampion(cls, levels, backs) {
-  const called = pick(CHAMPIONS);
+  const called = championName();
   const name = `${called} ${titleOf(levels)}`;
   return Object.freeze({ name, called, cls, skills: Object.freeze(Object.keys(levels)), hat: cls, back: backs.length ? pick(backs) : null }); // prettier-ignore
 }

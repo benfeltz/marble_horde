@@ -1,4 +1,5 @@
 // How a run is won: through the last hatch you drop onto the platform, beat the rival, and take the Heart of the Mountain.
+import { championName } from '../duel/character.js';
 import { HEART, bringHeart, heart, stepHeart } from '../duel/heart.js';
 import * as roster from '../enemies/roster.js';
 import { HAS_ENDING } from '../flags.js';
@@ -8,7 +9,7 @@ import { haptic } from '../native.js';
 import { relic } from '../pickups/relics.js';
 import { isLastFloor } from '../run/last.js';
 import { countBoss, healAll, isCounted, run, winRun } from '../run/run.js';
-import { rememberWin, save, wearItem } from '../save.js';
+import { save, wearItem } from '../save.js';
 import { dressBoard } from '../screen/board.js';
 import { say } from '../screen/message.js';
 import { shakeTo } from '../screen/shake.js';
@@ -16,6 +17,9 @@ import { skill } from '../skills/levels.js';
 import { sfx, thump } from '../sound/play.js';
 import { worn } from '../wardrobe/owning.js';
 import { SLOTS } from '../wardrobe/packs.js';
+import { titleFor } from '../win/title.js';
+import { FADES, fadeToWhite } from '../win/white.js';
+import { crown } from '../win/winner.js';
 import { award } from './award.js';
 import { meetRival, prepareDuel, rivalNow } from './duel.js';
 import { endRun } from './ending.js';
@@ -47,27 +51,28 @@ export function startLastDuel() {
   say(who.name, 2.2);
 }
 
-/** This marble as it was when it won, for the champions to come. */
-function writeDown() {
-  const levels = Object.entries(skill).filter(([, level]) => level > 0);
+/** This marble as it was when it won. */
+function winnerOf() {
+  const skills = Object.fromEntries(Object.entries(skill).filter(([, level]) => level > 0));
   const wear = Object.keys(SLOTS).map(slot => [slot, worn(save, slot)]);
-  rememberWin({
+  const { level, floor, ko, best, lost, gold, time: seconds } = run;
+  return {
     day: new Date().toISOString().slice(0, 10),
+    name: championName(),
+    title: titleFor({ skills, seconds, lost, best }),
     cls: save.cls,
-    skills: Object.fromEntries(levels),
+    skills,
     relics: Object.keys(relic),
     wear: Object.fromEntries(wear.filter(([, id]) => id)),
-    level: run.level,
-    floor: run.floor,
-    ko: run.ko,
     rival: rivalNow().who.name,
-  });
+    ...{ level, floor, ko, best, lost, gold, seconds },
+  };
 }
 
 /** Its last heart is gone. The win and the prize are yours from here on, even if you quit before you pick it up. */
 function won() {
   winRun(isCounted() ? award('ending').join() : '');
-  if (isCounted()) writeDown();
+  crown(winnerOf(), isCounted());
   countBoss();
   clearAttacks();
   roster.clear();
@@ -83,5 +88,6 @@ export function stepPrize(dt) {
   shakeTo(0.7);
   haptic('HEAVY');
   sfx('flare', 0.9) || thump(520, 0.4, 0.5);
-  endRun('You win!', 2800);
+  fadeToWhite();
+  endRun('', FADES);
 }
