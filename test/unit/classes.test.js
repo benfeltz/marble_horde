@@ -50,7 +50,7 @@ beforeEach(() => {
     push: () => game.tilt,
     burst: (at, how) => bursts.push({ ...at, ...how }),
     power: () => 1,
-    floorOrWave: () => 1,
+    floorOrWave: () => 1, home: () => null,
     time: () => 10,
     groundY: () => 0,
     effect: name => effects.push(name),

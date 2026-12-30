@@ -50,7 +50,7 @@ beforeEach(() => {
     time: () => now,
     speed: () => Math.hypot(game.marble.vx, game.marble.vz),
     power: () => 1,
-    floorOrWave: () => 1,
+    floorOrWave: () => 1, home: () => null,
     groundY: () => 0,
     effect: name => effects.push(name),
     clang: nothing, breakUp: nothing, reward: nothing, score: nothing, roomEmpty: nothing,

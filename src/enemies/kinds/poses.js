@@ -26,7 +26,7 @@ const POSE = {
     if (e.mode) return [1, 0, 0];
     return isReeling(e) ? [0, 0, reel(e, time)] : walk(e, dt, 1.5);
   },
-  ram(e, { dt, time }) {
+  minotaur(e, { dt, time }) {
     const walking = walk(e, dt, e.st === 'run' ? 2.4 : 1.6, true);
     if (e.mode) return [1, 0, 0];
     if (isReeling(e)) return [0, 0, reel(e, time)];

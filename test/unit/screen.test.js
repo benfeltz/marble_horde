@@ -192,7 +192,7 @@ const YOU = { x: 0, z: 0 };
 test('an enemy breaks into what it was made of', () => {
   const kinds = more => flying(bits => showBreak(bits, enemy(more), YOU, { vx: 5, vz: 0 }, 0)).kinds;
   assert.deepEqual(kinds({}), [HORN]);
-  assert.deepEqual(kinds({ sk: true }), [BONE, SKULL]);
+  assert.deepEqual(kinds({ body: 'bones' }), [BONE, SKULL]);
   assert.deepEqual(kinds({ dummy: true }), [STRAW]);
   assert.deepEqual(kinds({ arm: 1 }), [HORN, SHARD]);
 });

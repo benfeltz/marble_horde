@@ -54,7 +54,7 @@ export interface Enemy {
   yo?: number;
   /** seconds until it charges or shoots, and along which way */
   wind?: number; ax?: number; az?: number;
-  /** how long a ram's marked line is */
+  /** how long a minotaur's marked line is */
   len?: number;
   /** a jump: from, and to */
   x0?: number; z0?: number; x1?: number; z1?: number;
@@ -68,8 +68,8 @@ export interface Enemy {
   wk?: number; still?: number;
   /** when a turret last fired, or the arrow that last went through it */
   shot?: any;
-  /** a skeleton, looks only */
-  sk?: boolean;
+  /** what one of the crowd is made of, looks only */
+  body?: import('../src/enemies/homes.js').Body;
   /** a straw figure that does no harm, and which one downhill */
   dummy?: boolean; look?: number;
   /** one of your small marbles can't hit it again before this time */
@@ -164,6 +164,8 @@ export interface Game {
   enemySpeed(): number;
   /** the floor, or the wave in the arena mode */
   floorOrWave(): number;
+  /** the part of the run you are in; null without parts */
+  home(): import('../src/enemies/homes.js').Home | null;
   /** the arena's, behind a gate */
   isWayOutOpen(): boolean;
   /** how deep you are: the floor, or more in the arena behind a gate */
@@ -192,7 +194,7 @@ export interface Game {
   roomEmpty(room: number): void;
   /** It lands with its weight on whatever is within `r` metres. */
   pound(e: Enemy, r: number): void;
-  /** A charging ram runs into another enemy. */
+  /** A charging minotaur runs into another enemy. */
   trample(e: Enemy, other: Enemy): void;
 
   /* Bosses only */

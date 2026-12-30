@@ -1,5 +1,5 @@
 // What comes in each wave of the arena behind the gates, and where it lands.
-import { pickSpecials } from '../enemies/kinds/index.js';
+import { livesAt, pickSpecials } from '../enemies/kinds/index.js';
 import { rnd } from '../util.js';
 import { nearPit } from '../world/level.js';
 import { isBossWave } from './prizes.js';
@@ -9,13 +9,14 @@ const CLEAR = 11; // metres from you
 
 /** `kinds`: those that aren't grunts, last first; grunts make up the `count`. @typedef {{kinds: string[], count: number, boss: boolean}} Wave */
 
-/** `depth`: how deep this wave plays, which is one floor more each wave. @param {{wave: number, floor: number, depth: number}} at @returns {Wave} */
-export function planWave({ wave, floor, depth }) {
+/** `depth`: how deep this wave plays, which is one floor more each wave. @param {{wave: number, floor: number, depth: number, home?: import('../enemies/homes.js').Home | null}} at `home`: the part of the run @returns {Wave} */
+export function planWave({ wave, floor, depth, home = null }) {
   /** @type {string[]} */
   const kinds = [];
-  for (let i = 1; i < Math.min(6, wave); i++) kinds.push('toad');
-  if (wave > 1 && depth >= 4) kinds.push(...pickSpecials(depth));
-  if (wave > 4) kinds.push(...pickSpecials(depth));
+  const toads = livesAt('toad', depth, home) || !home ? Math.min(5, wave - 1) : 0;
+  for (let i = 0; i < toads; i++) kinds.push('toad');
+  if (wave > 1 && (home || depth >= 4)) kinds.push(...pickSpecials(depth, home));
+  if (wave > 4) kinds.push(...pickSpecials(depth, home));
   // Only now, though a boss needs no pack: the draws above must happen, or every later one would differ.
   if (isBossWave(wave)) return { kinds: [], count: 8, boss: true };
   return { kinds, count: Math.min(100, 14 + floor * 2 + (wave - 1) * 8), boss: false };

@@ -156,7 +156,7 @@ function heightOf(e, dt) {
   return isOverLava() ? Math.max(h, e.y - FALLS * dt) : h;
 }
 
-/** It never walks into a gap or off a broken rim by itself, but can be thrown in. A charging ram can be lured over a rim. @param {Enemy} e @param {Walk} walk */
+/** It never walks into a gap or off a broken rim by itself, but can be thrown in. A charging minotaur can be lured over a rim. @param {Enemy} e @param {Walk} walk */
 function isAtGap(e, { mx, mz }) {
   const v = Math.hypot(mx, mz) || 1;
   const x = e.x + (mx / v) * EDGE;
@@ -223,7 +223,7 @@ function crash(e, game) {
     if (hit(e, 2, push, ALONE, game)) return true;
   }
   if (e.st === 'run') {
-    quit(e); // a ram that finds the edge knocks itself silly
+    quit(e); // a minotaur that finds the edge knocks itself silly
     e.stun = 1.7;
     game.effect('dazed');
   }

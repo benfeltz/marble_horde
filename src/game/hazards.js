@@ -76,7 +76,7 @@ function stepGraves(dt) {
   for (const { x, z, rm, by } of graves.stepRises(dt)) {
     if (roster.all().length >= ROOM_FOR_BONES || !level.isFloor(x, z)) continue;
     const bones = newEnemy({ x, z, rm, plain: true });
-    Object.assign(bones, { sk: true, raised: by, awake: true });
+    Object.assign(bones, { body: 'bones', raised: by, awake: true });
     bones.hp = bones.mhp *= 0.6;
     level.enemyJoined(rm);
   }

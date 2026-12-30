@@ -4,6 +4,8 @@ import { BONE, HORN, SHARD, SKULL, SPARK as STALK } from '../../bits.js';
 
 const NEAR = 20; // metres
 const DUSTY = new THREE.Color('#e8d3b0');
+/** How much dust, for a body that isn't an imp's: slimes are nothing else. */
+const WISPS = { bones: 3, slime: 12 };
 const STRAW = new THREE.Color('#e3b95a');
 
 /** @typedef {import('../../../types/enemies').Enemy} Enemy */
@@ -31,13 +33,15 @@ export function showHit(bits, e, marble) {
 function bodyPieces(bits, e, { x, y, z }, { dx, dz, force }, isClose) {
   const size = e.big ? 1.5 : 1;
   if (e.dummy) return bits.chunks([STALK], isClose ? 11 : 5, x, y, z, dx, dz, force, 0.75, STRAW);
-  if (e.sk) return bits.chunks([BONE, BONE, SKULL], isClose ? 6 * size : 3, x, y, z, dx, dz, force, 0.72 * size);
+  if (e.body === 'slime') return;
+  if (e.body === 'bones')
+    return bits.chunks([BONE, BONE, SKULL], isClose ? 6 * size : 3, x, y, z, dx, dz, force, 0.72 * size);
   const isGrunt = e.kind === 'grunt';
   bits.chunks([HORN], isGrunt && isClose ? 2 : 0, x, y, z, dx, dz, force, 0.6 * size, isGrunt ? null : e.c);
 }
 
 function dustColour(e) {
-  if (e.sk) return DUSTY;
+  if (e.body === 'bones') return DUSTY;
   return e.dummy ? STRAW : e.c;
 }
 
@@ -52,7 +56,7 @@ export function showBreak(bits, e, marble, { vx, vz }, gen) {
   const hard = Math.min(speed, 16);
   const way = { dx: vx / speed, dz: vz / speed, force: hard * 0.7 };
   bodyPieces(bits, e, at, way, gen < 2);
-  bits.dust(gen < 2 ? (e.sk ? 3 : 6) * size : 2, x, y, z, 5, 1.25 * size, dustColour(e), 0.85);
+  bits.dust(gen < 2 ? (WISPS[e.body] ?? 6) * size : 2, x, y, z, 5, 1.25 * size, dustColour(e), 0.85);
   if (e.arm > 0) bits.chunks([SHARD], 3, x, y, z, way.dx, way.dz, way.force, 0.65);
   if (gen !== 0) return;
   bits.flash((x + marble.x) / 2, y + 0.2, (z + marble.z) / 2, (e.big ? 3.4 : 1.7) + hard * 0.05);

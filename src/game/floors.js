@@ -29,7 +29,7 @@ import { mineWorld } from '../world/mine.js';
 import * as level from '../world/level.js';
 import { spawnBoss } from './bosses.js';
 import { tuning } from '../tuning.js';
-import { monsterLevel, newEnemy } from './game.js';
+import { home, monsterLevel, newEnemy } from './game.js';
 import { isNearEnd, prepareLastDuel } from './last-duel.js';
 import { clearAttacks, lookAtStart, putDown } from './place.js';
 import { refreshBoard } from './report.js';
@@ -43,7 +43,7 @@ function teach() {
   if (isMineFloor(run.floor) || isDepthsFloor(run.floor)) return;
   const room = isWanted(run, save, tuning.lesson > 0) && lesson.begin(steering.isTilting());
   if (!room) return;
-  const straw = { dummy: true, raised: true, sk: false, sp: 0, hp: 0.5, mhp: 0.5, s: 1.1 };
+  const straw = { dummy: true, raised: true, sp: 0, hp: 0.5, mhp: 0.5, s: 1.1 };
   for (const [x, z] of room.dummies) Object.assign(newEnemy({ x, z, rm: -1, plain: true }), straw);
   setStart(room.start[0], room.start[1]);
   putDown();
@@ -57,7 +57,7 @@ function fill() {
       level.enemyJoined(room.id);
     },
   };
-  fillFloor(run.floor, hands, monsterLevel());
+  fillFloor(run.floor, hands, { as: monsterLevel(), home: home() });
   const side = deepestSideRoom();
   if (side) chests.addChest(side, false, marble);
 }

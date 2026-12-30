@@ -4,7 +4,7 @@ import { areApart, enemyJoined, enemyLeft, hasRooms, inPit, isFloor, isUpLedge }
 import { dropBomb } from './attacks/bombs.js';
 import { takeHit } from './boss/boss.js';
 import { bury } from './kinds/graves.js';
-import { SPECIALS, isFixed, isSpecial } from './kinds/index.js';
+import { isFixed, isSpecial, livesAt } from './kinds/index.js';
 import { block } from './kinds/knight.js';
 import { quit } from './kinds/shared.js';
 import { addEnemy } from './newcomers.js';
@@ -110,7 +110,7 @@ export function smash(e, push, gen, game) {
 function leaveBehind(e, game) {
   if (isSpecial(e)) quit(e);
   if (inPit(e.x, e.z)) return;
-  if (e.kind === 'grunt' && !e.raised && hasRooms() && game.floorOrWave() >= SPECIALS.caller.from) bury(e);
+  if (e.kind === 'grunt' && !e.raised && hasRooms() && livesAt('caller', game.floorOrWave(), game.home())) bury(e);
   if (e.el === 'bomb') dropBomb(e);
   if (e.el === 'split') splitUp(e, game);
 }
@@ -123,9 +123,9 @@ function splitUp(e, game) {
     if (!isFloor(x, e.z) || isUpLedge(e, x, e.z, e.y)) continue;
     const half = addEnemy(
       { x, z: e.z, rm: e.rm, plain: true },
-      { depth: game.depth(), floorOrWave: game.floorOrWave() },
+      { depth: game.depth(), floorOrWave: game.floorOrWave(), home: game.home() },
     );
-    Object.assign(half, { sk: e.sk, s: 0.75, hp: e.mhp * 0.5, mhp: e.mhp * 0.5, awake: true, c: TINT.split });
+    Object.assign(half, { body: e.body, s: 0.75, hp: e.mhp * 0.5, mhp: e.mhp * 0.5, awake: true, c: TINT.split });
     half.sp *= 1.25;
     enemyJoined(e.rm);
   }

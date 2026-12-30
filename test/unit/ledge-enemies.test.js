@@ -46,7 +46,7 @@ beforeEach(() => {
   game = {
     marble: { ...at(-1), y: 0, vx: 0, vz: 0, fall: 0 },
     you: { radius: 0.6, smashSpeed: 5.5 },
-    time: () => 0, depth: () => 10, floorOrWave: () => 10, enemies: roster.all, speed: () => 9, isSlowed: () => false,
+    time: () => 0, depth: () => 10, floorOrWave: () => 10, home: () => null, enemies: roster.all, speed: () => 9, isSlowed: () => false,
     effect: quiet, breakUp: quiet, reward: quiet, score: quiet, roomEmpty: quiet, pound: quiet,
   }; // prettier-ignore
 });

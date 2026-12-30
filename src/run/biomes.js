@@ -34,6 +34,15 @@ export function planBiomes(wanted) {
 /** @param {number} floor */
 const partOf = floor => parts[Math.min(parts.length, Math.ceil(bossTier(floor))) - 1];
 
+/** The part a floor is in, and which of its floors it is, from 1. Null without a plan. @param {number} floor @returns {{kind: Part['kind'], nth: number} | null} */
+export function partAt(floor) {
+  const part = partOf(floor);
+  if (!part) return null;
+  let first = floor;
+  while (first > 1 && partOf(first - 1).kind === part.kind) first--;
+  return { kind: part.kind, nth: floor - first + 1 };
+}
+
 /** Mines have tracks. @param {number} floor */
 export const isMineFloor = floor => partOf(floor)?.kind === 'mine';
 

@@ -9,21 +9,29 @@ import { Bodies, merged } from './plain-bodies.js';
 
 /** Per body: how far up it sits, how wide it is, and how far forward in a side view. All in body heights. */
 const FIT = {
-  imp: [0.79, 0.64, 0.06],
-  bones: [0.79, 0.64, -0.04],
-  big: [0.8, 0.5, 0],
-  lord: [0.79, 0.53, -0.02],
   turret: [0.8, 0.52, 0],
+  // the crowd: ordinary, big
+  imp: [
+    [0.79, 0.64, 0.06],
+    [0.8, 0.5, 0],
+  ],
+  bones: [
+    [0.79, 0.64, -0.04],
+    [0.79, 0.53, -0.02],
+  ],
+  slime: [
+    [0.7, 0.6, 0],
+    [0.7, 0.6, 0],
+  ],
 };
 const STEEL = new THREE.Color('#aab4c8');
 const X = new THREE.Vector3(1, 0, 0);
 const Z = new THREE.Vector3(0, 0, 1);
 
-/** @param {Pick<Enemy, 'kind' | 'big' | 'sk'>} e */
+/** @param {Pick<Enemy, 'kind' | 'big' | 'body'>} e */
 export function fitOf(e) {
   if (e.kind === 'turret') return FIT.turret;
-  if (e.big) return e.sk ? FIT.lord : FIT.big;
-  return e.sk ? FIT.bones : FIT.imp;
+  return FIT[e.body ?? 'imp'][e.big ? 1 : 0];
 }
 
 const cap = () =>

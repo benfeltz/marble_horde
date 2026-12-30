@@ -1,4 +1,4 @@
-// The ram: marks a line and charges along it. Step aside, or bait it through its own kind and into a wall.
+// The minotaur: marks a line and charges along it. Step aside, or bait it through its own kind and into a wall.
 import { inCol, isFloor, isGap } from '../../world/level.js';
 import { orbit, quit, turnTo } from './shared.js';
 

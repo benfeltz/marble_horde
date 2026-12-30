@@ -23,7 +23,7 @@ import { denWorld } from '../world/arena.js';
 import * as level from '../world/level.js';
 import { award } from './award.js';
 import { spawnBoss } from './bosses.js';
-import { depth, monsterLevel, newEnemy, pushed } from './game.js';
+import { depth, home, monsterLevel, newEnemy, pushed } from './game.js';
 import { lookAtStart, putDown, sweep } from './place.js';
 import { gainGold } from './gold.js';
 import { offer } from './offer.js';
@@ -68,7 +68,7 @@ export function stepGate() {
 
 /** @param {number} wave */
 function startWave(wave) {
-  const plan = planWave({ wave, floor: monsterLevel(), depth: depth() });
+  const plan = planWave({ wave, floor: monsterLevel(), depth: depth(), home: home() });
   say('Wave ' + wave, 1.3);
   refreshBoard();
   if (plan.boss) {

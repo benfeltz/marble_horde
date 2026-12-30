@@ -65,7 +65,7 @@ function reward(e, gen) {
 /** Higher with every one in a row. @param {Enemy} e */
 function smashSound(e) {
   const high = Math.min(run.combo, TOP_PITCH);
-  const name = e.big ? 'big' : e.sk ? 'bones' : 'hit';
+  const name = e.big ? 'big' : e.body === 'bones' ? 'bones' : 'hit';
   const pitch = (e.big ? 0.95 : 0.92) + high * 0.02 + rnd(-0.04, 0.04);
   sfx(name, e.big ? 0.8 : 0.5, pitch) || thump(150 + high * 16, 0.28);
 }

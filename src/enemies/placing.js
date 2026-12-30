@@ -2,13 +2,14 @@
 import { rnd } from '../util.js';
 import { isBossFloor } from '../world/boss-floors.js';
 import { exitRoom, inPit, isOverLava, nearPit, rooms } from '../world/level.js';
-import { SHOOTERS, pickSpecials } from './kinds/index.js';
+import { livesAt, pickSpecials } from './kinds/index.js';
 import * as roster from './roster.js';
 
 /** Room kept free in the roster for those that turn up later: helpers, bones that rise. */
 export const FULL = roster.MOST - 60;
 
 /** @typedef {import('../../types/world').Room} Room */
+/** @typedef {import('./homes.js').Home} Home */
 /** `enemy` puts one down, `boss` the boss of a room. @typedef {{enemy: (x: number, z: number, room: Room, more: {big?: boolean, kind?: string}) => void, boss: (room: Room) => void}} Hands */
 
 const isCrowded = (x, z) => nearPit(x, z, 1.2) || roster.all().some(e => Math.hypot(e.x - x, e.z - z) < 2.5);
@@ -41,17 +42,16 @@ function putCrowd(room, count, floor, enemy) {
   }
 }
 
-/** @param {number} floor @param {Room} room @param {Hands['enemy']} enemy */
-function putSpecials(floor, room, enemy) {
-  for (const kind of pickSpecials(floor)) {
+/** @param {{floor: number, home: Home | null}} at @param {Room} room @param {Hands['enemy']} enemy */
+function putSpecials({ floor, home }, room, enemy) {
+  for (const kind of pickSpecials(floor, home)) {
     const isPair = kind === 'spider' || (kind === 'knight' && floor > 6);
     putInCorners(room, kind, isPair ? 2 : 1, enemy);
   }
-  const { toad, turret } = SHOOTERS;
-  if (floor >= toad.stats.from) {
+  if (livesAt('toad', floor, home)) {
     putInCorners(room, 'toad', 1 + ((Math.random() * Math.min(3, (floor - 1) / 2)) | 0), enemy);
   }
-  if (floor >= turret.stats.from) {
+  if (livesAt('turret', floor, home)) {
     putInCorners(room, 'turret', (Math.random() * Math.min(3.5, 1 + floor / 3)) | 0, enemy);
   }
 }
@@ -65,8 +65,8 @@ function crowdOf(isExit, floor) {
 /** Whether a boss waits at the end of the floor you are on. The depths have none: the rival at the bottom is theirs. @param {number} floor */
 export const hasBoss = floor => isBossFloor(floor) && !isOverLava();
 
-/** Every room but the one you start in. Every third floor a boss has the exit room to itself. @param {number} floor @param {Hands} hands @param {number} [as] which floor's enemies */
-export function fillFloor(floor, { enemy, boss }, as = floor) {
+/** Every room but the one you start in. Every third floor a boss has the exit room to itself. @param {number} floor @param {Hands} hands @param {{as?: number, home?: Home | null}} [who] `as`: which floor's enemies, `home`: the part of the run */
+export function fillFloor(floor, { enemy, boss }, { as = floor, home = null } = {}) {
   const [, ...others] = rooms();
   for (const room of others) {
     const isExit = room === exitRoom();
@@ -74,7 +74,7 @@ export function fillFloor(floor, { enemy, boss }, as = floor) {
       boss(room);
       continue;
     }
-    putSpecials(as, room, enemy);
+    putSpecials({ floor: as, home }, room, enemy);
     putCrowd(room, crowdOf(isExit, as), as, enemy);
   }
 }

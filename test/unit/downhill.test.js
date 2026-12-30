@@ -191,7 +191,7 @@ test('everything on the track is a harmless scarecrow, on the floor, and counted
     const all = roster.all();
     assert.ok(all.length > 60);
     for (const e of all) {
-      assert.ok(e.dummy && !e.sk && level.isFloor(e.x, e.z) && !level.nearPit(e.x, e.z, 0.7));
+      assert.ok(e.dummy && e.body === 'imp' && level.isFloor(e.x, e.z) && !level.nearPit(e.x, e.z, 0.7));
       assert.deepEqual([e.hp, e.mhp, e.look === 3], e.big ? [2, 2, true] : [1, 1, false]);
       assert.equal(e.face, level.stretches()[e.rm].ax ? -Math.PI / 2 : Math.PI);
     }
