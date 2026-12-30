@@ -1,7 +1,7 @@
 // The downhill in each part of a run: its stretches, and the part's own way of making you fast, all the way down.
 import { layTrack } from '../rails/track.js';
-import { streamOf } from '../sewers/placing.js';
-import { along, slopeWorld } from '../world/slope.js';
+import { streamOf } from '../sewers/stream.js';
+import { HALFWIDE, along, gatesOf, slopeWorld } from '../world/slope.js';
 
 /** @typedef {import('../../types/world').World} World */
 /** @typedef {import('../../types/world').Stretch} Stretch */
@@ -10,30 +10,22 @@ import { along, slopeWorld } from '../world/slope.js';
 const BEND = 4; // metres of straight rail a bend takes up on either side
 const RUN_UP = 9; // metres of rail before the corner to the first stretch that has them
 const TO_HOLE = 2.2; // metres from the middle of the hole at the bottom to where the line ends
-const TO_WALL = 5; // metres from where you start to the wall behind you
 
-/** Between the columns of a slalom: metres along it, and to the side. @param {Stretch} g */
-const weave = g => [0, 1, 2, 3].map(q => along(g, 3 + q * 6.5, (q % 2 ? 1.7 : -1.7) * g.s));
-
-/** The middle of the hole at the bottom, or as far before it as the line stops. @param {World} world */
-function endOf({ D, PITS }) {
-  const hole = PITS.find(pit => pit.exit);
-  const [x, z] = [(hole.x0 + hole.x1) / 2, (hole.z0 + hole.z1) / 2];
-  return D.segs[D.segs.length - 1].ax ? [x - TO_HOLE, z] : [x, z - TO_HOLE];
-}
+/** The last of it, just before the hole. @param {Stretch[]} segs */
+const endOf = segs => {
+  const last = segs[segs.length - 1];
+  return along(last, last.L + HALFWIDE - TO_HOLE, 0);
+};
 
 /** Down the middle of these stretches, round the columns. @param {Stretch[]} segs */
-const middleOf = segs => segs.flatMap(g => [[g.x, g.z], ...(g.kind === 'slalom' ? weave(g) : [])]);
-
-/** So many metres back up the stretch from its lower corner. @param {Stretch} g @param {Stretch} next @param {number} metres */
-const before = (g, next, metres) => (g.ax ? [next.x - metres, next.z] : [next.x, next.z - metres]);
+const middleOf = segs =>
+  segs.flatMap(g => [[g.x, g.z], ...(g.kind === 'slalom' ? gatesOf(g).map(([t, l]) => along(g, t, l)) : [])]);
 
 /** From the wall behind you to the hole. @param {World} world @returns {number[][]} */
 function lineDown(world) {
   const { segs } = world.D;
-  const [first] = segs;
   const [, ...corners] = middleOf(segs);
-  return [first.ax ? [first.x - TO_WALL, first.z] : [first.x, first.z - TO_WALL], ...corners, endOf(world)];
+  return [along(segs[0], -2 * HALFWIDE, 0), ...corners, endOf(segs)];
 }
 
 /** Over the bridges and round the columns. The ramps stay free: there you use the speed the rails gave you. @param {World} world */
@@ -43,10 +35,10 @@ function railsDown(world) {
   segs.forEach((g, i) => {
     if (g.kind === 'ramp') return;
     const isOn = segs[i - 1].kind !== 'ramp'; // the first stretch is always a ramp
-    if (!isOn) lines.push([before(segs[i - 1], g, RUN_UP)]);
+    if (!isOn) lines.push([along(segs[i - 1], segs[i - 1].L + HALFWIDE - RUN_UP, 0)]);
     lines[lines.length - 1].push(...middleOf([g]));
     const next = segs[i + 1];
-    if (!next) lines[lines.length - 1].push(endOf(world));
+    if (!next) lines[lines.length - 1].push(endOf(segs));
     else if (next.kind === 'ramp') lines[lines.length - 1].push([next.x, next.z], along(next, 0, 0));
   });
   return lines.map(line => layTrack(line, { radius: BEND }));

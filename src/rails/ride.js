@@ -4,7 +4,7 @@ import { forget } from '../marble/after-bounce.js';
 import { overFloor } from '../marble/over-floor.js';
 import { isInBend } from './bend.js';
 import { nearest, onTrack, placeAt } from './track.js';
-import { ground, isGap, roomAt, tracks } from '../world/level.js';
+import { ground, isGap, isSlope, roomAt, tracks } from '../world/level.js';
 
 /** @typedef {import('../../types/run').Marble} Marble */
 /** @typedef {import('../../types/world').Track} Track */
@@ -58,7 +58,7 @@ function catchOn(track, M) {
   const { tx, tz } = placeAt(track, s);
   const along = M.vx * tx + M.vz * tz;
   const way = Math.sign(along) || 1;
-  const isBridge = roomAt(M.x, M.z) < 0 && isByGap(track, s, way);
+  const isBridge = (isSlope() || roomAt(M.x, M.z) < 0) && isByGap(track, s, way);
   const { speed, along: share, reach = track.reach } = isBridge ? BRIDGE_CATCHES : CATCHES;
   const v = Math.hypot(M.vx, M.vz);
   const isLeaving = !track.isLoop && (along > 0 ? s > track.length - 1 : s < 1);

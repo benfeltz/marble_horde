@@ -31,7 +31,7 @@ const TOP_PITCH = 24; // the combo after which smashes sound no higher
 
 /* ---------- You hit one ---------- */
 
-/** Downhill a scarecrow counts for only part of an enemy, or you'd never stop boosting. */
+/** Downhill a smash counts for only part of one, or you'd never stop boosting: there are so many. */
 function fillBoost() {
   if (boosting.fill((race.isRacing() ? tuning.straw : 1) / tuning.fill)) feel.boostReady();
 }

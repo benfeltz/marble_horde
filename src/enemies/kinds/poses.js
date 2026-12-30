@@ -26,7 +26,7 @@ function wobble(e, dt, frozen) {
 const reel = (e, time) => Math.sin(time * 9 + e.ph) * 0.13;
 const isReeling = e => e.stun > 0 && e.awake;
 
-const isIdle = (e, frozen) => !!e.mode || frozen || !e.awake || isFixed(e) || e.stun > 0;
+const isIdle = (e, frozen) => !!e.mode || frozen || !e.awake || e.stays || isFixed(e) || e.stun > 0;
 
 /** @type {Record<string, (e: Enemy, now: Now) => Pose>} */
 const POSE = {
