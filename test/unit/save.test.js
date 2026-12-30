@@ -199,6 +199,14 @@ test('what you win costs nothing', async () => {
   assert.deepEqual([written().gold, written().have], [7, ['cap', 'crown', 'mage']]);
 });
 
+test('every marble that won is kept, and a damaged list is dropped', async () => {
+  const win = { day: '2026-12-30', cls: 'mage', skills: { heavy: 2 }, relics: ['echo'], wear: { hat: 'cap' }, level: 20, floor: 12, ko: 900, rival: 'Tull Lavaborn' }; // prettier-ignore
+  const { rememberWin } = await start('{"wins":"?"}');
+  rememberWin(win);
+  rememberWin({ ...win, cls: 'archer' });
+  assert.deepEqual(written().wins, [win, { ...win, cls: 'archer' }]);
+});
+
 test('what you wear and choose is kept, and no choice leaves nothing behind', async () => {
   const { wearItem, chooseSetting } = await start('{}');
   wearItem('hat', 'cap');

@@ -1,4 +1,4 @@
-// The duel: you against one marble on a platform over lava. A mode of its own. The rules are in src/duel/.
+// The duel: you against one marble on a platform over lava. A mode of its own, and the end of a run (last-duel.js). The rules are in src/duel/.
 import * as ability from '../classes/ability.js';
 import * as chains from '../duel/chains.js';
 import { CHAMPIONS_USE, newChampion, newCharacter } from '../duel/character.js';
@@ -11,7 +11,8 @@ import * as boosting from '../marble/boost.js';
 import { marble, radiusNow } from '../marble/marble.js';
 import { haptic } from '../native.js';
 import * as powerups from '../pickups/powerups.js';
-import { healAll, isDuel, keepSafe, loseHeart, makeSafe, run } from '../run/run.js';
+import { resetHeart } from '../duel/heart.js';
+import { healAll, keepSafe, loseHeart, makeSafe, run, winRun } from '../run/run.js';
 import { save } from '../save.js';
 import { say } from '../screen/message.js';
 import { shake, shakeTo } from '../screen/shake.js';
@@ -34,15 +35,21 @@ const YOUR_SKILLS = 4; // you'd have more by the end of a real run
 const REFILL = 4; // seconds for a new boost: there is no crowd to smash
 const CLEAN_HIT_FILLS = 0.5; // of a boost
 const ABILITIES_COUNT = 0.5; // of their usual damage: the lava should decide it
+const YOUR_PLACE = 8.5; // metres along x and z from the middle, where you start
 const PLENTY = 1e6; // health of the stand-in, which never runs out
 const THROWN = { rival: 14, you: 5 }; // metres a second extra for whoever lost the clash, before its weight
 
 /** Stands where the rival is, so that your abilities and skills find it like any enemy. What they do to it is passed on every step. @type {import('../../types/enemies').Enemy | null} */
 let standIn = null;
+/** What winning means. */
+let won = () => {};
 
 /** To look at. */
 export const rivalNow = () => /** @type {any} */ (rival);
-export const isOn = () => isDuel(run.mode) && rival.isHere;
+/** You are on the platform. */
+export const isOn = () => rival.isHere;
+/** And the rival still has hearts. */
+export const isFighting = () => isOn() && !rivals.isBeaten();
 
 /* ---------- Starting ---------- */
 
@@ -64,23 +71,40 @@ function drawSkills() {
   return levels;
 }
 
-export function startDuel() {
+/** Loads what a duel looks like. */
+export function prepareDuel() {
   duelArt.make();
+  assets.preload(['floor.flagstone']);
+}
+
+/** Puts you on the platform with a rival. @param {{skills?: number, hearts?: number}} how what it has, if not the usual @param {() => void} whenWon */
+export function meetRival({ skills, hearts }, whenWon) {
+  won = whenWon;
+  prepareDuel();
   enterLevel(duelWorld());
   chains.resetChains();
   rim.resetRim(chains.isHeld);
   resetPowers();
-  const who = newCharacter({ hats: wearable('hat'), backs: wearable('back') });
-  rivals.arrive(who);
-  assets.preload(['floor.flagstone']);
+  const who = newCharacter({ hats: wearable('hat'), backs: wearable('back') }, skills);
+  rivals.arrive(who, hearts);
   putDown();
-  Object.assign(marble, { x: 8.5, z: 8.5 });
+  Object.assign(marble, { x: YOUR_PLACE, z: YOUR_PLACE });
   standIn = newEnemy({ x: rival.x, z: rival.z, rm: -1, plain: true });
   Object.assign(standIn, { self: true, hp: PLENTY, mhp: PLENTY, s: rival.radius * 2, awake: true });
+  powerups.waitForNext(Infinity);
+  closet.load([who.hat, who.back].filter(Boolean));
+  return who;
+}
+
+/** The mode: a random rival, and a random champion of your class. */
+export function startDuel() {
+  const who = meetRival({}, () => {
+    winRun();
+    endRun('You win!', 2200);
+  });
   const you = newChampion(save.cls, drawSkills(), wearable('back'));
   playAs(you);
-  powerups.waitForNext(Infinity);
-  closet.load([who.hat, who.back, you.hat, you.back].filter(Boolean));
+  closet.load([you.hat, you.back].filter(Boolean));
   say(`${you.called} vs ${who.called}`, 2.2);
 }
 
@@ -91,6 +115,7 @@ export const readyForDuel = () => healAll();
 export function resetDuel() {
   playAs(null);
   rivals.leave();
+  resetHeart();
   standIn = null;
 }
 
@@ -109,7 +134,7 @@ function rivalHurt(hearts) {
   sfx('big', 0.8) || thump(130, 0.5, 0.3);
   if (!rivals.loseHearts(hearts)) return;
   if (!rival.falling) shatter();
-  endRun('You win!', 2200, true);
+  won();
 }
 
 /** @param {'held' | 'cracked' | 'broke'} end @param {boolean} isChain */
@@ -220,6 +245,7 @@ function stepYou(dt) {
 export function fellInLava() {
   sizzle();
   putDown();
+  if (rivals.isBeaten()) return void Object.assign(marble, { x: YOUR_PLACE, z: YOUR_PLACE }); // it costs nothing any more, and the prize is in the middle
   rivals.rest(1.6);
   let isLast = false;
   for (let i = 0; i < LAVA_COSTS && !isLast; i++) isLast = loseHeart();
@@ -244,18 +270,21 @@ function passOn() {
   Object.assign(standIn, { wind: mind.doing === 'aim' ? mind.left : 0, ax: mind.ax, az: mind.az, len: 13 });
 }
 
+const isInPlay = () => run.on && !rivals.isBeaten();
+
 /** @param {number} dt */
 export function stepDuel(dt) {
   const { x, z } = chains.stepLean(dt);
   tip(x, z);
   stepYou(dt);
+  if (rivals.isBeaten()) return;
   const isStill = powerups.isFrozen() || marble.fall > 0;
   const now = { you: marble, settings: tuning, time: run.time, isStill };
-  for (let i = 0; i < 2 && run.on; i++) {
+  for (let i = 0; i < 2 && isInPlay(); i++) {
     rivals.stepRival(dt / 2, now, doing);
-    if (run.on) meet();
+    if (isInPlay()) meet();
   }
-  if (!run.on) return;
+  if (!isInPlay()) return;
   if (!isStill) stepPowers(dt, marble, standIn, { used: cls => void (cls === 'guardian' && game.effect('shieldUp')), slammed }); // prettier-ignore
   if (boosting.fill(dt / REFILL)) feel.boostReady();
   passOn();

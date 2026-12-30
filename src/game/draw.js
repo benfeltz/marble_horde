@@ -105,7 +105,7 @@ function drawBoard() {
   drawPowerupBars();
   drawRunGold(FRAME);
   drawAbility(save.cls);
-  if (isOnBoard() && duel.isOn()) drawRivalBar(duel.rivalNow());
+  if (isOnBoard() && duel.isFighting()) drawRivalBar(duel.rivalNow());
   else {
     hideRivalBar();
     if (isOnBoard()) drawBossBar(run.boss);
@@ -117,7 +117,7 @@ function drawBoard() {
 
 /** Called every frame; only a change does anything. */
 function pickMusic() {
-  const isFight = !!run.boss || race.isRacing() || den.isInside() || duel.isOn();
+  const isFight = !!run.boss || race.isRacing() || den.isInside() || duel.isFighting();
   const isQuiet = run.on && (cards.isChoosing() || pause.isResting() || isTuning());
   playMusic(musicFor({ isOver: run.dead, isPlaying: run.on, isFight, view: scenery.backdrop.id }), isQuiet);
 }
@@ -131,7 +131,7 @@ export function draw(fps) {
   drawThings();
   scenery.shadows.end();
   drawBoard();
-  const rival = duel.isOn() && !duel.rivalNow().falling ? duel.rivalNow() : null;
+  const rival = duel.isFighting() && !duel.rivalNow().falling ? duel.rivalNow() : null;
   const under = marble.fall ? marble.pit.y : groundY(marble.x, marble.z);
   const shake = CALM ? 0 : howShaken() * 0.5;
   view.follow(marble, { ground: under, speed: speed(), isRacing: race.isRacing(), shake, rival });

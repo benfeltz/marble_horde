@@ -4,6 +4,8 @@ import { Bits } from '../bits.js';
 import { ClassArt } from '../classes/art.js';
 import { CLS } from '../classes/table.js';
 import { DuelArt } from '../duel/art.js';
+import { heart } from '../duel/heart.js';
+import { HEART } from '../duel/heart-art.js';
 import { HordeArt } from '../enemies/art/horde.js';
 import { AttackArt } from '../enemies/attacks/art.js';
 import { BossArt } from '../enemies/boss/art.js';
@@ -103,7 +105,9 @@ export const feel = new Feel({ bits, sfx, thump, haptic, shake, say });
 const chosen = () => Object.fromEntries(Object.keys(SLOTS).map(slot => [slot, worn(save, slot)]));
 export const wearing = () => Object.values(chosen()).filter(Boolean);
 export function lookNow() {
-  const looks = championNow() ?? chosen();
+  /** @type {Record<string, any>} */
+  const own = championNow() ?? chosen();
+  const looks = heart.isTaken ? { ...own, inside: HEART } : own;
   return { hat: looks.hat, gear: gearOf(looks), cls: save.cls, colour: CLS[save.cls].col };
 }
 

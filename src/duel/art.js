@@ -1,6 +1,7 @@
 // Everything you see of a duel. Made when the first one starts, and hidden everywhere else.
 import * as THREE from 'three';
 import { isBare, slant } from '../world/level.js';
+import { HeartArt } from './heart-art.js';
 import { LavaArt } from './lava.js';
 import { PlatformArt } from './platform-art.js';
 import { RivalArt } from './rival-art.js';
@@ -8,7 +9,7 @@ import { RivalArt } from './rival-art.js';
 export class DuelArt {
   #shown;
   #group = new THREE.Group();
-  /** @type {{lava: LavaArt, platform: PlatformArt, rival: RivalArt} | null} */
+  /** @type {{lava: LavaArt, platform: PlatformArt, rival: RivalArt, heart: HeartArt} | null} */
   #parts = null;
 
   /** @param {{scene: THREE.Scene, assets: any, closet: any}} shown */
@@ -25,7 +26,13 @@ export class DuelArt {
       lava: new LavaArt(this.#group),
       platform: new PlatformArt(this.#group, assets),
       rival: new RivalArt(scene, closet),
+      heart: new HeartArt(this.#group, closet),
     };
+  }
+
+  /** What you win at the end of a run. After `make`. */
+  loadHeart() {
+    return this.#parts?.heart.load();
   }
 
   /** @param {{x: number, z: number}} you @param {{time: number, calm: boolean}} now `calm`: less motion */
@@ -36,5 +43,6 @@ export class DuelArt {
     if (!isBare()) return;
     this.#parts.lava.draw(calm ? 0 : time);
     this.#parts.platform.draw(time, slant());
+    this.#parts.heart.draw(calm ? 0 : time);
   }
 }

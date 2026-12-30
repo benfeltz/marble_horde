@@ -19,7 +19,7 @@ the marble plays. Packs ship with the game; nothing is downloaded from anywhere 
 
 Our own models are Blender scripts in `models/blender/`: free, ours, and easy to change. The hats, bands, collar and banner pole are all made this way. `kit.py` has the shared parts: turned shapes, tubes, cords, stitches, fur, pompoms, feathers, badges and soft shadows.
 
-1. Write `models/blender/<name>.py`. Colours are painted on the points, so there is no picture to load. Anything random needs a seed. Set `m.paint` to `'class'` for parts in the class colour, or `'glow'`. Only the outside of a part is drawn, so if you can see through one, it is inside out. Keep it bold: in the game a hat is about as big as a thumbnail, and seen from above.
+1. Write `models/blender/<name>.py`. Colours are painted on the points, so there is no picture to load. Anything random needs a seed. Set `m.paint` to `'class'` for parts in the class colour, `'glow'`, or `'ember'` for something that burns. Only the outside of a part is drawn, so if you can see through one, it is inside out. Keep it bold: in the game a hat is about as big as a thumbnail, and seen from above.
 2. `npm run models <name>` writes `assets/packs/classic/<name>.glb` (needs `brew install --cask blender`). Commit both.
 3. It is already in the game's units, so in `pack.json` use `"pivot": "keep"`.
 
@@ -51,6 +51,7 @@ The `Models` check on GitHub builds them again and fails if a script and its `.g
 | `slot` | `hat`, `back`, `wrap` or `inside` |
 | `name` | up to 14 letters |
 | `cost`, `earn` or `free` | exactly one. `cost` is gold; `earn` names something in `FEATS` (`src/wardrobe/packs.js`), such as `arena10`, or `run_mage` for a class hat; `free` means everyone has it from the start |
+| `secret` | `true` on something you earn: the shop doesn't show it until it is yours. For what would give the ending away |
 | `kind` | what it is made of, below. Left out, it is `mesh` |
 
 **Colours** are `"#rrggbb"`, or `"class"` for the colour of the player's class.
@@ -72,6 +73,7 @@ A `picture` goes over the colour, so leave it see-through where the colour shoul
   `lay`: `any` (every which way), `out` (pointing outwards) or `spin` (turning as they go). On a tail `from` and `to` (0 to 1); on a band `radius`, `y`, `rise` and `start`.
 
 **`glass`** (inside): the marble turns to clear glass in the class colour, with a `mesh` inside, a `pulse`, or both. Keep it within 0.5 of the middle.
+- `burns`: a colour. The `mesh` stays upright, beats like a heart and lights the glass from inside.
 - `pulse`: a white `mesh` that opens and fades in several places, one after another. `at` lists `[x, y, z, colour]`; `speed`.
 
 ## Cloth pictures

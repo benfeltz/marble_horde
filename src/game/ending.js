@@ -1,6 +1,7 @@
 // How a run ends: out of hearts, or because you quit. The points you earned are kept either way.
 import * as den from '../den/visit.js';
 import * as race from '../downhill/race.js';
+import { rival } from '../duel/rival.js';
 import * as finger from '../input/finger.js';
 import { marble } from '../marble/marble.js';
 import * as cards from '../menus/cards.js';
@@ -51,7 +52,7 @@ export function runOut() {
     burst(marble, { radius: 9, kill: 3, colour: '#ffc531' });
     return;
   }
-  endRun(isDuel(run.mode) ? 'Beaten!' : run.boss ? 'Flattened!' : 'Swarmed!');
+  endRun(rival.isHere ? 'Beaten!' : run.boss ? 'Flattened!' : 'Swarmed!');
 }
 
 /** What the run was worth goes into your save. */
@@ -72,20 +73,21 @@ function toTree() {
   hideGame();
   hideMessage();
   const reached = run.mode === 'dungeon' ? 'Floor ' + run.floor : 'Wave ' + run.wave;
-  openTree({ reached, points: run.points, gold: run.gold, hat: run.hat });
+  const { points, gold, hat, prize } = run;
+  openTree({ reached: run.isWon ? 'You win!' : reached, points, gold, hat, prize });
 }
 
-/** Also how you quit. A race you stop counts for nothing, but its coins are yours. @param {string} why @param {number} [wait] milliseconds @param {boolean} [isWon] a duel */
-export function endRun(why, wait = BEAT, isWon = false) {
+/** Also how you quit. A race you stop counts for nothing, but its coins are yours. @param {string} why @param {number} [wait] milliseconds */
+export function endRun(why, wait = BEAT) {
   if (run.dead || !run.on) return;
   stopRun();
   finger.drop();
   haptic('HEAVY');
-  if (isWon) sfx('level', 1);
+  if (run.isWon) sfx('level', 1);
   else sfx('over', 0.8);
   const isForFun = run.mode === 'daily' || isDuel(run.mode);
   if (!isForFun) bankRun();
-  say(why, WORDS_STAY, !isForFun && why !== 'Run over');
+  say(why, WORDS_STAY, !isForFun && !run.isWon && why !== 'Run over');
   stopWaiting();
   waiting = setTimeout(() => {
     if (run.dead) (isForFun ? toMenu : toTree)();

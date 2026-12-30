@@ -235,6 +235,7 @@ test('after a run the tree says what it brought', () => {
   assert.equal(tree.runSummary(run), '+1 point');
   assert.equal(tree.runSummary({ ...run, points: 7, gold: 40 }), '+7 points   +40 gold');
   assert.equal(tree.runSummary({ ...run, points: 0, hat: 'Archer' }), '+0 points\nArcher hat is yours!');
+  assert.equal(tree.runSummary({ ...run, prize: 'Mountain heart' }), '+1 point\nMountain heart is yours!');
 });
 
 test('the tree opens on what you can pay for, and says the price', () => {

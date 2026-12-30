@@ -47,6 +47,8 @@
     { "id": "stars",     "slot": "inside", "name": "Stars",       "cost": 900,  "kind": "glass", "mesh": "stars.glb" },
     { "id": "fireworks", "slot": "inside", "name": "Fireworks",   "cost": 1200, "kind": "glass",
       "pulse": { "mesh": "burst.glb", "speed": 0.7, "at": [
-        [-0.2, 0.16, 0.14, "#ff5a7a"], [0.24, 0.04, 0.12, "#ffd84a"], [-0.03, -0.22, 0.2, "#6fe0ff"], [0.05, 0.2, -0.24, "#d59cff"], [-0.05, -0.1, -0.28, "#8dff9a"]] } }
+        [-0.2, 0.16, 0.14, "#ff5a7a"], [0.24, 0.04, 0.12, "#ffd84a"], [-0.03, -0.22, 0.2, "#6fe0ff"], [0.05, 0.2, -0.24, "#d59cff"], [-0.05, -0.1, -0.28, "#8dff9a"]] } },
+    { "id": "heart",     "slot": "inside", "name": "Mountain heart", "earn": "ending", "secret": true, "kind": "glass",
+      "mesh": { "src": "heart.glb", "pivot": "keep", "at": [0, -0.08, 0] }, "burns": "#ff7a1e" }
   ]
 }
