@@ -38,6 +38,7 @@ test('nobody else can write to the run', () => {
 });
 
 test('hearts: never more than you can have, and the last one is the end', () => {
+  assert.equal(run.lost, 0);
   running.heal();
   assert.equal(run.hp, 5);
   times(4, () => assert.equal(running.loseHeart(), false));
