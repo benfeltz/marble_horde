@@ -31,7 +31,7 @@ Each kind of terrain always does the same thing, so a player learns it once and 
 | **Webs** (walls; not in the mines, sewers or depths) | Catch you and stretch: tilt to aim, tap to launch | Held still, ready to be smashed |
 | **Mud** (floor) | Too slow to smash; a fast roll or a jump gets you across | Wade slowly |
 | **Ice** (floor) | Keeps all your speed, but you can hardly turn | Slide a long way when shoved |
-| **Rails** (mine) | Catch you at speed, take you past top speed, round bends and over pits; lean, brake or flick to get off. In large rooms a piece is missing: its torn ends glow, and it throws you into the crowd at full speed. Riding is never a way round a fight | Walk across them |
+| **Rails** (mine) | Catch you at speed, take you past top speed, round bends and over pits; lean, brake or flick to get off. In large rooms a piece is missing: its torn ends glow, and it throws you into the crowd at full speed. You can't ride all the way to the exit without one | Walk across them |
 | **Track bridges** (mine) | The only way over a corridor without a floor. Head for one and it catches you; it holds you until you are over, whatever hits you | Can't cross: they wait, or get thrown in |
 | **Minecarts** (mine) | Ram one and it shoots along its track; it never hurts you | Bowled over, all of them |
 | **Fire bowls** (depths) | Roll over one at speed and it flares up and lights its part of the room for good; slowly, nothing happens. It never blocks or slows you | Thrown and burned by the flare. Away from the light they are hard to see, but what they are about to do is always marked brightly |

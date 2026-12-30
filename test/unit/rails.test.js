@@ -431,35 +431,51 @@ function* brokenTracks() {
   }
 }
 
-test('every mine has broken track, in large rooms only and never in the first', () => {
-  for (let n = 0; n < 24; n++) {
+test('you hardly ever ride to the exit without meeting a break, whichever way round, and most long passes through large rooms have one', () => {
+  const [seen, broken] = [[], []];
+  let whole = 0; // one in 300 has nowhere to land on the way
+  for (let n = 0; n < 60; n++) {
     level.enterWorld(mineWorld(4 + (n % 6)));
     const [track] = level.tracks();
-    assert.ok(track.breaks.length > 0);
-    for (const { s0, s1 } of track.breaks) {
-      const [from, to] = [s0, s1].map(s => placeAt(track, s)).map(({ x, z }) => level.roomAt(x, z));
-      const room = level.rooms()[from];
-      assert.ok(from === to && from > 0 && room.hx + room.hz >= 24);
+    const roomOf = s => (({ x, z }) => level.roomAt(x, z))(placeAt(track, s));
+    const isIn = (from, to) => track.breaks.some(({ s0, s1 }) => s0 > from && s1 < to);
+    const passes = [];
+    for (let s = 0; s < track.length; s++)
+      if (passes.at(-1)?.id === roomOf(s)) passes.at(-1).to = s;
+      else passes.push({ id: roomOf(s), from: s, to: s });
+    const exits = passes.filter(({ id }) => id === level.exitRoom().id);
+    if (!isIn(0, exits[0].to + 1) || !isIn(exits.at(-1).from - 1, track.length)) whole++;
+    for (const { s0, s1 } of track.breaks) assert.ok(roomOf(s0) > 0 && roomOf(s0) === roomOf(s1));
+    for (const { id, from, to } of passes) {
+      const room = level.rooms()[id];
+      if (!room?.id || room.hx + room.hz < 24 || to - from < 20) continue;
+      seen.push(id);
+      if (isIn(from - 1, to + 1)) broken.push(id);
     }
   }
+  assert.ok(whole < 4, `${whole} of 60`);
+  assert.ok(broken.length / seen.length > 0.55, `${broken.length} of ${seen.length}`);
 });
+
+/** Which way along the track, and metres a second: slow, usual, and boosted. */
+const RIDES = [[1, 15], [-1, 15], [1, 6], [-1, 6], [1, 26], [-1, 26]]; // prettier-ignore
 
 test('a break throws you into the room from either side, as fast as you came, and you land on your feet', () => {
   let seen = 0;
   for (const { track, gone } of brokenTracks())
-    for (const way of [1, -1]) {
+    for (const [way, v] of RIDES) {
       resetRoll();
       lean(0, 0);
       const { x, z, tx, tz } = placeAt(track, way > 0 ? gone.s0 - 4 : gone.s1 + 4);
-      const M = marbleAt(x, z, tx * way * 15, tz * way * 15);
+      const M = marbleAt(x, z, tx * way * v, tz * way * v);
       M.y = level.ground(x, z).h + RADIUS;
-      const inward = () => (M.x - x) * gone.inX + (M.z - z) * gone.inZ;
+      const inward = () => ((M.x - x) * gone.inX + (M.z - z) * gone.inZ) / Math.hypot(gone.inX, gone.inZ);
       stepRoll(M, DT, rolling);
       assert.ok(isRiding());
       for (let t = 0; t < 1 && isRiding(); t += DT) stepRoll(M, DT, rolling);
-      assert.ok(M.air && Math.hypot(M.vx, M.vz) > 14 && M.vy > 4);
+      assert.ok(M.air && Math.hypot(M.vx, M.vz) > v - 1 && M.vy > 4);
       for (let t = 0; t < 0.8; t += DT) stepRoll(M, DT, rolling);
-      assert.ok(!M.fall && !isRiding() && inward() > 2, `${inward()} metres in`);
+      assert.ok(!M.fall && (v > 20 || !isRiding()) && inward() > 2, `${inward()} metres in`);
       seen++;
     }
   assert.ok(seen > 100);

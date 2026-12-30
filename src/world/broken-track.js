@@ -1,4 +1,4 @@
-// Breaks the mines' track in every large room, so nobody gets past a crowd without meeting it.
+// Breaks the mines' track in the large rooms, so nobody rides all the way to the exit past every crowd.
 import { isInBend } from '../rails/bend.js';
 import { thrownFrom } from '../rails/breaks.js';
 import { placeAt } from '../rails/track.js';
@@ -14,7 +14,8 @@ import { feature } from './rooms.js';
 
 const LARGE = 24; // metres, both half sides together
 const GONE = 4.5; // metres of track
-const RUN_UP = 6; // metres of whole track between a corridor and a break
+const RUN_UP = 3; // metres of whole track between a corridor and a break
+const INWARD = [0.8, 1.4, 0.45]; // how far you turn into the room, for each part that goes on along the rails: the first that lands well
 const RIDES = [10, 15, 19]; // metres a second: slow and fast riders both have to land well
 const STEP = 0.02; // seconds
 const ROLLS = 0.25; // seconds after landing: time to steer
@@ -35,23 +36,27 @@ function passes(track, rooms) {
   return found.filter(({ room }) => room.id > 0);
 }
 
-/** Where you touch the floor, and a little further on. @param {{x: number, z: number}} from @param {{vx: number, vz: number, vy: number}} thrown @param {(x: number, z: number) => number} heightAt */
+/** Where you fly, where you touch the floor, and a little further on. @param {{x: number, z: number}} from @param {{vx: number, vz: number, vy: number}} thrown @param {(x: number, z: number) => number} heightAt */
 function landing({ x, z }, { vx, vz, vy }, heightAt) {
+  const at = by => [x + vx * by, z + vz * by];
   const y = heightAt(x, z);
   let t = STEP;
   while (t < 2 && y + vy * t - (GRAVITY * t * t) / 2 > heightAt(x + vx * t, z + vz * t)) t += STEP;
-  return [t, t + ROLLS].map(by => [x + vx * by, z + vz * by]);
+  return { way: [t / 4, t / 2, (t * 3) / 4].map(at), floor: [t, t + ROLLS].map(at) };
 }
 
 /** Is there floor to land on, for whoever comes from either side? @param {World} world @param {Track} track @param {Room} room @param {Break} gone */
 function landsWell({ PITS, PILLARS = [] }, track, room, gone) {
   const heightAt = (x, z) => feature(room, x - room.cx, z - room.cz);
-  const isFree = ([x, z]) =>
-    !PITS.some(pit => nearBox(pit, x, z, CLEAR)) && !PILLARS.some(c => Math.hypot(c.x - x, c.z - z) < c.r + CLEAR);
+  const isOpen = ([x, z]) => !PILLARS.some(c => Math.hypot(c.x - x, c.z - z) < c.r + CLEAR);
+  const isFree = ([x, z]) => isOpen([x, z]) && !PITS.some(pit => nearBox(pit, x, z, CLEAR));
   return [1, -1].every(way => {
     const { x, z, tx, tz } = placeAt(track, way > 0 ? gone.s0 : gone.s1);
     const from = { x, z, tx: tx * way, tz: tz * way };
-    return RIDES.every(v => landing(from, thrownFrom(gone, from, v, heightAt), heightAt).every(isFree));
+    return RIDES.every(v => {
+      const { way: over, floor } = landing(from, thrownFrom(gone, from, v, heightAt), heightAt);
+      return over.every(isOpen) && floor.every(isFree);
+    });
   });
 }
 
@@ -60,8 +65,11 @@ function breakHere(world, track, room, s) {
   if ([-GONE, -GONE / 2, 0, GONE / 2, GONE].some(by => isInBend(track, s + by))) return null;
   const { x, z, tx, tz } = placeAt(track, s);
   const side = Math.sign(-tz * (room.cx - x) + tx * (room.cz - z)) || 1;
-  const gone = { s0: s - GONE / 2, s1: s + GONE / 2, inX: -tz * side, inZ: tx * side };
-  return landsWell(world, track, room, gone) ? Object.freeze(gone) : null;
+  for (const inward of INWARD) {
+    const gone = { s0: s - GONE / 2, s1: s + GONE / 2, inX: -tz * side * inward, inZ: tx * side * inward };
+    if (landsWell(world, track, room, gone)) return Object.freeze(gone);
+  }
+  return null;
 }
 
 /** As near the middle of the pass as it goes. @param {World} world @param {Track} track @param {Pass} pass */
@@ -76,9 +84,21 @@ function breakIn(world, track, { room, from, to }) {
   return null;
 }
 
-/** The track with a piece missing from every way through a large room. @param {World} world @param {Track} track @returns {Track} */
+/** The passes on the way from the start to the exit room, whichever way round you ride. @param {Pass[]} all in the order of the track @param {Room} exit */
+function waysToExit(all, exit) {
+  const [first, last] = [all.findIndex(({ room }) => room === exit), all.findLastIndex(({ room }) => room === exit)];
+  return [all.slice(0, first + 1), all.slice(last)];
+}
+
+/** The track with pieces missing: in every pass through a large room where you can land, and at least one on either way to the exit, in a smaller room if need be. @param {World} world @param {Track} track @returns {Track} */
 export function breakTrack(world, track) {
-  const large = passes(track, world.D.rooms).filter(({ room }) => room.hx + room.hz >= LARGE);
-  const breaks = large.map(pass => breakIn(world, track, pass)).filter(gone => gone !== null);
+  const { rooms, exit } = world.D;
+  const all = passes(track, rooms);
+  /** @type {Map<Pass, Break | null>} */
+  const found = new Map();
+  const tryIn = pass => found.set(pass, found.get(pass) ?? breakIn(world, track, pass)).get(pass);
+  all.filter(({ room }) => room.hx + room.hz >= LARGE).forEach(tryIn);
+  for (const way of waysToExit(all, exit)) if (!way.some(pass => found.get(pass))) way.some(tryIn);
+  const breaks = all.map(pass => found.get(pass)).filter(gone => !!gone);
   return Object.freeze({ ...track, breaks: Object.freeze(breaks) });
 }
