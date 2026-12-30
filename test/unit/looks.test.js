@@ -72,8 +72,10 @@ test('armour is part of the picture: its own sheet, a row for each boss, and the
       return [sheet === art.armour, sheet.rows - 1 - sheet.cell.getY(4)];
     });
   assert.deepEqual(rows('dizzy'), [0, 1, 2, 3, 4, 5].map(row => [false, row])); // prettier-ignore
-  const [front, full] = [rows('back'), rows('thick')].map(all => all.filter(([worn]) => worn).map(([, row]) => row));
-  assert.deepEqual([full.length, new Set([...front, ...full]).size], [6, 10], 'none shared');
+  const worn = weak => rows(weak).map(([isWorn, row]) => (isWorn ? row : null));
+  // charge, hop, roll, blink, throw, flow; the boulder and the ghost are never open from behind only
+  assert.deepEqual(worn('back'), [0, 1, null, null, 2, 3]);
+  assert.deepEqual(worn('thick'), [4, 5, 6, 7, 8, 9]);
 });
 
 test('its bubble shows while its shield holds, and stars only when dizzy', () => {
