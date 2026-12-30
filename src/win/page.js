@@ -39,7 +39,7 @@ const foundIn = ({ skills, relics }) =>
   ]
     .map(({ name, picture, level }) => {
       const many = level > 1;
-      return `<li role="img" aria-label="${name}${many ? ` ${level}` : ''}">${picture}${many ? `<b>${level}</b>` : ''}</li>`;
+      return `<li><span role="img" aria-label="${name}${many ? ` ${level}` : ''}">${picture}${many ? `<b>${level}</b>` : ''}</span></li>`;
     })
     .join('');
 
@@ -73,8 +73,9 @@ export function openWinPage(then) {
   spin(win);
 }
 
-/** Also when a new run starts. */
+/** Also when a new run starts, whether it is open or not. */
 export function closeWinPage() {
+  if ($('win').hidden) return;
   $('win').hidden = true;
   stage.close();
 }
@@ -87,7 +88,7 @@ export function connectWinPage(marbleStage) {
   name.maxLength = LONGEST;
   name.onchange = () => (name.value = rename(name.value));
   name.onkeydown = e => {
-    if (e.key === 'Enter') name.blur();
+    if (e.key === 'Enter' && !e.isComposing) name.blur();
   };
   $('winGo').onclick = () => {
     name.value = rename(name.value);

@@ -20,6 +20,7 @@ import { shakeTo } from '../screen/shake.js';
 import * as skillSteps from '../skills/step.js';
 import { startSound } from '../sound/play.js';
 import { tuning } from '../tuning.js';
+import { closeWinPage } from '../win/page.js';
 import { startArenaMode } from './arena-mode.js';
 import { startDaily, startDownhill } from './downhill.js';
 import { readyForDuel, resetDuel, startDuel } from './duel.js';
@@ -40,6 +41,7 @@ function resetAll() {
   den.resetVisit();
   resetDuel();
   stopWaiting();
+  closeWinPage();
   hideMessage();
   roster.clear();
   resetPickups();

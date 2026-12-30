@@ -4,9 +4,10 @@ import { EARNED } from '../duel/character.js';
 
 /** `seconds`: how long the run took. `lost`: hearts. `best`: the longest combo. @typedef {{skills: Record<string, number>, seconds: number, lost: number, best: number}} Deeds */
 
-const FAST = 10 * 60; // seconds
+// A quick run takes about eleven minutes and an ordinary one costs dozens of hearts, going by the bot's.
+const FAST = 9 * 60; // seconds
 const LONG = 100; // in one combo
-const HURT = 20; // hearts
+const HURT = 60; // hearts
 
 /** The rarest first: you get the first one that fits. @type {[string, (did: Deeds) => boolean][]} */
 const RARE = [

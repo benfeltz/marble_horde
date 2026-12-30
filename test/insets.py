@@ -29,6 +29,8 @@ with sync_playwright() as p:
         pg.evaluate("()=>{const P=proto;P.setMode('dungeon');P.begin();for(let i=0;i<20;i++){P.update(1/60);P.render()}}");pg.wait_for_timeout(100)
         pg.screenshot(path=f'shots/inset-{k}-play.png');T(n+': pause, map and score clear',pg.evaluate(IN,['#pause','#map','#info']),lambda v:v==[])
         pg.evaluate("()=>{document.querySelector('#bossN').textContent='Splitting Raging Bull of Thunder';document.querySelector('#boss').hidden=false}");T(n+': boss card clear',pg.evaluate(IN,['#boss']),lambda v:v==[])
+        pg.evaluate("async()=>{const w=await import('./src/win/page.js'),c=await import('./src/win/winner.js'),{UP}=await import('./src/skills/table.js'),{RELIC}=await import('./src/pickups/relics.js');c.crown({name:'Wwwwwwwwwwwwww',title:'the Unkillable',cls:'archer',wear:{},ko:1234,level:20,seconds:900,best:99,lost:30,gold:999,relics:Object.keys(RELIC).slice(0,4),skills:Object.fromEntries(Object.keys(UP).map(k=>[k,2]))},false);w.openWinPage(()=>{})}");pg.wait_for_timeout(200)
+        pg.screenshot(path=f'shots/inset-{k}-win.png');T(n+': the page after a win clear, with every skill',pg.evaluate(IN,['#winN','#winS div','#winK li','#winGo']),lambda v:v==[])
         T(n+': no page errors',er,lambda v:v==[]);c.close()
     b.close()
 print('bad',bad);sys.exit(1 if bad else 0)

@@ -20,7 +20,7 @@ export function crown(win, keep) {
 
 /** Returns the name it has now: an empty one changes nothing. @param {string} text */
 export function rename(text) {
-  const name = text.replace(/\s+/g, ' ').trim().slice(0, LONGEST).trim();
+  const name = [...text.replace(/\s+/g, ' ').trim()].slice(0, LONGEST).join('').trim();
   if (name && name !== winner.name) {
     winner = Object.freeze({ ...winner, name });
     if (isKept) renameWin(name);
