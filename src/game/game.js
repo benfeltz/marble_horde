@@ -28,10 +28,12 @@ import { ring } from './stage.js';
 const looks = { shake, shakeTo, shakeAtLeast, say };
 const EFFECTS = { ...enemyFeel(looks), ...abilityFeel(looks), ...trackFeel(looks) };
 
-/** How tough new enemies are: the floor, and in the arena behind a gate its waves on top. */
-export const depth = () => (level.hasRooms() ? run.floor + den.floorsDeeper() : 1);
+/** The floor whose enemies you meet: the one you are on, unless Tune says otherwise. */
+export const monsterLevel = () => (run.mode === 'dungeon' && tuning.monsters) || run.floor;
+/** How tough new enemies are: that floor, and in the arena behind a gate its waves on top. */
+export const depth = () => (level.hasRooms() ? monsterLevel() + den.floorsDeeper() : 1);
 const power = () => (level.hasRooms() ? 1 + 0.04 * (run.level - 1) : 1) * (relic.glass ? 1.6 : 1);
-const floorOrWave = () => (level.hasRooms() ? run.floor : run.wave);
+const floorOrWave = () => (level.hasRooms() ? monsterLevel() : run.wave);
 
 /** Which way you push, in the level's own directions. */
 export const pushed = () => ({ x: stick.sx - stick.sy, z: -stick.sx - stick.sy });

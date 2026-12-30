@@ -71,3 +71,25 @@ test('what a run is made of: all biomes from floor 1 unless you say so when debu
   page.get('reset').onclick();
   assert.deepEqual(run(tuning), [1, 1, 1, 1, 0, 1]);
 });
+
+test('skills and boss rewards to start with: a tap is a level more, after the most none again', async () => {
+  await start(null, true);
+  const { startsWith } = await import(`../../src/tuning.js?start=${times - 1}`);
+  const tap = (id, n = 1) => {
+    for (let i = 0; i < n; i++) page.get('t-' + id).onclick();
+  };
+  assert.deepEqual(startsWith(), { skills: [], relics: [] });
+  tap('skill-heavy', 2);
+  tap('skill-quake');
+  tap('relic-greed');
+  assert.deepEqual(startsWith(), { skills: [{ id: 'heavy', levels: 2 }, { id: 'quake', levels: 1 }], relics: ['greed'] }); // prettier-ignore
+  assert.deepEqual([page.get('t-skill-heavy').textContent, JSON.parse(kept)['skill-heavy']], ['Heavy 2/3', 2]);
+  tap('skill-heavy', 2);
+  tap('relic-greed');
+  assert.deepEqual(startsWith(), { skills: [{ id: 'quake', levels: 1 }], relics: [] });
+  await start('{"skill-heavy":9,"relic-greed":1,"skill-gone":1}', true);
+  const again = await import(`../../src/tuning.js?start=${times - 1}`);
+  assert.deepEqual(again.startsWith(), { skills: [{ id: 'heavy', levels: 3 }], relics: ['greed'] });
+  page.get('reset').onclick();
+  assert.deepEqual(again.startsWith(), { skills: [], relics: [] });
+});

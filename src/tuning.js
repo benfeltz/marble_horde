@@ -1,5 +1,7 @@
 // The numbers worth playing with, what a new run is made of, and the Tune panel that changes them. Only the debug build shows the panel and remembers what you changed.
 import { keyFor } from './edition.js';
+import { RELIC } from './pickups/relics.js';
+import { UP } from './skills/table.js';
 import { readOnly } from './util.js';
 
 const KEY = keyFor('marble-tune');
@@ -25,7 +27,10 @@ const TUNE = {
 };
 
 /** About the next dungeon run. In the same order as TUNE's. @type {typeof TUNE} */
-const RUN = { floor: ['Start on floor', 1, 15, 1, 1, ''] };
+const RUN = {
+  floor: ['Start on floor', 1, 15, 1, 1, ''],
+  monsters: ['Monster level, 0 for that of the floor', 0, 30, 1, 0, ''],
+};
 
 /** On or off, 1 or 0, also about the next dungeon run: what it is called, how it starts. @type {Record<string, [string, number]>} */
 const SWITCHES = {
@@ -36,15 +41,30 @@ const SWITCHES = {
   lesson: ['Lesson on floor 1', 0],
 };
 
+/** What you start it with: what it is called, and its most levels. The ids are the skill's and the relic's own, with this in front. */
+const [SKILL, BOSS] = ['skill-', 'relic-'];
+/** @type {Record<string, [string, number]>} */
+const SKILLS = Object.fromEntries(Object.entries(UP).map(([k, { name, max }]) => [SKILL + k, [name, max]]));
+/** @type {Record<string, [string, number]>} */
+const RELICS = Object.fromEntries(Object.entries(RELIC).map(([k, { name }]) => [BOSS + k, [name, 1]]));
+
 /** @typedef {import('./input/steering.js').Settings & import('./marble/roll.js').Settings & import('./run/biomes.js').Wanted & Record<string, number>} Tuning */
 const START = Object.fromEntries([
   ...Object.entries({ ...TUNE, ...RUN }).map(([id, row]) => [id, row[4]]),
   ...Object.entries(SWITCHES).map(([id, row]) => [id, row[1]]),
+  ...Object.keys({ ...SKILLS, ...RELICS }).map(id => [id, 0]),
 ]);
 const values = /** @type {Tuning} */ ({ ...START });
 
 /** Always up to date: they change while you play. */
 export const tuning = readOnly(values);
+
+const chosen = front =>
+  Object.keys(values)
+    .filter(id => id.startsWith(front) && values[id])
+    .map(id => ({ id: id.slice(front.length), levels: values[id] }));
+/** What the next dungeon run starts with, if you chose anything. */
+export const startsWith = () => ({ skills: chosen(SKILL), relics: chosen(BOSS).map(({ id }) => id) });
 
 const $ = id => document.getElementById(id);
 
@@ -106,10 +126,28 @@ function drawSliders(place, rows) {
   }
 }
 
+/** Each tap is a level more, and after the most it is none again. @param {string} place @param {Record<string, [string, number]>} gifts */
+function drawGifts(place, gifts) {
+  const label = id => gifts[id][0] + (gifts[id][1] > 1 ? ` ${values[id]}/${gifts[id][1]}` : '');
+  $(place).innerHTML = Object.keys(gifts)
+    .map(id => `<button id="t-${id}" aria-pressed="${values[id] > 0}">${label(id)}</button>`)
+    .join('');
+  for (const id in gifts) {
+    const button = $('t-' + id);
+    button.onclick = () => {
+      values[id] = (values[id] + 1) % (gifts[id][1] + 1);
+      button.textContent = label(id);
+      button.ariaPressed = String(values[id] > 0);
+      remember();
+    };
+  }
+}
+
 /** What was remembered may be from another version, or edited by hand: only what the panel itself could set. @param {string} id @param {number} value */
 function allowed(id, value) {
   if (SWITCHES[id]) return value ? 1 : 0;
-  const [, least, most, step] = TUNE[id] ?? RUN[id];
+  const gift = SKILLS[id] ?? RELICS[id];
+  const [, least, most, step] = gift ? ['', 0, gift[1], 1] : (TUNE[id] ?? RUN[id]);
   const steps = Math.round((Math.min(most, Math.max(least, value)) - least) / step);
   return Number((least + steps * step).toFixed(3));
 }
@@ -117,6 +155,8 @@ function allowed(id, value) {
 function drawPanel() {
   drawSwitches();
   drawSliders('runSliders', RUN);
+  drawGifts('giveSkills', SKILLS);
+  drawGifts('giveRelics', RELICS);
   drawSliders('sliders', TUNE);
 }
 
