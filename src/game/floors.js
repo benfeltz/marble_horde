@@ -158,8 +158,9 @@ export function chestOpened(chest) {
 export function stepFloor(dt) {
   const { x, z, air, fall } = marble;
   const id = level.roomAt(x, z);
-  if (id >= 0 && level.wakeRoom(id) && !race.isRacing()) {
-    for (const e of roster.all()) if (e.rm === id) e.awake = true;
+  if (id >= 0 && level.wakeRoom(id) && !race.isTimed()) {
+    const staysPut = e => race.isRacing() && e.kind !== 'grunt'; // downhill those are only there to bowl with
+    for (const e of roster.all()) if (e.rm === id && !staysPut(e)) e.awake = true;
   }
   if (lesson.isOn && lesson.hasLeft()) rememberLesson();
   if (!air && !fall && !level.nearPit(x, z, 3) && level.isFloor(x, z)) setStart(x, z);

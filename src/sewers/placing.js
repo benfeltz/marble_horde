@@ -22,7 +22,7 @@ const FLAT = 0.35; // metres from a drain's lowest to its highest edge
 const TRIES = 8; // pipes to choose from
 
 /** @param {number[][]} corners @param {Partial<Stream>} ends @returns {Stream} */
-function streamOf(corners, ends) {
+export function streamOf(corners, ends) {
   const track = layTrack(corners, { radius: ROUND, reach: HALF });
   const [xs, zs] = [0, 1].map(k => track.points.map(point => point[k]));
   const box = { x0: Math.min(...xs) - HALF, x1: Math.max(...xs) + HALF, z0: Math.min(...zs) - HALF, z1: Math.max(...zs) + HALF }; // prettier-ignore

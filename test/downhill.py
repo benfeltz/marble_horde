@@ -9,10 +9,11 @@ with sync_playwright() as p:
         print(('ok  ' if ok(v) else 'FAIL'),name,v);bad.append(name) if not ok(v) else None
     pg=b.new_page(viewport={'width':390,'height':780});pg.on('pageerror',lambda e:errs.append(str(e)));pg.add_init_script('window.__manual=true');pg.goto(serve());ready(pg);ev=pg.evaluate
     # a simple player: roll down the middle, cut the corner, aim for the hole at the end
-    ev('''()=>{const {S,M,inp}=proto;window.go=(x,z,k=1)=>{const l=Math.hypot(x,z)||1;x*=k/l;z*=k/l;inp.tilt=true;inp.tx=(x-z)*.7071;inp.ty=(-x-z)*.7071};
+    PLAYER='''()=>{const {S,M,inp}=proto;window.go=(x,z,k=1)=>{const l=Math.hypot(x,z)||1;x*=k/l;z*=k/l;inp.tilt=true;inp.tx=(x-z)*.7071;inp.ty=(-x-z)*.7071};
       window.bot=(k=1)=>{const D=proto.D,g=D.segs[Math.max(0,proto.roomAt(M.x,M.z))],t=(g.ax?M.x-g.x:M.z-g.z)-5,l=g.ax?M.z-g.z:M.x-g.x;if(t>g.L+3.2){if(g.i<D.segs.length-1)return g.ax?go(-.5,1,k):go(1,-.5,k);const p=proto.PITS.find(p=>p.exit);return go((p.x0+p.x1)/2-M.x-M.vx*.3,(p.z0+p.z1)/2-M.z-M.vz*.3,k)}
         let side=-l*.25;for(const c of proto.PILLARS){const a=g.ax?c.x-M.x:c.z-M.z,b=g.ax?c.z-M.z:c.x-M.x;if(a>0&&a<5&&Math.abs(b)<1.9)side=-Math.sign(b||1)*1.6}return g.ax?go(1,side,k):go(side,1,k)};
-      window.start=f=>{proto.setMode('dungeon');proto.begin();S.floor=f;proto.bonus()};window.ride=(k,max=90)=>{let i=0;for(;i<60*max&&!proto.choice.open;i++){bot(k);proto.update(1/60)}return proto.choice.open}}''')
+      window.start=f=>{proto.setMode('dungeon');proto.begin();S.floor=f;proto.bonus()};window.ride=(k,max=90)=>{let i=0;for(;i<60*max&&!proto.choice.open;i++){bot(k);proto.update(1/60)}return proto.choice.open}}'''
+    ev(PLAYER)
     T('the way out of a boss room leads downhill, other floors just go down',ev('''()=>{const {S,M}=proto,fall=f=>{proto.begin();S.floor=f-1;proto.descend();const p=proto.PITS.find(p=>p.exit);p.shut=false;Object.assign(M,{x:(p.x0+p.x1)/2,z:(p.z0+p.z1)/2,y:p.y-1,vx:0,vy:-1,vz:0,fall:0});for(let i=0;i<90;i++)proto.update(1/60);return [S.floor,!!proto.race]};proto.setMode('dungeon');return [fall(2),fall(3),fall(6)]}'''),lambda v:v==[[3,False],[3,True],[6,True]])
     for k,name in((1,'full tilt'),(.45,'gentle tilt')):
         T(f'60 random tracks at {name}: all finished, never hurt',ev('''k=>{const {S}=proto;let done=0,hurt=0,slow=0;for(let j=0;j<60;j++){start([3,6,9,12][j%4]);const hp=S.hp;if(ride(k))done++;hurt+=hp-S.hp;slow=Math.max(slow,proto.race.clock)}return [done,hurt,+slow.toFixed(1)]}''',k),lambda v:v[0]==60 and v[1]==0 and v[2]<60)
@@ -31,6 +32,12 @@ with sync_playwright() as p:
         let picked=0;for(let i=0;i<300&&!proto.race;i++){proto.update(1/60);if(proto.choice.open){if(proto.race)return 'cards in the race';picked++;proto.cards[0].go()}}
         const at=proto.medalTimes(),got=S.level;for(let i=0;i<60;i++)proto.update(1/60);const calm=!proto.choice.open&&!!proto.race&&S.floor===3;
         proto.race.before=S.ko-proto.race.count;proto.race.clock=at[1]-.5;proto.finish();proto.cards[0].go();proto.cards[0].go();out.push([picked,got,calm,S.level,S.floor])}return out}'''),lambda v:v==[[0,1,True,2,4],[2,3,True,4,4],[4,5,True,6,4]])
+    # parts only show with the debug tools
+    more=b.new_page(viewport={'width':390,'height':780});more.on('pageerror',lambda e:errs.append(str(e)));more.add_init_script('window.__manual=true');more.goto(serve()+'?debug');ready(more);parts=more.evaluate;parts(PLAYER)
+    T('in each part of a run: its own crowd, no clock, a hit costs no heart, and every ride ends in the next floor',parts('''()=>{const {S,T}=proto,out=[];for(const part of['upper','mines','dark']){for(const k of['upper','mines','dark','depths'])T[k]=+(k===part);
+      let done=0,lost=0,on=0;for(let j=0;j<4;j++){proto.setMode('dungeon');proto.begin();S.floor=3;proto.bonus();const hp=S.hp;for(let i=0;i<60*60&&!proto.choice.open;i++){bot(1);proto.update(1/60)}lost+=hp-S.hp;if(proto.choice.open)done++;for(let i=0;i<4&&proto.choice.open;i++)proto.cards[0].go();if(S.floor===4&&!proto.race)on++}
+      proto.begin();S.floor=3;proto.bonus();const crowd=proto.E.every(e=>!e.dummy),e=proto.E.find(e=>e.kind==='grunt');S.combo=9;S.safe=0;proto.hurt();out.push([done,lost,on,crowd,S.combo,/^\\d+ of/.test(document.getElementById('ko').textContent),/Floor/.test(document.getElementById('wave').textContent)])}
+      for(const k of['upper','mines','dark','depths'])T[k]=1;return out}'''),lambda v:v==[[4,0,4,True,0,True,True]]*3)
     T('starting again mid-run leaves nothing behind',ev('''()=>{const {S}=proto;start(3);proto.begin();proto.render();return [proto.race,S.floor,document.getElementById('info').className.includes('run')]}'''),lambda v:v==[None,1,False])
     ev('()=>{start(6);for(let i=0;i<400&&proto.race.clock<3;i++){bot();proto.update(1/60);proto.render()}}');pg.screenshot(path='shots/downhill.png')
     ev('()=>{ride(1);proto.render()}');pg.screenshot(path='shots/downhill-end.png')

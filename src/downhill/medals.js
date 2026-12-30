@@ -1,4 +1,4 @@
-// The medals of a downhill run: how fast you must be, and what each one gives.
+// The medals of a downhill run: how fast you must be, or how many you must smash, and what each one gives.
 
 /** `col`: its colour, `gold`: what it pays. What else it gives in a dungeon run is up to `prizeFor` in result.js. */
 export const MEDALS = Object.freeze(
@@ -18,6 +18,13 @@ export const medalOf = place => MEDALS[place] || NONE;
 export const timesFrom = gold => [1, 1.6, 2.3].map(k => Math.round(gold * k * 2) / 2);
 /** The place in MEDALS that a time earns, -1 for none. */
 export const placeFor = (time, times) => times.findIndex(t => time <= t);
+
+/** Without a clock: how much of the crowd you must smash for each. Rails hold on to you, so in a mine it is less. Rolling down without trying gets you about 0.2. */
+const SHARES = Object.freeze({ usual: [0.65, 0.45, 0.3], mine: [0.42, 0.34, 0.26] });
+/** How many that is. @param {number} count the whole crowd @param {string} kind the part of the run */
+export const goalsFrom = (count, kind) => (SHARES[kind] ?? SHARES.usual).map(share => Math.ceil(share * count));
+/** The place in MEDALS that so many smashed earns, -1 for none. @param {number} smashed @param {readonly number[]} goals */
+export const placeForCount = (smashed, goals) => goals.findIndex(goal => smashed >= goal);
 
 /** Seconds as `1:05.3`. */
 export const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;

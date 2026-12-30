@@ -1,4 +1,4 @@
-// The downhill race after a boss. Nothing here can hurt you: you race the clock.
+// The downhill track after a boss: stretches down a mountain, a hole at the bottom. What else a part of the run puts on it is in src/downhill/themes.js.
 import { blankPlan, fill, raise } from './plan.js';
 import { stoneOf } from './boss-floors.js';
 import { PALETTES } from './looks.js';
@@ -10,9 +10,11 @@ const DROP_AT = {
   ramp: t => 0.4 * t,
   stairs: t => Math.floor(t / 4) * 1.45 + Math.max(0, (t % 4) - 3) * 1.45,
   slalom: t => 0.3 * t,
+  bridge: t => 0.3 * t,
   jump: t => 0.3 * Math.min(t, 8) + 0.3 * Math.max(0, t - 18) - (t > 8 && t <= 13 ? ((t - 8) / 5) * 1.9 : 0),
 };
-const LONG = { ramp: 22, stairs: 25, slalom: 26, jump: 24 };
+const LONG = { ramp: 22, stairs: 25, slalom: 26, bridge: 28, jump: 24 };
+const USUAL = Object.freeze(['ramp', 'stairs', 'slalom', 'jump']); // in this order: the daily track draws from it
 
 /** From metres along a stretch and to the side, to a place in the world. */
 export const along = (g, t, l) => (g.ax ? [g.x + HALFWIDE + t, g.z + l] : [g.x + l, g.z + HALFWIDE + t]);
@@ -23,11 +25,11 @@ const place = (g, x, z) => (g.ax ? [x - g.x - HALFWIDE, z - g.z] : [z - g.z - HA
  * Never the same stretch twice running, and a fair mix: the next is one of those there are fewest of.
  * One draw each, and no sorting by chance: browsers sort in different ways, and the daily track must be the same in all of them.
  */
-function pickKinds(many) {
+function pickKinds(many, from) {
   const kinds = ['ramp'];
   const count = k => kinds.filter(other => other === k).length;
   while (kinds.length < many) {
-    const others = Object.keys(DROP_AT).filter(k => k !== kinds[kinds.length - 1]);
+    const others = from.filter(k => k !== kinds[kinds.length - 1]);
     const fewest = Math.min(...others.map(count));
     const rare = others.filter(k => count(k) === fewest);
     kinds.push(rare[Math.floor(Math.random() * rare.length)]);
@@ -44,6 +46,13 @@ const FURNISH = {
       const [x, z] = along(g, 3 + q * 6.5, (q % 2 ? -2.1 : 2.1) * g.s);
       PILLARS.push({ x, z, r: 0.95 });
     }
+  },
+  /** No floor from side to side. The rails go across. */
+  bridge: (g, { PITS }) => {
+    const [a, b] = along(g, 9, -HALFWIDE);
+    const [c, d] = along(g, 19, HALFWIDE);
+    const box = { x0: Math.min(a, c), x1: Math.max(a, c), z0: Math.min(b, d), z1: Math.max(b, d) };
+    PITS.push({ ...box, y: g.y - DROP_AT.bridge(19), gap: true, flat: g.ax, out: along(g, 21.5, 0) });
   },
   jump: (g, { pads, PITS }) => {
     addPad(g, 4, pads);
@@ -95,7 +104,8 @@ const onRamp = (segs, x, z) =>
     return g.kind === 'jump' && t > 8 && t < 13 && Math.abs(l) < 3;
   });
 
-export function slopeWorld(floor) {
+/** @param {number} floor the one you leave @param {readonly string[]} [from] the kinds of stretches it may have */
+export function slopeWorld(floor, from = USUAL) {
   const plan = blankPlan(176);
   const W = HALFWIDE;
   const start = -plan.N / 2 + 10;
@@ -104,7 +114,7 @@ export function slopeWorld(floor) {
   const segs = [];
   const firstAlongX = Math.random() < 0.5;
   let [x, z, y] = [start, start, 0];
-  pickKinds(Math.min(8, 5 + floor / 3)).forEach((kind, i) => {
+  pickKinds(Math.min(8, 5 + floor / 3), from).forEach((kind, i) => {
     const L = LONG[kind];
     const ax = (i % 2 === 0) === firstAlongX;
     const g = { kind, L, ax, x, z, y, i };

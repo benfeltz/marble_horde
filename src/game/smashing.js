@@ -10,7 +10,7 @@ import { haptic } from '../native.js';
 import * as coins from '../pickups/coins.js';
 import * as gems from '../pickups/gems.js';
 import { relic } from '../pickups/relics.js';
-import { countSmash, heal, loseHeart, makeSafe, run, standStill } from '../run/run.js';
+import { countSmash, endCombo, heal, loseHeart, makeSafe, run, standStill } from '../run/run.js';
 import { say } from '../screen/message.js';
 import { shake, shakeTo } from '../screen/shake.js';
 import * as fires from '../skills/fires.js';
@@ -96,8 +96,19 @@ function shoveCrowd() {
   }
 }
 
+/** Downhill it costs you your combo, never a heart: you have just beaten a boss. */
+function knocked() {
+  endCombo();
+  makeSafe('hurt');
+  shakeTo(0.4);
+  haptic('MEDIUM');
+  sfx('hit', 0.7, 0.7) || thump(90, 0.35, 0.25);
+  shoveCrowd();
+}
+
 export function hurt() {
-  if (isImmune() || !run.on || race.isRacing()) return;
+  if (isImmune() || !run.on || race.isTimed()) return;
+  if (race.isRacing()) return knocked();
   const isLast = loseHeart();
   makeSafe('hurt');
   commit();

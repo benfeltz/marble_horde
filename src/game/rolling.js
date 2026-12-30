@@ -10,7 +10,17 @@ import { groundY, marble, radiusNow } from '../marble/marble.js';
 import * as cards from '../menus/cards.js';
 import * as pause from '../menus/pause.js';
 import { relic } from '../pickups/relics.js';
-import { heal, loseHeart, readyDouble, run, setStart, slowOthers, startQuake, stretchCombo } from '../run/run.js';
+import {
+  endCombo,
+  heal,
+  loseHeart,
+  readyDouble,
+  run,
+  setStart,
+  slowOthers,
+  startQuake,
+  stretchCombo,
+} from '../run/run.js';
 import { save } from '../save.js';
 import { say } from '../screen/message.js';
 import { shakeTo } from '../screen/shake.js';
@@ -53,7 +63,8 @@ function fellThrough(pit) {
   if (race.isRacing()) {
     race.hitPit();
     setStart(pit.out[0], pit.out[1]);
-    say('Pit! +2 seconds');
+    if (race.isTimed()) say('Pit! +2 seconds');
+    else endCombo();
     return putDown();
   }
   const isLava = isOverLava();
