@@ -9,6 +9,7 @@ import * as tilt from '../input/tilt.js';
 import * as cards from '../menus/cards.js';
 import * as opening from '../menus/opening.js';
 import * as pause from '../menus/pause.js';
+import { connectSaveTools, showTotal } from '../menus/save-tools.js';
 import { connectSettings, showSettings } from '../menus/settings.js';
 import { connectTree } from '../menus/skill-tree.js';
 import { chooseMode, isDuel, keepSafe, run, setBoss } from '../run/run.js';
@@ -137,6 +138,7 @@ function connectPauseMenu() {
 /** @param {boolean} isOpen */
 function tune(isOpen) {
   openTuning(isOpen);
+  showTotal(save.gold);
   if (!isOpen) keepSafe(1);
 }
 
@@ -151,11 +153,12 @@ function connectDebugTools() {
   $('tuneBtn').onclick = $('tuneGo').onclick = () => tune(!isTuning());
   $('tuneX').onclick = () => tune(false);
   if (!DEBUG) return;
-  opening.connectDebug({
+  connectSaveTools({
     giveGold() {
       earnGold(1000);
       store();
       showPurse();
+      showTotal(save.gold);
     },
     async wipe() {
       forgetTuning();
