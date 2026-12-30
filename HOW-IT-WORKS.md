@@ -136,7 +136,7 @@ One paragraph for each part of the game: what it does, why, and where it is. Loo
 - **Assets:** look things up by id, never by path. Ids, file rules and the iPhone build are in `ASSETS.md`. Every id must keep a
   built-in fallback. Horde models go through `assets.geometry(id)` (one draw call for all), never a clone per enemy.
 - **Sound:** `src/sound/play.js` is what the game calls: `sfx(name, volume, rate)||thump(...)` plays, with a beep as fallback. `mixer.js` mixes. What goes with enemies and abilities is in the `feel.js` next to them (the track has one too), by the name they pass to `game.effect`. Smashes rise in pitch with the combo, orbs climb a scale.
-  `pickMusic` runs every frame and says what should be playing (`musicFor`). Where a place has more than one track, `takes.js` picks: by chance at first, then another one each floor. The Music and Effects switches live in the save. Silent mode on the phone mutes it all.
+  `pickMusic` runs every frame and says what should be playing (`musicFor`). Where a place has more than one track, `takes.js` picks: by chance at first, then another one on each new floor and after a boss or the arena. The Music and Effects switches live in the save. Silent mode on the phone mutes it all.
 - **Floor stone:** `STONES` (`src/world/looks.js`) changes the floor texture after each boss (`w.tex`, `dressFloor`). Later ones load during the floor before.
 - **Native:** `npm run build` collects `www/` for Capacitor and fails if anything points at another site.
 - **Tuning:** `src/tuning.js`. The `TUNE` table drives the sliders and is saved in localStorage; read the numbers from `tuning`.

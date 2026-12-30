@@ -26,6 +26,7 @@ with sync_playwright() as p:
     for part,track in (('upper','dungeon'),('mines','mines'),('dark','sewers'),('depths','depths')):
         ev('''part=>{for(const k of ['upper','mines','dark','depths'])proto.T[k]=+(k===part);proto.setMode('dungeon');proto.begin();for(let i=0;i<99&&proto.choice.open;i++)proto.autoPick()}''',part);now('music.'+track)
         if part=='mines':ev('()=>{proto.S.floor=3;proto.bonus()}');now('music.mines')
+    want=lambda f:ev('f=>{proto.S.floor=f-1;proto.descend();proto.render();return proto.snd.want}',f);takes=[want(f) for f in (10,11,12)];print('floor by floor',takes);assert takes[0]!=takes[1]!=takes[2] and set(takes)=={'music.depths','music.depths2'},takes
     ev("()=>{proto.setMode('duel');proto.begin()}");now('music.duel');ev("()=>{for(const k of ['upper','mines','dark','depths'])proto.T[k]=0;proto.setMode('dungeon');proto.begin()}");now('music.crystal');print('every part and the duel have their own')
     ev("()=>{proto.setMode('daily');proto.begin()}");now('music.boss');ev("()=>{proto.setMode('mine');proto.begin()}");now('music.mines');ev("()=>{proto.setMode('dungeon');proto.begin()}");now('music.crystal');print('the daily keeps the boss music, and a test room has some')
     ev('()=>{proto.choice.open=true;proto.render()}');assert ev('()=>proto.snd.low');ev('()=>{proto.choice.open=false;proto.render()}');assert not ev('()=>proto.snd.low')

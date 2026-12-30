@@ -56,8 +56,8 @@ export function musicFor({ isOver, isPlaying, isDuel, isFight, part, view }) {
   return PARTS[part] ?? PLACES[view] ?? null;
 }
 
-/** Say what should be playing, as often as you like: only a change does anything. `isQuiet`: a menu is open over the game. `floor`: a new one may bring another track for the same place. @param {string | null} music @param {boolean} isQuiet @param {number} [floor] */
-export function playMusic(music, isQuiet, floor = 0) {
+/** Say what should be playing, as often as you like: only a change does anything. `isQuiet`: a menu is open over the game. `floor`: a new one may bring another track for the same place. @param {string | null} music @param {boolean} isQuiet @param {number} floor */
+export function playMusic(music, isQuiet, floor) {
   mixer.track(takeOf(music, floor));
   mixer.duck(isQuiet);
 }
