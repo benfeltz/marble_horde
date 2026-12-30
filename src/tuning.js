@@ -40,6 +40,7 @@ const SWITCHES = {
   mines: ['Mines', 1],
   dark: ['Sewers', 1],
   depths: ['Depths', 1],
+  downhill: ['Start on the downhill after that floor', 0],
   lesson: ['Lesson on floor 1', 0],
 };
 
