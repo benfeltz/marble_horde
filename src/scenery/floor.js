@@ -1,11 +1,11 @@
 // The shape of the floor: checkered slabs, ramps in their own colours, and the shafts of the holes.
 import * as THREE from 'three';
 import { corner, ground, isFloor, isOverLava, isRamp, pits, size } from '../world/level.js';
+import { STOREY } from '../world/physics.js';
 import { Triangles } from './triangles.js';
 
 const SHAFT = 6; // metres the walls of a hole go down
-const [SLAB, SEEN] = [1.6, 6]; // metres: how thick a platform is, and how much you see of the one below it round the hole
-const CLIFF = 3; // metres down in one, more than any ramp
+const [SLAB, SEEN] = [1.6, 6]; // metres: how thick a platform is, and how much of the one below it lies further back than the hole
 const GAP = 6; // metres you see of the rock at either end of a bridge
 const colour = c => new THREE.Color(c);
 const [LIGHT_SIDE, DARK_SIDE] = [colour('#3a2f74'), colour('#2f2663')];
@@ -23,8 +23,8 @@ function addWayDown(faces, { x0, x1, z0, z1, y, below: [x, z] }) {
   wall(x1, z0, x1, z1, SHADED_SIDE);
   wall(x1, z1, x0, z1, LIT_SIDE);
   wall(x0, z1, x0, z0, SHADED_SIDE);
-  const [a, b, c, d] = [x0 - SEEN, x1 + SEEN, z0 - SEEN, z1 + SEEN];
-  faces.quad([a, lower, c], [a, lower, d], [b, lower, d], [b, lower, c], PLATFORM);
+  const [a, c] = [x0 - SEEN, z0 - SEEN]; // the camera looks that way, and from the front it would show under the platform
+  faces.quad([a, lower, c], [a, lower, z1], [x1, lower, z1], [x1, lower, c], PLATFORM);
 }
 
 /** @param {Triangles} faces @param {import('../../types/world').Pit} pit */
@@ -53,8 +53,12 @@ function addGap(faces, { x0, x1, z0, z1, flat }, shade) {
   else for (const z of [z0, z1]) for (let x = x0; x < x1; x++) cut(x, z, x + 1, z);
 }
 
-/** The cell in which one platform of the depths drops to the next. @param {number} i @param {number} j */
-const isCliff = (i, j) => Math.max(Math.abs(corner(i, j) - corner(i + 1, j)), Math.abs(corner(i, j) - corner(i, j + 1))) > CLIFF; // prettier-ignore
+/** Its corners' heights. Where one platform of the depths ends above the next the ground drops within a cell; you see the lower one go on, because the upper one floats. @param {number} i @param {number} j */
+function heightsOf(i, j) {
+  const heights = [corner(i, j), corner(i, j + 1), corner(i + 1, j + 1), corner(i + 1, j)];
+  const low = Math.min(...heights);
+  return Math.max(...heights) - low > STOREY ? heights.map(() => low) : heights;
+}
 
 /** The floor of the level you are on. @param {{slabs: string[], ramps: string[]}} colours two of each, by turns */
 export function floorShape(colours) {
@@ -65,15 +69,15 @@ export function floorShape(colours) {
   const rock = colour(colours.slabs[1]).multiplyScalar(0.45);
   const faces = new Triangles();
   const isOverHole = (x, z) => pits().some(p => x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1);
-  /** @returns {import('./triangles.js').Point} */
-  const at = (i, j) => [i - HALF, corner(i, j), j - HALF];
   for (let j = 0; j < N; j++) {
     for (let i = 0; i < N; i++) {
       const [x, z] = [i - HALF + 0.5, j - HALF + 0.5];
       if (!isFloor(x, z) || isOverHole(x, z)) continue;
       const odd = (Math.floor((i - HALF) / 2) + Math.floor((j - HALF) / 2)) & 1; // counted from the world's centre, like the texture, so a slab is one colour
-      const shade = isCliff(i, j) ? rock : (isRamp(x, z) ? ramps : slabs)[odd ? 0 : 1];
-      faces.quad(at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j), shade);
+      const shade = (isRamp(x, z) ? ramps : slabs)[odd ? 0 : 1];
+      const [a, b, c, d] = heightsOf(i, j);
+      const [x0, z0] = [i - HALF, j - HALF];
+      faces.quad([x0, a, z0], [x0, b, z0 + 1], [x0 + 1, c, z0 + 1], [x0 + 1, d, z0], shade);
     }
   }
   for (const p of pits().filter(pit => !pit.overLava))

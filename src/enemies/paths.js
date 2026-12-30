@@ -1,9 +1,9 @@
 // How enemies in other rooms find you: steps to the marble from every floor cell, worked out a few times a second.
 import { cellIndex, corner, isFloor, isFloorCell, isGap, size } from '../world/level.js';
+import { STOREY } from '../world/physics.js';
 
 const EVERY = 0.3; // seconds
 const UNKNOWN = -1;
-const CLIMB = 2; // metres from cell to cell: more is a ledge, and they only go down those
 
 let steps = new Int16Array(0); // per cell, UNKNOWN where the marble can't be reached
 let queue = new Int32Array(0);
@@ -42,7 +42,7 @@ function spreadFrom(start) {
     const k = queue[at];
     for (const n of [k + 1, k - 1, k + N, k - N]) {
       if (n < 0 || n >= N * N || !isFloorCell(n) || steps[n] !== UNKNOWN || isGapCell(n, N)) continue;
-      if (heightOf(k, N) - heightOf(n, N) > CLIMB) continue;
+      if (heightOf(k, N) - heightOf(n, N) > STOREY) continue; // a ledge: they only go down those
       steps[n] = steps[k] + 1;
       queue[end++] = n;
     }

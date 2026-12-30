@@ -9,6 +9,8 @@ import { STEP } from '../../src/depths/staircase.js';
 import { rocksShape } from '../../src/depths/sea.js';
 import { rimShape, rockShape } from '../../src/depths/shapes.js';
 import * as paths from '../../src/enemies/paths.js';
+import * as flight from '../../src/pickups/flight.js';
+import * as powerups from '../../src/pickups/powerups.js';
 import * as boost from '../../src/marble/boost.js';
 import { bounceOffEdges } from '../../src/marble/bumps.js';
 import { seeded } from '../../src/util.js';
@@ -42,7 +44,9 @@ test('every edge of every platform has one piece of rim, on the edge', () => {
     }
     for (const rim of level.rims()) {
       const middle = (rim.from + rim.to) / 2;
-      assert.ok(level.isFloor(...across(rim, middle, 0.5)) && !level.isFloor(...across(rim, middle, -0.5)));
+      const [inside, outside] = [across(rim, middle, 0.5), across(rim, middle, -0.9)];
+      const isWall = !level.isFloor(...outside) || level.isAbove(...outside, level.ground(...inside).h);
+      assert.ok(level.isFloor(...inside) && isWall);
     }
   }
 });
@@ -167,7 +171,7 @@ test('the rock hangs below the floor, and the rocks in the lava never reach it',
   const rock = rockShape();
   rock.computeBoundingBox();
   const lowest = Math.min(...level.rooms().map(room => room.y));
-  assert.ok(rock.boundingBox.min.y < lowest - 4 && rock.boundingBox.min.y > lowest - 8);
+  assert.ok(rock.boundingBox.min.y < lowest - 1.1 && rock.boundingBox.min.y > lowest - 3);
   const rocks = rocksShape();
   assert.ok(rocks.attributes.position.count > 200);
   assert.ok([...rocks.attributes.position.array].every(Number.isFinite));
@@ -319,6 +323,8 @@ test('every pit but the way out drops you onto the next platform, clear of holes
       const from = level.roomAt((pit.x0 + pit.x1) / 2, (pit.z0 + pit.z1) / 2);
       assert.equal(level.roomAt(x, z), from + 1);
       assert.ok(!level.nearPit(x, z, 1.5));
+      const { cx, cz } = level.rooms()[from + 1];
+      assert.ok(Math.hypot(x - cx, z - cz) < 9, 'in the middle');
     }
   }
   assert.ok(count > 40);
@@ -327,4 +333,74 @@ test('every pit but the way out drops you onto the next platform, clear of holes
   assert.equal(level.pits().at(-1).below, undefined, 'beside a platform there is only lava');
   level.enterWorld(dungeonWorld(4));
   assert.ok(level.pits().every(pit => !pit.below));
+});
+
+test('the platforms float: air under each edge, and a rim at the foot of every ledge', () => {
+  enter(10);
+  const { position } = rockShape().attributes;
+  for (const { flat, a, b, x0, x1, z0, z1 } of level.halls()) {
+    let lowest = Infinity;
+    for (let k = 0; k < position.count; k++) {
+      const [x, z] = [position.getX(k), position.getZ(k)];
+      const isHere = flat ? x === x0 && z > z0 && z < z1 : z === z0 && x > x0 && x < x1;
+      if (isHere) lowest = Math.min(lowest, position.getY(k));
+    }
+    assert.ok(lowest < a.y - 1 && lowest > b.y + 4, `${a.y - lowest} metres of rock`);
+    const foot = level.rims()[flat ? level.rimAt('x', x0 + 1, z0 + 2) : level.rimAt('z', z0 + 1, x0 + 2)];
+    assert.ok(foot.holds && foot.rm === b.id);
+  }
+});
+
+test('no stone sticks up beside a ledge: rims and rock are as high as their own platform', () => {
+  enter(10);
+  const { shape, parts } = rimShape(level.rims());
+  level.rims().forEach((rim, i) => {
+    const { y } = level.rooms()[rim.rm];
+    for (let k = parts[i].first; k < parts[i].first + parts[i].count; k++)
+      assert.ok(Math.abs(shape.attributes.position.getY(k) - y) < 1.2);
+  });
+  for (const i of breakable()) level.breakRim(i);
+  for (const pit of level.pits().filter(({ overLava }) => overLava))
+    assert.ok(level.rooms().some(room => room.y === pit.y));
+});
+
+test('breaking a rim beside a ledge leaves the next platform as it was', () => {
+  for (let seed = 0; seed < 12; seed++) {
+    enter(10, seed);
+    const half = level.size() / 2;
+    const line = Array.from({ length: level.size() }, (_, i) => i - half);
+    const cells = line.flatMap(x => line.map(z => [x, z])).filter(([x, z]) => level.isFloor(x + 0.5, z + 0.5));
+    const around = [[0, 0], [1, 0], [0, 1], [1, 1]]; // prettier-ignore
+    const corners = cells.flatMap(([x, z]) => around.map(([a, b]) => [x + half + a, z + half + b]));
+    const heights = () => corners.map(([i, j]) => level.corner(i, j));
+    const was = heights();
+    for (const i of breakable()) level.breakRim(i);
+    assert.deepEqual(heights(), was);
+  }
+});
+
+test('nothing gets up a ledge: not loot, not small marbles, not a power-up, not a blast', () => {
+  enter(10);
+  const { at } = underLedge();
+  const [[x, z], [upX, upZ]] = [at(2), at(-2)];
+  const y = level.ground(x, z).h;
+  const groundY = (a, b) => level.ground(a, b).h;
+  const upstairs = level.roomAt(upX, upZ);
+  const coin = /** @type {any} */ ({ x, z, y: y + 0.5, vx: (upX - x) * 4, vz: (upZ - z) * 4, vy: 3, t: 0 });
+  for (let i = 0; i < 90; i++)
+    flight.fly(
+      coin,
+      1 / 60,
+      1,
+      /** @type {any} */ ({ marble: { x: 999, y: 0, z: 999, fall: 0 }, you: { radius: 0.6 }, groundY }),
+    );
+  assert.notEqual(level.roomAt(coin.x, coin.z), upstairs);
+  assert.ok(level.areApart({ x, z }, { x: upX, z: upZ }) && !level.areApart({ x, z }, { x: x + 0.5, z }));
+  seeded(3, () => {
+    for (let i = 0; i < 60; i++) {
+      powerups.clearPowerups();
+      if (!powerups.appear(/** @type {any} */ ({ x, z }), { isLow: false })) continue;
+      for (const lying of powerups.views()) assert.ok(!level.isAbove(lying.x, lying.z, y));
+    }
+  });
 });

@@ -1,22 +1,27 @@
-// Where you land when you fall through a pit of the depths: on the platform below, at the foot of its ramp.
+// Where you land when you fall through a hole in a platform of the depths: in the middle of the next, among the horde.
 import { nearBox } from '../world/plan.js';
 
 /** @typedef {import('../../types/world').World} World */
 /** @typedef {import('../../types/world').Room} Room */
 
-const INSIDE = 6; // metres in from the edge
 const CLEAR = 2; // metres between you and a hole or a column
-const LOOK = [0, 3, -3, 6, -6, 9, -9]; // metres to either side, nearest first
+const [APART, FARTHEST] = [2, 8]; // metres from one place to try to the next, and from the middle to the last
+
+/** Places round the middle of a platform, nearest first. */
+const SPOTS = (() => {
+  const line = [];
+  for (let by = -FARTHEST; by <= FARTHEST; by += APART) line.push(by);
+  return line.flatMap(x => line.map(z => [x, z])).sort((p, q) => Math.hypot(...p) - Math.hypot(...q));
+})();
 
 /** @param {World} world @param {number} x @param {number} z */
 const isClear = ({ PITS, PILLARS = [] }, x, z) =>
   !PITS.some(pit => nearBox(pit, x, z, CLEAR)) && !PILLARS.some(c => Math.hypot(c.x - x, c.z - z) < c.r + CLEAR);
 
-/** @param {World} world @param {Room} from @param {Room} to @returns {number[]} x and z */
-function landing(world, from, to) {
-  const isAlongX = Math.abs(to.cx - from.cx) > Math.abs(to.cz - from.cz);
-  const spots = LOOK.map(by => (isAlongX ? [to.cx - to.hx + INSIDE, to.cz + by] : [to.cx + by, to.cz - to.hz + INSIDE])); // prettier-ignore
-  return spots.find(([x, z]) => isClear(world, x, z)) ?? spots[0];
+/** @param {World} world @param {Room} room @returns {number[]} x and z */
+function landing(world, { cx, cz }) {
+  const [x, z] = SPOTS.find(([a, b]) => isClear(world, cx + a, cz + b));
+  return [cx + x, cz + z];
 }
 
 /** The world's pits, each with the place below it. The way out leads to the next floor, as everywhere. @param {World} world */
@@ -24,6 +29,7 @@ export const joinPits = world =>
   world.PITS.map(pit => {
     if (pit.exit) return pit;
     const { rooms } = world.D;
-    const room = rooms.find(m => nearBox(pit, m.cx, m.cz, Math.max(m.hx, m.hz)));
-    return { ...pit, below: landing(world, room, rooms[room.id + 1]) };
+    const [x, z] = [(pit.x0 + pit.x1) / 2, (pit.z0 + pit.z1) / 2];
+    const room = rooms.find(m => Math.abs(m.cx - x) < m.hx && Math.abs(m.cz - z) < m.hz);
+    return { ...pit, below: landing(world, rooms[room.id + 1]) };
   });

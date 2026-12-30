@@ -1,6 +1,6 @@
 // Everything that hurts an enemy goes through `hit`, and `smash` is what happens when its health runs out.
 import { clamp, rnd } from '../util.js';
-import { enemyJoined, enemyLeft, hasRooms, inPit, isFloor } from '../world/level.js';
+import { areApart, enemyJoined, enemyLeft, hasRooms, inPit, isFloor } from '../world/level.js';
 import { dropBomb } from './attacks/bombs.js';
 import { takeHit } from './boss/boss.js';
 import { bury } from './kinds/graves.js';
@@ -137,7 +137,7 @@ function splitUp(e, game) {
  */
 export function blast({ x, z }, { radius, kill, damage }, game) {
   for (const e of roster.all()) {
-    if (e.mode || e.gone) continue;
+    if (e.mode || e.gone || areApart({ x, z }, e)) continue;
     const dx = e.x - x;
     const dz = e.z - z;
     const d = Math.hypot(dx, dz) || 0.01;

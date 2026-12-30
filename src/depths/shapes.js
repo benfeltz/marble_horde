@@ -1,13 +1,13 @@
 // The shapes of the platforms' rims and of the rock under them. The same place always gets the same shape.
 import * as THREE from 'three';
-import { corner, isFloor, inPit, size } from '../world/level.js';
+import { isFloor, inPit, roomAt, rooms, size } from '../world/level.js';
 import { Triangles } from '../scenery/triangles.js';
 
 /** @typedef {import('../../types/world').Rim} Rim */
 /** @typedef {import('../scenery/triangles.js').Point} Point */
 
 const FOOT = 0.5; // metres below the floor
-const [SHALLOW, DEEP] = [4.2, 7]; // metres the rock under a platform goes down
+const [SHALLOW, DEEP] = [1.1, 2.2]; // metres the rock under a platform goes down: thin, so there is air between it and the next
 
 const colour = c => new THREE.Color(c);
 const [ROCK, EMBERS] = [colour('#7d73a0'), colour('#d8502f')];
@@ -26,23 +26,19 @@ export function roughness(x, z) {
   return s - Math.floor(s);
 }
 
-/** The floor's height at whole metres. */
-const heightAt = (x, z) => corner(x + size() / 2, z + size() / 2);
+/** Platforms are level to their edge. The ground itself won't do: at a ledge it is as high as the platform above. @param {number} room */
+const heightOf = room => rooms()[room].y;
 
 /** One block of a rim, from and to along it. @param {Triangles} faces @param {Rim} rim @param {number[]} span @param {typeof WHOLE} kind */
 function addBlock(faces, rim, [lo, hi], kind) {
   const { shade } = kind;
   const { a, at, in: way } = rim;
-  const level = t => (a === 'x' ? heightAt(at, t) : heightAt(t, at));
+  const y = heightOf(rim.rm);
   const top = roughness(at + lo, lo - at) * kind.uneven + kind.up;
-  const y = t => {
-    const whole = Math.floor(t);
-    return level(whole) + (level(Math.ceil(t)) - level(whole)) * (t - whole);
-  };
   /** @returns {Point} */
   const point = (t, out, up) => {
     const across = at - way * out;
-    return a === 'x' ? [across, y(t) + up, t] : [t, y(t) + up, across];
+    return a === 'x' ? [across, y + up, t] : [t, y + up, across];
   };
   const wide = kind.wide * (0.85 + 0.3 * roughness(lo, at));
   const slope = kind.uneven * 0.5;
@@ -80,19 +76,22 @@ export function rockShape() {
   const isRock = (x, z) => isFloor(x, z) && !inPit(x, z)?.overLava;
   const depth = (x, z) => SHALLOW + (DEEP - SHALLOW) * roughness(x, z);
   /** From one corner of the floor to the next. */
-  const cliff = ([x0, z0], [x1, z1]) => {
+  const cliff = ([x0, z0], [x1, z1], room) => {
     /** @returns {Point} */
-    const point = (x, z, share) => [x, heightAt(x, z) - depth(x, z) * share, z];
+    const point = (x, z, share) => [x, heightOf(room) - depth(x, z) * share, z];
     const band = (from, to, shade) =>
       faces.quad(point(x0, z0, from), point(x1, z1, from), point(x1, z1, to), point(x0, z0, to), shade);
     band(0, 0.6, ROCK);
     band(0.6, 1, EMBERS);
   };
+  /** The next platform is lower, so this one's side shows there too. */
+  const ends = (x, z, room) => !isRock(x, z) || roomAt(x, z) !== room;
   for (let z = -half; z < half; z++)
     for (let x = -half; x < half; x++) {
       if (!isRock(x + 0.5, z + 0.5)) continue;
-      if (!isRock(x + 1.5, z + 0.5)) cliff([x + 1, z], [x + 1, z + 1]);
-      if (!isRock(x + 0.5, z + 1.5)) cliff([x, z + 1], [x + 1, z + 1]);
+      const room = roomAt(x + 0.5, z + 0.5);
+      if (ends(x + 1.5, z + 0.5, room)) cliff([x + 1, z], [x + 1, z + 1], room);
+      if (ends(x + 0.5, z + 1.5, room)) cliff([x, z + 1], [x + 1, z + 1], room);
     }
   return faces.geometry();
 }

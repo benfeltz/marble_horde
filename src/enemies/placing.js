@@ -26,12 +26,15 @@ function putInCorners(room, kind, count, enemy) {
   }
 }
 
+const HORDE = 8; // metres from the middle of a platform of the depths: you drop into the thick of them
+
 /** The crowd, all over the room. Deeper down more of them are big. @param {Room} room @param {number} count @param {number} floor @param {Hands['enemy']} enemy */
 function putCrowd(room, count, floor, enemy) {
+  const [wide, deep] = isOverLava() ? [HORDE, HORDE] : [room.hx - 2, room.hz - 2];
   const everyBig = Math.max(5, 10 - floor);
   for (let i = 0, tries = 0; i < count && tries < 900 && roster.all().length < FULL; tries++) {
-    const x = room.cx + rnd(2 - room.hx, room.hx - 2);
-    const z = room.cz + rnd(2 - room.hz, room.hz - 2);
+    const x = room.cx + rnd(-wide, wide);
+    const z = room.cz + rnd(-deep, deep);
     if (nearPit(x, z, 0.8)) continue;
     enemy(x, z, room, { big: i % everyBig === 4 });
     i++;

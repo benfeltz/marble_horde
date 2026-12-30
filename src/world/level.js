@@ -2,6 +2,7 @@
 // Layouts handed out are frozen: writing to one is an error. What changes while you play is asked for by room id.
 import { clamp } from '../util.js';
 import { moodOf } from './looks.js';
+import { STOREY } from './physics.js';
 
 /** @typedef {import('../../types/world').World} World */
 
@@ -146,9 +147,11 @@ export function ground(x, z) {
   return gs;
 }
 
-const STOREY = 2.5; // metres
-/** Whether the floor at a point is a storey or more above height `y`: a wall, for whoever stands below it. @param {number} x @param {number} z @param {number} y */
-export const isAbove = (x, z, y) => isFloor(x, z) && ground(x, z).h - y > STOREY;
+/** Whether the floor at a point is a storey or more above height `y`: a wall, for whoever stands below it. Only in the depths: elsewhere a steep bank is still a slope. @param {number} x @param {number} z @param {number} y */
+export const isAbove = (x, z, y) => isOverLava() && isFloor(x, z) && ground(x, z).h - y > STOREY;
+
+/** On two platforms of the depths: what goes off on one doesn't reach the other. @param {{x: number, z: number}} a @param {{x: number, z: number}} b */
+export const areApart = (a, b) => isOverLava() && roomAt(a.x, a.z) !== roomAt(b.x, b.z);
 
 /* ---------- Pits, columns and terrain ---------- */
 
@@ -197,16 +200,16 @@ export const isOverLava = () => shown.rims.length > 0;
 export const rimAt = (a, at, along) =>
   shown.rims.findIndex(r => r.a === a && Math.abs(r.at - at) < 0.1 && along >= r.from && along < r.to);
 
-/** The floor's height on a rim's line. @param {import('../../types/world').Rim} rim @param {number} along whole metres */
-const edgeHeight = ({ a, at }, along) =>
-  a === 'x' ? corner(at + HALF, along + HALF) : corner(along + HALF, at + HALF);
+/** Does a corner of the grid belong to the floor of another room? The next platform can begin right where a drop ends. @param {number} x @param {number} z @param {number} room */
+const isOfOther = (x, z, room) =>
+  [[0, 0], [-1, 0], [0, -1], [-1, -1]].some(([a, b]) => ![-1, room].includes(roomAt(x + a + 0.5, z + b + 0.5))); // prettier-ignore
 
-/** The grid goes on over a drop, so that everything can move there and fall. @param {import('../../types/world').Rim} rim @param {import('./plan.js').Box} drop */
+/** The grid goes on over a drop, as level as the platform, so that everything can move there and fall. @param {import('../../types/world').Rim} rim @param {import('./plan.js').Box} drop */
 function openGrid(rim, { x0, x1, z0, z1 }) {
   for (let z = z0; z <= z1; z++)
     for (let x = x0; x <= x1; x++) {
-      const [across, along] = rim.a === 'x' ? [x, z] : [z, x];
-      if (across !== rim.at) H[(z + HALF) * (N + 1) + x + HALF] = edgeHeight(rim, along);
+      if ((rim.a === 'x' ? x : z) !== rim.at && !isOfOther(x, z, rim.rm))
+        H[(z + HALF) * (N + 1) + x + HALF] = D.rooms[rim.rm].y;
       if (x === x1 || z === z1) continue;
       F[cellIndex(x, z)] = 1;
       RID[cellIndex(x, z)] = rim.rm;
@@ -233,7 +236,7 @@ export function breakRim(i) {
   if (!rim || rim.holds || rim.broken) return false;
   rim.broken = true;
   openGrid(rim, rim.drop);
-  PITS.push({ ...rim.drop, y: (edgeHeight(rim, rim.from) + edgeHeight(rim, rim.to)) / 2, overLava: true });
+  PITS.push({ ...rim.drop, y: D.rooms[rim.rm].y, overLava: true });
   shown = { ...shown, pits: pitsOf(PITS), rims: list(WORLD.rims, copy) };
   layouts.set(WORLD, shown);
   return true;
