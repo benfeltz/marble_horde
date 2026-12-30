@@ -7,7 +7,7 @@ const BELOW = {
   'floor.mossy': 'back.ruins',
   'floor.planks': 'back.mine',
   'floor.earth': 'back.mine',
-  'floor.basalt': 'back.forge',
+  'floor.obsidian': 'back.forge',
   'floor.slabs': 'back.sewers',
   'floor.ironbound': 'back.sewers',
   'floor.crypt': 'back.sewers',

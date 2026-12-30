@@ -40,7 +40,7 @@ with sync_playwright() as p:
     LOOK='''async()=>{await proto.assets.preload(proto.assets.group('mine'));const P=proto,out=[];P.setMode('dungeon');P.begin();for(let f=1;f<=10;f++){for(let i=0;i<9&&P.choice.open;i++)P.autoPick();P.render();out.push([P.floorId,P.PITS.some(p=>p.gap),!!P.beams,!!P.bats?.count]);P.descend()}return out}'''
     for q in ('?debug',''):
         m.evaluate("localStorage.setItem('marble-tune','{}')");m.goto(url+q);ready(m);f=m.evaluate(LOOK);mines=[i+1 for i,x in enumerate(f) if x[1]];print('mines',q,mines)
-        assert (mines in([4,5,6,10],[7,8,9,10]) and all((x[0] in('floor.planks','floor.earth','floor.basalt'))==x[1]==x[2]==x[3] for x in f)) if q else ([x[0] for x in f]==['floor.cracked']*3+['floor.flagstone']*3+['floor.mossy']*3+['floor.cracked'] and not mines and not any(x[2] or x[3] for x in f)),f
+        assert (mines in([4,5,6],[7,8,9]) and f[9][0]=='floor.obsidian' and all((x[0] in('floor.planks','floor.earth'))==x[1]==x[2]==x[3] for x in f)) if q else ([x[0] for x in f]==['floor.cracked']*3+['floor.flagstone']*3+['floor.mossy']*3+['floor.cracked'] and not mines and not any(x[2] or x[3] for x in f)),f
     assert not m.errs,m.errs
     p2=b.new_page();p2.add_init_script(TUNED(floor=9));p2.goto(url+'?debug');ready(p2)
     T('a run that skipped floors leaves no record, points, gold or hat',p2.evaluate("()=>{const P=proto,V=()=>JSON.stringify([P.SAVE.pts,P.SAVE.gold,P.SAVE.stats,P.SAVE.have]),a=V();P.setMode('dungeon');P.begin();P.gain(50);P.endRun('x');return V()===a}"),lambda v:v);p2.close()

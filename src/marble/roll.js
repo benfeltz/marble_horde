@@ -16,10 +16,10 @@ import { overFloor } from './over-floor.js';
 
 /** @typedef {import('../../types/run').Marble} Marble */
 /**
- * `fellThrough`: it fell all the way into a hole. `lost`: it is outside the level. `landedHard`, `flickedAway`: from vines, in time. `readyDouble`: the next hit counts twice.
- * @typedef {{fellThrough: (pit: any) => void, lost: () => void, landedHard: () => void, flickedAway: () => void, readyDouble: () => void}} Doing
+ * `fellThrough`: it fell all the way into a hole. `lost`: it is outside the level. `landedHard`, `flickedAway`: from vines, in time. `readyDouble`: the next hit counts twice. `rimHit`: that piece of rim cracked or broke off.
+ * @typedef {{fellThrough: (pit: any) => void, lost: () => void, landedHard: () => void, flickedAway: () => void, readyDouble: () => void, rimHit: (i: number, end: 'cracked' | 'broke') => void}} Doing
  */
-/** Metres a second, and what they change by; `turn` is how well it keeps speed in a turn, `boost` times top speed. @typedef {{top: number, accel: number, turn: number, boost: number}} Settings */
+/** Metres a second, and what they change by; `turn` is how well it keeps speed in a turn, `boost` times top speed, `smash` is how fast smashing takes. @typedef {{top: number, accel: number, turn: number, boost: number, smash: number}} Settings */
 /**
  * What the marble rolls by. `radius` grows during a run. `push`: right and up on the screen. `time`: the run's clock.
  * @typedef {{readonly radius: number, push: {readonly sx: number, readonly sy: number}, settings: Settings, time: () => number,

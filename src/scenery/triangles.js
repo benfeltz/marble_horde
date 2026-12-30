@@ -21,6 +21,11 @@ export class Triangles {
     }
   }
 
+  /** Corners so far. */
+  get count() {
+    return this.#points.length / 3;
+  }
+
   /** Corners in order round the face. @param {Point} a @param {Point} b @param {Point} c @param {Point} d @param {THREE.Color} colour */
   quad(a, b, c, d, colour) {
     this.#add(a, b, c, colour);

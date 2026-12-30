@@ -1,9 +1,10 @@
 // The marble against walls and columns: stone gives some speed back, flat walls most of it, vines throw it, webs catch it.
 import { relic } from '../pickups/relics.js';
-import { inCol, isFloor, size } from '../world/level.js';
+import { inCol, inPit, isFloor, rimAt, size, strikeRim } from '../world/level.js';
 import { COLUMN_HEIGHT } from '../world/physics.js';
 import * as sling from '../world/sling.js';
 import { springSpeed, strike, stripAt, tryThrow } from '../world/surfaces.js';
+import { spendHit } from './boost.js';
 import { loosen } from './grip.js';
 import * as afterBounce from './after-bounce.js';
 
@@ -27,7 +28,17 @@ const AXES = [
 
 /** Off the edge of the floor. True if a web caught it. @param {Marble} M @param {Rolling} now */
 export function bounceOffEdges(M, now) {
+  if (inPit(M.x, M.z)?.overLava) return stopPastRim(M, now.radius);
   return AXES.some(axis => bounceOffEdge(M, axis, now));
+}
+
+/** Past a broken rim there is no stone to hit, only the end of the grid: from there it goes straight down. @param {Marble} M @param {number} radius */
+function stopPastRim(M, radius) {
+  for (const axis of AXES) {
+    const at = touching(M, axis, Math.sign(M[axis.va]) * radius);
+    if (!isFloor(at.x, at.z)) M[axis.va] = 0;
+  }
+  return false;
 }
 
 /** Where it touches a wall that way. @param {Marble} M @param {Axis} axis @param {number} by metres */
@@ -56,11 +67,21 @@ function bounceOffEdge(M, axis, now) {
     return false;
   }
   now.feel.wall(at, off, v);
+  hitRim(rimAt(a, edgeBefore(at[a], way), M[along]), at, off, v, now);
   afterStone(v, now);
   M[a] = edgeBefore(at[a], way) - way * (radius + CLEAR);
   M[va] *= -(relic.rubber ? RUBBER : strip ? FLAT : SOFT);
   if (strip && v > 4) loosen(0.2);
   return false;
+}
+
+/** As fast as smashing takes, straight into it: that cracks a rim, and a second hit or a boost breaks it. It still throws you back, so you never fall by the hit that opens a gap. @param {number} i @param {{x: number, y: number, z: number}} at @param {{nx: number, nz: number}} off @param {number} v how fast it hit @param {Rolling} now */
+function hitRim(i, at, off, v, now) {
+  if (v < now.settings.smash) return; // a graze doesn't use the boost up
+  const end = strikeRim(i, spendHit(now.time()));
+  if (end === 'held') return;
+  now.feel.rimHit(at, off, end === 'broke');
+  now.doing.rimHit(i, end);
 }
 
 /** The line between cells it has just crossed, going `way`. @param {number} at @param {number} way */

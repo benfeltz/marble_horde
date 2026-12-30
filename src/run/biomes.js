@@ -1,11 +1,11 @@
 // Which part of the dungeon each floor of a run is in, and what that looks like. A new part after each boss, and not in the same order every run.
 import { bossTier } from '../world/boss-floors.js';
-import { MINES, SEWERS, STONES } from '../world/looks.js';
+import { DEPTHS, MINES, SEWERS, STONES } from '../world/looks.js';
 
 /** `stone`: what the upper dungeon is made of. @typedef {{kind: 'dungeon' | 'sewers' | 'mine' | 'depths', stone?: string}} Part */
 /** @typedef {{tex: string, pal?: readonly string[], dark?: boolean}} Look */
 
-const [PLANKS, EARTH, BASALT] = MINES;
+const [PLANKS, EARTH] = MINES;
 
 /** In order, the last one to the end of the run. None: the whole run is the dungeon as it was. @type {Part[]} */
 let parts = [];
@@ -35,9 +35,9 @@ export function planBiomes(wanted) {
 const partOf = floor => parts[Math.min(parts.length, Math.ceil(bossTier(floor))) - 1];
 
 /** Mines have tracks. @param {number} floor */
-export const isMineFloor = floor => ['mine', 'depths'].includes(partOf(floor)?.kind);
+export const isMineFloor = floor => partOf(floor)?.kind === 'mine';
 
-/** The depths have fire bowls. @param {number} floor */
+/** The depths are platforms over lava. @param {number} floor */
 export const isDepthsFloor = floor => partOf(floor)?.kind === 'depths';
 
 /** What to change on a floor's level, its arena and its downhill, if anything. @param {number} floor @returns {Look | null} */
@@ -46,6 +46,6 @@ export function lookOf(floor) {
   if (!part) return null;
   if (part.kind === 'dungeon') return { tex: part.stone };
   if (part.kind === 'sewers') return SEWERS[(floor - 1) % SEWERS.length];
-  if (part.kind === 'depths') return BASALT;
+  if (part.kind === 'depths') return DEPTHS;
   return floor % 2 ? EARTH : PLANKS;
 }

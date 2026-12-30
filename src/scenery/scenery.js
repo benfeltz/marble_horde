@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { BowlArt, lampOf } from '../bowls/art.js';
 import { PadArt } from '../downhill/pad-art.js';
 import { RailArt } from '../rails/art.js';
-import { bowls, colours, isBare, isDark, mood, pits, stone } from '../world/level.js';
+import { colours, isBare, isDark, isOverLava, mood, pits, stone } from '../world/level.js';
 import { Backdrop, pictureFor } from './backdrop.js';
 import { Bats } from './bats.js';
 import { Beams } from './beams.js';
@@ -21,6 +21,9 @@ import { TerrainArt } from './terrain-art.js';
 import { Torches, burning } from './torches.js';
 import { wallShape } from './walls.js';
 import { Vaults } from '../sewers/vaults.js';
+import { RimArt } from '../depths/rim-art.js';
+import { Sea } from '../depths/sea.js';
+import { rockShape } from '../depths/shapes.js';
 import { WaterArt } from '../sewers/water-art.js';
 import { isMine } from '../world/looks.js';
 import { tallPieces, wallHeights } from '../world/walls.js';
@@ -67,6 +70,8 @@ export class Scenery {
     this.braziers = new Braziers({ scene, assets });
     this.rails = new RailArt({ scene, groundY });
     this.bowls = new BowlArt({ scene, assets, groundY });
+    this.sea = new Sea({ scene, assets });
+    this.rim = new RimArt({ scene, material: this.#stone.material });
   }
 
   /** The id of this level's stone. */
@@ -99,7 +104,8 @@ export class Scenery {
     this.#floor = this.#replace(this.#floor, floorShape({ slabs: [slab, otherSlab], ramps: [ramp, otherRamp] }));
     const heights = wallHeights();
     this.#pieces = isBare() ? [] : tallPieces(heights);
-    this.#walls = this.#replace(this.#walls, wallShape(heights, { side, slab }));
+    this.#walls = this.#replace(this.#walls, isOverLava() ? rockShape() : wallShape(heights, { side, slab }));
+    this.rim.build();
     this.#walls.castShadow = true;
     this.#floor.visible = this.#walls.visible = !isBare();
     this.gate.hang(wantsGate, this.#pieces);
@@ -119,15 +125,15 @@ export class Scenery {
     this.columns.build(this.#stoneId);
     const fires = this.braziers.place();
     this.#lamps = [...this.torches.hang(this.#pieces), ...fires, ...this.bowls.place()];
-    this.#stone.light(this.#floor, this.#lamps);
-    this.#stone.light(this.#walls, this.#lamps);
+    for (const mesh of this.#lit()) this.#stone.light(mesh, this.#lamps);
+    this.sea.fill();
     this.terrain.dress();
     this.mushrooms.plant();
     this.water.lay();
     this.vaults.build();
     if (isMine(this.#stoneId)) this.#fetch('mine');
     if (isDark()) this.#fetch('dark');
-    if (bowls().length) this.#fetch('depths');
+    if (isOverLava()) this.#fetch('depths');
   }
 
   /** What only some parts of the dungeon have isn't in the first download. @param {'mine' | 'dark' | 'depths'} group */
@@ -140,12 +146,16 @@ export class Scenery {
     });
   }
 
+  /** All that is made of the level's stone. */
+  #lit() {
+    return [this.#floor, this.#walls, this.rim.mesh].filter(mesh => !!mesh);
+  }
+
   /** A fire bowl was lit: its light falls on the stone round it. @param {import('../bowls/bowls.js').Bowl} bowl */
   lightBowl(bowl) {
     const lamp = lampOf(bowl, this.#groundY(bowl.x, bowl.z));
     const k = this.#lamps.push(lamp) - 1;
-    this.#stone.brighten(this.#floor, lamp, k);
-    this.#stone.brighten(this.#walls, lamp, k);
+    for (const mesh of this.#lit()) this.#stone.brighten(mesh, lamp, k);
   }
 
   /** How bright an enemy is drawn where it stands, up to 1. @param {{x: number, z: number}} marble @returns {(at: {x: number, z: number}) => number} */
@@ -181,6 +191,8 @@ export class Scenery {
     this.mushrooms.draw(time, camera.quaternion);
     this.water.draw(calm ? 0 : time, marble);
     this.vaults.draw(time, marble);
+    this.sea.draw(calm ? 0 : time, marble);
+    this.rim.draw(time);
     this.pads.draw(time);
     this.rails.draw(time);
     this.bowls.draw(time, camera.quaternion, calm);

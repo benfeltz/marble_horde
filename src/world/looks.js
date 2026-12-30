@@ -9,12 +9,11 @@ export const PALETTES = [
   ['#c9a6ff', '#f5ecff', '#dcc6ff', '#6b46b8', '#ffab2e', '#ffc661'],
 ].map(p => Object.freeze(p));
 
-/** The mines' floors, and the colours that go with each: wood and earth above, black rock over the lava below. In the same order as PALETTES, but the two tiles are almost alike: a checker shows through floors that aren't square slabs. */
+/** The mines' floors, and the colours that go with each: wood and earth. In the same order as PALETTES, but the two tiles are almost alike: a checker shows through floors that aren't square slabs. */
 export const MINES = Object.freeze(
   [
     { tex: 'floor.planks', pal: ['#2b1d18', '#e8bd8a', '#e1b581', '#6b4a32', '#ffab2e', '#ffc661'] },
     { tex: 'floor.earth', pal: ['#2b1d18', '#d9b48c', '#d5af87', '#5f4636', '#ffab2e', '#ffc661'] },
-    { tex: 'floor.basalt', pal: ['#3a1410', '#a79fb5', '#a39bb1', '#3d3148', '#ffab2e', '#ffc661'] },
   ].map(({ tex, pal }) => Object.freeze({ tex, pal: Object.freeze(pal) })),
 );
 
@@ -29,6 +28,12 @@ export const SEWERS = Object.freeze(
     { tex: 'floor.crypt', pal: ['#10182b', '#a9c4cf', '#a2bdc9', '#34505e', '#ffab2e', '#ffc661'] },
   ].map(({ tex, pal }) => Object.freeze({ tex, pal: Object.freeze(pal), dark: true })),
 );
+
+/** The depths: obsidian over lava. Cool colours, because everything that burns there is warm. */
+export const DEPTHS = Object.freeze({
+  tex: 'floor.obsidian',
+  pal: Object.freeze(['#2a0d0c', '#8b7d92', '#86788d', '#4c4258', '#7a6e88', '#87799a']),
+});
 
 /** How a level is lit. Without its fires, 1 for the upper dungeon: `air` lights everything solid, `below` the view into the void, `timber` the wood on the walls, `fittings` the iron on a sewer's walls, `columns` the painted columns, `figures` enemies away from any light. Its fires: one of every `torchOf` places for a torch has one, and at most `braziers` a room.
  * @typedef {{air: number, below: number, timber: number, fittings: number, columns: number, figures: number, torchOf: number, braziers: number}} Mood */
@@ -67,5 +72,18 @@ const DARK = Object.freeze({
   braziers: 0,
 });
 
+/** No torches: the lava below, and the bowls you light. @type {Readonly<Mood>} */
+const DEEP = Object.freeze({
+  air: 0.42,
+  below: 0.8,
+  timber: 1,
+  fittings: 1,
+  columns: 0.8,
+  figures: 0.5,
+  torchOf: 3,
+  braziers: 0,
+});
+
 /** @param {string} stone @param {boolean} [isDark] the sewers */
-export const moodOf = (stone, isDark = false) => (isMine(stone) ? MINE : isDark ? DARK : BRIGHT);
+export const moodOf = (stone, isDark = false) =>
+  stone === DEPTHS.tex ? DEEP : isMine(stone) ? MINE : isDark ? DARK : BRIGHT;

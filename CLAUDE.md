@@ -52,6 +52,7 @@ src/
   downhill/      the race after a boss, and the daily
   bowls/         the depths' fire bowls
   sewers/        running water and the vaults over the tunnels there
+  depths/        platforms over lava, and their rims that break
   duel/          one rival marble on a platform over lava
   lesson/        a new player's first room
   input/         tilt, finger and keys, all turned into one push

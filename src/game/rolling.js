@@ -14,8 +14,10 @@ import { save } from '../save.js';
 import { say } from '../screen/message.js';
 import { shakeTo } from '../screen/shake.js';
 import { skill } from '../skills/levels.js';
+import { sfx, thump } from '../sound/play.js';
 import { isTuning, tuning } from '../tuning.js';
 import { isBossFloor } from '../world/boss-floors.js';
+import { isOverLava } from '../world/level.js';
 import * as sling from '../world/sling.js';
 import { gainLevels } from './collecting.js';
 import { commit, leaveDen } from './den.js';
@@ -27,7 +29,7 @@ import { burst, game } from './game.js';
 import { putDown } from './place.js';
 import { refreshBoard } from './report.js';
 import { begin } from './starting.js';
-import { feel } from './stage.js';
+import { feel, scenery } from './stage.js';
 
 /** The way down. */
 function throughExit() {
@@ -49,12 +51,14 @@ function fellThrough(pit) {
     say('Pit! +2 seconds');
     return putDown();
   }
+  const isLava = isOverLava();
+  if (isLava) sfx('sizzle', 0.9) || thump(180, 0.5, 0.6);
   putDown();
   if (isTuning()) return;
   const isLast = loseHeart();
   commit();
   shakeTo(0.6);
-  say('Mind the pit');
+  if (!isLava) say('Mind the pit'); // lava is heard
   refreshBoard();
   if (isLast) runOut();
 }
@@ -73,7 +77,14 @@ export const rolling = {
   time: () => run.time,
   groundY,
   feel,
-  doing: { fellThrough, lost: putDown, landedHard, flickedAway: stretchCombo, readyDouble },
+  doing: {
+    fellThrough,
+    lost: putDown,
+    landedHard,
+    flickedAway: stretchCombo,
+    readyDouble,
+    rimHit: (i, end) => (end === 'broke' ? scenery.rim.drop(i, run.time) : scenery.rim.crack(i)),
+  },
 };
 
 /** Paused, or choosing a card: then nothing you press may play the game. */

@@ -33,6 +33,7 @@ Each kind of terrain always does the same thing, so a player learns it once and 
 | **Track bridges** (mine) | The only way over a corridor without a floor. Head for one and it catches you; it holds you until you are over, whatever hits you | Can't cross: they wait, or get thrown in |
 | **Minecarts** (mine) | Ram one and it shoots along its track; it never hurts you | Bowled over, all of them |
 | **Fire bowls** (depths) | Roll over one at speed and it flares up and lights its part of the room for good; slowly, nothing happens. It never blocks or slows you | Thrown and burned by the flare. Away from the light they are hard to see, but what they are about to do is always marked brightly |
+| **Rims** (depths) | Low stone round every platform that bounces you back. A hit at smashing speed cracks a piece, which then glows; the next one breaks it off, and a boost does so at once. Every hit still throws you back, so a drop is always one you made yourself. Falling in costs the same as a pit. Dark, thick rims hold: along bridges, beside them, and round a boss | Pushed or thrown through the gap, they are gone |
 | **Running water** (sewers) | Sweeps you along, past top speed and round its bends, from an outlet in the wall to a drain; push against it and it gives way | Drift with it |
 | **Tunnels** (sewers) | A vault over a corridor. Narrow and round. It opens when you come near or an enemy is in it, so nothing is hidden from you | Nothing |
 | **Flat walls** (brass edging) | Give most of your speed back | Hurt when thrown into them |

@@ -1,6 +1,6 @@
 // The shape of the floor: checkered slabs, ramps in their own colours, and the shafts of the holes.
 import * as THREE from 'three';
-import { corner, isFloor, isRamp, pits, size } from '../world/level.js';
+import { corner, isFloor, isOverLava, isRamp, pits, size } from '../world/level.js';
 import { Triangles } from './triangles.js';
 
 const SHAFT = 6; // metres the walls of a hole go down
@@ -8,6 +8,8 @@ const GAP = 6; // metres you see of the rock at either end of a bridge
 const colour = c => new THREE.Color(c);
 const [LIGHT_SIDE, DARK_SIDE] = [colour('#3a2f74'), colour('#2f2663')];
 const [EXIT_GLOW, BOTTOM] = [colour('#ff7a1a'), colour('#1f1a45')];
+const LAVA = colour('#ff3d12');
+const COLD_GLOW = colour('#7fe3ff'); // over lava, the way out must look nothing like it
 
 /** @param {Triangles} faces @param {import('../../types/world').Pit} pit */
 function addHole(faces, { x0, x1, z0, z1, y, exit }) {
@@ -20,7 +22,9 @@ function addHole(faces, { x0, x1, z0, z1, y, exit }) {
   side(d, a, DARK_SIDE);
   /** @returns {import('./triangles.js').Point} */
   const bottom = ([x, , z]) => [x, y - SHAFT + 0.1, z];
-  faces.quad(bottom(a), bottom(d), bottom(c), bottom(b), exit ? EXIT_GLOW : BOTTOM);
+  const [below, wayOut] = isOverLava() ? [LAVA, COLD_GLOW] : [BOTTOM, EXIT_GLOW];
+  const glow = exit ? wayOut : below;
+  faces.quad(bottom(a), bottom(d), bottom(c), bottom(b), glow);
 }
 
 /** A corridor's missing floor: the cut ends of the corridor on either side, and nothing in between. @param {Triangles} faces @param {import('../../types/world').Pit} pit @param {THREE.Color} shade */
@@ -53,6 +57,6 @@ export function floorShape(colours) {
     }
   }
   const rock = colour(colours.slabs[1]).multiplyScalar(0.45);
-  for (const p of pits()) p.gap ? addGap(faces, p, rock) : addHole(faces, p);
+  for (const p of pits().filter(pit => !pit.overLava)) p.gap ? addGap(faces, p, rock) : addHole(faces, p);
   return faces.geometry();
 }

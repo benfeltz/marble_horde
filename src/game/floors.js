@@ -1,6 +1,6 @@
 // Playing a floor of the dungeon: going down, rooms that wake and are cleared, the way out, and chests.
 import * as den from '../den/visit.js';
-import { placeBowls } from '../bowls/placing.js';
+import { depthsWorld } from '../depths/platforms.js';
 import { digSewers } from '../sewers/placing.js';
 import * as race from '../downhill/race.js';
 import { resetPaths, stepPaths } from '../enemies/paths.js';
@@ -37,9 +37,9 @@ import { offerRelics } from './upgrades.js';
 
 /** @typedef {import('../../types/world').Room} Room */
 
-/** A new player's first floor starts with straw dummies to try things on. Not in a mine, where the rails would catch you. */
+/** A new player's first floor starts with straw dummies to try things on. Not in a mine, where the rails would catch you, or over lava. */
 function teach() {
-  if (isMineFloor(run.floor)) return;
+  if (isMineFloor(run.floor) || isDepthsFloor(run.floor)) return;
   const room = isWanted(run, save, tuning.lesson > 0) && lesson.begin(steering.isTilting());
   if (!room) return;
   const straw = { dummy: true, raised: true, sk: false, sp: 0, hp: 0.5, mhp: 0.5, s: 1.1 };
@@ -63,12 +63,12 @@ function fill() {
 
 /** A new floor as this part of the dungeon has it. @returns {import('../../types/world').World} */
 function layFloor() {
+  if (isDepthsFloor(run.floor)) return depthsWorld(run.floor);
   const look = lookOf(run.floor);
   const isSewer = !!look?.dark;
   const plan = isMineFloor(run.floor) ? mineWorld(run.floor) : dungeonWorld(run.floor, { hasPipes: isSewer });
   const world = { ...plan, ...look };
-  if (isSewer) return { ...world, ...digSewers(world) };
-  return isDepthsFloor(run.floor) ? { ...world, bowls: placeBowls(world) } : world;
+  return isSewer ? { ...world, ...digSewers(world) } : world;
 }
 
 /** Load what only that part of the dungeon has. @param {number} floor */
