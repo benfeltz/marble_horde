@@ -11,7 +11,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(channel='chrome',args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox','--mute-audio'])
     pg=b.new_page(viewport={'width':390,'height':780});errs=[];pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:errs.append(m.text) if '[sound]' in m.text or '[assets]' in m.text else None)
     pg.add_init_script("window.__manual=true;localStorage.setItem('marble-tune','{\"upper\":0,\"mines\":0,\"dark\":0,\"depths\":0}')");pg.goto(serve()+'?debug');ready(pg);ev=pg.evaluate
-    now=lambda id:(ev('()=>proto.render()'),pg.wait_for_function('id=>{proto.render();return (proto.snd.now?.id??null)===id}',arg=id,timeout=8000))
+    now=lambda id:(ev('()=>proto.render()'),pg.wait_for_function('id=>{proto.render();return (proto.snd.now?.id.replace(/\\d$/,"")??null)===id}',arg=id,timeout=8000))
     assert ev('()=>proto.snd.ac===null'),'silent until the first tap'
     pg.click('#mArena');pg.click('#mDungeon');now('music.menu');print('menu music after a tap');pg.screenshot(path='shots/sound.png')
     # the file must sound the same just after the loop ends as it does where the loop starts, or you'd hear a click

@@ -51,9 +51,9 @@
 | `floor.cracked`, `floor.flagstone`, `floor.mossy` | dungeon floors 1-3, 4-6, 7-9, then round again (`STONES`) | same rules; `"tile": 8` makes one copy cover 8x8 units. Slabs 2 units wide line up with the checker |
 | `sfx.*` | one per event; search `src/` for `sfx('name'` | must be in `core`. A missing one falls back to a beep |
 | `floor.slabs`, `floor.ironbound`, `floor.crypt` | the sewers (`SEWERS` in `src/world/looks.js`) | as for the mines, below |
-| `floor.planks`, `floor.earth`, `floor.obsidian` | the mines and the depths (`MINES` and `DEPTHS` in `src/world/looks.js`) | same rules. `scripts/floor-picture.py` makes a generated picture seamless, bright and nearly colourless. Paint nothing that seems to stick up: the player would steer round it |
+| `floor.planks`, `floor.earth`, `floor.obsidian` | the mines and the depths (`MINES` and `DEPTHS` in `src/world/looks.js`; every other floor of the depths has the duel's `floor.flagstone`) | same rules. `scripts/floor-picture.py` makes a generated picture seamless, bright and nearly colourless. Paint nothing that seems to stick up: the player would steer round it |
 | `music.menu`, `.crystal`, `.forge`, `.ruins`, `.boss` | menu, floors 1-3, 4-6, 7-9, boss fights (`pickMusic`) | `loop` is the loop length in seconds, printed by `scripts/make-sounds.py` |
-| `music.dungeon`, `.mines`, `.sewers`, `.depths`, `.duel` | the parts of a run and the final duel (`musicFor`) | the same |
+| `music.dungeon`, `.mines`, `.sewers`, `.depths`, `.duel` | the parts of a run and the final duel (`musicFor`) | the same. Each has a second track, `music.dungeon2` and so on. For another, add it to `TAKES` in `src/sound/takes.js` |
 
 Other ids need a line of code in `useArt()` first.
 
