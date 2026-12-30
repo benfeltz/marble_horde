@@ -6,7 +6,7 @@ import { inCol } from '../../world/level.js';
 /** @typedef {import('../../../types/world').Room} Room */
 
 const BODY = 1.5; // metres from its middle that touch a column
-const CLEAR = 1.52; // where it stands after that, just free of it
+const FREE = 0.02; // metres it keeps from one after that
 
 /** @param {Boss} e @param {string} state @param {number} seconds */
 export function begin(e, state, seconds) {
@@ -30,7 +30,7 @@ export function clearOf(x, z, body = BODY) {
   if (!c) return null;
   const l = Math.hypot(x - c.x, z - c.z) || 0.01;
   const [nx, nz] = [(x - c.x) / l, (z - c.z) / l];
-  const out = c.r + body + CLEAR - BODY;
+  const out = c.r + (body + FREE);
   return { x: c.x + nx * out, z: c.z + nz * out, nx, nz };
 }
 

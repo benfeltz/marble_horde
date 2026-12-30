@@ -24,8 +24,9 @@ beforeEach(() => {
   enemies = [];
   game = {
     marble: { x: 8, y: 0.6, z: 3, vx: 0, vz: 0, fall: 0 },
-    you: { radius: 0.6 }, hurts: 0, fast: false,
+    you: { radius: 0.6, smashSpeed: 5.5 }, hurts: 0, fast: false,
     isFast: () => game.fast,
+    speed: () => (game.fast ? 6 : 5),
     isRushing: () => false,
     isShielded: () => false,
     isImmune: () => game.hurts > 0,
@@ -134,6 +135,23 @@ test('its skull hurts you once, unless you are fast enough to send it back, whic
     return [game.hurts, e.tm > 1.5];
   };
   assert.deepEqual([meet(false), meet(true)], [[1, false], [0, true]]); // prettier-ignore
+});
+
+test('the skull rolls over the ground where it is, not where its owner stands', () => {
+  const flat = game.groundY;
+  game.groundY = x => (x > 0 ? 3 : 0);
+  const e = boss({ move: 'throw' }, { x: -4 });
+  Object.assign(game.marble, { x: 8, y: 0.6, z: -4 }); // far below it: the skull goes by overhead
+  Object.assign(game, { hurts: 0, fast: false });
+  untilIn(e, 'thrown');
+  const heights = new Set();
+  fight(e, 9, () => {
+    if (e.skull) heights.add(e.skull.y);
+    return e.st === 'dizzy';
+  });
+  Object.assign(game, { groundY: flat });
+  Object.assign(game.marble, { x: 8, y: 0.6, z: 3 });
+  assert.deepEqual([[...heights].sort(), game.hurts], [[0, 3], 0]);
 });
 
 test('the wave carries you along but never hurts you, and warns before it rises', () => {
