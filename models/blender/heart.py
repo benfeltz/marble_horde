@@ -3,7 +3,7 @@ import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 
 DEEP, FIRE, GOLD, PALE, ROCK, ROCK_HI, RIM = map(rgb, ('#e02c08', '#ff6a10', '#ffb01f', '#fff0a0', '#1d1218', '#54383c', '#ff5a14')); m = Model()
-AROUND, IN, SIZE, THICK = 60, 12, .0245, .25
+AROUND, IN, SIZE, THICK = 60, 12, .0225, .23
 PLATES, CRACK = 40, .028          # pieces of crust on both sides together, and how wide the lava between them is
 rnd = random.Random(11)
 def edge(t, k=1):
@@ -27,22 +27,31 @@ for s in (-1, 1):
             mid = sum(q, Vector()) / len(q); away, _ = crust(mid); hot = smooth(0, CRACK, away)
             m.paint = 'ember'; m.add(q if s > 0 else q[::-1], [tuple(range(len(q)))], lambda n, p: mix(mix(PALE, GOLD, smooth(0, .012, crust(p)[0])), mix(FIRE, DEEP, hot), smooth(.004, CRACK, crust(p)[0])))
 # the plates: every one its own piece of rock, lifted off the lava, its edges lit by it
+OUTLINE = [(i / 360 * TAU, *edge(i / 360 * TAU)) for i in range(360)]
+def onto(p, s):
+    """The point of the lava under p, and the way out from there. s: which side of the heart."""
+    flat = Vector((p.x, p.z)); t, far = max(((t, Vector((x, z)).normalized().dot(flat.normalized())) for t, x, z in OUTLINE), key=lambda o: o[1]); k = min(.97, flat.length / Vector(edge(t)).length); q = skin(t, k, s)
+    n = (skin(t + .01, k, s) - skin(t - .01, k, s)).cross(skin(t, k + .01, s) - skin(t, k - .01, s)).normalized(); return q, n if n.y * s > 0 else -n
+def above(p, s, h): q, n = onto(p, s); return q + n * h
+def facet(ps, colour, out):
+    """A flat piece that faces out."""
+    m.add(ps if (ps[1] - ps[0]).cross(ps[2] - ps[0]).dot(out) > 0 else ps[::-1], [tuple(range(len(ps)))], colour)
 m.paint = ''
+SIDES = 9
 for i, c in enumerate(seeds):
-    out = Vector((c.x * .35, c.y * 1.6, c.z * .35)).normalized(); side = out.cross(Vector((.13, .2, 1))).normalized(); up = side.cross(out); s = 1 if c.y >= 0 else -1
+    s = 1 if c.y >= 0 else -1; _, out = onto(c, s); side = out.cross(Vector((.13, .2, 1))).normalized(); up = side.cross(out)
     if c.z > .17 and rnd.random() < .45: continue        # burst open towards the top, where the flames come out
-    rim, n = [], 9
-    for k in range(n):
-        a = k / n * TAU; way = side * math.cos(a) + up * math.sin(a); far = .015
+    rim = []
+    for k in range(SIDES):
+        a = k / SIDES * TAU; way = side * math.cos(a) + up * math.sin(a); far = .015
         while far < .2 and crust(c + way * far)[1] == i and crust(c + way * far)[0] > CRACK * .5: far += .006
-        rim.append((c + way * far * rnd.uniform(.88, 1)))
-    lift = rnd.uniform(.022, .036)
-    def on(p, h):
-        """Down on the lava, then h above it."""
-        t = min((abs((Vector(edge(u / 90 * TAU)).normalized() - Vector((p.x, p.z)).normalized()).length), u) for u in range(90))[1] / 90 * TAU; e = Vector(edge(t)).length; k = min(.97, Vector((p.x, p.z)).length / e); return skin(t, k, s) + out * h
-    low, high = [on(p, -.012) for p in rim], [on(c.lerp(p, .84), lift) for p in rim]; tone = rnd.random() * .5
-    a, b, d = high[0], high[1], on(c, lift * 1.25); turn = 1 if (b - a).cross(d - a).dot(out) > 0 else -1
-    for k in range(n):
-        j = (k + 1) % n; quad = [low[k], low[j], high[j], high[k]]; m.add(quad, [(0, 1, 2, 3)[::turn]], lambda q, p: RIM if q < 2 else mix(ROCK, ROCK_HI, tone))
-        m.add([high[k], high[j], on(c, lift * 1.25)], [(0, 1, 2)[::turn]], mix(ROCK, ROCK_HI, tone + .35 * (.5 + .5 * math.sin(k * 2.1 + i))))
+        rim.append(c + way * far * rnd.uniform(.88, 1))
+    lift = rnd.uniform(.026, .038); tone = rnd.random() * .5; top = above(c, s, lift * 1.2)
+    low, high, inner = [above(p, s, -.012) for p in rim], [above(c.lerp(p, .84), s, lift) for p in rim], [above(c.lerp(p, .45), s, lift * 1.15) for p in rim]
+    for k in range(SIDES):
+        j = (k + 1) % SIDES; shade = mix(ROCK, ROCK_HI, tone + .35 * (.5 + .5 * math.sin(k * 2.1 + i))); edgeways = (rim[k] + rim[j]) / 2 - c
+        lit = {tuple(low[k]), tuple(low[j])}
+        facet([low[k], low[j], high[j], high[k]], lambda q, p: RIM if tuple(p) in lit else mix(ROCK, ROCK_HI, tone), edgeways.normalized() + out * .3)
+        _, there = onto((c.lerp(rim[k], .65) + c.lerp(rim[j], .65)) / 2, s)        # a plate may bend round the edge
+        facet([high[k], high[j], inner[j]], shade, there); facet([high[k], inner[j], inner[k]], shade, there); facet([inner[k], inner[j], top], shade, out)
 m.save('heart', sharp=24)

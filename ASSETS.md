@@ -74,7 +74,7 @@ Things the marble wears are not listed here: they come in packs, see `PACKS.md`.
 - `sounds/*.m4a`: generated with Seed Audio 1.5 (`bytedance-seed/seed-audio-1-5`) through OpenRouter, December 2026, then trimmed, levelled and
   looped with `scripts/make-sounds.py`. `slam` and `chest` are older starter sounds.
 - Record where each file came from here. What each service and library asks of us is in `LICENSING.md`; read it before using a new one. Most files are made by `scripts/make-starter-*`.
-- `packs/classic/`: every mesh is our own, with no outside licence. The hats, bands, collar and banner pole are built by the scripts of the same name in `models/blender/` (`npm run models`); the small moving pieces and what goes inside the marble by `scripts/make-classic-pack.mjs`.
+- `packs/classic/`: every mesh is our own, with no outside licence. The hats, bands, collar, banner pole and the Heart are built by the scripts of the same name in `models/blender/` (`npm run models`); the small moving pieces and what else goes inside the marble by `scripts/make-classic-pack.mjs`.
   The cloth pictures (`.webp`) were made with Gemini Nano Banana 3 (`google/gemini-nano-banana-3`) through OpenRouter.
   Up to build 518564 the hats, bands, collar and pole were generated with Tencent Hunyuan3D 3.6; none of those are left.
 - `textures/title.webp`: the opening page picture, set in the page's CSS rather than the manifest. Same source as the next line.

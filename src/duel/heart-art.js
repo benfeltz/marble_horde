@@ -6,7 +6,7 @@ import { ground } from '../world/level.js';
 import { HEART, heart } from './heart.js';
 
 const BLAZE = new THREE.Color('#ff5a1e'); // out here it lights up the dark; inside a marble the glass does that
-const BIG = 3.6; // times as big as inside a marble
+const BIG = 3.9; // times as big as inside a marble
 const [FACING, LEANS] = [Math.PI / 4, 0.6]; // radians, towards the camera, which never turns
 const POOL = 9; // metres across
 const [FRAMES, A_SECOND] = [4, 9]; // pictures of the flames, and how many it shows

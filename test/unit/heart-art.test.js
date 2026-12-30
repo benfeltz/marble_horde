@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import * as THREE from 'three';
 import { HeartArt } from '../../src/duel/heart-art.js';
-import { bringHeart, resetHeart } from '../../src/duel/heart.js';
+import { bringHeart, heart as heartAt, resetHeart } from '../../src/duel/heart.js';
 import { denWorld } from '../../src/world/arena.js';
 import * as level from '../../src/world/level.js';
 
-const FACING = new THREE.Quaternion();
+const FACING = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.9, Math.PI / 4, 0, 'YXZ')); // about how the game looks down
 
 /** @param {boolean} hasPicture */
 async function made(hasPicture) {
@@ -35,9 +35,17 @@ test('it shows only while it waits for you, with one fire behind it', async () =
   assert.equal(heart.visible, true);
   assert.equal(fires.length, 1);
   assert.equal(fires[0].count, 3);
+  const towardsYou = new THREE.Vector3(0, 0, 1).applyQuaternion(FACING);
   const at = new THREE.Matrix4();
-  fires[0].getMatrixAt(0, at);
-  assert.ok(at.elements[14] < 0, 'behind the stone, as the camera sees it');
+  for (const time of [1, 7.3, 60]) {
+    art.draw(time, FACING);
+    for (let i = 0; i < 3; i++) {
+      fires[0].getMatrixAt(i, at);
+      const from = new THREE.Vector3().setFromMatrixPosition(at).sub(heartAt);
+      assert.ok(from.dot(towardsYou) < -0.5, 'behind the stone, as the camera sees it');
+      assert.ok(fires[0].geometry.attributes.cell.getX(i) < 4, 'one of the four pictures');
+    }
+  }
 });
 
 test('without the picture of the flames there is still a heart', async () => {

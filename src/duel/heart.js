@@ -5,7 +5,7 @@ import { ground } from '../world/level.js';
 export const HEART = 'heart'; // the item it becomes, by id
 const FALLS = 1.8; // seconds
 const FROM = 9; // metres above the floor
-const FLOATS = 1.1;
+const FLOATS = 1.55; // to its middle: its tip just clears the floor
 const REACH = 1.5; // metres from its middle to yours
 
 /** `age`: seconds since it appeared. */
