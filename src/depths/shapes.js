@@ -17,6 +17,9 @@ const WHOLE = { wide: 0.7, up: 0.8, uneven: 0.12, long: 2, gap: 0, shade: colour
 /** One that breaks is low, light and in pieces. */
 const LOOSE = { wide: 0.5, up: 0.4, uneven: 0.22, long: 1.35, gap: 0.09, shade: colour('#c4bbdf') };
 
+/** One that is cracked glows: brighter than white, because the platforms are dark. */
+export const CRACKED = new THREE.Color(4, 1.05, 0.28);
+
 /** Between 0 and 1. @param {number} x @param {number} z */
 export function roughness(x, z) {
   const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453;
@@ -61,7 +64,7 @@ export function rimShape(rims) {
   const parts = rims.map(rim => {
     const first = faces.count;
     if (rim.broken) return { first, count: 0 };
-    const kind = rim.holds ? WHOLE : LOOSE;
+    const kind = rim.holds ? WHOLE : rim.cracked ? { ...LOOSE, shade: CRACKED } : LOOSE;
     const n = Math.max(1, Math.round((rim.to - rim.from) / kind.long));
     const cut = k => rim.from + ((rim.to - rim.from) * k) / n;
     for (let k = 0; k < n; k++) addBlock(faces, rim, [cut(k), cut(k + 1)], kind);

@@ -83,7 +83,7 @@ export const rolling = {
     landedHard,
     flickedAway: stretchCombo,
     readyDouble,
-    brokeRim: i => scenery.rim.drop(i, run.time),
+    rimHit: (i, end) => (end === 'broke' ? scenery.rim.drop(i, run.time) : scenery.rim.crack(i)),
   },
 };
 

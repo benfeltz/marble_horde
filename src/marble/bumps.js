@@ -1,6 +1,6 @@
 // The marble against walls and columns: stone gives some speed back, flat walls most of it, vines throw it, webs catch it.
 import { relic } from '../pickups/relics.js';
-import { breakRim, inCol, inPit, isFloor, rimAt, size } from '../world/level.js';
+import { inCol, inPit, isFloor, rimAt, size, strikeRim } from '../world/level.js';
 import { COLUMN_HEIGHT } from '../world/physics.js';
 import * as sling from '../world/sling.js';
 import { springSpeed, strike, stripAt, tryThrow } from '../world/surfaces.js';
@@ -16,7 +16,6 @@ const MOST = 1.35; // of top speed: two vines can't pump you up for ever. How ha
 const SOFT = 0.6; // of its speed back, off a banked edge
 const FLAT = 0.85; // off a flat wall
 const RUBBER = 0.95;
-const BREAKS = 8; // metres a second straight into a rim: less is a graze
 
 const speedOf = M => Math.hypot(M.vx, M.vy, M.vz);
 
@@ -76,11 +75,13 @@ function bounceOffEdge(M, axis, now) {
   return false;
 }
 
-/** Only a boost breaks a piece of rim. It still throws you back, so you never fall by the hit that opens a gap. @param {number} i @param {{x: number, y: number, z: number}} at @param {{nx: number, nz: number}} off @param {number} v how fast it hit @param {Rolling} now */
+/** As fast as smashing takes, straight into it: that cracks a rim, and a second hit or a boost breaks it. It still throws you back, so you never fall by the hit that opens a gap. @param {number} i @param {{x: number, y: number, z: number}} at @param {{nx: number, nz: number}} off @param {number} v how fast it hit @param {Rolling} now */
 function hitRim(i, at, off, v, now) {
-  if (v < BREAKS || !spendHit(now.time()) || !breakRim(i)) return; // a graze doesn't use the boost up
-  now.feel.rimBreak(at, off);
-  now.doing.brokeRim(i);
+  if (v < now.settings.smash) return; // a graze doesn't use the boost up
+  const end = strikeRim(i, spendHit(now.time()));
+  if (end === 'held') return;
+  now.feel.rimHit(at, off, end === 'broke');
+  now.doing.rimHit(i, end);
 }
 
 /** The line between cells it has just crossed, going `way`. @param {number} at @param {number} way */

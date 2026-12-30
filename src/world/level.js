@@ -206,6 +206,20 @@ function openGrid(rim, { x0, x1, z0, z1 }) {
     }
 }
 
+/** A hard hit on a piece of rim: the first cracks it, the next breaks it, and a boost breaks it at once. @param {number} i its place in `rims()` @param {boolean} isBoost @returns {'held' | 'cracked' | 'broke'} */
+export function strikeRim(i, isBoost) {
+  const rim = WORLD.rims?.[i];
+  if (!rim || rim.holds || rim.broken) return 'held';
+  if (isBoost || rim.cracked) {
+    breakRim(i);
+    return 'broke';
+  }
+  rim.cracked = true;
+  shown = { ...shown, rims: list(WORLD.rims, copy) };
+  layouts.set(WORLD, shown);
+  return 'cracked';
+}
+
 /** Break a piece off for good: from then on you, and everyone else, can fall there. False if it holds or is gone already. @param {number} i its place in `rims()` */
 export function breakRim(i) {
   const rim = WORLD.rims?.[i];
