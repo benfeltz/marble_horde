@@ -10,21 +10,21 @@ import { HIT, ICE } from '../tints.js';
 /** This frame: seconds of game time, seconds since the last picture, and whether everything is frozen. `isOpen`: whether a hit would hurt it now. @typedef {{time: number, dt: number, frozen: boolean, facing: THREE.Quaternion, calm?: boolean, isOpen: (e: Boss) => boolean}} Now */
 /** `frame` of the sheet, metres `up`, radians it leans or rolls by, `flip`: -1 mirrors it, `side`: 1 or -1 when seen from the side. @typedef {{frame: number, up: number, turn: number, flip: number, view: number, side: number}} Pose */
 
-/** Per move: a row in the sheet. `top` of the head for each frame, how far forward the `head` is from the side, height and width of the `neck`, all in body heights. */
+/** Per move: a row in the sheet and one for each armour. `top` of the head for each frame and how far forward the `head` is from the side, in body heights. */
 const BODY = {
-  charge: { row: 0, top: [0.84, 0.8, 0.8], head: 0.15, neck: [0.48, 0.62] },
-  hop: { row: 1, top: [0.88, 0.76, 1.2], head: 0.14, neck: [0.27, 0.84] },
-  roll: { row: 2, top: [0.95, 0.95, 0.84], head: 0, neck: [0.42, 1.02] },
-  blink: { row: 3, top: [0.95, 0.95, 0.95], head: 0, neck: [0.42, 0.72] },
-  throw: { row: 4, top: [0.95, 0.95, 0.8], head: 0.1, neck: [0.62, 0.5] },
-  flow: { row: 5, top: [0.9, 0.86, 0.36], head: 0.06, neck: [0.42, 0.8] },
+  charge: { row: 0, armour: { back: 0, thick: 4 }, top: [0.84, 0.8, 0.8], head: 0.15 },
+  hop: { row: 1, armour: { back: 1, thick: 5 }, top: [0.88, 0.76, 1.2], head: 0.14 },
+  roll: { row: 2, armour: { thick: 6 }, top: [0.95, 0.95, 0.84], head: 0 }, // never open from behind only
+  blink: { row: 3, armour: { thick: 7 }, top: [0.95, 0.95, 0.95], head: 0 }, // nor this one
+  throw: { row: 4, armour: { back: 2, thick: 8 }, top: [0.95, 0.95, 0.8], head: 0.1 },
+  flow: { row: 5, armour: { back: 3, thick: 9 }, top: [0.9, 0.86, 0.36], head: 0.06 },
 };
-/** Columns in the sheet of things it wears; the skeleton's loose skull is in the row below. */
-const PART = { front: 0, target: 1, collar: 2, star: 3 };
+/** Columns in the sheet of loose things. */
+const PART = { star: 0, skull: 1 };
 
-const STEEL = new THREE.Color('#8f9bb5');
 const MAD = new THREE.Color('#ff3a1a');
-const SKULL = { cell: [0, 1], size: 0.36, up: 0.24, spin: 11 }; // in body heights, radians a second
+const SKULL = { size: 0.36, up: 0.24, spin: 11 }; // in body heights, radians a second
+const SHEETS = ['sprite.bosses', 'sprite.bossarmour', 'sprite.traits'];
 const MOST_SHIELDS = 3;
 const GOLD = new THREE.Color('#ffb400');
 const FLAT = 3; // that colour all over
@@ -100,7 +100,7 @@ function tintOf(e, { time, frozen }) {
   if (e.flash > 0) return [HIT, 2];
   if (frozen) return [ICE, 0.6];
   if (isMad(e)) return [MAD, 0.4 + 0.2 * Math.sin(time * 12)];
-  return e.b.weak === 'thick' ? [STEEL, 0.42] : [null, 0];
+  return [null, 0];
 }
 
 /** 1 as it stands. It trembles before it does something, a slime sinks as it melts, and a wave rolls. @param {Boss} e */
@@ -118,7 +118,6 @@ const up = new THREE.Vector3();
 const near = new THREE.Vector3(); // towards the camera
 const middle = new THREE.Vector3();
 const at = new THREE.Vector3();
-const held = new THREE.Vector3();
 
 function newDomes(scene) {
   const look = { color: '#7db4ff', transparent: true, opacity: 0.3, depthWrite: false };
@@ -139,8 +138,9 @@ export class BossArt {
   #domes;
   #bodies;
   #last = 0;
-  /** The bosses' own sheet and the one with what they wear, once loaded. */
+  /** The bosses, the same ones in armour, and loose things, once loaded. */
   sheet = null;
+  armour = null;
   parts = null;
 
   /** `shadow(x, z, r)` lays one on the floor. */
@@ -159,30 +159,35 @@ export class BossArt {
     for (const d of this.#domes) d.visible = false;
     if (!this.#load()) return this.#bodies.draw(bosses, now.time);
     this.#bodies.draw([], now.time);
-    this.sheet.begin();
-    this.parts.begin();
+    for (const sheet of [this.sheet, this.armour, this.parts]) sheet.begin();
     const seen = bosses.filter(e => e.st !== 'gone' || e.mode);
     seen.forEach((e, i) => this.#paint(e, this.#domes[i], { ...now, dt }));
-    this.sheet.end();
-    this.parts.end();
+    for (const sheet of [this.sheet, this.armour, this.parts]) sheet.end();
   }
 
   #load() {
     if (this.sheet) return true;
-    const [bodies, parts] = ['sprite.bosses', 'sprite.traits'].map(id => this.#assets.texture(id));
-    if (!bodies || !parts) return false;
+    const [bodies, armoured, parts] = SHEETS.map(id => this.#assets.texture(id));
+    if (!bodies || !armoured || !parts) return false;
     this.sheet = new SpriteSheet(bodies, 12, 6, 30); // each with its edge
-    this.parts = new SpriteSheet(parts, 4, 2, 60);
-    this.#scene.add(this.sheet.mesh, this.parts.mesh);
+    this.armour = new SpriteSheet(armoured, 12, 10, 30);
+    this.parts = new SpriteSheet(parts, 2, 1, 20);
+    this.#scene.add(this.sheet.mesh, this.armour.mesh, this.parts.mesh);
     return true;
+  }
+
+  /** Which sheet and row it is drawn from: its armour is part of the picture. @param {Boss} e @returns {[SpriteSheet, number]} */
+  #pictureOf({ b }) {
+    const { row, armour } = BODY[b.move];
+    return b.weak in armour ? [this.armour, armour[b.weak]] : [this.sheet, row];
   }
 
   /** @param {Boss} e @param {THREE.Mesh | undefined} dome @param {Now} now */
   #paint(e, dome, now) {
-    const { row } = BODY[e.b.move];
+    const [sheet, row] = this.#pictureOf(e);
     const grown = e.mode ? clamp((1.3 - e.t) * 2, 0.001, 1) : Math.min(1, e.t / 0.3);
     const tall = 1.5 * e.s * grown;
-    const zoom = this.#assets.manifest.assets['sprite.bosses']?.zoom?.[row] ?? 1;
+    const zoom = this.#assets.manifest.assets['sprite.bosses']?.zoom?.[BODY[e.b.move].row] ?? 1;
     const pose = poseOf(e, now, tall);
     const { time, facing } = now;
     const squash = squashOf(e, time);
@@ -195,71 +200,50 @@ export class BossArt {
     const [tint, amount] = tintOf(e, now);
     const cell = pose.view + 4 * pose.frame;
     if (now.isOpen(e))
-      this.#edge([cell, row], [w * pose.flip, h], pose.turn, { tall, time: now.calm ? 0 : time, facing });
-    this.sheet.pin(cell, row, middle, w * pose.flip, h, facing, pose.turn, tint, amount);
-    this.#dress(e, pose, now, { tall, squash, mid: h / 2 / tall });
+      this.#edge(sheet, [cell, row], [w * pose.flip, h], pose.turn, { tall, time: now.calm ? 0 : time, facing });
+    sheet.pin(cell, row, middle, w * pose.flip, h, facing, pose.turn, tint, amount);
+    this.#stars(e, pose, now, { tall, squash, mid: h / 2 / tall });
     if (e.skull) this.#looseSkull(e, tall, now);
     if (dome) this.#shield(e, dome, tall, time);
     const high = Math.min(0.5, (e.yo || 0) * 0.07);
     if (e.mode !== 2) this.#shadow(e.x, e.z, 0.42 * e.s * grown * (1 - high));
   }
 
-  /** Gold all round it: its own picture four times, a little to each side. @param {number[]} cell column and row @param {number[]} size */
-  #edge([col, row], [w, h], turn, { tall, time, facing }) {
+  /** Gold all round it: its own picture four times, a little to each side. @param {SpriteSheet} sheet @param {number[]} at column and row @param {number[]} size */
+  #edge(sheet, [col, row], [w, h], turn, { tall, time, facing }) {
     const out = tall * EDGE.width * (1 + 0.35 * Math.sin(time * 9));
     for (const [x, y] of CORNERS) {
       at.copy(middle)
         .addScaledVector(right, x * out)
         .addScaledVector(up, y * out);
-      this.sheet.pin(col, row, at.addScaledVector(near, -tall * EDGE.behind), w, h, facing, turn, GOLD, FLAT);
+      sheet.pin(col, row, at.addScaledVector(near, -tall * EDGE.behind), w, h, facing, turn, GOLD, FLAT);
     }
   }
 
-  /** Its weakness, and stars round its head while it is dazed. @param {Boss} e @param {Pose} pose @param {Now} now */
-  #dress(e, pose, { time, facing }, { tall, squash, mid }) {
+  /** Four stars round its head while it is dazed, turning with the body. @param {Boss} e @param {Pose} pose @param {Now} now */
+  #stars(e, pose, { time, facing }, { tall, squash, mid }) {
+    if (!isDazed(e) || e.mode) return;
+    const { top, head } = BODY[e.b.move];
     const [cos, sin] = [Math.cos(pose.turn), Math.sin(pose.turn)];
-    const flash = e.flash > 0;
-    /** `x` right, `y` up from the feet, `d` towards the camera and `size`, all in body heights; everything turns with the body. */
-    const wear = ([col, row], { x, y, d, size, turn = 0, stretch = 1 }) => {
-      const v = y - mid;
+    for (let i = 0; i < 4; i++) {
+      const a = time * 5 + i * 1.571;
+      const x = pose.side * head + Math.cos(a) * 0.3;
+      const y = top[pose.frame] * squash + 0.3 - Math.sin(a) * 0.07 - mid;
       at.copy(middle)
-        .addScaledVector(right, (x * cos - v * sin) * tall)
-        .addScaledVector(up, (x * sin + v * cos) * tall)
-        .addScaledVector(near, d * tall);
-      const width = size * tall * stretch;
-      this.parts.pin(col, row, at, width, size * tall, facing, pose.turn + turn, flash ? HIT : null, flash ? 2 : 0);
-    };
-    if (isWave(e)) return;
-    const { weak, move } = e.b;
-    const body = BODY[move];
-    const top = body.top[pose.frame] * squash;
-    const x = pose.side * body.head;
-    if (weak === 'back') this.#frontAndBack(e, wear, time);
-    if (weak === 'thick') {
-      const [height, width] = body.neck;
-      wear([PART.collar, 0], { x: 0, y: height + width * 0.2, d: 0.1, size: width });
+        .addScaledVector(right, (x * cos - y * sin) * tall)
+        .addScaledVector(up, (x * sin + y * cos) * tall)
+        .addScaledVector(near, (0.16 + Math.sin(a) * 0.12) * tall);
+      const size = 0.17 * tall;
+      this.parts.pin(PART.star, 0, at, size, size, facing, pose.turn, e.flash > 0 ? HIT : null, e.flash > 0 ? 2 : 0);
     }
-    if (isDazed(e) && !e.mode) stars(wear, x, top, time);
   }
 
   /** Tumbling along the floor. @param {Boss} e @param {number} tall @param {Now} now */
   #looseSkull({ skull }, tall, { time, facing }) {
     const size = SKULL.size * tall;
     at.set(skull.x, skull.y + SKULL.up * tall, skull.z);
-    this.parts.pin(SKULL.cell[0], SKULL.cell[1], at, size, size, facing, -time * SKULL.spin);
+    this.parts.pin(PART.skull, 0, at, size, size, facing, -time * SKULL.spin);
     this.#shadow(skull.x, skull.z, size * 0.42);
-  }
-
-  /** A plate before it and a target behind, turning as it does. @param {Boss} e */
-  #frontAndBack(e, wear, time) {
-    const hold = (part, out, size) => {
-      held.set(Math.sin(e.face) * out, 0, Math.cos(e.face) * out);
-      const [x, y, d] = [right, up, near].map(axis => held.dot(axis));
-      const stretch = 0.3 + 0.7 * Math.min(1, (Math.abs(d) / Math.abs(out)) * 1.35); // thin when seen from the side
-      wear([part, 0], { x, y: 0.42 + y * 0.35, d: d + Math.sign(d) * 0.08, size, stretch });
-    };
-    hold(PART.front, 0.42, 0.5);
-    hold(PART.target, -0.38, 0.44 + 0.05 * Math.sin(time * 6));
   }
 
   /** @param {Boss} e @param {any} dome */
@@ -269,14 +253,5 @@ export class BossArt {
     dome.position.copy(middle);
     dome.scale.setScalar(tall * 0.62 * (1 + 0.02 * Math.sin(time * 5)));
     dome.material.opacity = 0.14 + 0.06 * e.shieldHp;
-  }
-}
-
-/** Four of them round its head. */
-function stars(wear, x, top, time) {
-  for (let i = 0; i < 4; i++) {
-    const a = time * 5 + i * 1.571;
-    const [side, front] = [Math.cos(a), Math.sin(a)];
-    wear([PART.star, 0], { x: x + side * 0.3, y: top + 0.3 - front * 0.07, d: 0.16 + front * 0.12, size: 0.17 });
   }
 }

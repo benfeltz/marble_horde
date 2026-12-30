@@ -31,7 +31,7 @@ test('every trait can be drawn, painted or in 3D, in every state', () => {
         const { art, scene } = newArt(loaded);
         const e = { ...boss(traits), st, T: 1 };
         art.draw([e], now);
-        assert.ok(loaded ? art.sheet.n === 1 && art.parts.n >= (traits.weak && traits.weak !== 'dizzy' && traits.weak !== 'shield' ? 1 : 0) : scene.children.some(o => o.type === 'Group'), JSON.stringify([traits, st])); // prettier-ignore
+        assert.ok(loaded ? art.sheet.n + art.armour.n === 1 : scene.children.some(o => o.type === 'Group'), JSON.stringify([traits, st])); // prettier-ignore
       }
 });
 
@@ -39,8 +39,8 @@ test('a skeleton without its skull has it lying elsewhere, and a wave is only a 
   const draw = (move, more) => {
     const { art } = newArt(true);
     art.draw([{ ...boss({ move }), ...more }], now);
-    const cells = Array.from({ length: art.parts.n }, (_, i) => [art.parts.cell.getX(i), art.parts.rows - 1 - art.parts.cell.getY(i)].join()); // prettier-ignore
-    return [art.sheet.n, cells.includes('0,1'), art.parts.n];
+    const cells = Array.from({ length: art.parts.n }, (_, i) => art.parts.cell.getX(i));
+    return [art.sheet.n, cells.includes(1), art.parts.n];
   };
   const skull = { x: 5, z: 5, ux: 1, uz: 0, bounces: 0, isBack: false, isStruck: false };
   assert.deepEqual(draw('throw', { st: 'rest' }).slice(0, 2), [1, false]);
@@ -60,6 +60,20 @@ test('its edge is its own picture, a little behind it, and only when a hit would
   }
   art.draw([boss({})], now);
   assert.equal(art.sheet.n, 1);
+});
+
+test('armour is part of the picture: its own sheet, a row for each boss, and the same edge', () => {
+  const { art } = newArt(true);
+  const rows = weak =>
+    Object.keys(TRAITS.move).map(move => {
+      art.draw([boss({ move, weak })], { ...now, isOpen: () => true });
+      const sheet = art.armour.n ? art.armour : art.sheet;
+      assert.deepEqual([sheet.n, art.sheet.n + art.armour.n, art.parts.n], [5, 5, 0]);
+      return [sheet === art.armour, sheet.rows - 1 - sheet.cell.getY(4)];
+    });
+  assert.deepEqual(rows('dizzy'), [0, 1, 2, 3, 4, 5].map(row => [false, row])); // prettier-ignore
+  const [front, full] = [rows('back'), rows('thick')].map(all => all.filter(([worn]) => worn).map(([, row]) => row));
+  assert.deepEqual([full.length, new Set([...front, ...full]).size], [6, 10], 'none shared');
 });
 
 test('its bubble shows while its shield holds, and stars only when dizzy', () => {

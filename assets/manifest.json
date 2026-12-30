@@ -23,6 +23,7 @@
     "sprite.locals":  { "src": "textures/locals.webp", "zoom": [1.024, 1.025, 1.0, 1.029, 1.095, 1.104] },
     "sprite.decor":   { "src": "textures/decor.webp" },
     "sprite.bosses":  { "src": "textures/bosses.webp", "zoom": [1, 1.361, 1, 1.097, 1, 1.127] },
+    "sprite.bossarmour": { "src": "textures/bosses-armoured.webp" },
     "sprite.traits":  { "src": "textures/traits.webp" },
     "back.crystal":   { "src": "textures/back-crystal.webp" },
     "back.forge":     { "src": "textures/back-forge.webp" },
@@ -114,7 +115,7 @@
   "groups": {
     "core": ["sprite.horde", "sprite.extras", "prop.hatch", "sprite.lesson", "sprite.dummy", "sprite.ranged", "sprite.chests", "sprite.pickups", "sprite.bits", "sprite.vinecolumn", "sprite.gates", "sprite.swirl", "sprite.vinewall", "sprite.webwall", "sprite.mud", "sprite.ice", "sprite.brazier", "sprite.decor", "back.crystal", "floor.tile", "floor.cracked", "sfx.slam", "sfx.chest",
       "sfx.hit", "sfx.bones", "sfx.big", "sfx.hurt", "sfx.wall", "sfx.boing", "sfx.coin", "sfx.twang", "sfx.arrow", "sfx.fire", "sfx.boom", "sfx.pound", "sfx.shield", "sfx.spit", "sfx.shots", "sfx.roar", "sfx.orb", "sfx.level", "sfx.pickup", "sfx.hatch", "sfx.hatchshut", "sfx.gate", "sfx.crumble", "sfx.snap", "sfx.gong", "sfx.chatter", "sfx.rail", "sfx.cart", "sfx.sizzle", "sfx.flare", "sfx.alllit", "sfx.splash", "sfx.tap", "sfx.over"],
-    "floor.3": ["sprite.scarecrows", "sprite.bosses", "sprite.traits", "music.boss"],
+    "floor.3": ["sprite.scarecrows", "sprite.bosses", "sprite.bossarmour", "sprite.traits", "music.boss"],
     "depths": ["sprite.deep", "sprite.firebowl", "sprite.flames", "sprite.spires", "sprite.crags", "music.depths", "music.depths2"],
     "dark": ["sprite.deep", "sprite.sewerwalls", "sprite.grate", "sprite.drain", "sprite.outlet", "sprite.bricks", "sprite.sewercolumns", "back.sewers", "music.sewers", "music.sewers2"],
     "mine": ["sprite.deep", "sprite.miners", "sprite.beamcolumn", "sprite.beams", "sprite.bats", "back.mine", "music.mines", "music.mines2"],
