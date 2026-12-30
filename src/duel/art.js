@@ -26,7 +26,7 @@ export class DuelArt {
       lava: new LavaArt(this.#group),
       platform: new PlatformArt(this.#group, assets),
       rival: new RivalArt(scene, closet),
-      heart: new HeartArt(this.#group, closet),
+      heart: new HeartArt(this.#group, { closet, assets }),
     };
   }
 
@@ -35,14 +35,14 @@ export class DuelArt {
     return this.#parts?.heart.load();
   }
 
-  /** @param {{x: number, z: number}} you @param {{time: number, calm: boolean}} now `calm`: less motion */
-  draw(you, { time, calm }) {
+  /** @param {{x: number, z: number}} you @param {{time: number, calm: boolean, facing: THREE.Quaternion}} now `calm`: less motion. `facing`: the camera */
+  draw(you, { time, calm, facing }) {
     if (!this.#parts) return;
     this.#group.visible = isBare();
     this.#parts.rival.draw(you, time);
     if (!isBare()) return;
     this.#parts.lava.draw(calm ? 0 : time);
     this.#parts.platform.draw(time, slant());
-    this.#parts.heart.draw(calm ? 0 : time);
+    this.#parts.heart.draw(calm ? 0 : time, facing);
   }
 }
