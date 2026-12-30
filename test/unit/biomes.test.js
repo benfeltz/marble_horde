@@ -10,7 +10,7 @@ import {
   lookOf,
   planBiomes,
 } from '../../src/run/biomes.js';
-import { SEWERS, STONES, isMine } from '../../src/world/looks.js';
+import { SEWERS, STONES, isMine, moodOf } from '../../src/world/looks.js';
 
 const ALL = { upper: 1, mines: 1, dark: 1, depths: 1 };
 const NONE = { upper: 0, mines: 0, dark: 0, depths: 0 };
@@ -37,7 +37,7 @@ test('a run starts in the dungeon, goes through mines and sewers in either order
       floors(1, 14).every(f => !!lookOf(f).dark === (f >= from && f < from + 3)),
       'only the sewers is dark',
     );
-    assert.ok(floors(10, 14).every(f => lookOf(f).tex === 'floor.obsidian'));
+    assert.ok(floors(1, 14).every(f => !!lookOf(f).deep === f >= 10));
     assert.ok(floors(1, 14).every(f => isMine(lookOf(f).tex) === isMineFloor(f)));
   }
   assert.deepEqual([...orders].sort(), ['dddddd' + 'mmm' + 'ddddd', 'ddd' + 'mmm' + 'ddd' + 'ddddd']);
@@ -55,7 +55,10 @@ test('what you switch off is left out, and the rest moves up', () => {
     planBiomes({ ...NONE, dark: 1 });
     assert.ok(floors(1, 14).every(f => lookOf(f).dark));
     planBiomes({ ...NONE, depths: 1 });
-    assert.ok(floors(1, 14).every(f => lookOf(f).tex === 'floor.obsidian'));
+    assert.ok(floors(1, 14).every(f => lookOf(f).deep));
+    assert.deepEqual([10, 11, 12].map(f => lookOf(f).tex), ['floor.obsidian', 'floor.flagstone', 'floor.obsidian']); // prettier-ignore
+    assert.equal(moodOf(lookOf(10)), moodOf(lookOf(11)), 'as dark on the stone of the duel');
+    assert.notEqual(moodOf(lookOf(11)), moodOf({ tex: 'floor.flagstone' }), 'not as in the upper dungeon');
     planBiomes({ ...ALL, mines: 0 });
     assert.deepEqual([1, 4, 7, 10].map(f => (lookOf(f).dark ? 'dark' : isDepthsFloor(f) ? 'depths' : 'upper')), ['upper', 'dark', 'depths', 'depths']); // prettier-ignore
   }

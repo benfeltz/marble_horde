@@ -102,8 +102,10 @@ export const colours = () => WORLD.pal; // frozen in looks.js
 export const stone = () => WORLD.tex;
 /** Whether this is the sewers. */
 export const isDark = () => !!WORLD.dark;
+/** Whether this is the depths. */
+export const isDeep = () => !!WORLD.deep;
 /** How it is lit. */
-export const mood = () => moodOf(WORLD.tex, WORLD.dark);
+export const mood = () => moodOf(WORLD);
 export const isRamp = (x, z) => WORLD.ramp(x, z);
 
 /* ---------- The ground ---------- */

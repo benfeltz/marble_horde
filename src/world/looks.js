@@ -29,11 +29,13 @@ export const SEWERS = Object.freeze(
   ].map(({ tex, pal }) => Object.freeze({ tex, pal: Object.freeze(pal), dark: true })),
 );
 
-/** The depths: obsidian over lava. Cool colours, because everything that burns there is warm. */
-export const DEPTHS = Object.freeze({
-  tex: 'floor.obsidian',
-  pal: Object.freeze(['#2a0d0c', '#8b7d92', '#86788d', '#4c4258', '#7a6e88', '#87799a']),
-});
+/** The depths, over lava: obsidian, and the stone of the final duel, which the upper dungeon has too. Cool colours, because everything that burns there is warm. */
+export const DEPTHS = Object.freeze(
+  [
+    { tex: 'floor.obsidian', pal: ['#2a0d0c', '#8b7d92', '#86788d', '#4c4258', '#7a6e88', '#87799a'] },
+    { tex: 'floor.flagstone', pal: ['#2a0d0c', '#8d7cc4', '#8877be', '#4a3d78', '#7d6cb4', '#8a79c0'] },
+  ].map(({ tex, pal }) => Object.freeze({ tex, pal: Object.freeze(pal), deep: true })),
+);
 
 /** How a level is lit. Without its fires, 1 for the upper dungeon: `air` lights everything solid, `below` the view into the void, `timber` the wood on the walls, `fittings` the iron on a sewer's walls, `columns` the painted columns, `figures` enemies away from any light. Its fires: one of every `torchOf` places for a torch has one, and at most `braziers` a room.
  * @typedef {{air: number, below: number, timber: number, fittings: number, columns: number, figures: number, torchOf: number, braziers: number}} Mood */
@@ -84,6 +86,5 @@ const DEEP = Object.freeze({
   braziers: 0,
 });
 
-/** @param {string} stone @param {boolean} [isDark] the sewers */
-export const moodOf = (stone, isDark = false) =>
-  stone === DEPTHS.tex ? DEEP : isMine(stone) ? MINE : isDark ? DARK : BRIGHT;
+/** @param {{tex: string, dark?: boolean, deep?: boolean}} look `dark`: the sewers, `deep`: the depths */
+export const moodOf = ({ tex, dark, deep }) => (deep ? DEEP : isMine(tex) ? MINE : dark ? DARK : BRIGHT);
