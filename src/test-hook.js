@@ -103,6 +103,7 @@ const looking = {
   get extraS() { return hordeArt.sheets.extras; },
   get crowS() { return hordeArt.sheets.crows; },
   get bossS() { return bossArt.sheet; },
+  get bossArmourS() { return bossArt.armour; },
   get partS() { return bossArt.parts; },
   get chestS() { return chestArt.sheet; },
   get pickS() { return pickupArt.sheet; },
