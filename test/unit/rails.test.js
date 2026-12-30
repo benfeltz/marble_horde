@@ -10,7 +10,9 @@ import { isRiding, resetRide, stepRide } from '../../src/rails/ride.js';
 import { timbers } from '../../src/rails/trestle.js';
 import { wallHeights } from '../../src/world/walls.js';
 import { layTrack, nearest, onTrack, placeAt } from '../../src/rails/track.js';
+import { themedSlope } from '../../src/downhill/themes.js';
 import * as level from '../../src/world/level.js';
+import { along } from '../../src/world/slope.js';
 import { trackShape } from '../../src/rails/shapes.js';
 import { mineRoom } from '../../src/world/mine-room.js';
 import { mineWorld } from '../../src/world/mine.js';
@@ -324,7 +326,7 @@ test('a bridge is long, stands on timbers all along, and has no walls beside it'
       assert.ok(length >= 14, `${length} metres`);
       const feet = timbers(length)
         .flat()
-        .map(([along]) => along);
+        .map(([far]) => far);
       assert.ok(Math.min(...feet) === 0 && Math.max(...feet) === length);
       const half = level.size() / 2;
       const [i, j] = flat ? [(x0 + x1) / 2 + half, z0 - 1 + half] : [x0 - 1 + half, (z0 + z1) / 2 + half];
@@ -397,4 +399,21 @@ test('rails lie on the ground everywhere, also over bumps, slopes and gaps', () 
       assert.ok(up > -0.06 && up < 0.23, 'never sunk in, never floating');
     }
   }
+});
+
+test('a bridge on the downhill catches you too, from well off the middle', () => {
+  const world = themedSlope(9, 'mine');
+  level.enterWorld(world);
+  const g = world.D.segs.find(({ kind }) => kind === 'bridge');
+  for (const aside of [-3, -1.5, 1.5, 3])
+    for (const speed of [6, 14]) {
+      resetRoll();
+      const [x, z] = along(g, 3, aside);
+      const M = marbleAt(x, z, g.ax ? speed : 0, g.ax ? 0 : speed);
+      M.y = level.ground(x, z).h + RADIUS;
+      lean(g.ax ? 1 : 0, g.ax ? 0 : 1);
+      const far = () => (g.ax ? M.x - g.x : M.z - g.z) - 5;
+      for (let t = 0; t < 4 && far() < 20 && !M.fall; t += DT) stepRoll(M, DT, rolling);
+      assert.ok(!M.fall && far() >= 20, `${aside} aside at ${speed}: ${far()}`);
+    }
 });

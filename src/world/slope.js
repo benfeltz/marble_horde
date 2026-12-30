@@ -5,7 +5,9 @@ import { PALETTES } from './looks.js';
 
 /* Stretches run +x and +z in turn, so on screen the track zigzags down towards you.
    `t` is metres along a stretch, `l` metres to the side. A new kind of stretch needs a line in DROP_AT and in LONG. */
-const HALFWIDE = 5;
+export const HALFWIDE = 5;
+/** The way through a slalom: past its four columns, `every` so many metres, `aside` of the middle on the other side of each. */
+const WEAVE = Object.freeze({ from: 3, every: 6.5, aside: 1.7, columns: 4 });
 const DROP_AT = {
   ramp: t => 0.4 * t,
   stairs: t => Math.floor(t / 4) * 1.45 + Math.max(0, (t % 4) - 3) * 1.45,
@@ -18,6 +20,12 @@ const USUAL = Object.freeze(['ramp', 'stairs', 'slalom', 'jump']); // in this or
 
 /** From metres along a stretch and to the side, to a place in the world. */
 export const along = (g, t, l) => (g.ax ? [g.x + HALFWIDE + t, g.z + l] : [g.x + l, g.z + HALFWIDE + t]);
+/** Where that way passes the columns: metres along, and to the side. @param {import('../../types/world').Stretch} g @returns {[number, number][]} */
+export const gatesOf = ({ s }) =>
+  Array.from({ length: WEAVE.columns }, (_, q) => [WEAVE.from + q * WEAVE.every, (q % 2 ? 1 : -1) * WEAVE.aside * s]);
+/** The same way anywhere, in one smooth line: metres to the side. @param {import('../../types/world').Stretch} g @param {number} t */
+export const weaveAt = ({ s }, t) =>
+  Math.sin(((t - WEAVE.from) / WEAVE.every) * Math.PI + Math.PI / 2) * -WEAVE.aside * s;
 /** And back. */
 const place = (g, x, z) => (g.ax ? [x - g.x - HALFWIDE, z - g.z] : [z - g.z - HALFWIDE, x - g.x]);
 
@@ -42,8 +50,8 @@ const FURNISH = {
   ramp: (g, { pads }) => addPad(g, 2, pads),
   slalom: (g, { PILLARS }) => {
     g.s = Math.random() < 0.5 ? -1 : 1;
-    for (let q = 0; q < 4; q++) {
-      const [x, z] = along(g, 3 + q * 6.5, (q % 2 ? -2.1 : 2.1) * g.s);
+    for (let q = 0; q < WEAVE.columns; q++) {
+      const [x, z] = along(g, WEAVE.from + q * WEAVE.every, (q % 2 ? -2.1 : 2.1) * g.s);
       PILLARS.push({ x, z, r: 0.95 });
     }
   },

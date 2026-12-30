@@ -17,7 +17,7 @@ const TUNE = {
   flick: ['Flick needed to boost', 200, 2000, 50, 700, ' px/s'],
   boost: ['Boost, against top speed', 1, 2, 0.05, 1.35, 'x'],
   fill: ['Smashes to fill a boost', 1, 30, 1, 8, ''],
-  straw: ['A scarecrow fills the boost by', 0.1, 1, 0.1, 0.4, ' of an enemy'],
+  straw: ['Downhill, a smash fills the boost by', 0.1, 1, 0.1, 0.4, ' of an enemy'],
   accel: ['Acceleration', 6, 40, 1, 20, ''],
   turn: ['Turn grip', 0, 8, 0.5, 3, ''],
   top: ['Top speed', 8, 26, 1, 16, ''],

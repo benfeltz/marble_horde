@@ -20,6 +20,7 @@ export function refreshBoard() {
     level: run.level,
     champion: champion ? { name: champion.name, does: describe(champion) } : undefined,
     wave: run.wave,
+    medal: race.nextMedal(run.ko) ?? undefined,
     race: race.isTimed() ? { time: race.timeNow() } : undefined,
     arenaWave: den.isInside() ? den.waveNow() : undefined,
   };

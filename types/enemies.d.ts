@@ -17,6 +17,8 @@ export interface Enemy {
   /** its own random number, 0 to 6, so they don't move in step */
   ph: number;
   awake: boolean;
+  /** It does nothing by itself, awake or not. */
+  stays?: boolean;
   /** seconds since it appeared, or since it was thrown */
   t: number;
   /** how fast it is thrown, metres a second */

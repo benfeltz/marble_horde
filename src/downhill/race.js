@@ -1,14 +1,14 @@
 // The downhill run in progress: its clock, what pits add and combos take off, and how it ended.
 // The daily is timed. In a run with parts there is no clock: there the medal goes by how many you smash.
 // Ask `isRacing()` first: only `countCombo` may be called when there is no race.
-import { placeFor, placeForCount, timesFrom } from './medals.js';
+import { medalOf, placeFor, placeForCount, timesFrom } from './medals.js';
 
 /** Smashing this many in a row takes a second off. */
 const STREAK = 5;
 const PIT = 2; // seconds
 
 /**
- * `clock`: seconds rolled. `rolling`: the clock waits until you do. `count`: scarecrows on the track.
+ * `clock`: seconds rolled. `rolling`: the clock waits until you do. `count`: enemies or scarecrows on the track.
  * `before`: how many you had smashed when it began. `pits` and `combos`: seconds added and taken off.
  * `goals`: how many to smash for each medal, null when the clock decides. `gold`: seconds a gold medal takes. `time` and `place` are there once it is over.
  * @typedef {{goals: readonly number[] | null, clock: number, rolling: boolean, count: number, before: number, pits: number, combos: number, gold: number, time: number, place: number}} Race
@@ -17,7 +17,7 @@ const PIT = 2; // seconds
 /** @type {Race | null} */
 let race = null;
 
-/** @param {{length: number, count: number, smashed: number, goals?: readonly number[] | null}} track its length in metres, its scarecrows, and all you have smashed so far */
+/** @param {{length: number, count: number, smashed: number, goals?: readonly number[] | null}} track its length in metres, how many stand on it, and all you have smashed so far */
 export function startRace({ length, count, smashed, goals = null }) {
   race = {
     goals,
@@ -41,6 +41,14 @@ export function resetRace() {
 export const isRacing = () => !!race;
 export const isTimed = () => !!race && !race.goals;
 export const goals = () => race.goals;
+/** The next medal, and how many to smash for it. Null with the best one, or when the clock decides. @param {number} smashed all you have smashed so far */
+export function nextMedal(smashed) {
+  if (!race?.goals) return null;
+  const won = placeForCount(smashedOf(smashed).smashed, race.goals);
+  if (!won) return null;
+  const place = (won < 0 ? race.goals.length : won) - 1;
+  return { name: medalOf(place).name, at: race.goals[place] };
+}
 
 /** Runs the clock. False until you start to roll. @param {number} dt @param {{vx: number, vz: number, air: boolean}} marble */
 export function stepRace(dt, { vx, vz, air }) {
@@ -65,7 +73,7 @@ export function countCombo(combo) {
 export const adjustments = () => ({ pits: race.pits, combos: race.combos });
 export const timeNow = () => Math.max(0, race.clock + race.pits - race.combos);
 export const medalTimes = () => timesFrom(race.gold);
-/** Of the track's scarecrows, from all you have smashed. */
+/** Of those on the track, from all you have smashed. */
 export const smashedOf = smashed => ({ smashed: Math.min(race.count, smashed - race.before), count: race.count });
 
 /** You are down. Gives your time, and the place of your medal. @param {number} [smashed] all you have smashed so far */

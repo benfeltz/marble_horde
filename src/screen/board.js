@@ -7,14 +7,15 @@ const $ = id => document.getElementById(id);
 let goldLeft = 0;
 
 /**
- * What the board needs to know. `race`: only while racing. `champion`: only in a duel. `arenaWave`: only in the arena behind a gate, 0 before the first wave.
- * @typedef {{hasFloors: boolean, floor: number, level: number, wave: number, champion?: {name: string, does: string}, race?: {time: number}, arenaWave?: number}} Place
+ * What the board needs to know. `race`: only while racing the clock. `medal`: the next one downhill, and how many to smash for it. `champion`: only in a duel. `arenaWave`: only in the arena behind a gate, 0 before the first wave.
+ * @typedef {{hasFloors: boolean, floor: number, level: number, wave: number, champion?: {name: string, does: string}, race?: {time: number}, medal?: {name: string, at: number}, arenaWave?: number}} Place
  */
 
 /** Where you are, in words. @param {Place} place */
-export function placeName({ hasFloors, floor, level, wave, race, arenaWave, champion }) {
+export function placeName({ hasFloors, floor, level, wave, race, medal, arenaWave, champion }) {
   if (champion) return champion.name;
   if (race) return clock(race.time);
+  if (medal) return `${medal.name} at ${medal.at}`;
   if (arenaWave !== undefined) return arenaWave ? 'Wave ' + arenaWave : 'Arena';
   return hasFloors ? `Floor ${floor}, level ${level}` : 'Wave ' + wave;
 }
