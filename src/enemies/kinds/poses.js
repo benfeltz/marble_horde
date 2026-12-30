@@ -23,6 +23,14 @@ function wobble(e, dt, frozen) {
   return [frame, up * 0.6, 0];
 }
 
+/** Hops along on its jaw, teeth going all the time. @returns {Pose} */
+function chatter(e, time, dt, frozen) {
+  stride(e, dt, 1.8 * e.s);
+  if (isIdle(e, frozen)) return [0, 0, 0];
+  const jaw = Math.floor(time * 14 + e.ph * 3) & 1;
+  return e.still >= 0.1 ? [jaw, 0, 0] : [jaw, Math.abs(Math.sin((e.wk ?? 0) * (Math.PI / 2))) * 0.4, 0];
+}
+
 const reel = (e, time) => Math.sin(time * 9 + e.ph) * 0.13;
 const isReeling = e => e.stun > 0 && e.awake;
 
@@ -91,9 +99,10 @@ const POSE = {
     const bob = 0.06 + Math.sin(time * 3 + e.ph) * 0.05;
     return e.st === 'whirl' ? [2, 0, Math.sin(time * 25) * 0.1] : [0, bob, isReeling(e) ? reel(e, time) : 0];
   },
-  grunt(e, { dt, frozen }) {
-    if (e.mode) return [e.ph > 3 ? 2 : 1, 0, 0];
+  grunt(e, { time, dt, frozen }) {
+    if (e.mode) return [e.ph > 3 || e.body === 'skull' ? 2 : 1, 0, 0];
     if (e.body === 'slime') return wobble(e, dt, frozen);
+    if (e.body === 'skull') return chatter(e, time, dt, frozen);
     const frame = stride(e, dt, 1.5 * e.s);
     if (isIdle(e, frozen) || e.still >= 0.1) return [0, 0, 0];
     const a = (Math.PI / 2) * (e.wk - 0.5);

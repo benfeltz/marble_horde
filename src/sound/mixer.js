@@ -5,6 +5,7 @@
 const GAP = {
   'sfx.hit': 0.045,
   'sfx.bones': 0.045,
+  'sfx.chatter': 1.2,
   'sfx.big': 0.09,
   'sfx.orb': 0.045,
   'sfx.wall': 0.09,

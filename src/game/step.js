@@ -3,7 +3,9 @@ import * as classes from '../classes/cast.js';
 import * as den from '../den/visit.js';
 import { stepPads } from '../downhill/pads.js';
 import * as race from '../downhill/race.js';
+import { hearSkulls } from '../enemies/chatter.js';
 import { stepCrowd } from '../enemies/crowd.js';
+import * as roster from '../enemies/roster.js';
 import * as steering from '../input/steering.js';
 import { marble, radiusNow, speed } from '../marble/marble.js';
 import { stepRoll } from '../marble/roll.js';
@@ -90,6 +92,7 @@ export function step(dt) {
   if (run.on && stepYou(dt)) return;
   if (run.on) stepEffects(dt);
   stepCrowd(dt, game);
+  if (run.on && !powerups.isFrozen()) hearSkulls(roster.all(), marble);
   ball.roll(marble, radiusNow(), dt);
   hotStone.lay(marble, {
     radius: radiusNow(),

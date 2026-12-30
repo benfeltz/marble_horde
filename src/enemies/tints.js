@@ -19,6 +19,7 @@ export const TINT = {
   leech: new THREE.Color('#a63579'),
   plugfish: new THREE.Color('#f08a2c'),
   slime: new THREE.Color('#7f8232'),
+  skull: new THREE.Color('#e8d3b0'),
   miner: new THREE.Color('#b98a5a'),
   toad: new THREE.Color('#0f9d8f'),
   turret: new THREE.Color('#4a4f9c'),
