@@ -13,6 +13,7 @@ let onIce = false;
 export function loosen(seconds) {
   looseFor = seconds;
 }
+export const isLoose = () => looseFor > 0;
 export function resetGrip() {
   looseFor = 0;
 }

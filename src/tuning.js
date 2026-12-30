@@ -31,7 +31,7 @@ const RUN = { floor: ['Start on floor', 1, 15, 1, 1, ''] };
 const SWITCHES = {
   upper: ['Upper dungeon', 1],
   mines: ['Mines', 1],
-  dark: ['Dark dungeon', 1],
+  dark: ['Sewers', 1],
   depths: ['Depths', 1],
   lesson: ['Lesson on floor 1', 0],
 };

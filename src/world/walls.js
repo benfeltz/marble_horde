@@ -1,6 +1,6 @@
 // Where walls stand round the floor, how tall each is, and what can hang on them. They stand outside the floor and change no physics.
 // Tall on the two far sides; low wherever they would stand between the camera and the floor.
-import { exitRoom, hangDoor, isFloor, isGap, nearPit, roomAt, rooms, size } from './level.js';
+import { exitRoom, hangDoor, isFloor, isGap, nearPit, nearWater, roomAt, rooms, size } from './level.js';
 import { stripAt } from './surfaces.js';
 
 export const LOW = 0.55; // metres
@@ -61,17 +61,23 @@ export function neighbours(pieces) {
 
 const BESIDE_GATE = [-3, -2, -1, 1, 2, 3]; // the pieces of wall it needs next to it
 
+/** The middle of a piece, on the wall's face: x and z, metres. @param {Piece} piece */
+export function middleOf({ i, j, left }) {
+  const half = size() / 2;
+  return left ? [i - half + 1, j - half + 0.5] : [i - half + 0.5, j - half + 1];
+}
+
 /** Where a gate can hang: a wide stretch of tall wall in a side room, with no hole in front. @param {Piece[]} pieces */
 export function gateSpots(pieces) {
-  const HALF = size() / 2;
   const has = neighbours(pieces);
   const spots = [];
   for (const piece of pieces) {
-    const { i, j, left } = piece;
-    const [x, z] = left ? [i - HALF + 1, j - HALF + 0.5] : [i - HALF + 0.5, j - HALF + 1];
+    const { left } = piece;
+    const [x, z] = middleOf(piece);
     const [inX, inZ] = left ? [1, 0] : [0, 1]; // into the room
     const room = rooms()[roomAt(x + inX / 2, z + inZ / 2)];
     if (!room || !room.id || room === exitRoom()) continue;
+    if (nearWater(x + 3 * inX, z + 3 * inZ, 1)) continue; // it would sweep you past
     if (has(piece, BESIDE_GATE) && !nearPit(x + 3 * inX, z + 3 * inZ, 1.5)) spots.push({ x, z, left, id: room.id });
   }
   return spots;

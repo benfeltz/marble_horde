@@ -8,6 +8,7 @@ const LEAF = new THREE.Color('#7fe03a');
 const SILK = new THREE.Color('#e8f4ff');
 const GOLD = new THREE.Color('#ffc531');
 const MUD = new THREE.Color('#7a4a26');
+const WATER = new THREE.Color('#a9dcee');
 const SPARK_EVERY = 7; // steps of the marble
 const DUST = new THREE.Color('#e8d3b0');
 
@@ -122,6 +123,13 @@ export class Feel {
   intoMud() {
     this.#senses.thump(80, 0.35, 0.2);
     this.#senses.haptic('LIGHT');
+  }
+  /** @param {Point} marble @param {number} v how fast */
+  intoWater({ x, y, z }, v) {
+    const { sfx, thump, haptic } = this.#senses;
+    this.#bits?.dust(3 + v * 0.4, x, y - 0.2, z, 3, 0.7, WATER, 0.9);
+    sfx('splash', Math.min(0.7, 0.2 + v * 0.03)) || thump(320, 0.2, 0.15);
+    haptic('LIGHT');
   }
   ontoIce() {
     this.#senses.thump(900, 0.12, 0.2);

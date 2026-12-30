@@ -1,12 +1,14 @@
 // Treasure chests: a small one in a side room, shut until the room is clear, and a boss's golden one.
 import { readOnly, rnd } from '../util.js';
-import { ground, nearBowl, nearPit } from '../world/level.js';
+import { ground, nearBowl, nearPit, nearWater } from '../world/level.js';
 
 /** @typedef {import('../../types/pickups').Chest} Chest */
 /** @typedef {import('../../types/world').Room} Room */
 
 /** @type {Chest[]} */
 const chests = [];
+
+const PICKY = 150; // tries that keep off water and bowls: a boss's chest must land somewhere, it opens the way out
 
 /** Clear of pits. A golden one lands near the middle, but not on you. @param {Room} room @param {boolean} gold @param {{x: number, z: number}} marble */
 export function addChest(room, gold, marble) {
@@ -15,7 +17,7 @@ export function addChest(room, gold, marble) {
   for (let t = 0; t < 200; t++) {
     const x = room.cx + rnd(-hx, hx);
     const z = room.cz + rnd(-hz, hz);
-    if (nearBowl(x, z, 1.6)) continue;
+    if (t < PICKY && (nearBowl(x, z, 1.6) || nearWater(x, z, 1.2))) continue;
     if (nearPit(x, z, gold ? 4 : 1.8) || (gold && Math.hypot(x - marble.x, z - marble.z) < 4)) continue;
     chests.push({ m: room, gold, x, z, y: ground(x, z).h, shut: !gold, open: 0 });
     return;

@@ -8,9 +8,9 @@ const BELOW = {
   'floor.planks': 'back.mine',
   'floor.earth': 'back.mine',
   'floor.basalt': 'back.forge',
-  'floor.slabs': 'back.prison',
-  'floor.ironbound': 'back.prison',
-  'floor.crypt': 'back.prison',
+  'floor.slabs': 'back.sewers',
+  'floor.ironbound': 'back.sewers',
+  'floor.crypt': 'back.sewers',
 };
 const COVERS = 54; // metres one copy of the picture spans
 const SPEED = 0.45; // against the floor's

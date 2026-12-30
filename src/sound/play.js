@@ -35,7 +35,7 @@ const PLACES = {
   'back.forge': 'music.forge',
   'back.ruins': 'music.ruins',
   'back.mine': 'music.forge', // until the mines have their own
-  'back.prison': 'music.crystal', // and the prison
+  'back.sewers': 'music.crystal', // and the sewers
 };
 
 /** Which music fits, or null for silence. `isFight`: a boss, a race or the arena. `view`: the picture under the floor. @param {{isOver: boolean, isPlaying: boolean, isFight: boolean, view: string}} now @returns {string | null} */

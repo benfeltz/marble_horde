@@ -1,8 +1,8 @@
 // The torches on the tall walls, and the glow in the air round every fire. Without the picture you get just the glow.
 import * as THREE from 'three';
-import { corner, door, mood, size } from '../world/level.js';
+import { corner, door, mood, size, sources } from '../world/level.js';
 import { radial } from './gradients.js';
-import { TALL, neighbours } from '../world/walls.js';
+import { TALL, middleOf, neighbours } from '../world/walls.js';
 
 /** @typedef {import('./stone.js').Lamp} Lamp */
 
@@ -29,6 +29,8 @@ export function torchSpots(pieces) {
     const { i, j, left } = piece;
     const along = left ? j - HALF : i - HALF;
     if (gate && Math.hypot(i - HALF - gate.x, j - HALF - gate.z) < 4.5) continue;
+    const [x, z] = middleOf(piece);
+    if (sources().some(pipe => Math.hypot(pipe.x - x, pipe.z - z) < 3)) continue;
     if (((along % EVERY) + EVERY) % EVERY !== EVERY / 2 || !has(piece, [-1, 1])) continue;
     const foot = ((left ? corner(i + 1, j) : corner(i, j + 1)) + corner(i + 1, j + 1)) / 2;
     const y = foot + TALL * 0.52;

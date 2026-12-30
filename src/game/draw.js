@@ -66,7 +66,7 @@ function drawLevel() {
   view.moveLamp(marble);
   scenery.draw({
     time: run.time,
-    marble: { x, y, z, radius: radiusNow() },
+    marble: { x, y, z, radius: radiusNow(), speed: speed() },
     push: steering.stick,
     camera: view.camera,
     isExitLit: den.isWayOutOpen(),

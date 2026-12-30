@@ -1,4 +1,4 @@
-// The dark dungeon's bouncy mushrooms, where other parts have vines: clumps along the walls and round the columns. Upright pictures, like everything that stands in a room.
+// The sewers' bouncy mushrooms, where other parts have vines: clumps along the walls and round the columns. Upright pictures, like everything that stands in a room.
 import { SpriteSheet } from '../sprites.js';
 import { columns, isDark, strips } from '../world/level.js';
 import { spotOf, swing } from '../world/surfaces.js';
@@ -53,7 +53,7 @@ function roundColumn(c) {
   });
 }
 
-/** Where they grow on this level: nowhere but in the dark dungeon. @param {(x: number, z: number) => number} groundY @returns {Clump[]} */
+/** Where they grow on this level: nowhere but in the sewers. @param {(x: number, z: number) => number} groundY @returns {Clump[]} */
 export function clumps(groundY) {
   if (!isDark()) return [];
   return [

@@ -21,8 +21,8 @@ export const MINES = Object.freeze(
 /** Whether a floor of this stone is a mine, with timber on its walls. @param {string} stone */
 export const isMine = stone => MINES.some(look => look.tex === stone);
 
-/** The dark dungeon's floors, an old prison, and the cold colours that go with each. As in the mines, the two tiles are almost alike. */
-export const PRISON = Object.freeze(
+/** The sewers' floors and the cold colours that go with each. As in the mines, the two tiles are almost alike. */
+export const SEWERS = Object.freeze(
   [
     { tex: 'floor.slabs', pal: ['#10182b', '#aebbdc', '#a8b5d6', '#3a4668', '#ffab2e', '#ffc661'] },
     { tex: 'floor.ironbound', pal: ['#10182b', '#b9c0d2', '#b2b9cc', '#3c4358', '#ffab2e', '#ffc661'] },
@@ -30,15 +30,15 @@ export const PRISON = Object.freeze(
   ].map(({ tex, pal }) => Object.freeze({ tex, pal: Object.freeze(pal), dark: true })),
 );
 
-/** How a level is lit. Without its fires, 1 for the upper dungeon: `air` lights everything solid, `below` the view into the void, `timber` the wood on the walls, `cells` what hangs on a prison's, `columns` the painted columns, `figures` enemies away from any light. Its fires: one of every `torchOf` places for a torch has one, and at most `braziers` a room.
- * @typedef {{air: number, below: number, timber: number, cells: number, columns: number, figures: number, torchOf: number, braziers: number}} Mood */
+/** How a level is lit. Without its fires, 1 for the upper dungeon: `air` lights everything solid, `below` the view into the void, `timber` the wood on the walls, `fittings` the iron on a sewer's walls, `columns` the painted columns, `figures` enemies away from any light. Its fires: one of every `torchOf` places for a torch has one, and at most `braziers` a room.
+ * @typedef {{air: number, below: number, timber: number, fittings: number, columns: number, figures: number, torchOf: number, braziers: number}} Mood */
 
 /** @type {Readonly<Mood>} */
 const BRIGHT = Object.freeze({
   air: 1,
   below: 1,
   timber: 1,
-  cells: 1,
+  fittings: 1,
   columns: 1,
   figures: 1,
   torchOf: 1,
@@ -49,23 +49,23 @@ const MINE = Object.freeze({
   air: 0.5,
   below: 0.5,
   timber: 0.62,
-  cells: 1,
+  fittings: 1,
   columns: 1,
   figures: 1,
   torchOf: 1,
   braziers: 0,
 });
-/** You bring the light: few torches, and no fire that burns before you light it. The prison below is painted dark already. @type {Readonly<Mood>} */
+/** Few torches, and enemies you hardly see between them. The view below is painted dark already. @type {Readonly<Mood>} */
 const DARK = Object.freeze({
   air: 0.28,
   below: 0.4,
   timber: 1,
-  cells: 0.5,
+  fittings: 0.5,
   columns: 0.45,
   figures: 0.35,
-  torchOf: 3,
+  torchOf: 2,
   braziers: 0,
 });
 
-/** @param {string} stone @param {boolean} [isDark] the dark dungeon */
+/** @param {string} stone @param {boolean} [isDark] the sewers */
 export const moodOf = (stone, isDark = false) => (isMine(stone) ? MINE : isDark ? DARK : BRIGHT);

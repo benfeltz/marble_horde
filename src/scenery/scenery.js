@@ -3,12 +3,12 @@ import * as THREE from 'three';
 import { BowlArt, lampOf } from '../bowls/art.js';
 import { PadArt } from '../downhill/pad-art.js';
 import { RailArt } from '../rails/art.js';
-import { colours, isBare, isDark, mood, pits, stone } from '../world/level.js';
+import { bowls, colours, isBare, isDark, mood, pits, stone } from '../world/level.js';
 import { Backdrop, pictureFor } from './backdrop.js';
 import { Bats } from './bats.js';
 import { Beams } from './beams.js';
 import { Braziers } from './braziers.js';
-import { Cells } from './cells.js';
+import { Fittings } from './fittings.js';
 import { Columns } from './columns.js';
 import { brightnessAt } from './figure-light.js';
 import { floorShape } from './floor.js';
@@ -20,13 +20,15 @@ import { Stone } from './stone.js';
 import { TerrainArt } from './terrain-art.js';
 import { Torches, burning } from './torches.js';
 import { wallShape } from './walls.js';
+import { Vaults } from '../sewers/vaults.js';
+import { WaterArt } from '../sewers/water-art.js';
 import { isMine } from '../world/looks.js';
 import { tallPieces, wallHeights } from '../world/walls.js';
 
 const PLAIN = 'floor.tile'; // stands in until a floor's own stone has loaded, or for good if it can't
 
 /** `marble`: with its radius. `push`: where you steer. `isExitLit`: light over the open way out of the arena. `calm`: less motion.
- * @typedef {{time: number, marble: {x: number, y: number, z: number, radius: number}, push: {sx: number, sy: number}, camera: THREE.Camera, isExitLit: boolean, calm: boolean}} Moment */
+ * @typedef {{time: number, marble: {x: number, y: number, z: number, radius: number, speed: number}, push: {sx: number, sy: number}, camera: THREE.Camera, isExitLit: boolean, calm: boolean}} Moment */
 
 export class Scenery {
   #scene;
@@ -57,7 +59,9 @@ export class Scenery {
     this.columns = new Columns({ scene, assets, shadow: (x, z, r) => this.shadows.add(x, z, r) });
     this.torches = new Torches({ scene, assets });
     this.beams = new Beams({ scene, assets });
-    this.cells = new Cells({ scene, assets });
+    this.fittings = new Fittings({ scene, assets });
+    this.water = new WaterArt({ scene, assets, groundY });
+    this.vaults = new Vaults({ scene, assets, groundY });
     this.mushrooms = new Mushrooms({ scene, assets, groundY });
     this.bats = new Bats({ scene, assets });
     this.braziers = new Braziers({ scene, assets });
@@ -110,7 +114,7 @@ export class Scenery {
   dress() {
     this.dressFloor();
     this.beams.build(isMine(this.#stoneId) ? this.#pieces : []);
-    this.cells.build(isDark() ? this.#pieces : []);
+    this.fittings.build(isDark() ? this.#pieces : []);
     this.bats.place(isMine(this.#stoneId) ? pits().filter(pit => pit.gap) : []);
     this.columns.build(this.#stoneId);
     const fires = this.braziers.place();
@@ -119,11 +123,14 @@ export class Scenery {
     this.#stone.light(this.#walls, this.#lamps);
     this.terrain.dress();
     this.mushrooms.plant();
+    this.water.lay();
+    this.vaults.build();
     if (isMine(this.#stoneId)) this.#fetch('mine');
     if (isDark()) this.#fetch('dark');
+    if (bowls().length) this.#fetch('depths');
   }
 
-  /** What only some parts of the dungeon have isn't in the first download. @param {'mine' | 'dark'} group */
+  /** What only some parts of the dungeon have isn't in the first download. @param {'mine' | 'dark' | 'depths'} group */
   #fetch(group) {
     const level = this.#floor;
     const missing = this.#assets.group(group).filter(id => !this.#assets.has(id));
@@ -172,6 +179,8 @@ export class Scenery {
     this.columns.draw(time, marble);
     this.terrain.draw(time, marble, marble.radius, push);
     this.mushrooms.draw(time, camera.quaternion);
+    this.water.draw(calm ? 0 : time, marble);
+    this.vaults.draw(time, marble);
     this.pads.draw(time);
     this.rails.draw(time);
     this.bowls.draw(time, camera.quaternion, calm);

@@ -1,11 +1,11 @@
-"""The dark dungeon's fire bowls, in the real game: found on the floor, lit at speed, and what that does. Run: python3 test/bowls.py"""
+"""The sewers' fire bowls, in the real game: found on the floor, lit at speed, and what that does. Run: python3 test/bowls.py"""
 from playwright.sync_api import sync_playwright
 from page import serve, ready
 
-TUNED = "window.__manual=true;localStorage.setItem('marble-tune',JSON.stringify({upper:0,mines:0,depths:0,dark:%d,lesson:0,floor:5}));"
+TUNED = "window.__manual=true;localStorage.setItem('marble-tune',JSON.stringify({upper:0,mines:0,dark:0,depths:%d,lesson:0,floor:5}));"
 HELP = '''async()=>{const at=new URL('src/',location.href).href;window.level=await import(at+'world/level.js');window.fire=await import(at+'bowls/bowls.js');
   const {S,M}=proto;
-  window.begin=()=>{proto.setMode('dungeon');proto.begin();for(let i=0;i<9&&proto.choice.open;i++)proto.autoPick();const room=level.rooms().find(m=>m.id&&m!==level.exitRoom());return level.bowls().filter(b=>b.rm===room.id)};
+  window.begin=()=>{proto.setMode('dungeon');proto.seeded(window.seed=(window.seed||0)+1,()=>proto.begin());for(let i=0;i<9&&proto.choice.open;i++)proto.autoPick();const room=level.rooms().find(m=>m.id&&m!==level.exitRoom());return level.bowls().filter(b=>b.rm===room.id)};
   window.put=(x,z,vx=0,vz=0)=>Object.assign(M,{x,z,y:proto.ground(x,z).h+.45,vx,vz,vy:0,air:false,fall:0});
   window.run=n=>{for(let i=0;i<n;i++){S.hp=5;S.safe=9;proto.inp.tx=proto.inp.ty=0;for(let k=0;k<9&&proto.choice.open;k++)proto.autoPick();proto.update(1/60)}};
   window.over=(b,v)=>{put(b.x+.6,b.z,-v,0);run(3)};
@@ -20,10 +20,10 @@ with sync_playwright() as p:
         if not ok(v):
             bad.append(name)
 
-    def page(dark=1, more=''):
+    def page(depths=1, more=''):
         pg = b.new_page(viewport={'width': 390, 'height': 780})
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        pg.add_init_script(TUNED % dark + more)
+        pg.add_init_script(TUNED % depths + more)
         pg.goto(serve() + '?debug')
         ready(pg)
         pg.evaluate(HELP)
@@ -37,11 +37,10 @@ with sync_playwright() as p:
     T('gold for the last one in the room, and only then', ev('()=>{window.mine=begin();proto.E.length=0;const lie=()=>proto.coins.length,out=[lie()];mine.forEach((b,i)=>{over(b,14);if(i<mine.length-1)out.push(lie())});return [Math.max(...out),lie(),mine.every(fire.isLit)]}'), lambda v: v[0] == 0 and v[1] > 0 and v[2])
     T('it draws, lit and unlit', ev('()=>{for(let i=0;i<20;i++)proto.render();return proto.S.on}'), lambda v: v is True)
     T('flames burn on the floor round a new one', ev('()=>{window.mine=begin();proto.E.length=0;const was=proto.fires.length;over(mine[0],14);return proto.fires.length-was}'), lambda v: v > 3)
-    T('enemies are dim away from the light, and bright by a lit one', ev('()=>[proto.lightAt({x:500,z:500}),proto.lightAt(mine[0])]'), lambda v: v == [0.35, 1])
-    ev("async()=>{for(let i=0;i<50&&!proto.cells;i++)await new Promise(r=>setTimeout(r,100))}")
-    T('cells hang on the walls, once their picture has come by itself', ev("()=>[proto.assets.has('sprite.cells'),!!proto.cells]"), lambda v: v == [True, True])
+    ev("async()=>{for(let i=0;i<50&&!proto.assets.has('sprite.flames');i++)await new Promise(r=>setTimeout(r,100))}")
+    T('its pictures come by themselves', ev("()=>['sprite.firebowl','sprite.flames'].map(id=>proto.assets.has(id))"), lambda v: v == [True, True])
     T('its light is still there after the pictures are put on again', ev('async()=>{const was=glow(mine[0]);(await import(new URL("src/game/stage.js",location.href).href)).scenery.dress();return Math.abs(glow(mine[0])-was)<.5}'), lambda v: v is True)
-    T('the other parts of the dungeon have none of this', page(0)('()=>{begin();return [level.bowls().length,!!proto.cells,proto.lightAt({x:500,z:500})]}'), lambda v: v == [0, False, 1])
+    T('the other parts of the dungeon have none of this', page(0)('()=>{begin();return level.bowls().length}'), lambda v: v == 0)
     T('without pictures it still works', page(1, 'window.__noArt=true;')('()=>{const [b]=begin();over(b,14);for(let i=0;i<5;i++)proto.render();return fire.isLit(b)}'), lambda v: v is True)
     T('no errors', errs, lambda v: v == [])
     b.close()

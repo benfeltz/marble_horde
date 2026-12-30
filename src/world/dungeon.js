@@ -8,6 +8,7 @@ import { bankLeft, spin } from './shapes.js';
 import { growTerrain } from './terrain.js';
 
 const CELL = 38; // metres from room to room
+const [WIDE, PIPE] = [5, 3]; // metres from a corridor's middle to its edge; a sewer's are banked all the way, like the lower half of a pipe
 const int = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const joins = (link, a, b) => link.includes(a) && link.includes(b);
 
@@ -66,13 +67,14 @@ function layRooms(floor, hasShortcut, cell) {
   return { rooms, links, exit };
 }
 
-function hallOf([p, q]) {
+/** `half`: metres from its middle to its edge. */
+function hallOf([p, q], half) {
   const flat = p.gz === q.gz;
   const [a, b] = (flat ? p.gx > q.gx : p.gz > q.gz) ? [q, p] : [p, q];
   const c = Math.round(flat ? (a.cz + b.cz) / 2 : (a.cx + b.cx) / 2);
   return flat
-    ? { x0: a.cx + a.hx, x1: b.cx - b.hx, z0: c - 5, z1: c + 5, flat, a, b }
-    : { x0: c - 5, x1: c + 5, z0: a.cz + a.hz, z1: b.cz - b.hz, flat, a, b };
+    ? { x0: a.cx + a.hx, x1: b.cx - b.hx, z0: c - half, z1: c + half, flat, a, b }
+    : { x0: c - half, x1: c + half, z0: a.cz + a.hz, z1: b.cz - b.hz, flat, a, b };
 }
 
 const boxOf = m => ({ x0: m.cx - m.hx, x1: m.cx + m.hx, z0: m.cz - m.hz, z1: m.cz + m.hz });
@@ -134,10 +136,10 @@ const onRamp = (rooms, x, z) =>
     return Math.abs(u) < 3 && v > -7 && v < -1;
   });
 
-/** `hasShortcut`: one corridor more than it needs, so you can go round in a circle. `cell`: metres from room to room, so more makes the corridors longer. @param {number} floor */
-export function dungeonWorld(floor, { hasShortcut = true, cell = CELL } = {}) {
+/** `hasShortcut`: one corridor more than it needs, so you can go round in a circle. `cell`: metres from room to room, so more makes the corridors longer. `hasPipes`: narrow, round corridors. @param {number} floor */
+export function dungeonWorld(floor, { hasShortcut = true, cell = CELL, hasPipes = false } = {}) {
   const { rooms, links, exit } = layRooms(floor, hasShortcut, cell);
-  const halls = links.map(hallOf);
+  const halls = links.map(link => hallOf(link, hasPipes ? PIPE : WIDE));
   const plan = blankPlan(cell * 3);
   for (const c of halls) fill(plan, c, -1);
   for (const m of rooms) fill(plan, boxOf(m), m.id);

@@ -41,7 +41,7 @@ with sync_playwright() as p:
     assert not m.errs,m.errs
     p2=b.new_page();p2.add_init_script(TUNED(floor=9));p2.goto(url+'?debug');ready(p2)
     T('a run that skipped floors leaves no record, points, gold or hat',p2.evaluate("()=>{const P=proto,V=()=>JSON.stringify([P.SAVE.pts,P.SAVE.gold,P.SAVE.stats,P.SAVE.have]),a=V();P.setMode('dungeon');P.begin();P.gain(50);P.endRun('x');return V()===a}"),lambda v:v);p2.close()
-    # Tune opens from the opening page too; only the dark dungeon, from floor 4
+    # Tune opens from the opening page too; only the sewers, from floor 4
     pg.click('#tuneGo');pg.wait_for_timeout(200);pg.screenshot(path='shots/tune.png')
     for k in('upper','mines','depths'):pg.click(f'label[for=t-{k}]')
     pg.fill('#t-floor','4');pg.click('#tuneX')
