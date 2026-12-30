@@ -23,6 +23,10 @@ const FIT = {
     [0.7, 0.6, 0],
     [0.7, 0.6, 0],
   ],
+  miner: [
+    [0.7, 0.55, 0.04],
+    [0.78, 0.4, 0.04],
+  ],
 };
 const STEEL = new THREE.Color('#aab4c8');
 const X = new THREE.Vector3(1, 0, 0);

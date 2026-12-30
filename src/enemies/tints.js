@@ -4,7 +4,7 @@ import * as THREE from 'three';
 export const HIT = new THREE.Color('#ffffff');
 export const ICE = new THREE.Color('#9fd0ff');
 
-/** By kind, or by the trick an elite one has. */
+/** By kind, by the body one of the crowd has, or by the trick an elite one has. */
 export const TINT = {
   knight: new THREE.Color('#2f6fd0'),
   minotaur: new THREE.Color('#7a4326'),
@@ -19,6 +19,7 @@ export const TINT = {
   leech: new THREE.Color('#a63579'),
   plugfish: new THREE.Color('#f08a2c'),
   slime: new THREE.Color('#7f8232'),
+  miner: new THREE.Color('#b98a5a'),
   toad: new THREE.Color('#0f9d8f'),
   turret: new THREE.Color('#4a4f9c'),
   quick: new THREE.Color('#19b5d8'),

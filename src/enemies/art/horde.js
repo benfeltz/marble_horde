@@ -18,13 +18,16 @@ const SHEETS = {
   extras: { id: 'sprite.extras', grid: [4, 2, 300] }, // helmets, and what toads spit
   dummies: { id: 'sprite.dummy', grid: [1, 1, 12] },
   horde: { id: 'sprite.horde', grid: [12, 6, MOST] },
+  miners: { id: 'sprite.miners', grid: [12, 2, MOST] }, // the crowd of the mines: ordinary, big
   shooters: { id: 'sprite.ranged', grid: [12, Object.keys(SHOOTERS).length, 120] },
   specials: { id: 'sprite.deep', grid: [12, 6, 90] },
   locals: { id: 'sprite.locals', grid: [12, 6, 90] }, // specials too, only in runs with parts
   crows: { id: 'sprite.scarecrows', grid: [4, 1, MOST] },
 };
-/** The crowd's rows: ordinary, big. */
+/** The rows of the crowd in `horde`: ordinary, big. */
 const ROWS = { imp: [0, 2], bones: [1, 3], slime: [4, 5] };
+/** Metres a miner is taller, for the candle on top. */
+const CANDLE = 0.2;
 /** @typedef {keyof typeof SHEETS} SheetName */
 
 /** Which picture an enemy has, and how tall it is, metres for one of size 1. @param {Pick<Enemy, 'kind' | 'big' | 'body'>} e @returns {{name: SheetName, row: number, tall: number}} */
@@ -37,7 +40,9 @@ export function pictureOf(e) {
     const { row, h } = SHOOTERS[e.kind].stats;
     return { name: 'shooters', row, tall: h };
   }
-  return { name: 'horde', row: ROWS[e.body ?? 'imp'][e.big ? 1 : 0], tall: e.big ? 1.62 : 1.75 };
+  const [size, tall] = e.big ? [1, 1.62] : [0, 1.75];
+  if (e.body === 'miner') return { name: 'miners', row: size, tall: tall + CANDLE };
+  return { name: 'horde', row: ROWS[e.body ?? 'imp'][size], tall };
 }
 
 /** Radians. Thrown ones tumble; the sway of a walk shows from the front and back only. @param {Enemy} e @param {number} view @param {number} sway */

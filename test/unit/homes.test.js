@@ -83,3 +83,10 @@ test('slimes have their own colour, unless an elite one has its trick to show', 
   const all = Array.from({ length: 200 }, () => addEnemy({ x: 0, z: 0, rm: 0 }, where));
   assert.ok(all.every(e => e.body === 'slime' && e.c === (e.el ? TINT[e.el] : TINT.slime)));
 });
+
+test('no two places share a crowd', () => {
+  const crowds = ['dungeon', 'mine', 'sewers', 'depths'].flatMap(kind =>
+    bodiesOf(/** @type {any} */ ({ kind, nth: 3 })),
+  );
+  assert.equal(new Set(crowds).size, crowds.length);
+});

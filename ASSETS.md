@@ -7,6 +7,7 @@
 | Id | What | Notes |
 | --- | --- | --- |
 | `sprite.horde` | every regular, big and elite enemy | 12x6 grid of 256px cells. Rows: imp, skeleton, big imp, big skeleton, slime, big slime. Columns: front, facing right, back, facing left; then the same four views for one step, then for the other (slimes: squashed, stretched) |
+| `sprite.miners` | the crowd of the mines: goblin miners | same layout, two rows: ordinary, big. A file of its own, so only runs with mines fetch it |
 | `sprite.ranged` | spitters and turrets | same layout. Toad: sit, gather, leap. Gargoyle: rest, aim, fire. `zoom` in the manifest is printed by the cutter |
 | `sprite.deep` | enemies that think for themselves | same layout, six rows. Knight: walk. Minotaur: stand, charge, gather. Spider: stand, crouch, leap. Mole: stand, burst up, dizzy. Snake: two sways. Caller: stand, glide, cast |
 | `sprite.locals` | enemies that live in one part of a run only | same layout, six rows. Gong warden: walk. Hookhand: stand, step, hook thrown (empty hand). Wheelback: stand, step, curled up in a ball. Tether goblin: walk. Leech: three breaths. Plugfish: rest, breathe in, pull. The wheelback's ball and the leech roll about `middle` in their `stats` |

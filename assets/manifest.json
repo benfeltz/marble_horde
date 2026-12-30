@@ -15,6 +15,7 @@
     "floor.ironbound": { "src": "textures/floor-ironbound.webp", "tile": 14 },
     "floor.crypt":     { "src": "textures/floor-crypt.webp",     "tile": 10 },
     "sprite.horde":   { "src": "textures/horde.webp", "zoom": [1, 1, 1, 1, 1.115, 1.115] },
+    "sprite.miners":  { "src": "textures/miners.webp", "zoom": [0.999, 1.028] },
     "sprite.ranged":  { "src": "textures/ranged.webp", "zoom": [1.305, 1.052] },
     "sprite.deep":    { "src": "textures/deep.webp", "zoom": [0.999, 1.155, 1.213, 1.065, 1.001, 1.241] },
     "sprite.locals":  { "src": "textures/locals.webp", "zoom": [1.024, 1.025, 1.0, 1.029, 1.095, 1.104] },
@@ -108,7 +109,7 @@
     "floor.3": ["sprite.scarecrows", "sprite.bosses", "sprite.traits", "music.boss"],
     "depths": ["sprite.deep", "sprite.firebowl", "sprite.flames", "sprite.spires", "sprite.crags", "music.depths"],
     "dark": ["sprite.deep", "sprite.sewerwalls", "sprite.grate", "sprite.drain", "sprite.outlet", "sprite.bricks", "sprite.sewercolumns", "back.sewers", "music.sewers"],
-    "mine": ["sprite.deep", "sprite.beamcolumn", "sprite.beams", "sprite.bats", "back.mine", "music.mines"],
+    "mine": ["sprite.deep", "sprite.miners", "sprite.beamcolumn", "sprite.beams", "sprite.bats", "back.mine", "music.mines"],
     "floor.4": ["sprite.deep", "floor.flagstone", "back.forge", "music.forge"],
     "floor.7": ["floor.mossy", "back.ruins", "music.ruins"]
   }

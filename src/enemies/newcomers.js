@@ -75,6 +75,6 @@ export function addEnemy(wish, { depth, floorOrWave, home = null }) {
   const special = SPECIALS[kind];
   if (special) Object.assign(e, { st: null, tm: rnd(0.5, 2), yo: 0, sp: special.sp * rnd(0.92, 1.08), gone: kind === 'mole', guard: 3 }); // prettier-ignore
   e.body = bodyOf(like, floorOrWave, home);
-  if (e.body === 'slime' && !el) e.c = TINT.slime;
+  if (!el) e.c = TINT[e.body] ?? e.c;
   return roster.add(e);
 }
