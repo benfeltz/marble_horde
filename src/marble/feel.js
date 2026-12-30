@@ -198,11 +198,10 @@ export class Feel {
   boostReady() {
     this.#senses.thump(880, 0.14, 0.14);
     this.#senses.haptic('LIGHT');
-    this.#hint('Flick to boost!', 1.4);
   }
   /** Off it goes, `x`, `z` being the way. `isBank`: right after a bounce. @param {Point} at @param {{x: number, z: number}} way @param {boolean} isBank */
   boost({ x, y, z }, way, isBank) {
-    const { sfx, thump, haptic, shake, say } = this.#senses;
+    const { sfx, thump, haptic, shake } = this.#senses;
     const bits = this.#bits;
     bits?.flash(x, y, z, isBank ? 2.6 : 1.8, GOLD);
     bits?.sparks(isBank ? 16 : 9, x, y, z, -way.x, -way.z, 10, GOLD);
@@ -210,6 +209,5 @@ export class Feel {
     sfx('arrow', 0.6, isBank ? 0.9 : 0.7) || thump(isBank ? 620 : 420, 0.35, 0.25);
     haptic('HEAVY');
     shake(0.2, 0.5);
-    if (isBank) say('Bank shot!', 0.9);
   }
 }

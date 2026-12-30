@@ -23,7 +23,7 @@ import {
   stretchCombo,
 } from '../run/run.js';
 import { save } from '../save.js';
-import { say } from '../screen/message.js';
+import { showClockChange } from '../screen/board.js';
 import { shakeTo } from '../screen/shake.js';
 import { skill } from '../skills/levels.js';
 import { sfx, thump } from '../sound/play.js';
@@ -56,26 +56,29 @@ function throughExit() {
   else descend();
 }
 
+const fallSound = () => sfx('fall', 0.7) || thump(240, 0.4, 0.5);
+
 /** @param {{exit?: boolean, out?: readonly number[], below?: readonly number[]}} pit */
 function fellThrough(pit) {
   if (duel.isOn()) return duel.fellInLava();
   if (pit.exit) return throughExit();
   if (pit.below) return dropTo(pit.below);
   if (race.isRacing()) {
-    race.hitPit();
+    const late = race.hitPit();
     setStart(pit.out[0], pit.out[1]);
-    if (race.isTimed()) say('Pit! +2 seconds');
+    fallSound();
+    if (race.isTimed()) showClockChange(late);
     else endCombo();
     return putDown();
   }
   const isLava = isOverLava();
   if (isLava) sfx('sizzle', 0.9) || thump(180, 0.5, 0.6);
+  else fallSound();
   putDown();
   if (isTuning()) return;
   const isLast = loseHeart();
   commit();
   shakeTo(0.6);
-  if (!isLava) say('Mind the pit'); // lava is heard
   refreshBoard();
   if (isLast) runOut();
 }

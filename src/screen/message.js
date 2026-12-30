@@ -1,4 +1,6 @@
-// The big words in the middle of the screen: "Floor 3", "Mind the pit". One at a time; a new one takes the place of the last.
+// The big words in the middle of the screen: "Floor 3", "Raging Bull of Thunder". One at a time; a new one takes the place of the last.
+
+import { coinIcon, prizeIcon } from '../menus/icons.js';
 
 const box = () => document.getElementById('pop');
 let left = 0; // seconds
@@ -9,6 +11,14 @@ export function say(text, seconds = 0.9, isBad = false) {
   box().classList.toggle('lost', isBad);
   box().style.opacity = '1';
   left = seconds;
+}
+
+/** What you have won, in pictures. `words`: the same for a screen reader. @param {readonly string[]} prizes @param {{words: string, gold: number, seconds: number}} more */
+export function showPrizes(prizes, { words, gold, seconds }) {
+  say('', seconds);
+  box().innerHTML =
+    `<span class="won" role="img" aria-label="${words}, ${gold} gold">` +
+    `${prizes.map(prizeIcon).join('')}${coinIcon}<b>+${gold}</b></span>`;
 }
 
 export function hideMessage() {

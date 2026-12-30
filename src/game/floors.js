@@ -113,7 +113,6 @@ export function descend() {
 export function openExit() {
   level.openExit();
   scenery.hatch.open();
-  say('The way down is open', 1.8);
   sfx('hatch', 0.9, 1, 0.25) || thump(330, 0.35, 0.5); // a beat after the smash that did it, so you hear it
 }
 
@@ -121,7 +120,6 @@ export function openExit() {
 function exitCleared(room) {
   if (!hasBoss(run.floor)) return openExit();
   chests.addChest(room, true, marble);
-  say('Take the chest', 1.8);
   sfx('pickup', 0.5, 0.8) || thump(330, 0.35, 0.5);
 }
 
@@ -133,8 +131,10 @@ export function roomCleared(room) {
   chests.unlock(room.id);
   if (isExit) return exitCleared(room);
   const hasGate = level.door()?.id === room.id && !level.isDoorUsed();
-  say(hasGate ? 'A door opens' : 'Room cleared', 1.4);
-  if (hasGate) sfx('gate', 0.9, 1, 0.25) || thump(220, 0.5, 0.4);
+  if (hasGate) {
+    say('A door opens', 1.4);
+    sfx('gate', 0.9, 1, 0.25) || thump(220, 0.5, 0.4);
+  } else sfx('clear', 0.45, 1, 0.3) || thump(660, 0.2, 0.25); // a beat after the last smash
   powerups.rewardRoom(room, run.hp < run.max);
 }
 
@@ -148,9 +148,8 @@ export function chestOpened(chest) {
   shakeTo(0.4);
   haptic('MEDIUM');
   sfx('chest', 0.6) || thump(560, 0.35, 0.3);
-  if (chest.gold) return offerRelics('Boss chest! Take one relic.', openExit);
+  if (chest.gold) return offerRelics('Boss chest', openExit);
   const at = { x: chest.x, y: chest.y + 1.2, z: chest.z };
-  say('Treasure!');
   coins.spill(at, 8, 6);
   gems.burstOfGems(at, { count: 10 + run.floor * 2, out: [2, 6], up: [6, 11] });
   heal();

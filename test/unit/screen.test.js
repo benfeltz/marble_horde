@@ -10,7 +10,7 @@ import { connectAbility } from '../../src/screen/ability-button.js';
 import * as board from '../../src/screen/board.js';
 import { hideCard, showBoss, showRival } from '../../src/screen/foe-card.js';
 import { drawMap, forTests as map } from '../../src/screen/map.js';
-import { hideMessage, say, stepMessage } from '../../src/screen/message.js';
+import { hideMessage, say, showPrizes, stepMessage } from '../../src/screen/message.js';
 import { ShockRing } from '../../src/screen/shock-ring.js';
 import { dungeonWorld } from '../../src/world/dungeon.js';
 import * as level from '../../src/world/level.js';
@@ -51,9 +51,9 @@ beforeEach(() => {
 test('a message stays as long as it was told, and a new one takes its place', () => {
   say('Floor 3', 1);
   stepMessage(0.9);
-  say('Room cleared', 1);
+  say('Wave 2', 1);
   stepMessage(0.9);
-  assert.deepEqual([$('pop').textContent, $('pop').style.opacity], ['Room cleared', '1']);
+  assert.deepEqual([$('pop').textContent, $('pop').style.opacity], ['Wave 2', '1']);
   stepMessage(0.2);
   assert.equal($('pop').style.opacity, '0');
 });
@@ -93,14 +93,30 @@ test('the gold of a run comes up, stays while more comes in, and goes', () => {
   assert.equal($('goldN').textContent, '4');
 });
 
-test('the speed bar tells you what to do: roll, smash, or flick', () => {
+test('what a wave won is shown in pictures, with words for a screen reader', () => {
+  showPrizes(['trophy', 'heart', 'level'], { words: 'Crown, a heart and a level', gold: 50, seconds: 2 });
+  const { innerHTML, style } = $('pop');
+  assert.equal([...innerHTML.matchAll(/<svg/g)].length, 3);
+  assert.match(innerHTML, /aria-label="Crown, a heart and a level, 50 gold".*\+50/);
+  assert.equal(style.opacity, '1');
+  stepMessage(2.1);
+  assert.equal(style.opacity, '0');
+});
+
+test('a pit and a combo show at the clock what they do to it', () => {
+  board.showClockChange(2);
+  assert.deepEqual([$('late').textContent, $('late').className], ['+2', 'worse']);
+  board.showClockChange(-1);
+  assert.deepEqual([$('late').textContent, $('late').className], ['\u22121', 'better']);
+});
+
+test('the speed bar shows how fast, whether that smashes, and a full boost, without words', () => {
   const now = { speed: 4, top: 16, smash: 5.5, boost: 0.5, hasBoost: false };
   drawSpeedBar(now);
-  assert.deepEqual([$('spd').textContent, $('fill').style.transform], ['Roll faster', 'scaleX(0.25)']);
+  assert.deepEqual([$('fill').style.background, $('fill').style.transform], ['#5b8cff', 'scaleX(0.25)']);
   drawSpeedBar({ ...now, speed: 30 });
-  assert.deepEqual([$('spd').textContent, $('fill').style.transform], ['Smashing', 'scaleX(1)']);
+  assert.deepEqual([$('fill').style.background, $('fill').style.transform], ['#f0364f', 'scaleX(1)']);
   drawSpeedBar({ ...now, hasBoost: true });
-  assert.equal($('spd').textContent, 'Flick!');
   assert.ok($('bar').classList.has('full'));
 });
 

@@ -63,12 +63,12 @@ test('a boss that bounces never makes a big shake smaller', () => {
   assert.equal(seen.shake, 0.7);
 });
 
-test('a broken guard, a lost shield and a closed ring of fire say so', () => {
+test('a broken guard, a lost shield and a closed ring of fire are shown and heard, not told', () => {
   const { seen, looks } = watched();
   enemyFeel(looks).broken();
   abilityFeel(looks).shieldDown();
   abilityFeel(looks).loop();
-  assert.deepEqual(seen.said, ['Guard broken', 'Shield down!', 'Ring of fire!']);
+  assert.deepEqual([seen.said, seen.shake], [[], 0.6]);
 });
 
 test("enemies and abilities don't share a name, or one would hide the other", () => {

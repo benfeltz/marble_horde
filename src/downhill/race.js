@@ -58,8 +58,10 @@ export function stepRace(dt, { vx, vz, air }) {
   return true;
 }
 
+/** Gives the seconds it costs. */
 export function hitPit() {
   race.pits += PIT;
+  return PIT;
 }
 
 /** A smash that makes a combo this long. True if it takes a second off. */

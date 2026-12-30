@@ -16,7 +16,7 @@ import { waitForNext } from '../pickups/powerups.js';
 import { unowned } from '../pickups/relics.js';
 import { hasThrowers, lookOf } from '../run/biomes.js';
 import { addXp, endCombo, healAll, run, setBoss, setHearts, setStart, xpFor } from '../run/run.js';
-import { say } from '../screen/message.js';
+import { say, showPrizes } from '../screen/message.js';
 import { shakeTo } from '../screen/shake.js';
 import * as fires from '../skills/fires.js';
 import { sfx, thump } from '../sound/play.js';
@@ -55,7 +55,7 @@ export function enterDen() {
   lookAtStart();
   waitForNext(8);
   refreshBoard();
-  say('The arena! Survive the waves', 2);
+  say('The arena', 2);
   sfx('roar', 0.6, 1.2) || thump(70, 0.7, 0.6);
   haptic('HEAVY');
 }
@@ -96,7 +96,7 @@ export function setWayOut(isOpen) {
   if (!den.setWayOut(isOpen)) return;
   if (isOpen) scenery.hatch.open();
   else scenery.hatch.shut();
-  say(isOpen ? "The exit's open. Stay if you dare!" : 'The exit slammed shut!', isOpen ? 2.6 : 1);
+  if (isOpen && den.waveNow() === 1) say("The exit's open. Stay if you dare!", 2.6);
   (isOpen ? sfx('hatch', 0.9, 1, 0.25) : sfx('hatchshut', 0.9)) || thump(330, 0.35, 0.5);
 }
 
@@ -108,7 +108,7 @@ export function commit() {
 }
 
 function clearWave() {
-  const { wave, boss, won } = den.winWave();
+  const { boss, won } = den.winWave();
   const gold = goldOf(boss);
   gainGold(gold);
   const trophy = boss ? award('arena10').join(' and ') : '';
@@ -116,8 +116,11 @@ function clearWave() {
   fires.resetFires();
   graves.resetGraves();
   attacks.resetAttacks();
-  if (trophy) say(`You won the ${trophy.toLowerCase()}!`, 2.8);
-  else say(`Wave ${wave} cleared: ${inWords(won)}, +${gold} gold`, 1.8);
+  showPrizes([...(trophy ? ['trophy'] : []), ...won], {
+    words: `${trophy ? trophy + ', ' : ''}${inWords(won)}`,
+    gold,
+    seconds: trophy ? 2.8 : 1.8,
+  });
   sfx('level', 0.5) || thump(520, 0.3, 0.4);
 }
 
@@ -156,7 +159,7 @@ function handOut(hp, keep) {
   addXp(won.bonuses * (10 + 2 * run.floor) + xpFor(won.levels));
   refreshBoard();
   let left = won.relics;
-  const next = () => void (left-- > 0 && offerRelics('Arena prize! Take one relic.', next));
+  const next = () => void (left-- > 0 && offerRelics('Arena prize', next));
   next();
 }
 

@@ -66,9 +66,9 @@ async function askForTilt() {
   }
 }
 
-/** Not in a duel: by then you know, and it would hide who you are up against. */
+/** Only in your first run. Not in a duel: and it would hide who you are up against. */
 function hintSteering() {
-  if (run.on && !isDuel(run.mode) && !steering.isTilting())
+  if (run.on && !save.stats.runs && !isDuel(run.mode) && !steering.isTilting())
     say(navigator.maxTouchPoints ? 'Drag to steer' : 'Arrow keys to steer', 2);
 }
 

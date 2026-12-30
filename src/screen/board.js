@@ -35,6 +35,15 @@ export function showClock(time) {
   $('wave').textContent = clock(time);
 }
 
+/** What a pit adds to the clock, or a combo takes off, right beside it. @param {number} seconds */
+export function showClockChange(seconds) {
+  const box = $('late');
+  box.textContent = seconds > 0 ? `+${seconds}` : `\u2212${-seconds}`;
+  box.className = '';
+  void box.offsetWidth; // so the same one twice shows twice
+  box.className = seconds > 0 ? 'worse' : 'better';
+}
+
 /** How far to the next level. @param {number} share 0 to 1 */
 export function showXp(share) {
   /** @type {HTMLElement} */ ($('xp').firstChild).style.transform = `scaleX(${Math.min(1, share)})`;
