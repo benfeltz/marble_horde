@@ -7,7 +7,7 @@ import { overFloor } from '../marble/over-floor.js';
 
 /** Which way it runs there (`tx`, `tz`, length 1) and the middle of the stream. @typedef {import('../rails/track.js').Place} Current */
 
-const GIVES_WAY = 0.95; // of that, when you push right against it: water may cost you a moment, never a room
+const GIVES_WAY = 0.95; // of the water's push, when you push right against it: water may cost you a moment, never a room
 const STEERS = 14; // how fast it turns you along with it, a second, when you don't push
 const LIGHT = 0.25; // of a full push: from there on the steering is all yours
 const ACROSS = 0.3; // of your speed goes along with it, or less: then you are crossing, and keep your line

@@ -40,6 +40,9 @@ export const isMineFloor = floor => partOf(floor)?.kind === 'mine';
 /** The depths are platforms over lava. @param {number} floor */
 export const isDepthsFloor = floor => partOf(floor)?.kind === 'depths';
 
+/** Each part has one thing that makes you fast: in the upper dungeon that is vines, so they grow nowhere else, behind its gates too. @param {number} floor */
+export const hasVines = floor => (partOf(floor)?.kind ?? 'dungeon') === 'dungeon';
+
 /** What to change on a floor's level, its arena and its downhill, if anything. @param {number} floor @returns {Look | null} */
 export function lookOf(floor) {
   const part = partOf(floor);

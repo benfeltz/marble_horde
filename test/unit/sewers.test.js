@@ -141,7 +141,7 @@ test('water carries you along, faster than you could roll, but not without end',
   assert.ok(float({ vx: 25 }).vx > 24.99, 'it never slows you');
 });
 
-test('nothing throws you in the sewers but the water', () => {
+test('no vines grow in the sewers', () => {
   for (const [k, floor] of FLOORS.entries()) {
     enter(floor, k);
     assert.ok([...level.columns(), ...level.strips()].every(thing => !thing.vine));

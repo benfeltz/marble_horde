@@ -7,6 +7,7 @@ import { dungeonWorld } from '../../src/world/dungeon.js';
 import * as level from '../../src/world/level.js';
 import { blankPlan, fill, raise } from '../../src/world/plan.js';
 import { along, slopeWorld } from '../../src/world/slope.js';
+import { seeded } from '../../src/util.js';
 
 const TRIES = 40;
 const floors = Array.from({ length: TRIES }, (_, i) => 1 + (i % 12));
@@ -63,6 +64,15 @@ test('an arena has pits or vines, never both', () => {
   assert.deepEqual([arenaWorld(false).PITS.length, arenaWorld(false).strips.length], [2, 0]);
   assert.deepEqual([arenaWorld(true).PITS.length, arenaWorld(true).strips.length], [0, 3]);
   assert.ok(denWorld(4).PITS.at(-1).exit);
+});
+
+test('an arena can do without vines, and keeps its columns and webs', () => {
+  for (let seed = 1; seed <= 30; seed++) {
+    const [grown, bare] = [true, false].map(hasVines => seeded(seed, () => denWorld(4, hasVines)));
+    assert.ok(![...bare.PILLARS, ...bare.strips].some(thing => thing.vine));
+    assert.equal(bare.PILLARS.length, grown.PILLARS.length);
+    assert.equal(bare.strips.filter(s => s.web).length, grown.strips.filter(s => s.web).length);
+  }
 });
 
 test('the downhill track is one piece, always goes down, and ends in an open hole', () => {
