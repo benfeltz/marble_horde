@@ -202,7 +202,10 @@ function stepYou(dt) {
     return;
   }
   const you = youNow();
-  const hit = rim.strikeRim(you, run.time, () => boosting.spendHit(run.time));
+  const hit = rim.strikeRim(you, run.time, {
+    smash: tuning.smash,
+    spendBoost: () => boosting.spendHit(run.time),
+  });
   if (hit) {
     const { x, z, vx, vz } = you;
     Object.assign(marble, { x, z, vx, vz });

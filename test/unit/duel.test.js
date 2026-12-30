@@ -24,7 +24,7 @@ beforeEach(() => {
   rim.resetRim(chains.isHeld);
 });
 
-const [ROLLS, BOOSTS] = [() => false, () => true];
+const [ROLLS, BOOSTS] = [false, true].map(isBoost => ({ smash: 5.5, spendBoost: () => isBoost }));
 
 test('the rim keeps a marble in, and gives some speed back', () => {
   const M = ball(rim.RADIUS, 0.5, 5);
@@ -34,20 +34,21 @@ test('the rim keeps a marble in, and gives some speed back', () => {
   assert.equal(rim.strikeRim(ball(3, 0, 20), 1, BOOSTS), null, 'nothing to hit in the middle');
 });
 
-test('between the chains only a boost opens a gap, and only there', () => {
+test('between the chains two smashing hits or one boost open a gap, and only there', () => {
   const free = 11.3; // halfway between two chains, where x is z
-  const hit = (speed, how) => rim.strikeRim(ball(free, free - 0.5, speed, speed), 1, how).end;
-  assert.deepEqual([hit(20, ROLLS), hit(20, ROLLS), hit(3, BOOSTS)], ['held', 'held', 'held'], 'nor a graze');
-  assert.equal(hit(8, BOOSTS), 'broke');
+  const hit = (speed, how, x = free) => rim.strikeRim(ball(x, free - 0.5, Math.sign(x) * speed, speed), 1, how).end;
+  assert.deepEqual([hit(3, ROLLS), hit(3, BOOSTS)], ['held', 'held'], 'a graze');
+  assert.deepEqual([hit(6, ROLLS), hit(6, ROLLS)], ['cracked', 'broke']);
   assert.equal(rim.isGap(free, free - 0.5), true);
   assert.equal(rim.isGap(-free, free), false);
   assert.equal(rim.strikeRim(ball(free, free - 0.5, 8, 8), 1, ROLLS), null, 'nothing stops you there now');
-  assert.equal(rim.views().filter(p => p.isGone).length, 1);
+  assert.equal(hit(8, BOOSTS, -free), 'broke');
+  assert.equal(rim.views().filter(p => p.isGone).length, 2);
 });
 
 test('your boost is not spent on nothing, or on a graze', () => {
   let asked = 0;
-  const spend = () => ++asked > 0;
+  const spend = { smash: 5.5, spendBoost: () => ++asked > 0 };
   rim.strikeRim(ball(3, 0, 20), 1, spend);
   rim.strikeRim(ball(rim.RADIUS, 0.5, 3), 1, spend);
   assert.equal(asked, 0);
@@ -205,9 +206,9 @@ test('a champion is named for its best skill and wears the hat of its class', ()
   assert.deepEqual([who.hat, who.cls, describe(who)], ['mage', 'mage', 'Mage: Split, Double tap']);
 });
 
-test('its charge and your boost carry it through the rim, its own rolling does not', () => {
+test('its charge and your boost carry it through the rim, its own rolling only cracks it', () => {
   const free = 11.3;
-  const settings = { top: 14, accel: 20, turn: 2 };
+  const settings = { top: 14, accel: 20, turn: 2, smash: 5.5 };
   const doing = { began() {}, hitRim: hit => void ends.push(hit.end), wentOver() {}, inLava() {} };
   const ends = [];
   const into = (what, isThrown) => {
@@ -222,7 +223,7 @@ test('its charge and your boost carry it through the rim, its own rolling does n
   into('dazed', false);
   into('dazed', true);
   into('charge', false);
-  assert.deepEqual(ends, ['held', 'broke', 'broke']);
+  assert.deepEqual(ends, ['cracked', 'broke', 'broke']);
   rivals.leave();
 });
 

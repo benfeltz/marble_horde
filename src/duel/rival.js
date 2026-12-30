@@ -11,7 +11,7 @@ import { isOver, strikeRim } from './rim.js';
 
 /** @typedef {import('../../types/duel').Roller} Roller */
 /** @typedef {import('../../types/duel').Character} Character */
-/** Metres a second, and what they change by. @typedef {{top: number, accel: number, turn: number}} Settings */
+/** Metres a second, and what they change by. @typedef {{top: number, accel: number, turn: number, smash: number}} Settings */
 
 const HEARTS = 5; // as many as you
 const SIZE = 1.85; // against yours
@@ -167,7 +167,7 @@ export function stepRival(dt, { you, settings, time, isStill }, doing) {
   const { push, began } = isStill ? { push: { x: 0, z: 0 }, began: null } : brain.think(data.mind, data, you, dt);
   if (began) doing.began(began);
   roll(push, settings, dt);
-  const hit = strikeRim(data, time, isBoosted);
+  const hit = strikeRim(data, time, { smash: settings.smash, spendBoost: isBoosted });
   if (hit) doing.hitRim(hit);
   if (hit && hit.into > 9) brain.tire(data.mind, 0.9);
   if (isOver(data)) {
