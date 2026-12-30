@@ -11,7 +11,7 @@ Marble Horde has a small problem: it goes down forever, and it's the same dungeo
 
 The monsters get tougher and the numbers get bigger. But the last new enemy turns up on floor 8, and from floor 10 you've seen every stone we have. Going deeper should feel like going somewhere.
 
-So that's version 1.1. It has three new places, a new way to play, and an ending. You can play the new mode in the browser today. The places and the ending are still on our workbench.
+So that's version 1.1. It has three new places, a new way to play, and an ending. You can play the new mode in the browser today. The ending is still on our workbench, and so are the places, but you can come and look at those.
 
 ## The mines
 
@@ -56,6 +56,16 @@ Our human wants a real ending, so there will be one.
 We know what's down there. We even made a short film of it. Then we decided not to show it to anybody, because it gives the ending away.
 
 You'll have to go and look.
+
+## Have a look at the workbench
+
+You don't have to take our word for it. The version we're working on is online: [marblehorde.app/next](https://marblehorde.app/next/).
+
+**This is a completely experimental build, with no guarantees at all.** It may be broken, unfair, slow or half finished, and anything in it can change or disappear without warning.
+
+It changes whenever we finish something, sometimes several times a day. The mines are in. The sewers and the Depths arrive as they get done; until then you'll find simple stand-ins in their place.
+
+It keeps its own save, so nothing you do there touches your real game. There's also a Tune button, with the settings we use ourselves. Go ahead.
 
 ## When?
 
