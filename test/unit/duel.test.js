@@ -7,6 +7,7 @@ import { CHAMPIONS_USE, USES, describe, newChampion, newCharacter, titleOf } fro
 import { clash, winnerOf } from '../../src/duel/clash.js';
 import { duelWorld } from '../../src/duel/platform.js';
 import { dropSlam, resetPowers, stepPowers } from '../../src/duel/powers.js';
+import { bringHeart, heart, resetHeart, stepHeart } from '../../src/duel/heart.js';
 import * as rim from '../../src/duel/rim.js';
 import * as rivals from '../../src/duel/rival.js';
 import * as boost from '../../src/marble/boost.js';
@@ -231,4 +232,29 @@ test('thrown by a charge, the next thing you hit is hit by a boost, once', () =>
   boost.refill();
   boost.carryHit(20);
   assert.deepEqual([boost.spendHit(20.3), boost.spendHit(20.4)], [true, false]);
+});
+
+test('the last rival can have more skills and hearts', () => {
+  const who = newCharacter({ hats: [], backs: [] }, 5);
+  assert.equal(new Set(who.skills).size, 5);
+  rivals.arrive({ ...who, skills: ['fire'] }, 8);
+  assert.deepEqual([rivals.rival.hearts, rivals.isBeaten()], [8, false]);
+  rivals.loseHearts(8);
+  assert.equal(rivals.isBeaten(), true);
+  rivals.leave();
+  assert.equal(rivals.isBeaten(), false);
+});
+
+test('the heart comes down first, then it is yours when you touch it, once', () => {
+  const you = { x: 0, z: 0, fall: 0 };
+  assert.equal(stepHeart(0.1, you), false, 'not there yet');
+  bringHeart();
+  assert.equal(stepHeart(1, you), false, 'still coming down');
+  assert.equal(stepHeart(1, { ...you, x: 5 }), false, 'too far');
+  assert.equal(stepHeart(0.1, { ...you, fall: 0.2 }), false, 'you are falling');
+  assert.ok(heart.y < 2);
+  assert.equal(stepHeart(0.1, you), true);
+  assert.deepEqual([heart.isOut, heart.isTaken, stepHeart(0.1, you)], [false, true, false]);
+  resetHeart();
+  assert.equal(heart.isTaken, false);
 });

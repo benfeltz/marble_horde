@@ -7,7 +7,7 @@ export const SLOTS = { hat: ['Hat', 'Hats', 'No hat'], back: ['Cape', 'Capes', '
 /* What an item can be, and where it can go. Only `mesh` is a fixed shape; the others move, and are built in gear.js. */
 export const KINDS = { mesh: ['hat', 'back', 'wrap'], cape: ['back'], banner: ['back'], wrap: ['wrap'], glass: ['inside'] };
 /* What an item can be earned with instead of gold. The game calls `award(feat)` in src/game/award.js when it happens. */
-export const FEATS = { arena10: 'Beat the arena boss on wave 10', run_archer: 'Reach floor 2 as the Archer', run_mage: 'Reach floor 2 as the Mage', run_bruiser: 'Reach floor 2 as the Bruiser', run_guardian: 'Reach floor 2 as the Guardian' };
+export const FEATS = { arena10: 'Beat the arena boss on wave 10', run_archer: 'Reach floor 2 as the Archer', run_mage: 'Reach floor 2 as the Mage', run_bruiser: 'Reach floor 2 as the Bruiser', run_guardian: 'Reach floor 2 as the Guardian', ending: 'Win the last duel of a run' };
 const items = {};
 /** id: item, from every pack, in shop order. Filled by Closet.open, for everyone else to read. */
 export const ITEMS = readOnlyDeep(items);
@@ -32,9 +32,10 @@ export function faults(it, pack) {
   no(typeof it.name === 'string' && it.name.length > 0 && it.name.length <= 14, 'name must be 1 to 14 letters, to fit its card');
   no(Object.hasOwn(SLOTS, it.slot), `no slot "${it.slot}"`); const kind = it.kind || 'mesh', ok = Object.hasOwn(KINDS, kind); no(ok, `no kind "${kind}"`); no(!ok || KINDS[kind].includes(it.slot), `a ${kind} can't go in the ${it.slot} slot`);
   no([it.cost !== undefined, it.earn !== undefined, it.free === true].filter(Boolean).length === 1, 'needs exactly one of cost, earn or free');
+  no(it.secret === undefined || it.secret === true && !!it.earn, 'secret is only true, on something you earn');
   no(it.cost === undefined || Number.isInteger(it.cost) && it.cost > 0, 'cost must be a whole number above 0'); no(it.earn === undefined || Object.hasOwn(FEATS, it.earn), `nothing called "${it.earn}" to earn it with`);
   no(kind !== 'mesh' || it.mesh, 'needs a mesh'); for (const m of meshes(it)) no(/^[\w-]+\.glb$/.test(m.src), `"${m.src}" must be a .glb beside pack.json`); for (const f of pictures(it)) no(typeof f === 'string' && /^[\w-]+\.webp$/.test(f), `"${f}" must be a .webp beside pack.json`);
-  const walk = (v, k) => { if (['colour', 'trim', 'pole'].includes(k)) no(COLOUR.test(v), `${k} "${v}" is not a colour`); else if (['colours', 'checks'].includes(k)) no(Array.isArray(v) && v.length && v.every(c => COLOUR.test(c)), `${k} must be a list of colours`); else if (k === 'count') no(Number.isInteger(v) && num(v, 1, 600), 'count must be 1 to 600'); else if (v && typeof v === 'object') for (const n in v) walk(v[n], n); };
+  const walk = (v, k) => { if (['colour', 'trim', 'pole', 'burns'].includes(k)) no(COLOUR.test(v), `${k} "${v}" is not a colour`); else if (['colours', 'checks'].includes(k)) no(Array.isArray(v) && v.length && v.every(c => COLOUR.test(c)), `${k} must be a list of colours`); else if (k === 'count') no(Number.isInteger(v) && num(v, 1, 600), 'count must be 1 to 600'); else if (v && typeof v === 'object') for (const n in v) walk(v[n], n); };
   walk(it, '');
   if (kind === 'cape') no(it.checks || it.colour && it.trim, 'a cape needs colour and trim, or checks (they show if its picture is missing)');
   if (kind === 'wrap') { const t = it.tails; no(Array.isArray(t) && num(t.length, 1, 3) && t.every(size => num(size.length, .5, 4)), 'a wrap needs 1 to 3 tails, each with a length from 0.5 to 4'); for (const x of Array.isArray(t) ? t : []) no(!x.cloth || num(x.cloth.width, .02, 1) && x.cloth.colours, 'cloth needs a width up to 1 and colours'); }

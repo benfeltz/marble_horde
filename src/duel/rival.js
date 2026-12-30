@@ -13,12 +13,12 @@ import { isOver, strikeRim } from './rim.js';
 /** @typedef {import('../../types/duel').Character} Character */
 /** Metres a second, and what they change by. @typedef {{top: number, accel: number, turn: number, smash: number}} Settings */
 
-const HEARTS = 5; // as many as you
+const HEARTS = 5; // unless you ask for more
 const SIZE = 1.85; // against yours
 const MASS = 1.5;
 const SAFE = 1.2; // seconds after it is hurt
 const WORN = 3; // damage that costs it a heart
-const CLEAN_HIT = 1; // damage of running into it faster than it came at you
+const CLEAN_HIT = 1; // damage of running into it faster than it came at you, without relics
 const DAZED = 0.8; // seconds after that
 const FASTEST = 32; // metres a second, whatever hit it
 const PACE = 0.8; // of your top speed while it circles you
@@ -38,13 +38,13 @@ const data = fresh();
 export const rival = readOnly(data);
 export const has = skill => !!data.who?.skills.includes(skill);
 
-/** @param {Character} who */
-export function arrive(who) {
+/** @param {Character} who @param {number} [hearts] */
+export function arrive(who, hearts = HEARTS) {
   Object.assign(data, fresh(), { isHere: true, who, x: -8.5, z: -8.5, y: BACK.up });
   const heavy = has('heavy');
   data.radius = START_RADIUS * SIZE * (heavy ? HEAVY.size : 1);
   data.mass = MASS * (heavy ? HEAVY.mass : 1);
-  data.hearts = data.most = HEARTS + (has('tough') ? 1 : 0);
+  data.hearts = data.most = hearts + (has('tough') ? 1 : 0);
 }
 export function leave() {
   Object.assign(data, fresh());
@@ -56,6 +56,9 @@ export function leave() {
 export const canBeHurt = () => data.isHere && !data.falling && data.safe <= 0 && data.shield <= 0;
 /** @param {number} seconds */
 export const raiseShield = seconds => void (data.shield = seconds);
+
+/** Its last heart is gone. */
+export const isBeaten = () => data.isHere && data.hearts === 0;
 
 /** Hearts lost. True if that was the last one. @param {number} hearts */
 export function loseHearts(hearts) {
@@ -74,10 +77,10 @@ export function wear(damage) {
   return data.worn >= WORN;
 }
 
-/** You ran into it, and it lost. True when that has cost a heart. */
-export function takeHit() {
+/** You ran into it, and it lost. True when that has cost a heart. @param {number} [force] what your relics make of the hit, 1 without */
+export function takeHit(force = 1) {
   brain.daze(data.mind, DAZED);
-  return wear(CLEAN_HIT);
+  return wear(CLEAN_HIT * force);
 }
 
 /** @param {number} vx metres a second @param {number} vz */

@@ -27,6 +27,7 @@ import { chestOpened, stepFloor } from './floors.js';
 import * as duel from './duel.js';
 import { game } from './game.js';
 import { stepHazards } from './hazards.js';
+import { stepPrize } from './last-duel.js';
 import { rolling } from './rolling.js';
 import { ball, bits, hotStone } from './stage.js';
 
@@ -61,6 +62,7 @@ function stepYou(dt) {
   if (!hasRooms() && !duel.isOn() && stepWaves(dt)) return true;
   roll(dt);
   if (duel.isOn()) duel.stepDuel(dt);
+  stepPrize(dt);
   if (cards.isChoosing()) return true;
   return hasRooms() && stepLevel(dt);
 }

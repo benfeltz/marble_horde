@@ -23,6 +23,7 @@ import * as level from '../world/level.js';
 import { slopeWorld } from '../world/slope.js';
 import { toMenu } from './ending.js';
 import { descend } from './floors.js';
+import { isNearEnd, prepareLastDuel, startLastDuel } from './last-duel.js';
 import { newEnemy } from './game.js';
 import { lookAtStart, putDown, sweep } from './place.js';
 import { gainGold } from './gold.js';
@@ -54,7 +55,13 @@ export function startDownhill(seed = 0) {
   coins.layCoins(groundY);
   say('Downhill! Combos cut your time', 2.4);
   refreshBoard();
+  if (isNearEnd()) prepareLastDuel();
 }
+
+/** Where the hole at the bottom leads. */
+const goOn = (hasExtra = false) => (isNearEnd() ? startLastDuel(hasExtra) : descend());
+
+const prizeNow = () => prizeFor(race.placeWon(), { relics: unowned().length, skills: skillsLeft().length });
 
 /** The stone and the view load themselves. */
 export const loadDailyArt = () => assets.preload(['sprite.scarecrows', 'music.boss']);
@@ -85,20 +92,21 @@ export function finishRace(again) {
   if (!day) gainGold(gold);
   sfx('level', 0.6) || thump(700, 0.3, 0.4);
   haptic('HEAVY');
-  if (!day) return offer(titleOf(how), [cards.starCard('runGo', col, { ...prizeCard(how), go: takePrize })]);
+  if (!day)
+    return offer(titleOf(how), [cards.starCard('runGo', col, { ...prizeCard(how, prizeNow()), go: takePrize })]);
   const words = dailyCards(how, day);
   const menu = { id: 'dayX', icon: medal('#5a4bb0', HOUSE), ...words.menu, go: toMenu };
   offer(titleOf(how), [cards.starCard('dayGo', col, { ...words.again, go: again }), menu]);
 }
 
 function takePrize() {
-  const prize = prizeFor(race.placeWon(), { relics: unowned().length, skills: skillsLeft().length });
+  const prize = prizeNow();
   cards.closeCards();
-  if (prize === 'relic') return offerRelics('Gold! Take one relic.', descend);
+  if (prize === 'relic') return offerRelics('Gold! Take one relic.', () => goOn());
   if (prize === 'level') {
     giveLevel();
-    return offerSkills(descend);
+    return offerSkills(() => goOn());
   }
   if (prize === 'heart') heal();
-  descend();
+  goOn(prize === 'heart');
 }

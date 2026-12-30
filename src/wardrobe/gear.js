@@ -118,21 +118,23 @@ function wrap(it, { closet, col, dye }) {
 
 /* ---------- Inside: the marble turns to glass and carries something that rolls with it ---------- */
 /* Two shells. The far one is solid colour, so nothing behind the marble shows through and it sorts like the plain marble; the near one is only rim and shine. `hot` is the glow of a smash: it burns round the rim, so your class's colour stays clean in the middle. */
-const glass = (col, far) => new THREE.ShaderMaterial({ transparent: !far, depthWrite: far, side: far ? THREE.BackSide : THREE.FrontSide, uniforms: { c: { value: new THREE.Color(col) }, hot: { value: 0 } },
+const glass = (col, far, fire = '#000') => new THREE.ShaderMaterial({ transparent: !far, depthWrite: far, side: far ? THREE.BackSide : THREE.FrontSide, uniforms: { c: { value: new THREE.Color(col) }, hot: { value: 0 }, fire: { value: new THREE.Color(fire) }, beat: { value: 0 } },
   vertexShader: 'varying vec3 n,v;void main(){vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-p.xyz;gl_Position=projectionMatrix*p;}',
-  fragmentShader: `uniform vec3 c;uniform float hot;varying vec3 n,v;void main(){vec3 N=normalize(n),E=normalize(v);float d=abs(dot(N,E)),f=pow(1.-d,2.2);float h=min(1.,hot*1.6);vec3 k=mix(c,vec3(1.,.2,.05),h*smoothstep(.75,.25,d));
-  ${far ? 'gl_FragColor=vec4(k*(.34+.55*(1.-d)),1.);' : 'float s=pow(max(dot(N,normalize(normalize(vec3(-.45,.75,.6))+E)),0.),70.)+.35*smoothstep(.93,.97,dot(N,normalize(vec3(.5,-.55,.6))));gl_FragColor=vec4(mix(k*1.25+.12*f,vec3(1.),clamp(s,0.,1.)),clamp(.03+.8*f+s+.5*h*smoothstep(.75,.3,d),0.,1.));'}
+  fragmentShader: `uniform vec3 c,fire;uniform float hot,beat;varying vec3 n,v;void main(){vec3 N=normalize(n),E=normalize(v);float d=abs(dot(N,E)),f=pow(1.-d,2.2);float h=min(1.,hot*1.6);vec3 k=mix(c,vec3(1.,.2,.05),h*smoothstep(.75,.25,d));
+  ${far ? 'gl_FragColor=vec4(k*(.34+.55*(1.-d))+fire*beat*d*d,1.);' : 'float s=pow(max(dot(N,normalize(normalize(vec3(-.45,.75,.6))+E)),0.),70.)+.35*smoothstep(.93,.97,dot(N,normalize(vec3(.5,-.55,.6))));gl_FragColor=vec4(mix(k*1.25+.12*f,vec3(1.),clamp(s,0.,1.)),clamp(.03+.8*f+s+.5*h*smoothstep(.75,.3,d),0.,1.));'}
   #include <colorspace_fragment>
   }` });
-/* `mesh` sits still inside; `pulse` is one mesh opening and fading in several places, one after another, like fireworks. */
+/** Two knocks and a rest, 0 to 1. @param {number} t seconds */
+const heartbeat = t => { const p = t * 1.1 % 1; return Math.max(Math.exp(-90 * (p - .12) ** 2), .7 * Math.exp(-90 * (p - .38) ** 2)); };
+/* `mesh` rolls along inside; if it `burns`, it stays upright, beats like a heart and lights the glass in that colour. `pulse` is one mesh opening and fading in several places, one after another, like fireworks. */
 function inGlass(it, { closet, col, dye }) {
-  const near = new THREE.Mesh(new THREE.SphereGeometry(.6, 32, 20), glass(col, false)), roll = [near], m = it.mesh && closet.model(it, it.mesh, col), { mesh: pm, at = [], speed = .7 } = it.pulse || {}; near.renderOrder = 4;
-  if (m) { m.traverse(x => { x.castShadow = false; }); roll.push(m); }
+  const near = new THREE.Mesh(new THREE.SphereGeometry(.6, 32, 20), glass(col, false)), roll = [near], m = it.mesh && closet.model(it, it.mesh, col), { mesh: pm, at = [], speed = .7 } = it.pulse || {}, shell = glass(col, true, it.burns); near.renderOrder = 4;
+  if (m) { m.traverse(x => { x.castShadow = false; }); if (!it.burns) roll.push(m); else m.tick = ({ t }) => { const b = heartbeat(t); m.scale.setScalar(1 + .09 * b); shell.uniforms.beat.value = .55 + .75 * b; }; }
   at.forEach(([x, y, z, c], k) => {
     const g = closet.piece(it, pm); if (!g) return; const b = new THREE.Mesh(g.geometry, g.material); b.userData.shared = b.userData.dyed = true; b.material.color.set(dye(c)); b.position.set(x, y, z);
     b.tick = ({ t }) => { const p = (t * speed + k * .21) % 1; b.scale.setScalar(p < .8 ? .15 + 1.05 * Math.sqrt(p / .8) : 1.2 * (1 - p) / .2 + .001); }; roll.push(b);
   });
-  return { shell: glass(col, true), roll };
+  return { shell, roll, up: m && it.burns ? [m] : [] };
 }
 
 /* One builder per kind. `up` parts hang on the upright group, `world` parts are drawn where their ropes really are, `roll` parts turn with the marble and `shell` replaces its skin. */

@@ -7,11 +7,12 @@ const KEY = keyFor('marble-save');
 const SOON = 600; // ms
 
 /** A day of the daily downhill. `best`: seconds, by class. `paid`: gold for medals. `coins`: how many you picked up. @typedef {{day: number, best: Record<string, number>, paid: number, coins: number}} Book */
+/** A marble that won a run, as it was: a champion. `skills`: levels, by id. `relics`: ids. `wear`: what it had on, by slot. `rival`: whom it beat. @typedef {{day: string, cls: string, skills: Record<string, number>, relics: string[], wear: Record<string, string>, level: number, floor: number, ko: number, rival: string}} Win */
 /**
  * `pts`: points to spend in the skill tree. `own`: skills bought there. `cls`: your class. `have`, `wear`: cosmetics, and which you chose per slot.
- * `hand`: the side of the ability button. `music`, `fx`: on unless false. `taught`: had the first lesson. `daily`: today's downhill. `stats`: for the character sheet.
+ * `hand`: the side of the ability button. `music`, `fx`: on unless false. `taught`: had the first lesson. `daily`: today's downhill. `stats`: for the character sheet. `wins`: every marble that won, oldest first.
  * @typedef {{pts: number, gold: number, own: string[], cls: string, have: string[], wear: Record<string, string>, stats: Record<string, number>,
- *   hand?: string, music?: boolean, fx?: boolean, taught?: boolean, daily?: Book}} Save
+ *   hand?: string, music?: boolean, fx?: boolean, taught?: boolean, daily?: Book, wins?: Win[]}} Save
  */
 
 /** @type {Save} */
@@ -26,6 +27,7 @@ function tidy() {
   if (!Array.isArray(data.have)) data.have = [];
   if (!data.wear || typeof data.wear !== 'object' || Array.isArray(data.wear)) data.wear = {};
   if (!data.stats || typeof data.stats !== 'object') data.stats = {};
+  if (data.wins && !Array.isArray(data.wins)) delete data.wins;
   if (!(data.pts >= 0)) data.pts = 0;
   if (!(data.gold >= 0)) data.gold = 0;
 }
@@ -113,6 +115,12 @@ export function tally({ ko, combo, floor = 0, bosses = 0, isRace = false }) {
   stats.floor = Math.max(stats.floor || 0, floor);
   stats.bosses = (stats.bosses || 0) + bosses;
   stats.runs = (stats.runs || 0) + 1;
+}
+
+/** This marble won a run. @param {Win} win */
+export function rememberWin(win) {
+  data.wins = [...(data.wins ?? []), win];
+  store();
 }
 
 /** @param {string} cls */

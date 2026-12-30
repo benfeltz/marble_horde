@@ -16,7 +16,7 @@ const fresh = () => ({
   floor: 0, wave: 0, startX: 0, startZ: 0,
   hp: 5, max: 5, xp: 0, level: 1,
   ko: 0, bosses: 0, boss: null, combo: 0, best: 0, comboLeft: 0,
-  gold: 0, points: 0, skipped: false,
+  gold: 0, points: 0, skipped: false, isWon: false, prize: '',
   safe: 0, slow: 0, doubleLeft: 0, quakeLeft: 0, stillLeft: 0,
   queue: 0, toNext: 0, quiet: 0,
 }); // prettier-ignore
@@ -39,6 +39,9 @@ export function startRun() {
 
 /** It has just ended: the game goes on in slow motion behind the last words. */
 export const stopRun = () => void Object.assign(data, { on: false, dead: true });
+
+/** You beat your rival: whatever happens now, this run is won. @param {string} [prize] what you won that you didn't have yet */
+export const winRun = (prize = '') => void Object.assign(data, { isWon: true, prize });
 
 /** Back in the menus. */
 export const leaveRun = () => void Object.assign(data, { on: false, dead: false });

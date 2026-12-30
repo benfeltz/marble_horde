@@ -20,6 +20,8 @@ export interface Run {
   gold: number; points: number; hat?: string;
   /** it started deeper down, to try something out, so it isn't counted */
   skipped: boolean;
+  /** you beat your rival, in a duel or at the end of a run, and what new thing that won you */
+  isWon: boolean; prize: string;
   /** time left: can't be hurt, slow motion, double damage */
   safe: number; slow: number; doubleLeft: number;
   /** until the next quake */

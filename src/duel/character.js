@@ -6,7 +6,7 @@ const NAMES = ['Grimble', 'Morga', 'Old Knuckle', 'Vesk', 'Brannoch', 'Sister As
 const TITLES = ['the Molten', 'the Unbroken', 'Chainbiter', 'the Heavy', 'of the Deep', 'Rimcracker', 'the Patient', 'Lavaborn']; // prettier-ignore
 /** The skills it knows how to use, by their id in the skills table. What each does for it is in rival.js and powers.js. */
 export const USES = ['heavy', 'tough', 'power', 'twin', 'fire', 'after'];
-const SKILLS = 3;
+const SKILLS = 3; // unless you ask for more
 /** The ones a champion can have: there are no gems to pull and no crowd to plough through. */
 export const CHAMPIONS_USE = [
   'heavy',
@@ -41,12 +41,12 @@ const EARNED = {
   twin: 'Twice-Ready',
 };
 
-/** @param {{hats: readonly string[], backs: readonly string[]}} wardrobe ids to choose from @returns {import('../../types/duel').Character} */
-export function newCharacter({ hats, backs }) {
+/** @param {{hats: readonly string[], backs: readonly string[]}} wardrobe ids to choose from @param {number} [many] how many skills @returns {import('../../types/duel').Character} */
+export function newCharacter({ hats, backs }, many = SKILLS) {
   const cls = pick(Object.keys(CLS));
   const left = USES.filter(k => k !== 'twin' || cls !== 'bruiser'); // two knockbacks from one spot are no use
   const skills = [];
-  while (skills.length < SKILLS) skills.push(...left.splice((Math.random() * left.length) | 0, 1));
+  while (skills.length < many && left.length) skills.push(...left.splice((Math.random() * left.length) | 0, 1));
   const called = pick(NAMES);
   return Object.freeze({
     name: `${called} ${pick(TITLES)}`,

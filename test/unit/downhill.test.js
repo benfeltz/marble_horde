@@ -94,7 +94,6 @@ test('medal times are rounded to half a second, and reaching one exactly is enou
 
 test('what each medal gives', () => {
   assert.deepEqual([0, 1, 2, -1].map(m => medalOf(m).gold), [60, 40, 25, 10]); // prettier-ignore
-  assert.deepEqual(MEDALS.map(m => m.prize), ['a relic', 'a level', 'a heart']); // prettier-ignore
   assert.throws(() => Object.assign(MEDALS[0], { gold: 1 }));
   assert.deepEqual([clock(0), clock(9.96), clock(65.3)], ['0:00.0', '0:10.0', '1:05.3']);
 });
@@ -364,12 +363,15 @@ const ended = { time: 40, place: 1, times: [30, 48, 69], smashed: 12, count: 40,
 
 test('the card says what made up your time and what to beat', () => {
   assert.equal(titleOf(ended), 'Silver run! 0:40.0');
-  assert.deepEqual(prizeCard(ended), { name: 'Claim a level', say: '+40 gold. 12 of 40 smashed. Gold was 0:30.0.' });
-  const { say } = prizeCard({ ...ended, pits: 4, combos: 3 });
+  assert.deepEqual(prizeCard(ended, 'level'), {
+    name: 'Claim a level',
+    say: '+40 gold. 12 of 40 smashed. Gold was 0:30.0.',
+  });
+  const { say } = prizeCard({ ...ended, pits: 4, combos: 3 }, 'level');
   assert.equal(say, '+40 gold. 12 of 40 smashed. Combos: -3s. Pits: +4s. Gold was 0:30.0.');
-  assert.match(prizeCard({ ...ended, place: 0 }).say, /Best medal there is!$/);
-  const none = prizeCard({ ...ended, place: -1 });
-  assert.equal(none.name, 'On to the next floor');
+  assert.match(prizeCard({ ...ended, place: 0 }, 'relic').say, /Best medal there is!$/);
+  const none = prizeCard({ ...ended, place: -1 }, null);
+  assert.equal(none.name, 'Onwards');
   assert.match(none.say, /Bronze was 1:09\.0\.$/);
 });
 
@@ -393,6 +395,7 @@ test('gold gives a relic, silver a level, bronze a heart, and what you have all 
   assert.equal(prizeFor(1, { ...all, skills: 0 }), 'heart');
 });
 
-test('a gold medal claims its relic', () => {
-  assert.equal(prizeCard({ ...ended, place: 0 }).name, 'Claim a relic');
+test('the card names what you really get, not what the medal usually gives', () => {
+  assert.equal(prizeCard({ ...ended, place: 0 }, 'relic').name, 'Claim a relic');
+  assert.equal(prizeCard({ ...ended, place: 0 }, 'heart').name, 'Claim a heart');
 });

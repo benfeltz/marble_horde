@@ -1,15 +1,15 @@
 // The medals of a downhill run: how fast you must be, and what each one gives.
 
-/** `col`: its colour, `prize`: what it gives in a dungeon run, `gold`: what it pays. */
+/** `col`: its colour, `gold`: what it pays. What else it gives in a dungeon run is up to `prizeFor` in result.js. */
 export const MEDALS = Object.freeze(
   [
-    { name: 'Gold', col: '#ffc531', prize: 'a relic', gold: 60 },
-    { name: 'Silver', col: '#dfe5f2', prize: 'a level', gold: 40 },
-    { name: 'Bronze', col: '#d98d4a', prize: 'a heart', gold: 25 },
+    { name: 'Gold', col: '#ffc531', gold: 60 },
+    { name: 'Silver', col: '#dfe5f2', gold: 40 },
+    { name: 'Bronze', col: '#d98d4a', gold: 25 },
   ].map(m => Object.freeze(m)),
 );
 /** For just finishing. */
-const NONE = Object.freeze({ name: 'Good', col: '#8d8aa6', prize: '', gold: 10 });
+const NONE = Object.freeze({ name: 'Good', col: '#8d8aa6', gold: 10 });
 
 /** By its place in MEDALS; -1 is none. */
 export const medalOf = place => MEDALS[place] || NONE;

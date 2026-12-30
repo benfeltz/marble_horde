@@ -1,6 +1,7 @@
 // The rules of a run: hearts, combo, levels, points, timers and the arena mode's waves. `just unit`.
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
+import { isLastFloor } from '../../src/run/last.js';
 import * as running from '../../src/run/run.js';
 import * as shaking from '../../src/screen/shake.js';
 
@@ -194,6 +195,20 @@ test('back in the menus a run is neither going on nor just over', () => {
 test('what you take home is kept for the screen after the run', () => {
   running.takeHome({ points: 9, hat: 'archer' });
   assert.deepEqual([run.points, run.hat], [9, 'archer']);
+});
+
+test('a won run stays won until the next one starts', () => {
+  running.startRun();
+  running.winRun('Mountain heart');
+  running.stopRun();
+  assert.deepEqual([run.isWon, run.prize], [true, 'Mountain heart']);
+  running.startRun();
+  assert.deepEqual([run.isWon, run.prize], [false, '']);
+});
+
+test('a run ends at the boss of floor 12, or the next one if it started below', () => {
+  const ends = Array.from({ length: 16 }, (_, i) => i).filter(isLastFloor);
+  assert.deepEqual(ends, [12, 15]);
 });
 
 test('the daily downhill earns no points', () => {

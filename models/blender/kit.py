@@ -43,7 +43,7 @@ def moon(thick=.26, n=18):
     return v, f
 
 class Model:
-    def __init__(self): self.v, self.f, self.c, self.k, self.paint = [], [], [], [], ''   # set `paint` to 'class' (takes the class colour: paint it white) or 'glow' before adding parts
+    def __init__(self): self.v, self.f, self.c, self.k, self.paint = [], [], [], [], ''   # set `paint` to 'class' (takes the class colour: paint it white), 'glow' or 'ember' (burns, also in the dark) before adding parts
     def add(self, verts, faces, colour, at=None):
         """Add a part. `colour` is one colour, or a function of the point's number and place. `at` is a matrix that puts it where it belongs."""
         n = len(self.v)
@@ -155,6 +155,7 @@ class Model:
         for kind in kinds:
             m = bpy.data.materials.new(kind or name); m.use_nodes = True; m.use_backface_culling = True; b = m.node_tree.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = .8; b.inputs['Metallic'].default_value = 0
             if kind == 'glow': b.inputs['Emission Color'].default_value = (.30, .15, .01, 1); b.inputs['Emission Strength'].default_value = 1
+            if kind == 'ember': b.inputs['Emission Color'].default_value = (.22, .02, .004, 1); b.inputs['Emission Strength'].default_value = 1
             n = m.node_tree.nodes.new('ShaderNodeVertexColor'); n.layer_name = 'Color'; m.node_tree.links.new(n.outputs[0], b.inputs['Base Color']); me.materials.append(m)
         for p, kind in zip(me.polygons, self.k): p.material_index = kinds.index(kind)
         out = sys.argv[sys.argv.index('--') + 1]
