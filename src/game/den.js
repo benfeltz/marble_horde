@@ -44,7 +44,7 @@ const packUp = () => ({
 });
 
 export function enterDen() {
-  assets.preload(['sprite.deep', 'sprite.bosses', 'sprite.traits']);
+  assets.preload(['sprite.deep', 'sprite.armoured', 'sprite.bosses', 'sprite.traits']);
   den.enter(packUp());
   roster.clear();
   sweep();

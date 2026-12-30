@@ -15,10 +15,11 @@ import { newPlainBodies } from './plain-bodies.js';
 
 /** The sheets: across, down, and how many can be drawn. */
 const SHEETS = {
-  extras: { id: 'sprite.extras', grid: [4, 2, 300] }, // helmets, and what toads spit
+  extras: { id: 'sprite.extras', grid: [4, 1, 300] }, // what toads spit
   dummies: { id: 'sprite.dummy', grid: [1, 1, 12] },
   horde: { id: 'sprite.horde', grid: [12, 6, MOST] },
-  miners: { id: 'sprite.miners', grid: [12, 2, MOST] }, // the crowd of the mines: ordinary, big
+  armoured: { id: 'sprite.armoured', grid: [12, 7, MOST] }, // the same rows in armour, then the turret; from floor 4 on
+  miners: { id: 'sprite.miners', grid: [12, 4, MOST] }, // the crowd of the mines: ordinary, big, and both in armour
   shooters: { id: 'sprite.ranged', grid: [12, Object.keys(SHOOTERS).length, 120] },
   specials: { id: 'sprite.deep', grid: [12, 6, 90] },
   locals: { id: 'sprite.locals', grid: [12, 6, 90] }, // specials too, only in runs with parts
@@ -27,10 +28,11 @@ const SHEETS = {
 /** The rows of the crowd in `horde`: ordinary, big. */
 const ROWS = { imp: [0, 2], bones: [1, 3], slime: [4, 5] };
 /** Metres a miner is taller, for the candle on top. */
-const CANDLE = 0.2;
+const CANDLE = 0.35;
+const TURRET = 6; // its row in armour
 /** @typedef {keyof typeof SHEETS} SheetName */
 
-/** Which picture an enemy has, and how tall it is, metres for one of size 1. @param {Pick<Enemy, 'kind' | 'big' | 'body'>} e @returns {{name: SheetName, row: number, tall: number}} */
+/** Which picture an enemy has, and how tall it is, metres for one of size 1. @param {Pick<Enemy, 'kind' | 'big' | 'body' | 'arm'>} e @returns {{name: SheetName, row: number, tall: number}} */
 export function pictureOf(e) {
   if (isSpecial(e)) {
     const { sheet = 'specials', row, h } = SPECIALS[e.kind];
@@ -38,11 +40,12 @@ export function pictureOf(e) {
   }
   if (isShooter(e)) {
     const { row, h } = SHOOTERS[e.kind].stats;
+    if (e.arm > 0) return { name: 'armoured', row: TURRET, tall: h };
     return { name: 'shooters', row, tall: h };
   }
   const [size, tall] = e.big ? [1, 1.62] : [0, 1.75];
-  if (e.body === 'miner') return { name: 'miners', row: size, tall: tall + CANDLE };
-  return { name: 'horde', row: ROWS[e.body ?? 'imp'][size], tall };
+  if (e.body === 'miner') return { name: 'miners', row: e.arm > 0 ? size + 2 : size, tall: tall + CANDLE };
+  return { name: e.arm > 0 ? 'armoured' : 'horde', row: ROWS[e.body ?? 'imp'][size], tall };
 }
 
 /** Radians. Thrown ones tumble; the sway of a walk shows from the front and back only. @param {Enemy} e @param {number} view @param {number} sway */
@@ -76,7 +79,7 @@ export class HordeArt {
   /** The ones that have loaded. @type {Partial<Record<SheetName, SpriteSheet>>} */
   sheets = {};
 
-  /** `shadow(x, z, r)` lays one on the floor. `drawSpit` draws what toads spit, which shares a sheet with the helmets.
+  /** `shadow(x, z, r)` lays one on the floor. `drawSpit` draws what toads spit, from a sheet of its own.
    * @param {{scene: THREE.Scene, assets: any, shadow: (x: number, z: number, r: number) => void, drawSpit: (sheet: SpriteSheet, time: number, facing: THREE.Quaternion) => void}} shown */
   constructor(shown) {
     this.#shown = shown;
@@ -85,7 +88,7 @@ export class HordeArt {
     this.#bars = new HealthBars(shown.scene);
   }
 
-  /** The grunt's built-in shape, and the helmets. */
+  /** The grunt's built-in shape, and the steel caps. */
   get plain() {
     return { grunt: this.#bodies.grunt.mesh, helmets: this.#helmets.mesh };
   }
@@ -114,6 +117,8 @@ export class HordeArt {
   draw(enemies, now) {
     this.#load('specials'); // these come with the art of a later floor
     this.#load('locals');
+    this.#load('armoured');
+    this.#load('miners');
     if (enemies.some(e => e.look >= 0)) this.#load('crows');
     const dt = clamp(now.time - this.#last, 0, 0.1);
     this.#last = now.time;
@@ -140,15 +145,17 @@ export class HordeArt {
 
   /** @param {Enemy} e @param {Now & {dt: number}} now */
   #addEnemy(e, now) {
-    const picture = pictureOf(e);
+    let picture = pictureOf(e);
+    const hasCap = e.arm > 0 && !this.sheets[picture.name];
+    if (hasCap) picture = pictureOf({ ...e, arm: 0 }); // until its armour has loaded
     const sheet = this.sheets[picture.name];
-    if (sheet) this.#addPicture(sheet, picture, e, now);
+    if (sheet) this.#addPicture(sheet, picture, e, now, hasCap);
     else this.#addPlain(e, now);
     this.#bars.add(e, e.y + (sheet ? 2.35 : 1.35) * e.s + 0.25);
   }
 
-  /** @param {SpriteSheet} sheet @param {ReturnType<typeof pictureOf>} picture @param {Enemy} e @param {Now & {dt: number}} now */
-  #addPicture(sheet, { name, row, tall }, e, now) {
+  /** @param {SpriteSheet} sheet @param {ReturnType<typeof pictureOf>} picture @param {Enemy} e @param {Now & {dt: number}} now @param {boolean} hasCap */
+  #addPicture(sheet, { name, row, tall }, e, now, hasCap) {
     const { facing } = now;
     const [frame, hop, sway] = poseOf(e, now);
     const s = sizeOf(e);
@@ -157,20 +164,13 @@ export class HordeArt {
     const isBall = isRolling(e);
     const turn = isBall ? rolledBy(e) : leanOf(e, view, sway);
     const [colour, amount] = tintOf(e, now);
-    const light = amount === 2 ? 1 : now.light(e); // a flash is a flash in the dark too
-    sheet.light = light;
-    if (this.sheets.extras) this.sheets.extras.light = light;
+    sheet.light = amount === 2 ? 1 : now.light(e); // a flash is a flash in the dark too
     const y = e.y + hop + (e.yo || 0);
     const [wide, high] = [h * (1 + hop * 0.4), h * (1 - hop * 0.4)]; // squashed as it hops
     if (isBall) this.#pinBall(sheet, view + 4 * frame, row, e, { h, turn, facing, colour, amount });
     else sheet.add(view + 4 * frame, row, e.x, y, e.z, wide, high, facing, turn, colour, amount);
     if (e.mode !== 2) this.#shown.shadow(e.x, e.z, 0.46 * s * (e.mode ? 0.7 : 1));
-    if (!(e.arm > 0)) return;
-    /** @type {[THREE.Color | null, number]} */
-    const tint = colour === e.c ? [null, 0] : [colour, amount];
-    const body = { tall: h, up: hop, turn, view, s, tint };
-    if (this.sheets.extras) this.#helmets.addPicture(this.sheets.extras, e, body, facing);
-    else this.#helmets.addCap(e, body, facing);
+    if (hasCap) this.#helmets.addCap(e, { tall: h, up: hop, turn, s }, facing);
   }
 
   /** It turns about the middle of its body, which is lower than the middle of the picture. @param {SpriteSheet} sheet @param {number} col @param {number} row @param {Enemy} e @param {{h: number, turn: number, facing: THREE.Quaternion, colour: THREE.Color, amount: number}} how */

@@ -6,6 +6,7 @@ import { wakeStretch } from '../downhill/layout.js';
 import * as race from '../downhill/race.js';
 import { resetPaths, stepPaths } from '../enemies/paths.js';
 import { deepestSideRoom, fillFloor, hasBoss } from '../enemies/placing.js';
+import { TOUGH_FROM } from '../enemies/newcomers.js';
 import * as roster from '../enemies/roster.js';
 import * as steering from '../input/steering.js';
 import { isWanted } from '../lesson/layout.js';
@@ -88,6 +89,7 @@ export function descend() {
   den.resetVisit();
   for (const floor of [run.floor, run.floor + 1]) assets.preload(assets.group('floor.' + floor)); // the next one's art loads while you play this one
   preloadPart(run.floor + 1);
+  if (run.floor + 1 >= TOUGH_FROM) assets.preload(['sprite.armoured']);
   if (partAt(run.floor)) assets.preload(['sprite.locals']);
   enterLevel(layFloor(), run.floor > 1 && !isBossFloor(run.floor) && Math.random() < 0.5);
   roster.clear();

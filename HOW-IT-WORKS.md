@@ -33,7 +33,7 @@ One paragraph for each part of the game: what it does, why, and where it is. Loo
   `tuning.smash`. Flying bodies knock down others for two generations. Enemies fall into pits.
 - **Rendering:** `src/enemies/art/` draws all enemies but bosses: `horde.js` (which picture, how big, what colour), `helmets.js`, `health-bars.js`, and `plain-bodies.js`, the old 3D shapes. The horde is one `InstancedMesh`, one draw call. All enemies, chests and braziers are flat pictures that face the
   camera (`src/sprites.js`), which works because the camera never turns. Old 3D shapes remain as fallbacks.
-  Armor helmets (`FIT`) and toad spit (`drawSpit`) share one more sheet, `extras`; the shut exit wears a picture too (`hatch.js`).
+  Whoever has armor wears it in its picture (`sprite.armoured`; the steel cap in `helmets.js` is only for until that has loaded). Toad spit (`drawSpit`) has a sheet too, `extras`; the shut exit wears a picture too (`hatch.js`).
   `e.body` says what one of the crowd is (`imp`, `bones`, `slime`, `miner`; looks only, and each part of a run has its own). `src/marble/outfit.js` keeps the marble's hat upright while it rolls.
 - **Animation:** a sheet cell is view + 4 * frame. `stride` picks the walk frame from ground covered, not time, so feet don't slide.
   Toads hop (`hop` in `src/sprites.js`); turrets follow `e.wind` and `e.shot`. All of it is looks only and lives in `kinds/poses.js` and `boss/art.js`.

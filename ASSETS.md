@@ -7,7 +7,8 @@
 | Id | What | Notes |
 | --- | --- | --- |
 | `sprite.horde` | every regular, big and elite enemy | 12x6 grid of 256px cells. Rows: imp, skeleton, big imp, big skeleton, slime, big slime. Columns: front, facing right, back, facing left; then the same four views for one step, then for the other (slimes: squashed, stretched) |
-| `sprite.miners` | the crowd of the mines: goblin miners | same layout, two rows: ordinary, big. A file of its own, so only runs with mines fetch it |
+| `sprite.armoured` | every enemy with armour, from floor 4 on | same layout and first six rows as `sprite.horde`, painted in steel, then the turret in silver and gold. Paint armour on the finished picture of the monster, so the poses stay the same; never lay a helmet over one |
+| `sprite.miners` | the crowd of the mines: goblin miners | same layout, four rows: ordinary, big, then both in armour. A file of its own, so only runs with mines fetch it |
 | `sprite.ranged` | spitters and turrets | same layout. Toad: sit, gather, leap. Gargoyle: rest, aim, fire. `zoom` in the manifest is printed by the cutter |
 | `sprite.deep` | enemies that think for themselves | same layout, six rows. Knight: walk. Minotaur: stand, charge, gather. Spider: stand, crouch, leap. Mole: stand, burst up, dizzy. Snake: two sways. Caller: stand, glide, cast |
 | `sprite.locals` | enemies that live in one part of a run only | same layout, six rows. Gong warden: walk. Hookhand: stand, step, hook thrown (empty hand). Wheelback: stand, step, curled up in a ball. Tether goblin: walk. Leech: three breaths. Plugfish: rest, breathe in, pull. The wheelback's ball and the leech roll about `middle` in their `stats` |
@@ -26,7 +27,7 @@
 | `sprite.spires` | the depths' columns | four jagged rocks side by side, 256px each, their feet 3px from the lower edge. Without it: the upper dungeon's columns |
 | `sprite.crags` | the rocks in the lava under the depths (`src/depths/sea.js`) | four in two rows, 512 by 384px each, seen from above at an angle, red at the foot. Without it: only lava |
 | `sprite.lesson` | the first room's floor carvings | 3x2 grid of 256px cells, gold on transparent. Top: phone, pair of arrows, hand. Bottom: tap rings, swipe arrow, empty. The game draws the dark groove and the glow. Without it there is no lesson |
-| `sprite.extras` | armor helmets and toad spit | 4x2 grid of 256px cells. Top: the helmet from the front, facing right, back, facing left, spike in the middle of the cell. Bottom: spit round, squashed, stretched, drips on the right. `FIT` in `src/enemies/art/helmets.js` says how each body wears the helmet |
+| `sprite.extras` | what toads spit | 4x1 grid of 256px cells: round, squashed, stretched, drips on the right |
 | `prop.hatch` | the shut exit | 384px square, seen from straight above |
 | `sprite.dummy` | the straw training dummy | one 256px cell, standing on the bottom edge |
 | `sprite.scarecrows` | what you smash downhill | four 256px cells in a row, standing on the bottom edge: three ordinary ones, then the big one |

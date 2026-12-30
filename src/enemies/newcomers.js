@@ -11,7 +11,7 @@ import { BIG, GRUNTS, TINT } from './tints.js';
 /** `plain`: no armor and not an elite. @typedef {{x: number, z: number, rm: number, big?: boolean, kind?: string, plain?: boolean}} Wish */
 
 const ELITES = ['quick', 'bomb', 'split'];
-const TOUGH_FROM = 4; // elites, armor and skeletons start here
+export const TOUGH_FROM = 4; // elites, armor and skeletons start here
 
 /** @param {Wish} wish */
 function eliteOf({ kind, big, plain }, depth) {
