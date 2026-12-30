@@ -1,5 +1,6 @@
 // How the marble rolls: gravity, slopes, your push, mud and holes. Custom physics on the floor's heights, a fixed 120 steps a second.
 // Jumps come out of it naturally. What it runs into is in bumps.js.
+import { resetFlight, stepFlight } from '../bowls/flight.js';
 import { isRushing } from '../pickups/powerups.js';
 import { relic } from '../pickups/relics.js';
 import { resetRide, stepRide } from '../rails/ride.js';
@@ -40,6 +41,7 @@ export function resetRoll() {
   sunk = 0;
   sling.resetSling();
   resetRide();
+  resetFlight();
   resetSurfaces();
   resetWater();
 }
@@ -50,7 +52,7 @@ export function stepRoll(M, dt, now) {
     fall(M, dt, now);
     return;
   }
-  if (stepWeb(M, dt, now) || stepRide(M, dt, now)) return;
+  if (stepFlight(M, dt) || stepWeb(M, dt, now) || stepRide(M, dt, now)) return;
   throwHarder(M, dt, now);
   const push = pushOn(M, now);
   if (grip.stepGrip(M, dt)) now.feel.ontoIce();

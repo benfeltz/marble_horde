@@ -1,4 +1,5 @@
 // What rolling, boosting and your ability mean for the game: falling into a hole, being thrown, and what a tap or a flick does.
+import { isFlying } from '../bowls/flight.js';
 import { hasBoss } from '../enemies/placing.js';
 import * as ability from '../classes/ability.js';
 import * as classes from '../classes/cast.js';
@@ -111,7 +112,7 @@ const standsStill = () => cards.isChoosing() || pause.isResting();
 /** A flick. Caught in a web it launches you, like a tap, and costs nothing. @param {number} sx @param {number} sy */
 export function boost(sx, sy) {
   if (standsStill() || sling.letFly()) return false;
-  if (!run.on || marble.fall) return false;
+  if (!run.on || marble.fall || isFlying()) return false;
   return boosting.fire(marble, sx, sy, rolling);
 }
 

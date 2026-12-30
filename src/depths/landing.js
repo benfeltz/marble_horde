@@ -1,4 +1,4 @@
-// Where you land when you fall through a hole in a platform of the depths: in the middle of the next, among the horde.
+// Where you land on another platform of the depths: in the middle of the next one, among the horde, when you fall through a hole, and near the middle of the last one when a fire bowl throws you up.
 import { nearBox } from '../world/plan.js';
 
 /** @typedef {import('../../types/world').World} World */
@@ -15,8 +15,9 @@ const SPOTS = (() => {
 })();
 
 /** @param {World} world @param {number} x @param {number} z */
-const isClear = ({ PITS, PILLARS = [] }, x, z) =>
-  !PITS.some(pit => nearBox(pit, x, z, CLEAR)) && !PILLARS.some(c => Math.hypot(c.x - x, c.z - z) < c.r + CLEAR);
+const isClear = ({ PITS, PILLARS = [], bowls = [] }, x, z) =>
+  !PITS.some(pit => nearBox(pit, x, z, CLEAR)) &&
+  ![...PILLARS, ...bowls].some(o => Math.hypot(o.x - x, o.z - z) < o.r + CLEAR);
 
 /** @param {World} world @param {Room} room @returns {number[]} x and z */
 function landing(world, { cx, cz }) {
@@ -33,3 +34,19 @@ export const joinPits = world =>
     const room = rooms.find(m => Math.abs(m.cx - x) < m.hx && Math.abs(m.cz - z) < m.hz);
     return { ...pit, below: landing(world, rooms[room.id + 1]) };
   });
+
+const ROLLS_OUT = [2, 4, 6, 8]; // metres past where a fire bowl drops you: you arrive with speed
+
+/** Clear, and clear beyond too, for whoever comes from that bowl. @param {World} world @param {Room} room @param {{x: number, z: number}} bowl @returns {number[]} x and z */
+function landingFrom(world, room, bowl) {
+  const spots = SPOTS.map(([a, b]) => [room.cx + a, room.cz + b]).filter(([x, z]) => isClear(world, x, z));
+  const isLong = ([x, z]) => {
+    const l = Math.hypot(x - bowl.x, z - bowl.z);
+    return ROLLS_OUT.every(by => isClear(world, x + ((x - bowl.x) / l) * by, z + ((z - bowl.z) / l) * by));
+  };
+  return spots.find(isLong) ?? landing(world, room);
+}
+
+/** The world's fire bowls, each with the place above it. @param {World} world */
+export const joinBowls = world =>
+  world.bowls.map(bowl => ({ ...bowl, above: landingFrom(world, world.D.rooms[bowl.rm - 1], bowl) }));

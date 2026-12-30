@@ -41,8 +41,8 @@ export interface Patch { x: number; z: number; r: number; rm?: number }
 export interface Rim { a: string; at: number; in: number; from: number; to: number; rm: number; holds: boolean; cracked?: boolean; broken?: boolean; drop?: Box; chain?: number }
 /** What a platform hangs from: a chain at `x`, `z` on its edge, going up and out along `ux`, `uz`. `strength`: boosts until it breaks. */
 export interface Chain { rm: number; x: number; z: number; ux: number; uz: number; strength: number }
-/** A fire bowl of the depths. */
-export interface Bowl { x: number; z: number; r: number; rm: number }
+/** A fire bowl of the depths. `above`: x and z of where it can throw you, on the platform above. */
+export interface Bowl { x: number; z: number; r: number; rm: number; above?: readonly number[] }
 
 /** Running water in the sewers, from the first of its points to the last. The box is all of it, `reach` metres either side included. */
 export interface Stream extends Track, Box {

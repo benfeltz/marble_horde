@@ -37,6 +37,8 @@ with sync_playwright() as p:
     T('gold for the last one in the room, and only then', ev('()=>{window.mine=begin();proto.E.length=0;const lie=()=>proto.coins.length,out=[lie()];mine.forEach((b,i)=>{over(b,14);if(i<mine.length-1)out.push(lie())});return [Math.max(...out),lie(),mine.every(fire.isLit)]}'), lambda v: v[0] == 0 and v[1] > 0 and v[2])
     T('it draws, lit and unlit', ev('()=>{for(let i=0;i<20;i++)proto.render();return proto.S.on}'), lambda v: v is True)
     T('flames burn on the floor round a new one', ev('()=>{window.mine=begin();proto.E.length=0;const was=proto.fires.length;over(mine[0],14);return proto.fires.length-was}'), lambda v: v > 3)
+    T('a burning one throws you to the platform above once this one is clear, and not before', ev('''()=>{window.mine=begin();const b=mine[0],at=()=>level.roomAt(M.x,M.z);const {M,S}=proto,out=[];over(b,14);run(90);put(b.x+.6,b.z,-14);run(4);out.push(fire.canThrow(b,S.time));
+            put(b.x+4,b.z);for(const e of [...proto.E])if(e.rm===b.rm)level.enemyLeft(b.rm);proto.E.length=0;run(30);put(b.x+.6,b.z,-14);run(4);out.push(M.vy>10&&!proto.boost?.(1,0));run(130);out.push(at()===b.rm-1);return out}'''), lambda v: v == [False, True, True])
     ev("async()=>{for(let i=0;i<50&&!proto.assets.has('sprite.flames');i++)await new Promise(r=>setTimeout(r,100))}")
     T('its pictures come by themselves', ev("()=>['sprite.firebowl','sprite.flames'].map(id=>proto.assets.has(id))"), lambda v: v == [True, True])
     T('its light is still there after the pictures are put on again', ev('async()=>{const was=glow(mine[0]);(await import(new URL("src/game/stage.js",location.href).href)).scenery.dress();return Math.abs(glow(mine[0])-was)<.5}'), lambda v: v is True)

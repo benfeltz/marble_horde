@@ -3,7 +3,7 @@ import { placeBowls } from '../bowls/placing.js';
 import { dungeonWorld } from '../world/dungeon.js';
 import { DEPTHS } from '../world/looks.js';
 import { hangRims, layChains } from './chains.js';
-import { joinPits } from './landing.js';
+import { joinBowls, joinPits } from './landing.js';
 import { layRims } from './rims.js';
 import { staircase } from './staircase.js';
 
@@ -23,5 +23,6 @@ export function depthsWorld(floor) {
     chains,
     rims: hangRims(rims, chains),
   };
-  return { ...world, bowls: placeBowls(world) };
+  const lit = { ...world, bowls: placeBowls(world) };
+  return { ...lit, bowls: joinBowls(lit) };
 }
