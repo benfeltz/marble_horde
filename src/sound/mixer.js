@@ -23,6 +23,8 @@ const ALWAYS = new Set([
   'sfx.sizzle',
   'sfx.fall',
   'sfx.clear',
+  'sfx.collapse',
+  'sfx.chestland',
 ]); // these tell you what happened, with no words on screen, so a noisy crowd never crowds them out
 const VOICES = 14,
   FADE = 0.9,

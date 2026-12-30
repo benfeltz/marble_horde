@@ -53,7 +53,7 @@ export function enemyFeel({ shake, shakeTo, shakeAtLeast }) {
     blocked,
     broken() {
       blocked();
-      sfx('snap', 0.8, 1.2) || thump(700, 0.3, 0.2);
+      sfx('guard', 0.8) || thump(700, 0.3, 0.2);
     },
   };
 }

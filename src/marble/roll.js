@@ -136,7 +136,7 @@ function overPit(M, { radius, feel }) {
     M.pit = pit;
     M.vx *= 0.3;
     M.vz *= 0.3;
-    feel.intoPit();
+    feel.intoPit(!pit.exit && !pit.below && !pit.overLava);
   }
   return true;
 }

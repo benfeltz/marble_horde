@@ -14,9 +14,9 @@ const SOON = 600; // ms
  *   name: string, title: string, seconds: number, best: number, lost: number, gold: number}} Win */
 /**
  * `pts`: points to spend in the skill tree. `own`: skills bought there. `cls`: your class. `have`, `wear`: cosmetics, and which you chose per slot.
- * `hand`: the side of the ability button. `music`, `fx`: on unless false. `taught`: had the first lesson. `daily`: today's downhill. `stats`: for the character sheet. `wins`: every marble that won, oldest first.
+ * `hand`: the side of the ability button. `music`, `fx`: on unless false. `taught`: had the first lesson. `hinted`: was told once how to steer without tilt. `daily`: today's downhill. `stats`: for the character sheet. `wins`: every marble that won, oldest first.
  * @typedef {{pts: number, gold: number, own: string[], cls: string, have: string[], wear: Record<string, string>, stats: Record<string, number>,
- *   hand?: string, music?: boolean, fx?: boolean, taught?: boolean, daily?: Book, wins?: Win[]}} Save
+ *   hand?: string, music?: boolean, fx?: boolean, taught?: boolean, hinted?: boolean, daily?: Book, wins?: Win[]}} Save
  */
 
 /** @type {Save} */
@@ -144,6 +144,14 @@ export function rememberLesson() {
   if (data.taught) return;
   data.taught = true;
   store();
+}
+
+/** How to steer without tilt was said once. True the first time. */
+export function rememberHint() {
+  if (data.hinted) return false;
+  data.hinted = true;
+  store();
+  return true;
 }
 
 /* ---------- What you buy and choose ---------- */

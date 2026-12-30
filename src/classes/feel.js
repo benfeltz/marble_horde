@@ -21,7 +21,7 @@ export function abilityFeel({ shakeTo }) {
     recharged: () => thump(660, 0.12, 0.12),
     /** Ring of fire: you closed the loop. */
     loop() {
-      sfx('flare', 0.8) || thump(200, 0.4, 0.5);
+      sfx('ringoffire', 0.8) || thump(200, 0.4, 0.5);
       shakeTo(0.6);
     },
   };

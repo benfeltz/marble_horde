@@ -6,6 +6,4 @@ export interface Looks {
   shakeTo(much: number): void;
   /** never less than it already is */
   shakeAtLeast(much: number): void;
-  /** big words in the middle of the screen */
-  say(text: string): void;
 }

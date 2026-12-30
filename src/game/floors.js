@@ -120,7 +120,7 @@ export function openExit() {
 function exitCleared(room) {
   if (!hasBoss(run.floor)) return openExit();
   chests.addChest(room, true, marble);
-  sfx('pickup', 0.5, 0.8) || thump(330, 0.35, 0.5);
+  sfx('chestland', 0.8, 1, 0.25) || thump(330, 0.35, 0.5);
 }
 
 /** @param {Room} room */

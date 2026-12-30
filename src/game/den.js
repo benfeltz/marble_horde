@@ -16,7 +16,7 @@ import { waitForNext } from '../pickups/powerups.js';
 import { unowned } from '../pickups/relics.js';
 import { hasThrowers, lookOf } from '../run/biomes.js';
 import { addXp, endCombo, healAll, run, setBoss, setHearts, setStart, xpFor } from '../run/run.js';
-import { say, showPrizes } from '../screen/message.js';
+import { say, sayNext, showPrizes } from '../screen/message.js';
 import { shakeTo } from '../screen/shake.js';
 import * as fires from '../skills/fires.js';
 import { sfx, thump } from '../sound/play.js';
@@ -96,7 +96,7 @@ export function setWayOut(isOpen) {
   if (!den.setWayOut(isOpen)) return;
   if (isOpen) scenery.hatch.open();
   else scenery.hatch.shut();
-  if (isOpen && den.waveNow() === 1) say("The exit's open. Stay if you dare!", 2.6);
+  if (isOpen && den.waveNow() === 1) sayNext("The exit's open. Stay if you dare!", 2.6);
   (isOpen ? sfx('hatch', 0.9, 1, 0.25) : sfx('hatchshut', 0.9)) || thump(330, 0.35, 0.5);
 }
 

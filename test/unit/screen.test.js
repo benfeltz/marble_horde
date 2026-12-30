@@ -10,7 +10,7 @@ import { connectAbility } from '../../src/screen/ability-button.js';
 import * as board from '../../src/screen/board.js';
 import { hideCard, showBoss, showRival } from '../../src/screen/foe-card.js';
 import { drawMap, forTests as map } from '../../src/screen/map.js';
-import { hideMessage, say, showPrizes, stepMessage } from '../../src/screen/message.js';
+import { hideMessage, say, sayNext, showPrizes, stepMessage } from '../../src/screen/message.js';
 import { ShockRing } from '../../src/screen/shock-ring.js';
 import { dungeonWorld } from '../../src/world/dungeon.js';
 import * as level from '../../src/world/level.js';
@@ -93,6 +93,19 @@ test('the gold of a run comes up, stays while more comes in, and goes', () => {
   assert.equal($('goldN').textContent, '4');
 });
 
+test('one can wait for the one that is up, unless something newer comes', () => {
+  hideMessage();
+  sayNext('Now', 1);
+  sayNext('Later', 1);
+  assert.equal($('pop').textContent, 'Now');
+  stepMessage(1.1);
+  assert.deepEqual([$('pop').textContent, $('pop').style.opacity], ['Later', '1']);
+  sayNext('Never', 1);
+  say('Wave 2', 1);
+  stepMessage(1.1);
+  assert.deepEqual([$('pop').textContent, $('pop').style.opacity], ['Wave 2', '0']);
+});
+
 test('what a wave won is shown in pictures, with words for a screen reader', () => {
   showPrizes(['trophy', 'heart', 'level'], { words: 'Crown, a heart and a level', gold: 50, seconds: 2 });
   const { innerHTML, style } = $('pop');
@@ -105,9 +118,15 @@ test('what a wave won is shown in pictures, with words for a screen reader', () 
 
 test('a pit and a combo show at the clock what they do to it', () => {
   board.showClockChange(2);
-  assert.deepEqual([$('late').textContent, $('late').className], ['+2', 'worse']);
+  board.drawClockChange(1);
+  assert.deepEqual([$('late').textContent, $('late').className], ['+2', 'on worse']);
   board.showClockChange(-1);
-  assert.deepEqual([$('late').textContent, $('late').className], ['\u22121', 'better']);
+  assert.deepEqual([$('late').textContent, $('late').className], ['\u22121', 'on better']);
+  $('late').classList.toggle('on', true); // on the page className does this
+  board.drawClockChange(1);
+  assert.ok($('late').classList.has('on'), 'a new one gets its full time');
+  board.drawClockChange(0.5);
+  assert.ok(!$('late').classList.has('on'));
 });
 
 test('the speed bar shows how fast, whether that smashes, and a full boost, without words', () => {
@@ -196,6 +215,14 @@ test('the exit is on the map once you have seen its room, dark while it is shut'
   assert.ok(colours().includes(map.COLOURS.exitShut));
   level.openExit();
   assert.ok(colours().includes(map.COLOURS.exit));
+  const sizes = draws => {
+    drawn = [];
+    for (let i = 0; i < draws; i++) drawMap({ x: 0, z: 0 });
+    return new Set(drawn.filter(d => d[1] === map.COLOURS.exit).map(d => d[4])).size;
+  };
+  assert.equal(sizes(100), 2, 'it beats, in case you did not see it open');
+  sizes(300);
+  assert.equal(sizes(100), 1, 'and stops');
 });
 
 test('the whole downhill track fits on the map', () => {

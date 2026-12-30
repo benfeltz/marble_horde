@@ -12,7 +12,7 @@ import { addXp, heal, levelUp, run, xpNeed } from '../run/run.js';
 import { keepDay, save } from '../save.js';
 import { showXp } from '../screen/board.js';
 import { say } from '../screen/message.js';
-import { shakeTo } from '../screen/shake.js';
+import { shakeAtLeast } from '../screen/shake.js';
 import * as skillSteps from '../skills/step.js';
 import { skill } from '../skills/levels.js';
 import { sfx, thump } from '../sound/play.js';
@@ -37,7 +37,7 @@ function gemCaught() {
   ability.hurry(0.12 * skill.recharge);
   if (skillSteps.countGem(marble)) {
     powerups.rushFor(1.6);
-    shakeTo(0.4);
+    shakeAtLeast(0.4);
     sfx('collapse', 0.8) || thump(90, 0.5, 0.5);
   }
   const share = run.xp / xpNeed();

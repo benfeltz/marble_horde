@@ -153,8 +153,10 @@ export class Feel {
     this.#senses.thump(900, 0.12, 0.2);
     this.#senses.haptic('LIGHT');
   }
-  intoPit() {
-    this.#senses.thump(200, 0.3, 0.6);
+  /** `isDeep`: nothing down there, not even lava, and it costs you a heart. @param {boolean} isDeep */
+  intoPit(isDeep) {
+    const { sfx, thump } = this.#senses;
+    (isDeep && sfx('fall', 0.7)) || thump(200, 0.3, 0.6);
   }
 
   /** A hard landing: first the ring of dust, then the thud. Apart, because the Quake blast comes between them. @param {Point} at */

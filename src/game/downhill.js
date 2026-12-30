@@ -108,7 +108,7 @@ export function finishRace(again) {
 function takePrize() {
   const prize = prizeNow();
   cards.closeCards();
-  if (prize === 'relic') return offerRelics('Gold', descend);
+  if (prize === 'relic') return offerRelics('Gold medal', descend);
   if (prize === 'level') {
     giveLevel();
     return offerSkills(descend);

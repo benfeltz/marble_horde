@@ -13,7 +13,7 @@ import { connectSaveTools, showTotal } from '../menus/save-tools.js';
 import { connectSettings, showSettings } from '../menus/settings.js';
 import { connectTree } from '../menus/skill-tree.js';
 import { chooseMode, isDuel, keepSafe, run, setBoss } from '../run/run.js';
-import { bringBack, buySkill, chooseClass, chooseSetting, earnGold, save, store, wipe } from '../save.js';
+import { bringBack, buySkill, chooseClass, chooseSetting, earnGold, rememberHint, save, store, wipe } from '../save.js';
 import { connectAbility, dressAbility } from '../screen/ability-button.js';
 import { say } from '../screen/message.js';
 import { setSound, sfx, startSound, thump } from '../sound/play.js';
@@ -66,9 +66,9 @@ async function askForTilt() {
   }
 }
 
-/** Only in your first run. Not in a duel: and it would hide who you are up against. */
+/** Once. Not in a duel: there it would hide who you are up against. */
 function hintSteering() {
-  if (run.on && !save.stats.runs && !isDuel(run.mode) && !steering.isTilting())
+  if (run.on && !isDuel(run.mode) && !steering.isTilting() && rememberHint())
     say(navigator.maxTouchPoints ? 'Drag to steer' : 'Arrow keys to steer', 2);
 }
 
