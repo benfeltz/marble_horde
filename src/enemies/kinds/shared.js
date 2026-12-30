@@ -16,6 +16,16 @@ export function quit(e) {
   Object.assign(e, { mk: null, st: null, wind: 0, yo: 0, gone: false, tm: rnd(1.4, 2.6) });
 }
 
+/** Smashed, it rolls on the way it was hit instead of flying off (../rolling-bodies.js). `speed`: metres a second. @param {Enemy} e @param {{speed: number, seconds: number}} how */
+export function rollOff(e, { speed, seconds }) {
+  const l = Math.hypot(e.vx, e.vz) || 1;
+  Object.assign(e, { rolls: seconds, vx: (e.vx / l) * speed, vz: (e.vz / l) * speed, vy: 0 });
+}
+
+/** An ordinary one of the crowd that something `wide` metres to its side runs over at x, z. @param {Enemy} e who does it @param {Enemy} o @param {{x: number, z: number, wide: number}} at */
+export const isRunOver = (e, o, { x, z, wide }) =>
+  o !== e && !o.mode && !o.gone && o.kind === 'grunt' && !o.big && Math.hypot(o.x - x, o.z - z) < wide + 0.5 * o.s;
+
 /** `most`: radians. */
 export function turnTo(e, angle, most) {
   const turn = Math.atan2(Math.sin(angle - e.face), Math.cos(angle - e.face));

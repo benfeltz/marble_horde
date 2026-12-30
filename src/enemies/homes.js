@@ -8,18 +8,18 @@
 /** @type {Readonly<Record<Home['kind'], readonly Arrivals[]>>} */
 const HOMES = Object.freeze({
   dungeon: [
-    { crowd: ['slime'], others: [] },
     { crowd: ['bones'], others: [] },
-    { crowd: [], others: ['turret'] },
+    { crowd: [], others: ['gong'] },
+    { crowd: [], others: ['turret', 'hookhand'] },
   ],
   mine: [
-    { crowd: ['bones'], others: ['mole'] },
-    { crowd: [], others: ['spider'] },
+    { crowd: ['bones'], others: ['mole', 'wheelback'] },
+    { crowd: [], others: ['spider', 'goblin'] },
     { crowd: [], others: ['minotaur'] },
   ],
   sewers: [
-    { crowd: ['slime'], others: ['toad'] },
-    { crowd: [], others: ['snake'] },
+    { crowd: ['slime'], others: ['toad', 'leech'] },
+    { crowd: [], others: ['snake', 'plugfish'] },
   ],
   depths: [
     { crowd: ['imp'], others: ['knight'] },

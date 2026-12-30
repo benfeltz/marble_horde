@@ -2,7 +2,9 @@
 import { rnd } from '../util.js';
 import { isBossFloor } from '../world/boss-floors.js';
 import { exitRoom, inPit, isOverLava, nearPit, rooms } from '../world/level.js';
-import { livesAt, pickSpecials } from './kinds/index.js';
+import { waterAt } from '../sewers/water.js';
+import { companyOf } from './company.js';
+import { SPECIALS, livesAt, pickSpecials } from './kinds/index.js';
 import * as roster from './roster.js';
 
 /** Room kept free in the roster for those that turn up later: helpers, bones that rise. */
@@ -27,6 +29,17 @@ function putInCorners(room, kind, count, enemy) {
   }
 }
 
+/** One kind, anywhere in the room but apart from the others; `isWet`: only in water, so none if it has none. @param {Room} room @param {{kind: string, count: number, isWet: boolean}} who @param {Hands['enemy']} enemy */
+function putAbout(room, { kind, count, isWet }, enemy) {
+  for (let i = 0, tries = 0; i < count && tries < 150; tries++) {
+    const x = room.cx + rnd(-1, 1) * (room.hx - 3);
+    const z = room.cz + rnd(-1, 1) * (room.hz - 3);
+    if ((isWet && !waterAt(x, z)) || isCrowded(x, z)) continue;
+    enemy(x, z, room, { kind });
+    i++;
+  }
+}
+
 const HORDE = 8; // metres from the middle of a platform of the depths: you drop into the thick of them
 
 /** The crowd, all over the room. Deeper down more of them are big. @param {Room} room @param {number} count @param {number} floor @param {Hands['enemy']} enemy */
@@ -42,16 +55,21 @@ function putCrowd(room, count, floor, enemy) {
   }
 }
 
-/** @param {{floor: number, home: Home | null}} at @param {Room} room @param {Hands['enemy']} enemy */
-function putSpecials({ floor, home }, room, enemy) {
-  for (const kind of pickSpecials(floor, home)) {
+/** Those who live in this part of the run. @param {{floor: number, home: Home}} at @param {Room} room @param {Hands['enemy']} enemy */
+function putLocals(at, room, enemy) {
+  for (const { kind, count } of companyOf(at)) putAbout(room, { kind, count, isWet: !!SPECIALS[kind]?.isWet }, enemy);
+}
+
+/** Without parts: the floor decides. @param {number} floor @param {Room} room @param {Hands['enemy']} enemy */
+function putSpecials(floor, room, enemy) {
+  for (const kind of pickSpecials(floor)) {
     const isPair = kind === 'spider' || (kind === 'knight' && floor > 6);
     putInCorners(room, kind, isPair ? 2 : 1, enemy);
   }
-  if (livesAt('toad', floor, home)) {
+  if (livesAt('toad', floor, null)) {
     putInCorners(room, 'toad', 1 + ((Math.random() * Math.min(3, (floor - 1) / 2)) | 0), enemy);
   }
-  if (livesAt('turret', floor, home)) {
+  if (livesAt('turret', floor, null)) {
     putInCorners(room, 'turret', (Math.random() * Math.min(3.5, 1 + floor / 3)) | 0, enemy);
   }
 }
@@ -74,7 +92,8 @@ export function fillFloor(floor, { enemy, boss }, { as = floor, home = null } = 
       boss(room);
       continue;
     }
-    putSpecials({ floor: as, home }, room, enemy);
+    if (home) putLocals({ floor: as, home }, room, enemy);
+    else putSpecials(as, room, enemy);
     putCrowd(room, crowdOf(isExit, as), as, enemy);
   }
 }

@@ -88,7 +88,7 @@ const known = {
   enemies: roster.all,
   effect: name => void EFFECTS[name](),
   useDoubles: () => (useDouble() ? 2 : 1) * (relic.feather && marble.air ? 2 : 1),
-  trample: (e, other) => void hit(other, 2.5, { vx: e.ax * 13, vy: 6, vz: e.az * 13 }, 2),
+  trample: (e, other, way = { x: e.ax, z: e.az }) => void hit(other, 2.5, { vx: way.x * 13, vy: 6, vz: way.z * 13 }, 2),
   dropHeart: (x, z) => void powerups.layPowerup('heart', { x, y: groundY(x, z), z }, 20),
   burst,
   pull(vx, vz) {

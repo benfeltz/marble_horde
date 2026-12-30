@@ -58,7 +58,7 @@ function slideOut(e, { nx, nz }, { gap, isSlow }, { marble: M, you }) {
 /** Metres a second. @param {Enemy} e @param {Meet} meet @param {Game} game */
 function speedNeeded(e, { nx, nz }, game) {
   if (game.isShielded()) return 0;
-  const headOn = e.st === 'run' && -(nx * e.ax + nz * e.az) > 0.35; // a minotaur, charging at you
+  const headOn = e.st === 'run' && -(nx * e.ax + nz * e.az) > 0.35; // one that charges, coming at you
   if (headOn && !game.isRushing() && !game.isFrozen()) return NEVER;
   if (game.isRushing()) return 1.5;
   const eased = game.isRacing() ? 0.35 : game.isSafe() ? 0.5 : 1; // easier to break out right after you were hurt

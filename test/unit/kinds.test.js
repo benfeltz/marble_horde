@@ -62,7 +62,8 @@ function live(e, seconds, done = () => false) {
 const marks = () => attacks.views().filter(a => !a.dead);
 
 test('a room gets the newest kind on its first floor, and never the same twice', () => {
-  for (const [kind, { from }] of Object.entries(SPECIALS)) assert.ok(pickSpecials(from).includes(kind), kind);
+  for (const [kind, { from }] of Object.entries(SPECIALS))
+    if (from < Infinity) assert.ok(pickSpecials(from).includes(kind), kind);
   assert.deepEqual(pickSpecials(3), []);
   for (let floor = 4; floor < 20; floor++) {
     const pack = pickSpecials(floor);
@@ -203,8 +204,14 @@ test('every kind can be drawn: a colour, and for a special one a pose and a pict
   for (const kind of [...Object.keys(SPECIALS), ...Object.keys(SHOOTERS)])
     assert.ok(TINT[kind], `${kind} has no colour`);
   const manifest = JSON.parse(readFileSync(new URL('../../assets/manifest.json', import.meta.url), 'utf8'));
-  const rows = Object.values(SPECIALS).map(s => s.row);
-  assert.deepEqual(rows.toSorted(), [...manifest.assets['sprite.deep'].zoom.keys()]);
+  for (const [name, id] of [
+    [undefined, 'sprite.deep'],
+    ['locals', 'sprite.locals'],
+  ]) {
+    // prettier-ignore
+    const rows = Object.values(SPECIALS).filter(s => s.sheet === name).map(s => s.row);
+    assert.deepEqual(rows.toSorted(), [...manifest.assets[id].zoom.keys()], id);
+  }
   for (const kind of [...Object.keys(SPECIALS), ...Object.keys(SHOOTERS)]) {
     const e = { kind, atk: 1, x: 0, z: 0, s: 1, ph: 0, wind: 0, stun: 0, tm: 0, st: null, awake: true, mode: 0 };
     const pose = poseOf(e, { dt: DT, time: 0, frozen: false, marble: { x: 0, z: 0 } });

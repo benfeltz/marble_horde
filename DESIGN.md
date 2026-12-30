@@ -111,6 +111,8 @@ The marble is the one thing always on screen, always turning, and the thing play
 
 ## For monsters, skills and rooms too
 
+- **Monsters that take your speed are rare.** They do what the toad does: make you watch. A room has one of those kinds at most (toad, hookhand, plugfish, tether goblins), one of them on a part's first floor and two at most deeper in. It is always marked first, over in about a second, and there is something to win from it.
+- **Monsters fit their part.** Which live where is in `src/enemies/homes.js`: jailers in the dungeon, diggers in the mines, wet things in the sewers.
 - **Give a reason to go fast towards something.** Nests to smash and healers to reach fit better than more enemies that slow you.
 - **Mark every attack on the ground first.** Being hit should feel avoidable.
 - **Keep rooms wide.** Tight spaces kill momentum.

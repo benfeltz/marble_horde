@@ -3,7 +3,6 @@ import * as THREE from 'three';
 import * as attacks from './attacks.js';
 import * as bombs from './bombs.js';
 import { AIM } from '../kinds/turret.js';
-import { LINE } from '../kinds/minotaur.js';
 import { flatMesh } from '../flat-mesh.js';
 
 /** @typedef {Readonly<import('../../../types/attacks').Attack>} Attack */
@@ -131,11 +130,11 @@ export class AttackArt {
   #aim(e) {
     const boss = e.kind === 'boss' && e.st === 'aim';
     if (!boss && !(e.wind > 0 && !e.mode)) return;
-    const charges = e.kind === 'minotaur' || e.self;
+    const isWide = e.len > 0; // a turret's line is thin and fills up instead
     at.position.set(e.x, e.y + 0.12, e.z);
     at.rotation.set(0, boss ? Math.atan2(e.ux, e.uz) : Math.atan2(e.ax, e.az), 0);
     if (boss) at.scale.set(3.2, 1, e.b.move === 'charge' ? 26 : 12);
-    else at.scale.set(charges ? 1.7 : 0.25 + 0.5 * (1 - e.wind / AIM), 1, charges ? (e.len ?? LINE) : 17);
+    else at.scale.set(isWide ? 1.7 : 0.25 + 0.5 * (1 - e.wind / AIM), 1, isWide ? e.len : 17);
     put(this.#line);
   }
 

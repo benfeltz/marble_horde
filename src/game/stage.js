@@ -8,6 +8,7 @@ import { HEART, heart } from '../duel/heart.js';
 import { HordeArt } from '../enemies/art/horde.js';
 import { AttackArt } from '../enemies/attacks/art.js';
 import { BossArt } from '../enemies/boss/art.js';
+import { TetherArt } from '../enemies/art/tethers.js';
 import { TraceArt } from '../enemies/kinds/traces.js';
 import { Lesson } from '../lesson/lesson.js';
 import { Ball } from '../marble/ball.js';
@@ -96,6 +97,7 @@ export const wardrobe = new Wardrobe({
 });
 export const attackArt = new AttackArt({ scene, groundY });
 export const traceArt = new TraceArt({ scene, groundY });
+export const tetherArt = new TetherArt({ scene, groundY });
 export const ring = new ShockRing(scene);
 export const duelArt = new DuelArt({ scene, assets, closet });
 export const feel = new Feel({ bits, sfx, thump, haptic, shake, say });
