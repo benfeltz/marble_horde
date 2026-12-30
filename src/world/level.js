@@ -78,6 +78,7 @@ function layoutOf({ D: plan, PITS: holes, ...w }) {
     carts: list(w.carts, copy),
     bowls: list(w.bowls, copy),
     rims: list(w.rims, copy),
+    chains: list(w.chains, copy),
     streams: list(w.streams, stream => stream), // frozen in sewers/placing.js
     sources: list(w.sources, copy),
     drains: list(w.drains, copy),
@@ -236,10 +237,26 @@ function openGrid({ a, at, rm }, { x0, x1, z0, z1 }) {
   for (const k of cells) [F[k], RID[k]] = [1, rm];
 }
 
-/** A hard hit on a piece of rim: the first cracks it, the next breaks it, and a boost breaks it at once. @param {number} i its place in `rims()` @param {boolean} isBoost @returns {'held' | 'cracked' | 'broke'} */
+/** What the platforms hang from. */
+export const chains = () => shown.chains;
+
+/** Only a boost hurts a chain. When it goes, so does the rim it held up. The last one of a platform always holds. @param {number} k its place in `chains()` @param {boolean} isBoost @returns {'held' | 'cracked' | 'broke'} */
+function strikeChain(k, isBoost) {
+  const chain = WORLD.chains[k];
+  const others = WORLD.chains.filter(c => c !== chain && c.rm === chain.rm && c.strength > 0);
+  if (!isBoost || (chain.strength === 1 && !others.length)) return 'held';
+  chain.strength--;
+  if (!chain.strength) WORLD.rims.forEach((rim, i) => rim.chain === k && breakRim(i));
+  shown = { ...shown, chains: list(WORLD.chains, copy) };
+  layouts.set(WORLD, shown);
+  return chain.strength ? 'cracked' : 'broke';
+}
+
+/** A hard hit on a piece of rim: the first cracks it, the next breaks it, and a boost breaks it at once. Where a chain holds it up, that takes the hit. @param {number} i its place in `rims()` @param {boolean} isBoost @returns {'held' | 'cracked' | 'broke'} */
 export function strikeRim(i, isBoost) {
   const rim = WORLD.rims?.[i];
   if (!rim || rim.holds || rim.broken) return 'held';
+  if (rim.chain !== undefined) return strikeChain(rim.chain, isBoost);
   if (isBoost || rim.cracked) {
     breakRim(i);
     return 'broke';

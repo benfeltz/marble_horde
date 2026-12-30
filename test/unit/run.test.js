@@ -206,9 +206,9 @@ test('a won run stays won until the next one starts', () => {
   assert.deepEqual([run.isWon, run.prize], [false, '']);
 });
 
-test('a run ends at the boss of floor 12, or the next one if it started below', () => {
+test('a run ends with floor 12, or the floor it started on below that', () => {
   const ends = Array.from({ length: 16 }, (_, i) => i).filter(isLastFloor);
-  assert.deepEqual(ends, [12, 15]);
+  assert.deepEqual(ends, [12, 13, 14, 15]);
 });
 
 test('the daily downhill earns no points', () => {

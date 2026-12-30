@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { BowlArt, lampOf } from '../bowls/art.js';
 import { PadArt } from '../downhill/pad-art.js';
 import { RailArt } from '../rails/art.js';
-import { colours, isBare, isDark, isOverLava, mood, pits, stone } from '../world/level.js';
+import { colours, isBare, isDark, isOverLava, mood, pits, rims, stone } from '../world/level.js';
 import { Backdrop, pictureFor } from './backdrop.js';
 import { Bats } from './bats.js';
 import { Beams } from './beams.js';
@@ -21,6 +21,7 @@ import { TerrainArt } from './terrain-art.js';
 import { Torches, burning } from './torches.js';
 import { wallShape } from './walls.js';
 import { Vaults } from '../sewers/vaults.js';
+import { ChainArt } from '../depths/chain-art.js';
 import { RimArt } from '../depths/rim-art.js';
 import { Sea } from '../depths/sea.js';
 import { rockShape } from '../depths/shapes.js';
@@ -72,6 +73,7 @@ export class Scenery {
     this.bowls = new BowlArt({ scene, assets, groundY });
     this.sea = new Sea({ scene, assets });
     this.rim = new RimArt({ scene, material: this.#stone.material });
+    this.chains = new ChainArt(scene);
   }
 
   /** The id of this level's stone. */
@@ -106,6 +108,7 @@ export class Scenery {
     this.#pieces = isBare() ? [] : tallPieces(heights);
     this.#walls = this.#replace(this.#walls, isOverLava() ? rockShape() : wallShape(heights, { side, slab }));
     this.rim.build();
+    this.chains.build();
     this.#walls.castShadow = true;
     this.#floor.visible = this.#walls.visible = !isBare();
     this.gate.hang(wantsGate, this.#pieces);
@@ -158,6 +161,15 @@ export class Scenery {
     for (const mesh of this.#lit()) this.#stone.brighten(mesh, lamp, k);
   }
 
+  /** A platform's rim was hit hard: a piece cracks or falls, or the chain it hangs from does, with all it held. @param {number} i its place in `rims()` @param {'cracked' | 'broke'} end @param {number} time */
+  hitRim(i, end, time) {
+    const { chain } = rims()[i];
+    if (end === 'cracked') return chain === undefined ? this.rim.crack(i) : this.chains.crack(chain);
+    if (chain === undefined) return this.rim.drop(i, time);
+    this.chains.drop(chain, time);
+    rims().forEach((rim, k) => rim.chain === chain && this.rim.drop(k, time));
+  }
+
   /** How bright an enemy is drawn where it stands, up to 1. @param {{x: number, z: number}} marble @returns {(at: {x: number, z: number}) => number} */
   lightRound(marble) {
     const dark = mood().figures;
@@ -193,6 +205,7 @@ export class Scenery {
     this.vaults.draw(time, marble);
     this.sea.draw(calm ? 0 : time, marble);
     this.rim.draw(time);
+    this.chains.draw(time, marble.y);
     this.pads.draw(time);
     this.rails.draw(time);
     this.bowls.draw(time, camera.quaternion, calm);

@@ -62,12 +62,15 @@ function crowdOf(isExit, floor) {
   return (isExit ? 16 : 11) + Math.min(14, floor * 2);
 }
 
+/** Whether a boss waits at the end of the floor you are on. The depths have none: the rival at the bottom is theirs. @param {number} floor */
+export const hasBoss = floor => isBossFloor(floor) && !isOverLava();
+
 /** Every room but the one you start in. Every third floor a boss has the exit room to itself. @param {number} floor @param {Hands} hands @param {number} [as] which floor's enemies */
 export function fillFloor(floor, { enemy, boss }, as = floor) {
   const [, ...others] = rooms();
   for (const room of others) {
     const isExit = room === exitRoom();
-    if (isExit && isBossFloor(floor)) {
+    if (isExit && hasBoss(floor)) {
       boss(room);
       continue;
     }

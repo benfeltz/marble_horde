@@ -1,4 +1,5 @@
 // What rolling, boosting and your ability mean for the game: falling into a hole, being thrown, and what a tap or a flick does.
+import { hasBoss } from '../enemies/placing.js';
 import * as ability from '../classes/ability.js';
 import * as classes from '../classes/cast.js';
 import * as den from '../den/visit.js';
@@ -16,7 +17,6 @@ import { shakeTo } from '../screen/shake.js';
 import { skill } from '../skills/levels.js';
 import { sfx, thump } from '../sound/play.js';
 import { isTuning, tuning } from '../tuning.js';
-import { isBossFloor } from '../world/boss-floors.js';
 import { isOverLava } from '../world/level.js';
 import * as sling from '../world/sling.js';
 import { gainLevels } from './collecting.js';
@@ -27,6 +27,7 @@ import { dropTo, landFromDrop } from './drop.js';
 import { runOut } from './ending.js';
 import { descend } from './floors.js';
 import { burst, game } from './game.js';
+import { isNearEnd, startLastDuel } from './last-duel.js';
 import { putDown } from './place.js';
 import { refreshBoard } from './report.js';
 import { begin } from './starting.js';
@@ -38,8 +39,10 @@ function throughExit() {
   if (den.isInside()) return leaveDen(true);
   heal();
   refreshBoard();
-  if (!isBossFloor(run.floor)) descend();
-  else gainLevels(startDownhill); // XP can still reach you as you fall
+  if (isNearEnd())
+    gainLevels(startLastDuel); // XP can still reach you as you fall
+  else if (hasBoss(run.floor)) gainLevels(startDownhill);
+  else descend();
 }
 
 /** @param {{exit?: boolean, out?: readonly number[], below?: readonly number[]}} pit */
@@ -87,7 +90,7 @@ export const rolling = {
     landedHard,
     flickedAway: stretchCombo,
     readyDouble,
-    rimHit: (i, end) => (end === 'broke' ? scenery.rim.drop(i, run.time) : scenery.rim.crack(i)),
+    rimHit: (i, end) => scenery.hitRim(i, end, run.time),
   },
 };
 

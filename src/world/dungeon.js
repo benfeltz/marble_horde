@@ -7,7 +7,7 @@ import { PALETTES } from './looks.js';
 import { bankLeft, spin } from './shapes.js';
 import { growTerrain } from './terrain.js';
 
-export const BOSS_ROOM = 15; // metres from the middle of a boss's room to its edge
+const BOSS_ROOM = 15; // metres from the middle of a boss's room to its edge
 const CELL = 38; // metres from room to room
 const [WIDE, PIPE] = [5, 3]; // metres from a corridor's middle to its edge; a sewer's are banked all the way, like the lower half of a pipe
 const int = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -35,8 +35,8 @@ function newRoom(gx, gz, from, id, cell) {
 const beside = m =>
   [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [m.gx + a, m.gz + b]).filter(([a, b]) => a >= 0 && b >= 0 && a < 3 && b < 3); // prettier-ignore
 
-/** What each room but the first has to roll on, all different as far as they go. @param {import('../../types/world').LiveRoom[]} rooms @param {import('../../types/world').LiveRoom} exit */
-export function nameKinds(rooms, exit) {
+/** What each room but the first has to roll on, all different as far as they go. */
+function nameKinds(rooms, exit) {
   exit.kind = 'exit';
   const kinds = [...KINDS].sort(() => Math.random() - 0.5);
   for (const m of rooms) if (m.kind === 'start' && m.id) m.kind = kinds[m.id % kinds.length];
@@ -95,12 +95,13 @@ function digPits(rooms) {
       const z = [m.cz + Math.min(a[1], b[1]), m.cz + Math.max(a[1], b[1])];
       PITS.push({ x0: x[0], x1: x[1], z0: z[0], z1: z[1], y: m.y, ...more });
     };
-    if (m.kind === 'jump') pit([-4, 4, 0, 4]);
+    if (m.kind === 'jump' || m.kind === 'hole') pit([-4, 4, 0, 4]);
     if (m.kind === 'twin') {
       pit([-7, -3, -2, 2]);
       pit([3, 7, -2, 2]);
     }
     if (m.kind === 'exit') pit([-2, 2, -2, 2], { y: m.y - 2, exit: true, shut: true });
+    if (m.kind === 'hatch') pit([-2, 2, -2, 2], { exit: true, shut: true }); // the way out of a level room
   }
   return PITS;
 }

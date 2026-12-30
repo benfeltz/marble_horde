@@ -14,7 +14,6 @@ import * as powerups from '../../src/pickups/powerups.js';
 import * as boost from '../../src/marble/boost.js';
 import { bounceOffEdges } from '../../src/marble/bumps.js';
 import { seeded } from '../../src/util.js';
-import { isBossFloor } from '../../src/world/boss-floors.js';
 import { dungeonWorld } from '../../src/world/dungeon.js';
 import * as level from '../../src/world/level.js';
 import { wallHeights } from '../../src/world/walls.js';
@@ -24,6 +23,8 @@ const enter = (floor, seed = 1) => seeded(seed * 100 + floor, () => level.enterW
 /** A place `by` metres onto the platform from a rim's line; below 0 is past it. */
 const across = ({ a, at, in: way }, along, by) => (a === 'x' ? [at + way * by, along] : [along, at + way * by]);
 const breakable = () => level.rims().flatMap((rim, i) => (rim.holds ? [] : [i]));
+/** Pieces that no chain holds up. */
+const loose = () => breakable().filter(i => level.rims()[i].chain === undefined);
 
 /** The middle of every cell at the edge of the floor, and which way is off it. */
 function edges() {
@@ -53,12 +54,11 @@ test('every edge of every platform has one piece of rim, on the edge', () => {
   }
 });
 
-test('the ends of a ledge hold, and so does the whole rim round a boss', () => {
+test('the ends of a ledge hold', () => {
   for (const [seed, floor] of FLOORS.entries()) {
     enter(floor, seed);
     for (const i of breakable()) {
       const rim = level.rims()[i];
-      if (isBossFloor(floor)) assert.notEqual(rim.rm, level.exitRoom().id);
       for (const { flat, x0, x1, z0, z1 } of level.halls()) {
         const [at, lo, hi] = flat ? [x0, z0, z1] : [z0, x0, x1];
         const isBeside = (rim.a === 'x') === flat && rim.at === at && rim.to > lo - 1 && rim.from < hi + 1;
@@ -202,7 +202,7 @@ function hitting(rim, into, by = 0.4) {
 
 test('two smashing hits or one boost break a rim, and a graze does nothing', () => {
   enter(10);
-  const [i, j] = breakable();
+  const [i, j] = loose();
   const rim = k => level.rims()[k];
   boost.refill();
   assert.deepEqual(hitting(rim(i), 5).did, ['wall'], 'too slow to smash');
@@ -214,15 +214,14 @@ test('two smashing hits or one boost break a rim, and a graze does nothing', () 
   assert.deepEqual(hitting(rim(j), 20).did, ['wall', 'broke']);
   assert.deepEqual(hitting(rim(i), 6).did, ['wall', 'broke']);
   assert.ok(rim(i).broken && rim(j).broken);
-  enter(12);
-  const holds = level.rims().find(({ holds: isFirm, to, from }) => isFirm && to - from > 3); // round the boss
+  const post = level.rims().find(({ holds }) => holds);
   boost.forTests.boosted(5);
-  assert.deepEqual(hitting(holds, 20).did, ['wall']);
+  assert.deepEqual(hitting(post, 20).did, ['wall']);
 });
 
 test('a cracked rim still holds, glows, and is as you left it when you come back', () => {
   enter(10);
-  const [i] = breakable();
+  const [i] = loose();
   assert.equal(level.strikeRim(i, false), 'cracked');
   const rim = level.rims()[i];
   assert.ok(!level.isFloor(...across(rim, (rim.from + rim.to) / 2, -1)));

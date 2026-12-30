@@ -23,7 +23,6 @@ import * as level from '../world/level.js';
 import { slopeWorld } from '../world/slope.js';
 import { toMenu } from './ending.js';
 import { descend } from './floors.js';
-import { isNearEnd, prepareLastDuel, startLastDuel } from './last-duel.js';
 import { newEnemy } from './game.js';
 import { lookAtStart, putDown, sweep } from './place.js';
 import { gainGold } from './gold.js';
@@ -55,11 +54,7 @@ export function startDownhill(seed = 0) {
   coins.layCoins(groundY);
   say('Downhill! Combos cut your time', 2.4);
   refreshBoard();
-  if (isNearEnd()) prepareLastDuel();
 }
-
-/** Where the hole at the bottom leads. */
-const goOn = (hasExtra = false) => (isNearEnd() ? startLastDuel(hasExtra) : descend());
 
 const prizeNow = () => prizeFor(race.placeWon(), { relics: unowned().length, skills: skillsLeft().length });
 
@@ -102,11 +97,11 @@ export function finishRace(again) {
 function takePrize() {
   const prize = prizeNow();
   cards.closeCards();
-  if (prize === 'relic') return offerRelics('Gold! Take one relic.', () => goOn());
+  if (prize === 'relic') return offerRelics('Gold! Take one relic.', descend);
   if (prize === 'level') {
     giveLevel();
-    return offerSkills(() => goOn());
+    return offerSkills(descend);
   }
   if (prize === 'heart') heal();
-  goOn(prize === 'heart');
+  descend();
 }

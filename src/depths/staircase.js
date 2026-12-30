@@ -1,6 +1,4 @@
 // How the platforms of the depths lie: each right against the last and a storey lower, so you see the next one below you and roll off a ledge onto it.
-import { isBossFloor } from '../world/boss-floors.js';
-import { BOSS_ROOM, nameKinds } from '../world/dungeon.js';
 
 /** @typedef {import('../../types/world').LiveRoom} LiveRoom */
 /** @typedef {import('../../types/world').Hall<LiveRoom>} Ledge */
@@ -9,6 +7,7 @@ const PLATFORMS = 8;
 export const STEP = 7; // metres down from each to the next
 const SMALLEST = 13; // metres from the middle of a platform to its edge, and up to two more
 const [ASIDE, FARTHEST] = [5, 7]; // metres a platform stands to the side after a turn, clear of what falls beside the one before last
+const KINDS = ['hole', 'twin', 'level'];
 const ROUND = 6; // metres of nothing round it all: more than you can fall beside a platform
 
 const int = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -57,8 +56,15 @@ function ledge(a, b, flat) {
     : { x0: from('cx', 'hx'), x1: to('cx', 'hx'), z0: z, z1: z, flat, a, b };
 }
 
-/** The layout for `dungeonWorld`. @param {number} floor */
-export function staircase(floor) {
+/** Level, every one of them, so nothing takes your speed: some have a hole or two, and the last has the way out. @param {LiveRoom[]} rooms */
+function nameKinds(rooms) {
+  const first = int(0, KINDS.length - 1);
+  for (const room of rooms.slice(1)) room.kind = KINDS[(room.id + first) % KINDS.length];
+  rooms[PLATFORMS - 1].kind = 'hatch';
+}
+
+/** The layout for `dungeonWorld`. */
+export function staircase() {
   const ways = turns();
   /** @type {LiveRoom[]} */
   const rooms = Array.from({ length: PLATFORMS }, (_, id) => ({
@@ -66,8 +72,7 @@ export function staircase(floor) {
     cx: 0, cz: 0, hx: int(SMALLEST, SMALLEST + 2), hz: int(SMALLEST, SMALLEST + 2),
   })); // prettier-ignore
   const exit = rooms[PLATFORMS - 1];
-  if (isBossFloor(floor)) exit.hx = exit.hz = BOSS_ROOM;
-  nameKinds(rooms, exit);
+  nameKinds(rooms);
   rooms.slice(1).forEach((room, i) => setBeside(room, rooms[i], ways[i], i > 0 && ways[i] !== ways[i - 1]));
   const across = centre(rooms);
   return { rooms, halls: ways.map((flat, i) => ledge(rooms[i], rooms[i + 1], flat)), exit, across };
