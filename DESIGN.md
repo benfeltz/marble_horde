@@ -72,6 +72,8 @@ New things arrive a few floors apart, so each one is learned before the next. Th
 
 Vines and webs never go in rooms with a pit, so a throw can't drop you in one. Corridors, corners and the downhill keep their banks.
 
+**The downhill in a run** has the look, the monsters and the one mechanic of the place you are leaving. That mechanic takes you down fast, and the crowd stands beside it: riding it all the way must never win a medal by itself. A hit costs your combo, never a heart, because you have just beaten a boss. Nobody there takes your speed.
+
 ## Don't narrate the game
 
 Resist the urge to tell the player what they can already see. The rule is not "no words": it depends on what the words are for.

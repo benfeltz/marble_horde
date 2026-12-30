@@ -2,19 +2,20 @@
 import { clock, medalOf } from './medals.js';
 
 /**
- * `place`: the medal, -1 for none. `times`: the slowest time for each medal. `pits`, `combos`: seconds they added and took off.
- * @typedef {{time: number, place: number, times: readonly number[], smashed: number, count: number, pits: number, combos: number}} Run
+ * `goals`: how many to smash for each medal, null when the clock decided. `place`: the medal, -1 for none. `times`: the slowest time for each medal. `pits`, `combos`: seconds they added and took off.
+ * @typedef {{goals?: readonly number[] | null, time: number, place: number, times: readonly number[], smashed: number, count: number, pits: number, combos: number}} Run
  */
 
 /** @param {Run} run */
-function nextGoal({ place, times }) {
+function nextGoal({ place, times, goals }) {
   if (place === 0) return 'Best medal there is!';
   const better = place < 0 ? times.length - 1 : place - 1;
-  return `${medalOf(better).name} was ${clock(times[better])}.`;
+  return `${medalOf(better).name} was ${goals ? goals[better] : clock(times[better])}.`;
 }
 
 /** What made up the time, and what to beat. @param {Run} run */
 function story(run) {
+  if (run.goals) return nextGoal(run);
   const parts = [`${run.smashed} of ${run.count} smashed`];
   if (run.combos) parts.push(`Combos: -${run.combos}s`);
   if (run.pits) parts.push(`Pits: +${run.pits}s`);
@@ -22,7 +23,8 @@ function story(run) {
 }
 
 /** @param {Run} run */
-export const titleOf = ({ place, time }) => `${medalOf(place).name} run! ${clock(time)}`;
+export const titleOf = ({ place, time, smashed, count, goals }) =>
+  `${medalOf(place).name} run! ${goals ? `${smashed} of ${count}` : clock(time)}`;
 
 /** Gold: a relic, silver: a level, bronze: a heart. If there is none left, the next best. @param {number} place the medal, -1 for none @param {{relics: number, skills: number}} left */
 export function prizeFor(place, left) {

@@ -1,5 +1,5 @@
 // One step for every enemy: walk, push apart, meet the edges, then meet the marble.
-import { ground, inCol, inPit, isFloor, isOverLava, isUpLedge, hasRooms, roomAt } from '../world/level.js';
+import { ground, inCol, inPit, isFloor, isOverLava, isSlope, isUpLedge, hasRooms, roomAt } from '../world/level.js';
 import { DRIFT, waterAt } from '../sewers/water.js';
 import { iceAt, mudAt, strike, vineAt } from '../world/surfaces.js';
 import { stepBoss } from './boss/boss.js';
@@ -81,9 +81,12 @@ function paceOf(e, game) {
   return (game.isSlowed() ? 0.35 : 1) * base * e.sp;
 }
 
+/** @param {Enemy} e */
+const isResting = e => !e.awake || e.stays || e.stun > 0;
+
 /** Null when its attack has just ended the run. @param {Enemy} e @param {Way} way @param {Game} game @returns {Walk | null} */
 function walkOf(e, way, dt, game) {
-  const still = game.isFrozen() || !e.awake || e.stun > 0;
+  const still = game.isFrozen() || isResting(e);
   if (!still && isShooter(e)) shoot(e, way, dt, game);
   let v = still || isFixed(e) ? 0 : paceOf(e, game);
   follow(e, way, game);
@@ -156,13 +159,13 @@ function heightOf(e, dt) {
   return isOverLava() ? Math.max(h, e.y - FALLS * dt) : h;
 }
 
-/** It never walks into a gap or off a broken rim by itself, but can be thrown in. One that charges can be lured over a rim. @param {Enemy} e @param {Walk} walk */
+/** It never walks into a gap, off a broken rim or into any pit downhill by itself, but can be thrown in. One that charges can be lured over a rim. @param {Enemy} e @param {Walk} walk */
 function isAtGap(e, { mx, mz }) {
   const v = Math.hypot(mx, mz) || 1;
   const x = e.x + (mx / v) * EDGE;
   const z = e.z + (mz / v) * EDGE;
   const ahead = isFloor(x, z) ? inPit(x, z) : (inPit(x, e.z) ?? inPit(e.x, z)); // past a corner it would slide along one side
-  return !!ahead?.gap || (!!ahead?.overLava && e.st !== 'run');
+  return !!ahead?.gap || (isSlope() && !!ahead) || (!!ahead?.overLava && e.st !== 'run');
 }
 
 /** True if the edge stopped it. @param {Enemy} e @param {Walk} walk */

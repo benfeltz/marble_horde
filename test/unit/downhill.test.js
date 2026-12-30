@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, mock, test } from 'node:test';
 import * as daily from '../../src/downhill/daily.js';
-import { MEDALS, clock, medalOf, placeFor, timesFrom } from '../../src/downhill/medals.js';
+import { MEDALS, clock, goalsFrom, medalOf, placeFor, placeForCount, timesFrom } from '../../src/downhill/medals.js';
 import { resetPads, stepPads } from '../../src/downhill/pads.js';
 import * as race from '../../src/downhill/race.js';
 import { dailyCards, prizeCard, prizeFor, titleOf } from '../../src/downhill/result.js';
-import { coinSpots, standScarecrows } from '../../src/downhill/layout.js';
+import { coinSpots, standLocals, standScarecrows, wakeStretch } from '../../src/downhill/layout.js';
+import { themedSlope } from '../../src/downhill/themes.js';
 import { addEnemy } from '../../src/enemies/newcomers.js';
 import * as roster from '../../src/enemies/roster.js';
 import { seeded } from '../../src/util.js';
@@ -398,4 +399,73 @@ test('gold gives a relic, silver a level, bronze a heart, and what you have all 
 test('the card names what you really get, not what the medal usually gives', () => {
   assert.equal(prizeCard({ ...ended, place: 0 }, 'relic').name, 'Claim a relic');
   assert.equal(prizeCard({ ...ended, place: 0 }, 'heart').name, 'Claim a heart');
+});
+
+/* ---------- In a run with parts ---------- */
+
+const PARTS = /** @type {const} */ (['dungeon', 'mine', 'sewers']);
+
+test('without a clock the medal goes by how many you smash, and nothing takes seconds off', () => {
+  const goals = goalsFrom(100, 'sewers');
+  assert.deepEqual(goals, [68, 59, 50]);
+  assert.deepEqual([68, 67, 50, 49].map(n => placeForCount(n, goals)), [0, 1, 2, -1]); // prettier-ignore
+  race.startRace({ length: 100, count: 100, smashed: 40, goals });
+  assert.deepEqual([race.isRacing(), race.isTimed(), race.countCombo(5)], [true, false, false]);
+  race.stepRace(500, fast);
+  assert.deepEqual(
+    [49, 50, 60, 68].map(n => race.nextMedal(40 + n)?.at),
+    [50, 59, 68, undefined],
+  );
+  assert.equal(race.nextMedal(40).name, 'Bronze');
+  assert.equal(race.endRace(40 + 60).place, 1);
+  const run = { time: 500, place: 1, goals, times: [], smashed: 60, count: 100, pits: 0, combos: 0 };
+  assert.equal(titleOf(run), 'Silver run! 60 of 100');
+  assert.equal(prizeCard(run, 'level').say, '+40 gold. Gold was 68.');
+});
+
+test('the water runs from the wall to the hole, over floor all the way and clear of columns', () => {
+  for (let i = 0; i < 40; i++) {
+    const world = themedSlope(3 + 3 * (i % 3), 'sewers');
+    level.enterWorld(world);
+    const [{ points }] = world.streams;
+    const hole = world.PITS.find(pit => pit.exit);
+    assert.deepEqual(world.PITS, [hole]);
+    assert.ok(points.slice(1).every(([x, z]) => level.isFloor(x, z)));
+    for (const c of world.PILLARS) assert.ok(points.every(([x, z]) => Math.hypot(x - c.x, z - c.z) > c.r + 1.2));
+    const [x, z] = points.at(-1);
+    assert.ok(Math.hypot(x - (hole.x0 + hole.x1) / 2, z - (hole.z0 + hole.z1) / 2) < 2.5);
+  }
+});
+
+test('every bridge of a mine has rails from side to side, and ramps have none in the middle', () => {
+  for (let i = 0; i < 40; i++) {
+    const { D, PITS, tracks } = themedSlope(9, 'mine');
+    const isOnRails = (x, z) => tracks.some(t => t.points.some(p => Math.hypot(p[0] - x, p[1] - z) < 0.6));
+    for (const { x0, x1, z0, z1, flat } of PITS.filter(pit => pit.gap))
+      for (let far = -3; far <= 13; far++)
+        assert.ok(flat ? isOnRails(x0 + far, (z0 + z1) / 2) : isOnRails((x0 + x1) / 2, z0 + far));
+    for (const g of D.segs.filter(({ kind }) => kind === 'ramp'))
+      assert.ok(!(g.ax ? isOnRails(g.x + 14, g.z) : isOnRails(g.x, g.z + 14)));
+  }
+});
+
+test('those who live there stand beside the line, clear of columns and pits, one hit each', () => {
+  for (const kind of PARTS) {
+    roster.clear();
+    const world = themedSlope(9, kind);
+    level.enterWorld(world);
+    const home = { kind, nth: 3 };
+    standLocals(
+      (x, z, big, rm, other) => addEnemy({ x, z, big, rm, kind: other, plain: true }, { depth: 9, floorOrWave: 9, home }),
+      home,
+    ); // prettier-ignore
+    const all = roster.all();
+    assert.ok(all.length > 80 && all.every(e => !e.dummy && e.hp <= 2 && !level.nearPit(e.x, e.z, 0.5)));
+    assert.equal(all.filter(e => e.kind !== 'grunt').length, level.stretches().length);
+    assert.ok(all.every(e => !!e.stays === (e.kind !== 'grunt')));
+    const lines = [...(world.streams ?? []), ...(world.tracks ?? [])].flatMap(({ points }) => points);
+    assert.ok(all.every(e => lines.every(([x, z]) => Math.hypot(x - e.x, z - e.z) > 1.3)));
+    wakeStretch(2);
+    assert.ok(all.every(e => e.awake === (e.rm === 2)));
+  }
 });

@@ -20,7 +20,8 @@ export function refreshBoard() {
     level: run.level,
     champion: champion ? { name: champion.name, does: describe(champion) } : undefined,
     wave: run.wave,
-    race: raced ? { time: race.timeNow() } : undefined,
+    medal: race.nextMedal(run.ko) ?? undefined,
+    race: race.isTimed() ? { time: race.timeNow() } : undefined,
     arenaWave: den.isInside() ? den.waveNow() : undefined,
   };
   const smashed = raced ? `${raced.smashed} of ${raced.count}` : run.ko;

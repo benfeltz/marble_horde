@@ -2,6 +2,7 @@
 import * as den from '../den/visit.js';
 import { depthsWorld } from '../depths/platforms.js';
 import { digSewers } from '../sewers/placing.js';
+import { wakeStretch } from '../downhill/layout.js';
 import * as race from '../downhill/race.js';
 import { resetPaths, stepPaths } from '../enemies/paths.js';
 import { deepestSideRoom, fillFloor, hasBoss } from '../enemies/placing.js';
@@ -158,8 +159,9 @@ export function chestOpened(chest) {
 export function stepFloor(dt) {
   const { x, z, air, fall } = marble;
   const id = level.roomAt(x, z);
-  if (id >= 0 && level.wakeRoom(id) && !race.isRacing()) {
-    for (const e of roster.all()) if (e.rm === id) e.awake = true;
+  if (id >= 0 && level.wakeRoom(id) && !race.isTimed()) {
+    if (race.isRacing()) wakeStretch(id);
+    else for (const e of roster.all()) if (e.rm === id) e.awake = true;
   }
   if (lesson.isOn && lesson.hasLeft()) rememberLesson();
   if (!air && !fall && !level.nearPit(x, z, 3) && level.isFloor(x, z)) setStart(x, z);

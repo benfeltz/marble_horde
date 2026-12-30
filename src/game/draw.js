@@ -101,7 +101,7 @@ function drawThings() {
 }
 
 function drawBoard() {
-  if (race.isRacing()) showClock(race.timeNow());
+  if (race.isTimed()) showClock(race.timeNow());
   if (DEBUG && run.on) drawSpiritLevel(tuning);
   drawPowerupBars();
   drawRunGold(FRAME);

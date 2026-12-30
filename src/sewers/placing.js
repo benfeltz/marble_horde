@@ -1,5 +1,5 @@
 // Where the water runs on a sewer floor: out of a pipe in the first room's wall, down through the rooms and tunnels, into a drain wherever there is no way on.
-import { layTrack } from '../rails/track.js';
+import { streamOf } from './stream.js';
 import { withoutThrowers } from '../world/terrain.js';
 import { HALF, WAYS, cheapest, costsIn, explore, heightIn, isClear, wayTo } from './route.js';
 
@@ -12,7 +12,6 @@ import { HALF, WAYS, cheapest, costsIn, explore, heightIn, isClear, wayTo } from
 /** @typedef {import('./route.js').Reached} Reached */
 
 export const DRAIN = 1.6; // metres, its radius with the stones round it
-const ROUND = 3; // metres of straight water a bend takes up on either side
 const FAR = 6; // metres from the tunnel to the drain, at least
 const RUN_IN = 4; // metres straight at a drain
 const AHEAD = 8; // metres past a drain without a hole, or the water would throw you in
@@ -20,14 +19,6 @@ const CORNER = 4; // metres from the pipe to the room's corners, at least
 const BESIDE = [4, 2.5, 1.5]; // metres from the pipe to a tunnel, and if there is no such place
 const FLAT = 0.35; // metres from a drain's lowest to its highest edge
 const TRIES = 8; // pipes to choose from
-
-/** @param {number[][]} corners @param {Partial<Stream>} ends @returns {Stream} */
-function streamOf(corners, ends) {
-  const track = layTrack(corners, { radius: ROUND, reach: HALF });
-  const [xs, zs] = [0, 1].map(k => track.points.map(point => point[k]));
-  const box = { x0: Math.min(...xs) - HALF, x1: Math.max(...xs) + HALF, z0: Math.min(...zs) - HALF, z1: Math.max(...zs) + HALF }; // prettier-ignore
-  return Object.freeze({ ...track, ...box, ...ends });
-}
 
 /** Where a way bends, and its ends. @param {Spot[]} way */
 const cornersOf = way =>
