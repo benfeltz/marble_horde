@@ -10,10 +10,10 @@ import { hotStone, outfit, view } from './stage.js';
 const HIGH = 9; // metres above the platform
 const DOWN = 8; // metres a second
 const DRIFT = 3; // metres a second across, on the way down
-const ONWARDS = 10; // metres a second as you land, whatever slope you land on: fast enough to smash
+const ONWARDS = 10; // metres a second as you land, at least, whatever slope you land on: fast enough to smash
 const THUD = { radius: 7, kill: 4, colour: '#ff7a1a' };
 
-/** Which way you roll on, while you are falling. @type {{x: number, z: number} | null} */
+/** Which way you roll on if you don't steer, while you are falling. @type {{x: number, z: number} | null} */
 let onwards = null;
 
 /** For a new level. */
@@ -34,10 +34,13 @@ export function dropTo([x, z]) {
   view.jumpTo(x, h, z);
 }
 
-/** The marble has landed hard. Whoever stood there is thrown. */
-export function landFromDrop() {
+/** The marble has landed hard. Whoever stood there is thrown, and you roll on the way you steered or boosted. @param {{vx: number, vz: number}} before how it moved until then */
+export function landFromDrop({ vx, vz }) {
   if (!onwards) return;
-  Object.assign(marble, { vx: onwards.x * ONWARDS, vz: onwards.z * ONWARDS });
+  const v = Math.hypot(vx, vz);
+  const way = v > 1 ? { x: vx / v, z: vz / v } : onwards;
+  const fast = Math.max(v, ONWARDS);
+  Object.assign(marble, { vx: way.x * fast, vz: way.z * fast });
   onwards = null;
   burst(marble, THUD);
   shakeTo(0.5);

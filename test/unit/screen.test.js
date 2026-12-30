@@ -146,7 +146,7 @@ test('the exit is on the map once you have seen its room, dark while it is shut'
 
 test('the whole downhill track fits on the map', () => {
   level.enterWorld(slopeWorld(3));
-  const { scale, x, y } = map.fitTrack();
+  const { scale, x, y } = map.fitLong();
   for (const m of level.rooms()) {
     for (const [u, v] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) {
       const [wx, wz] = [m.cx + u * m.hx, m.cz + v * m.hz];

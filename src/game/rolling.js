@@ -65,8 +65,9 @@ function fellThrough(pit) {
   if (isLast) runOut();
 }
 
-function landedHard() {
-  landFromDrop();
+/** @param {{vx: number, vz: number}} before */
+function landedHard(before) {
+  landFromDrop(before);
   if (skill.quake && startQuake()) burst(marble, { radius: 7, kill: 5, colour: '#2447e0' });
 }
 

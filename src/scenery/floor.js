@@ -8,7 +8,8 @@ const GAP = 6; // metres you see of the rock at either end of a bridge
 const colour = c => new THREE.Color(c);
 const [LIGHT_SIDE, DARK_SIDE] = [colour('#3a2f74'), colour('#2f2663')];
 const [EXIT_GLOW, BOTTOM] = [colour('#ff7a1a'), colour('#1f1a45')];
-const [LIT_SIDE, SHADED_SIDE, PLATFORM] = [colour('#9d92f0'), colour('#6c60c4'), colour('#c9c2ff')]; // a hole that is a way down: lit from the platform below
+/** A hole that is a way down is lit from the platform below: brighter than white, because the platforms are dark. */
+const [LIT_SIDE, SHADED_SIDE, PLATFORM] = [colour('#9d92f0'), colour('#6c60c4'), colour('#c9c2ff')].map(c => c.multiplyScalar(4)); // prettier-ignore
 const LAVA = colour('#ff3d12');
 const COLD_GLOW = colour('#7fe3ff'); // over lava, the way out must look nothing like it
 

@@ -1,5 +1,6 @@
 // How the platforms of the depths lie: one way down, every bridge a ramp steep enough to smash at the bottom of it.
-import { nameKinds } from '../world/dungeon.js';
+import { isBossFloor } from '../world/boss-floors.js';
+import { BOSS_ROOM, nameKinds } from '../world/dungeon.js';
 
 /** @typedef {import('../../types/world').LiveRoom} LiveRoom */
 
@@ -41,6 +42,7 @@ export function staircase(floor) {
     }); // prettier-ignore
   }
   const exit = rooms[PLATFORMS - 1];
-  nameKinds(rooms, exit, floor);
+  if (isBossFloor(floor)) exit.hx = exit.hz = BOSS_ROOM;
+  nameKinds(rooms, exit);
   return { rooms, links: rooms.slice(1).map((room, i) => [rooms[i], room]), exit, across: side * CELL };
 }

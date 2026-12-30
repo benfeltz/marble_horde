@@ -54,7 +54,10 @@ function putSpecials(floor, room, enemy) {
 }
 
 /** How many of the crowd stand in a room. Few on the platforms of the depths: there you come down fast and need room to stay fast. @param {boolean} isExit @param {number} floor */
-const crowdOf = (isExit, floor) => (isOverLava() ? (isExit ? 16 : 13) : (isExit ? 16 : 11) + Math.min(14, floor * 2));
+function crowdOf(isExit, floor) {
+  if (isOverLava()) return isExit ? 16 : 13;
+  return (isExit ? 16 : 11) + Math.min(14, floor * 2);
+}
 
 /** Every room but the one you start in. Every third floor a boss has the exit room to itself. @param {number} floor @param {Hands} hands @param {number} [as] which floor's enemies */
 export function fillFloor(floor, { enemy, boss }, as = floor) {

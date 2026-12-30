@@ -8,6 +8,7 @@ import { bankLeft, spin } from './shapes.js';
 import { growTerrain } from './terrain.js';
 import { clamp } from '../util.js';
 
+export const BOSS_ROOM = 15; // metres from the middle of a boss's room to its edge
 const CELL = 38; // metres from room to room
 const [WIDE, BRIDGE, PIPE] = [5, 4, 3]; // metres from a corridor's middle to its edge; a sewer's are banked all the way, like the lower half of a pipe
 const int = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -35,10 +36,9 @@ function newRoom(gx, gz, from, id, cell) {
 const beside = m =>
   [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [m.gx + a, m.gz + b]).filter(([a, b]) => a >= 0 && b >= 0 && a < 3 && b < 3); // prettier-ignore
 
-/** What each room but the first has to roll on, all different as far as they go. @param {import('../../types/world').LiveRoom[]} rooms @param {import('../../types/world').LiveRoom} exit @param {number} floor */
-export function nameKinds(rooms, exit, floor) {
+/** What each room but the first has to roll on, all different as far as they go. @param {import('../../types/world').LiveRoom[]} rooms @param {import('../../types/world').LiveRoom} exit */
+export function nameKinds(rooms, exit) {
   exit.kind = 'exit';
-  if (isBossFloor(floor)) exit.hx = exit.hz = 15; // room for a boss
   const kinds = [...KINDS].sort(() => Math.random() - 0.5);
   for (const m of rooms) if (m.kind === 'start' && m.id) m.kind = kinds[m.id % kinds.length];
 }
@@ -62,7 +62,8 @@ function layRooms(floor, hasShortcut, cell) {
     if (free.length) add(...free[int(0, free.length - 1)], m);
   }
   const exit = rooms.reduce((a, b) => (b.depth >= a.depth ? b : a));
-  nameKinds(rooms, exit, floor);
+  if (isBossFloor(floor)) exit.hx = exit.hz = BOSS_ROOM;
+  nameKinds(rooms, exit);
   const shortcuts = rooms.flatMap(a =>
     beside(a)
       .map(c => used[c])
