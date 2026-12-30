@@ -139,7 +139,8 @@ export class Scenery {
   /** What only some parts of the dungeon have isn't in the first download. @param {'mine' | 'dark' | 'depths'} group */
   #fetch(group) {
     const level = this.#floor;
-    const missing = this.#assets.group(group).filter(id => !this.#assets.has(id));
+    const pictures = this.#assets.group(group).filter(id => !id.startsWith('music.')); // no waiting for the music
+    const missing = pictures.filter(id => !this.#assets.has(id));
     if (!missing.length || !this.#assets.ready) return;
     this.#assets.preload(missing).then(() => {
       if (level === this.#floor && missing.some(id => this.#assets.has(id))) this.dress();

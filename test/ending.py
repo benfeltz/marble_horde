@@ -44,7 +44,7 @@ with sync_playwright() as p:
     SEE="()=>{const {S,SAVE,duel}=proto;return [S.on,S.isWon,duel.heart.isOut,duel.heart.isTaken,SAVE.have.includes('heart'),SAVE.wear.inside??null,(SAVE.wins??[]).length]}"
     ev("()=>{fall(12);go(60);proto.S.safe=0;proto.S.hp=2;proto.RL.wind=2;gap();over(proto.M,.6);go(90)}");T('losing is the end, and wins nothing',ev(SEE),lambda v:v==[False,False,False,False,False,None,0])
     HEARD='()=>{proto.render();return proto.snd.want}'
-    ev("()=>{fall(12);go(60);proto.LV.heavy=2}");was=ev(HEARD);ev('()=>beat()');T('the duel has its own music, until it is won',[was,ev(HEARD)],lambda v:v[0] in ('music.duel','music.duel2') and v[1] not in('music.duel',None))
+    ev("()=>{fall(12);go(60);proto.LV.heavy=2}");was=ev(HEARD);ev('()=>beat()');T('the duel has its own music, until it is won',[was,ev(HEARD)],lambda v:v[0] in ('music.duel','music.duel2') and v[1] not in('music.duel','music.duel2',None))
     T('the rival in the lava: it is won, and the heart comes down',ev(SEE),lambda v:v==[True,True,True,False,True,None,1])
     T('the marble that won is written down',ev("()=>{const {day,rival,...w}=proto.SAVE.wins[0];return [w.floor,w.cls,w.skills.heavy,w.wear.hat,/^\\d{4}-\\d\\d-\\d\\d$/.test(day),rival===proto.duel.rival.who.name]}"),lambda v:v==[12,'archer',2,'archer',True,True])
     T('from here on the lava is free, and you come back beside the heart',ev("()=>{const {S,M}=proto,had=S.hp;S.safe=0;over(M,.6);go(90);return [S.on,had-S.hp,Math.hypot(M.x,M.z)>3,proto.duel.heart.isOut]}"),lambda v:v==[True,0,True,True])

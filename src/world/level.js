@@ -102,7 +102,7 @@ export const colours = () => WORLD.pal; // frozen in looks.js
 export const stone = () => WORLD.tex;
 /** Whether this is the sewers. */
 export const isDark = () => !!WORLD.dark;
-/** Whether this is the depths. */
+/** Whether this looks like the depths: its floors, and also its arena and downhill, which have no ledges (`isOverLava`). */
 export const isDeep = () => !!WORLD.deep;
 /** How it is lit. */
 export const mood = () => moodOf(WORLD);
