@@ -135,7 +135,7 @@ export interface You {
 export type Effect =
   | 'charge' | 'leap' | 'dig' | 'raise' | 'call' | 'run' | 'crash' | 'bounce' | 'lob' | 'spit' | 'bolts' | 'dazed'
   /* it took the hit: armor, a knight's shield, or a boss's */
-  | 'hit' | 'armor' | 'blocked' | 'broken' | 'shield' | 'shieldDown' | 'held'
+  | 'hit' | 'armor' | 'sore' | 'blocked' | 'broken' | 'shield' | 'shieldDown' | 'held'
   /* the monsters that only live in one part of a run */
   | 'gong' | 'whirl' | 'hook' | 'hooked' | 'caught' | 'chainSnap'
   /* a ring of fire closed */

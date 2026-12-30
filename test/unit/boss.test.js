@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import * as attacks from '../../src/enemies/attacks/attacks.js';
 import * as bombs from '../../src/enemies/attacks/bombs.js';
-import { makeBoss, makeHalf, stepBoss, takeHit } from '../../src/enemies/boss/boss.js';
+import { isOpen, makeBoss, makeHalf, stepBoss, takeHit } from '../../src/enemies/boss/boss.js';
 import { TRAITS } from '../../src/enemies/boss/traits.js';
 import { arenaWorld } from '../../src/world/arena.js';
 import * as level from '../../src/world/level.js';
@@ -193,4 +193,21 @@ test('frozen, it only creeps', () => {
   const e = boss();
   fight(e, 1);
   assert.ok(Math.abs(e.tm - (1.6 - 0.35)) < 0.01);
+});
+
+test('it has a golden edge exactly when a hit would hurt, for every weakness', () => {
+  const front = { x: 0, z: 5 };
+  const back = { x: 0, z: -5 };
+  const seen = { open: 0, shut: 0 };
+  for (const weak of Object.keys(TRAITS.weak))
+    for (const you of [front, back])
+      for (const isFast of [true, false])
+        for (const more of [{}, { st: 'dizzy' }, { shieldHp: 0 }]) {
+          const e = Object.assign(makeBoss(/** @type {any} */ ({ x: 0, z: 0, mode: 0 }), { move: 'charge', weak }, room, 1), { face: 0 }, more); // prettier-ignore
+          const open = isOpen(e, you, isFast);
+          assert.equal(open, takeHit(e, you, isFast) >= 1, JSON.stringify([weak, you, isFast, more]));
+          seen[open ? 'open' : 'shut']++;
+          assert.equal(isOpen(Object.assign(e, { gone: true }), you, isFast), false, 'not while it is away');
+        }
+  assert.ok(seen.open > 10 && seen.shut > 10, JSON.stringify(seen));
 });

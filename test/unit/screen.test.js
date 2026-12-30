@@ -5,9 +5,10 @@ import * as THREE from 'three';
 import { BONE, HORN, SHARD, SKULL, STONE, SPARK as STRAW } from '../../src/bits.js';
 import { showBreak, showHit } from '../../src/enemies/art/pieces.js';
 import * as powerups from '../../src/pickups/powerups.js';
-import { drawBossBar, drawPowerupBars, drawSpeedBar } from '../../src/screen/bars.js';
+import { drawPowerupBars, drawSpeedBar } from '../../src/screen/bars.js';
 import { connectAbility } from '../../src/screen/ability-button.js';
 import * as board from '../../src/screen/board.js';
+import { hideCard, showBoss, showRival } from '../../src/screen/foe-card.js';
 import { drawMap, forTests as map } from '../../src/screen/map.js';
 import { hideMessage, say, stepMessage } from '../../src/screen/message.js';
 import { ShockRing } from '../../src/screen/shock-ring.js';
@@ -103,18 +104,41 @@ test('the speed bar tells you what to do: roll, smash, or flick', () => {
   assert.ok($('bar').classList.has('full'));
 });
 
-test("a boss's bar waits until it has seen you", () => {
-  const boss = /** @type {any} */ ({
-    b: { move: 'charge', attack: 'slam', weak: 'back', twist: 'split' },
-    hp: 5,
-    mhp: 20,
-  });
-  drawBossBar(boss);
+/** 1 for a whole heart, 0 for an empty one. */
+const heartsOnCard = () =>
+  [...$('bossL').innerHTML.matchAll(/class="(\w*)"(?: style="--left:(\d+)%")?/g)].map(([, kind, left]) =>
+    left ? left / 100 : kind === 'off' ? 0 : 1,
+  );
+
+test("a boss's card waits until it has seen you, and its hearts empty bit by bit", () => {
+  const boss = /** @type {any} */ ({ b: { move: 'charge', attack: 'rings', weak: 'back', twist: 'split' }, hp: 21, mhp: 21 }); // prettier-ignore
+  showBoss(boss, false);
   assert.equal($('boss').hidden, true);
-  drawBossBar({ ...boss, seen: true });
-  assert.deepEqual([$('boss').hidden, $('bossH').style.transform], [false, 'scaleX(0.25)']);
-  drawBossBar(null);
+  boss.seen = true;
+  showBoss(boss, false);
+  assert.equal($('boss').hidden, false);
+  assert.deepEqual(heartsOnCard(), [1, 1, 1, 1, 1]);
+  showBoss({ ...boss, hp: 10.5 }, false);
+  assert.deepEqual(heartsOnCard(), [1, 1, 0.5, 0, 0]);
+  showBoss({ ...boss, hp: 0.01 }, false);
+  assert.ok(heartsOnCard()[0] > 0, 'never empty while it stands');
+  showBoss({ ...boss, hp: 90, mhp: 90 }, false);
+  assert.equal(heartsOnCard().length, 8, 'a tougher one has more');
+  hideCard();
   assert.equal($('boss').hidden, true);
+});
+
+test('a card turns gold when a hit would hurt, with no hint in words, and a rival never does', () => {
+  const boss = /** @type {any} */ ({ b: { move: 'hop', attack: 'fire', weak: 'thick', twist: 'rage' }, hp: 21, mhp: 21, seen: true }); // prettier-ignore
+  const isGold = () => $('boss').classList.has('open');
+  showBoss(boss, false);
+  assert.deepEqual([isGold(), $('bossW').textContent], [false, '']);
+  showBoss(boss, true);
+  assert.ok(isGold());
+  const who = /** @type {any} */ ({ name: 'Vesk the Heavy', cls: 'mage', skills: ['heavy'] });
+  showRival({ who, hearts: 2, most: 3 });
+  assert.deepEqual([isGold(), $('bossN').textContent, heartsOnCard()], [false, 'Vesk the Heavy', [1, 1, 0]]);
+  assert.ok($('bossW').textContent.length > 0, 'what it can do');
 });
 
 test('the map shows rooms you have seen and those next to them, and no others', () => {

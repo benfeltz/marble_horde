@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { pointToMarble, resetPaths, stepPaths } from '../../src/enemies/paths.js';
-import { TRAITS, bossHint, bossName, hitShare, isUnfair, rollBoss } from '../../src/enemies/boss/traits.js';
+import { TRAITS, bossName, hitShare, isUnfair, rollBoss } from '../../src/enemies/boss/traits.js';
 import { dungeonWorld } from '../../src/world/dungeon.js';
 import * as level from '../../src/world/level.js';
 
@@ -71,7 +71,6 @@ test('bosses are never an unfair pair, and every trait turns up', () => {
 test('a boss is named after its traits', () => {
   const b = { move: 'hop', attack: 'fire', weak: 'thick', twist: 'rage' };
   assert.equal(bossName(b), 'Raging Toad of Embers');
-  assert.equal(bossHint(b), 'Only your fastest hits count.');
 });
 
 test('hits count on the weak spot and barely anywhere else', () => {

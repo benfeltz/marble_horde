@@ -73,13 +73,18 @@ with sync_playwright() as p:
     DUEL='''mode=>{const P=proto,{S,M}=P,go=n=>{for(let i=0;i<n;i++){P.update(1/60);if(i%10===0)P.render()}};P.setMode(mode);P.begin();go(90);const R=P.duel.rival,out=[S.hp,!document.getElementById('boss').hidden,document.querySelectorAll('#bossL i').length===R.most];
       S.safe=9;P.duel.rim().forEach((p,i)=>P.duel.breakPiece(i,S.time));Object.assign(R,{x:16.5,z:0,y:1,vx:9,vz:0});const had=R.hearts;go(70);out.push(had-R.hearts);
       Object.assign(M,{x:-16.5,z:0,y:.6,vx:-5,vz:0,fall:0});R.mind.doing='tired';R.mind.left=9;const hp=S.hp;go(70);out.push(hp-S.hp,Math.hypot(M.x,M.z)<16);
-      R.hearts=1;Object.assign(R,{x:16.5,z:0,y:1,vx:9,falling:0});go(70);out.push(S.on);const pts=P.SAVE.pts;P.setMode('dungeon');P.begin();go(30);P.render();out.push(document.getElementById('bossL').hidden,P.SAVE.pts===pts,S.floor);return out}'''
+      R.hearts=1;Object.assign(R,{x:16.5,z:0,y:1,vx:9,falling:0});go(70);out.push(S.on);const pts=P.SAVE.pts;P.setMode('dungeon');P.begin();go(30);P.render();out.push(document.getElementById('boss').hidden,P.SAVE.pts===pts,S.floor);return out}'''
     # the rival's card stays at the top, clear of your hearts, the pause button and the debug tools, whatever its name and skills
     CARD='''()=>{const P=proto;P.setMode('duel');P.begin();const box=i=>document.getElementById(i).getBoundingClientRect(),bad=[];for(const [name,sk] of [['Old Knuckle Chainbiter',['tough','after','twin']],['Grimble the Patient',['power','heavy','fire']]]){Object.assign(P.duel.rival,{who:{...P.duel.rival.who,name,skills:sk,cls:'guardian'},most:6,hearts:6});for(let i=0;i<5;i++)P.update(1/60);P.render();
       const c=box('boss');for(const i of ['info','pause','recenter','tuneBtn']){const o=box(i);if(o.width&&c.left<o.right&&o.left<c.right&&c.top<o.bottom&&o.top<c.bottom)bad.push(i)}if(c.top<0||c.bottom>innerHeight*.42||c.width<120||document.getElementById('boss').scrollWidth>Math.ceil(c.width))bad.push([c.top,c.bottom,c.width])}return bad}'''
     was=pg.viewport_size
     for size in((375,531),(390,844),(744,900)):
         pg.set_viewport_size(dict(zip(('width','height'),size)));T(f'the rival card is out of the way on {size}',ev(CARD),lambda v:v==[])
+    # a boss has the same card, in place of the map, and the pause button doesn't move for it
+    BOSS='''()=>{const P=proto,box=i=>document.getElementById(i).getBoundingClientRect(),bad=[];P.setMode('dungeon');P.begin();for(let i=0;i<99&&P.choice.open;i++)P.autoPick();P.S.boss=null;P.render();const was=box('pause').top;const e=P.spawnBoss(P.D.exit,{move:'roll',attack:'pull',weak:'thick',twist:'split'});e.seen=true;P.S.boss=e;P.render();
+      const c=box('boss');for(const i of ['info','pause','recenter','tuneBtn']){const o=box(i);if(o.width&&c.left<o.right&&o.left<c.right&&c.top<o.bottom&&o.top<c.bottom)bad.push(i)}if(!c.width||c.top<0||c.bottom>innerHeight*.42||box('pause').top!==was||getComputedStyle(document.getElementById('map')).visibility!=='hidden')bad.push([c.top,c.bottom,c.width,was]);P.S.boss=null;P.render();if(getComputedStyle(document.getElementById('map')).visibility!=='visible')bad.push('map');return bad}'''
+    for size in((375,531),(390,844),(744,900)):
+        pg.set_viewport_size(dict(zip(('width','height'),size)));T(f'and so is a boss card on {size}',ev(BOSS),lambda v:v==[])
     pg.set_viewport_size(was)
     # you play a champion of the class you chose, with random skills and looks, and are yourself again after
     CHAMP='''()=>{const P=proto,seen=new Set(),bad=[];for(const cls of ['archer','mage','bruiser','guardian'])for(let i=0;i<10;i++){P.setClass(cls);P.setMode('duel');P.begin();P.update(1/60);P.render();const who=document.getElementById('wave').textContent,does=document.getElementById('mine').textContent;seen.add(who);if(P.SAVE.cls!==cls||!who||!does.toLowerCase().startsWith(cls+': '))bad.push([who,does,cls])}

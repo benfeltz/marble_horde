@@ -8,7 +8,7 @@ import { HIT, ICE } from '../tints.js';
 import { TRAITS } from './traits.js';
 
 /** @typedef {import('../../../types/enemies').Boss} Boss */
-/** This frame: seconds of game time, seconds since the last picture, and whether everything is frozen. @typedef {{time: number, dt: number, frozen: boolean, facing: THREE.Quaternion}} Now */
+/** This frame: seconds of game time, seconds since the last picture, and whether everything is frozen. `isOpen`: whether a hit would hurt it now. @typedef {{time: number, dt: number, frozen: boolean, facing: THREE.Quaternion, isOpen: (e: Boss) => boolean}} Now */
 /** `frame` of the sheet, metres `up`, radians it leans or rolls by, `flip`: -1 mirrors it, `side`: 1 or -1 when seen from the side. @typedef {{frame: number, up: number, turn: number, flip: number, view: number, side: number}} Pose */
 
 /** Per move: a row in the sheet. `top` of the head for each frame, how far forward the `head` is from the side, height and width of the `neck`, all in body heights. */
@@ -25,6 +25,10 @@ const column = (list, kind) => Object.keys(TRAITS[list]).indexOf(kind);
 const STEEL = new THREE.Color('#8f9bb5');
 const MAD = new THREE.Color('#ff3a1a');
 const MOST_SHIELDS = 3;
+const GOLD = new THREE.Color('#ffb400');
+const FLAT = 3; // that colour all over
+const EDGE = { width: 0.034, behind: 0.06 }; // in body heights
+const CORNERS = [[1, 1], [1, -1], [-1, 1], [-1, -1]]; // prettier-ignore
 
 const isBusy = e => e.st === 'wind' || e.st === 'cast';
 const isRolling = e => e.b.move === 'roll' && e.st === 'run';
@@ -151,7 +155,7 @@ export class BossArt {
     if (this.sheet) return true;
     const [bodies, parts] = ['sprite.bosses', 'sprite.traits'].map(id => this.#assets.texture(id));
     if (!bodies || !parts) return false;
-    this.sheet = new SpriteSheet(bodies, 12, 4, 6);
+    this.sheet = new SpriteSheet(bodies, 12, 4, 30); // each with its edge
     this.parts = new SpriteSheet(parts, 4, 3, 60);
     this.#scene.add(this.sheet.mesh, this.parts.mesh);
     return true;
@@ -174,11 +178,24 @@ export class BossArt {
     near.set(0, 0, 1).applyQuaternion(facing);
     middle.set(e.x, e.y + pose.up, e.z).addScaledVector(up, h / 2);
     const [tint, amount] = tintOf(e, now);
-    this.sheet.pin(pose.view + 4 * pose.frame, row, middle, w * pose.flip, h, facing, pose.turn, tint, amount);
+    const cell = pose.view + 4 * pose.frame;
+    if (now.isOpen(e)) this.#edge([cell, row], [w * pose.flip, h], pose.turn, { tall, time, facing });
+    this.sheet.pin(cell, row, middle, w * pose.flip, h, facing, pose.turn, tint, amount);
     this.#dress(e, pose, now, { tall, squash, mid: h / 2 / tall });
     if (dome) this.#shield(e, dome, tall, time);
     const high = Math.min(0.5, (e.yo || 0) * 0.07);
     if (e.mode !== 2) this.#shadow(e.x, e.z, 0.42 * e.s * grown * (1 - high));
+  }
+
+  /** Gold all round it: its own picture four times, a little to each side. @param {number[]} cell column and row @param {number[]} size */
+  #edge([col, row], [w, h], turn, { tall, time, facing }) {
+    const out = tall * EDGE.width * (1 + 0.35 * Math.sin(time * 9));
+    for (const [x, y] of CORNERS) {
+      at.copy(middle)
+        .addScaledVector(right, x * out)
+        .addScaledVector(up, y * out);
+      this.sheet.pin(col, row, at.addScaledVector(near, -tall * EDGE.behind), w, h, facing, turn, GOLD, FLAT);
+    }
   }
 
   /** Attack on its head, twist in its hand, weakness on its body. @param {Boss} e @param {Pose} pose @param {Now} now */

@@ -48,6 +48,7 @@ export function enemyFeel({ shake, shakeTo, shakeAtLeast, say }) {
     /* you hit one, and it held */
     held: () => shake(0.12, 0.6),
     hit: () => sfx('hit', 0.25, 0.75) || thump(220, 0.16, 0.07),
+    sore: () => sfx('big', 0.55, 1.1) || thump(150, 0.4, 0.16), // a boss, where it hurts
     armor: () => sfx('wall', 0.4, 1.7) || thump(1300, 0.16, 0.07),
     blocked,
     broken() {

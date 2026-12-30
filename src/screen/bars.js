@@ -1,5 +1,4 @@
-// The bars: your speed with the boost under it, the boss's health, and the time left of Rush and Freeze.
-import { bossHint, bossName } from '../enemies/boss/traits.js';
+// The bars: your speed with the boost under it, and the time left of Rush and Freeze.
 import { shareLeft } from '../pickups/powerups.js';
 import { clamp } from '../util.js';
 
@@ -24,15 +23,6 @@ export function drawSpeedBar({ speed, top, smash, boost, hasBoost }) {
   $('mark').style.left = clamp((smash / top) * 100, 0, 99) + '%';
   const word = speedWord(hasBoost, isHot);
   if ($('spd').textContent !== word) $('spd').textContent = word;
-}
-
-/** Shown once the boss has seen you. @param {import('../../types/enemies').Enemy | null} boss */
-export function drawBossBar(boss) {
-  $('boss').hidden = !boss?.seen;
-  if (!boss) return;
-  $('bossN').textContent = bossName(boss.b);
-  $('bossW').textContent = bossHint(boss.b);
-  fill($('bossH'), clamp(boss.hp / boss.mhp, 0, 1));
 }
 
 export function drawPowerupBars() {

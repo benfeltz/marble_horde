@@ -2,6 +2,7 @@
 import * as ability from '../classes/ability.js';
 import * as den from '../den/visit.js';
 import * as race from '../downhill/race.js';
+import { isOpen } from '../enemies/boss/boss.js';
 import * as roster from '../enemies/roster.js';
 import { CALM, DEBUG } from '../flags.js';
 import { drawSpiritLevel } from '../input/spirit-level.js';
@@ -18,15 +19,16 @@ import { partAt } from '../run/biomes.js';
 import { run } from '../run/run.js';
 import { save } from '../save.js';
 import { drawAbility } from '../screen/ability-button.js';
-import { drawBossBar, drawSpeedBar, drawPowerupBars } from '../screen/bars.js';
+import { drawSpeedBar, drawPowerupBars } from '../screen/bars.js';
 import { drawRunGold, showClock } from '../screen/board.js';
+import { hideCard, showBoss, showRival } from '../screen/foe-card.js';
 import { drawMap } from '../screen/map.js';
 import { howShaken } from '../screen/shake.js';
 import { musicFor, playMusic } from '../sound/play.js';
 import { isTuning, showSensor, tuning } from '../tuning.js';
 import * as sling from '../world/sling.js';
-import { drawRivalBar, hideRivalBar } from '../screen/rival-bar.js';
 import * as duel from './duel.js';
+import { game } from './game.js';
 import * as stage from './stage.js';
 
 const FRAME = 1 / 60; // seconds, for what only fades
@@ -97,8 +99,18 @@ function drawThings() {
   stage.chestArt.draw(time, isOnBoard());
   const frozen = powerups.isFrozen();
   const bosses = /** @type {any[]} */ (isOnBoard() ? enemies.filter(e => e.kind === 'boss') : []);
-  stage.bossArt.draw(bosses, { time, frozen, facing });
+  stage.bossArt.draw(bosses, { time, frozen, facing, isOpen: isOpenNow });
   stage.hordeArt.draw(enemies, { time, frozen, marble, facing, light: scenery.lightRound(marble) });
+}
+
+/** Whether a hit from you would hurt that boss now. @param {any} boss */
+const isOpenNow = boss => isOpen(boss, marble, game.isFast());
+
+function drawFoe() {
+  if (!isOnBoard()) hideCard();
+  else if (duel.isFighting()) showRival(duel.rivalNow());
+  else if (run.boss) showBoss(run.boss, isOpenNow(run.boss));
+  else hideCard();
 }
 
 function drawBoard() {
@@ -107,11 +119,7 @@ function drawBoard() {
   drawPowerupBars();
   drawRunGold(FRAME);
   drawAbility(save.cls);
-  if (isOnBoard() && duel.isFighting()) drawRivalBar(duel.rivalNow());
-  else {
-    hideRivalBar();
-    if (isOnBoard()) drawBossBar(run.boss);
-  }
+  drawFoe();
   if (run.on) drawMap(marble);
   const boost = boosting.howFull();
   drawSpeedBar({ speed: speed(), top: tuning.top, smash: tuning.smash, boost, hasBoost: boosting.isReady() });
