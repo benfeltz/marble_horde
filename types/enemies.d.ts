@@ -113,7 +113,7 @@ export interface Boss extends Enemy {
   /** hits its shield still takes, and seconds until a broken one is back */
   shieldHp?: number; shieldT?: number;
   /** the one a skeleton threw, while it is out. `ux`, `uz`: which way, length 1. `isStruck`: you sent it back */
-  skull?: { x: number; z: number; ux: number; uz: number; bounces: number; isBack: boolean; isStruck: boolean } | null;
+  skull?: { x: number; y: number; z: number; ux: number; uz: number; bounces: number; isBack: boolean; isStruck: boolean } | null;
   /** one of the two that a splitting boss leaves */
   half?: boolean;
   /** you have met */

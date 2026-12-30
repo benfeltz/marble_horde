@@ -69,7 +69,7 @@ function poseOf(e, now, tall) {
   const { move } = e.b;
   const step = stride(e, now.dt, (e.st === 'run' ? 1.5 : 0.75) * e.s);
   const walking = !e.mode && e.still < 0.1 && e.st !== 'leap';
-  const look = e.mode ? { frame: move === 'hop' ? 2 : 1 } : FRAME[move](e, now, walking ? step : 0, walking);
+  const look = e.mode ? { frame: move === 'hop' || e.skull ? 2 : 1 } : FRAME[move](e, now, walking ? step : 0, walking);
   const view = isRolling(e) ? 0 : viewOf(e.face, e.vw);
   const side = view % 2 ? (view === 1 ? 1 : -1) : 0;
   e.vw = view;
@@ -198,7 +198,7 @@ export class BossArt {
       this.#edge([cell, row], [w * pose.flip, h], pose.turn, { tall, time: now.calm ? 0 : time, facing });
     this.sheet.pin(cell, row, middle, w * pose.flip, h, facing, pose.turn, tint, amount);
     this.#dress(e, pose, now, { tall, squash, mid: h / 2 / tall });
-    if (e.skull && !e.mode) this.#looseSkull(e, tall, now);
+    if (e.skull) this.#looseSkull(e, tall, now);
     if (dome) this.#shield(e, dome, tall, time);
     const high = Math.min(0.5, (e.yo || 0) * 0.07);
     if (e.mode !== 2) this.#shadow(e.x, e.z, 0.42 * e.s * grown * (1 - high));
@@ -243,9 +243,9 @@ export class BossArt {
   }
 
   /** Tumbling along the floor. @param {Boss} e @param {number} tall @param {Now} now */
-  #looseSkull({ skull, y }, tall, { time, facing }) {
+  #looseSkull({ skull }, tall, { time, facing }) {
     const size = SKULL.size * tall;
-    at.set(skull.x, y + SKULL.up * tall, skull.z);
+    at.set(skull.x, skull.y + SKULL.up * tall, skull.z);
     this.parts.pin(SKULL.cell[0], SKULL.cell[1], at, size, size, facing, -time * SKULL.spin);
     this.#shadow(skull.x, skull.z, size * 0.42);
   }

@@ -12,6 +12,7 @@ const BONE = '#fff4dc';
 const GOLD = '#ffc531';
 const { ConeGeometry: Cone, SphereGeometry: Sphere, BoxGeometry: Box, TorusGeometry: Torus } = THREE;
 const BOTH = [-1, 1];
+const at = new THREE.Vector3();
 
 /** What a trait adds. `add(geometry, colour, more)` puts one shape on the body. */
 const PARTS = {
@@ -94,7 +95,9 @@ function newBody(b) {
   if (bubble) group.add(bubble);
   const stars = newStars();
   group.add(stars);
-  return { group, body, bubble, stars, colour: body.material.color.clone() };
+  const skull = new THREE.Mesh(new Sphere(0.18, 14, 10), new THREE.MeshLambertMaterial({ color: BONE }));
+  group.add(skull);
+  return { group, body, bubble, stars, skull, colour: body.material.color.clone() };
 }
 
 export class BossBodies {
@@ -128,13 +131,14 @@ export class BossBodies {
 }
 
 function squashOf(e, time) {
+  if (e.st === 'flow' || e.st === 'rise') return 0.35;
   if (e.st === 'wind' || e.st === 'aim') return 1 - 0.12 * Math.abs(Math.sin(time * 16));
   return e.st === 'leap' ? 1.12 : 1 + 0.03 * Math.sin(time * 4);
 }
 
 /** @param {Boss} e */
-function pose(e, { group, body, bubble, stars, colour }, time) {
-  const dizzy = e.st === 'dizzy';
+function pose(e, { group, body, bubble, stars, skull, colour }, time) {
+  const dizzy = e.st === 'dizzy' || e.st === 'thrown';
   const squash = squashOf(e, time);
   const size = e.s * (e.mode ? clamp((1.3 - e.t) * 2, 0.001, 1) : Math.min(1, e.t / 0.3));
   const wide = size / Math.sqrt(squash);
@@ -143,6 +147,11 @@ function pose(e, { group, body, bubble, stars, colour }, time) {
   group.position.set(e.x, e.y, e.z);
   group.scale.set(wide, size * squash, wide);
   group.rotation.set(e.mode ? e.t * 6 : lean, e.face, dizzy ? Math.sin(time * 7) * 0.14 : 0);
+  skull.visible = !!e.skull;
+  if (e.skull) {
+    group.updateMatrixWorld();
+    skull.position.copy(group.worldToLocal(at.set(e.skull.x, e.skull.y + 0.6, e.skull.z)));
+  }
   stars.visible = dizzy;
   stars.rotation.y = time * 5;
   if (bubble) {
