@@ -4,6 +4,7 @@ import * as attacks from '../enemies/attacks/attacks.js';
 import * as bombs from '../enemies/attacks/bombs.js';
 import * as graves from '../enemies/kinds/graves.js';
 import * as slime from '../enemies/kinds/slime.js';
+import * as tethers from '../enemies/kinds/tethers.js';
 import * as roster from '../enemies/roster.js';
 import { groundY, marble, radiusNow, speed } from '../marble/marble.js';
 import * as powerups from '../pickups/powerups.js';
@@ -82,9 +83,15 @@ function stepGraves(dt) {
   }
 }
 
+/** The goblins' chains. @param {number} dt */
+function stepTethers(dt) {
+  if (!powerups.isFrozen()) tethers.stepTethers(run.slow > 0 ? dt * 0.5 : dt, game, hit);
+}
+
 /** @param {number} dt */
 export function stepHazards(dt) {
   stepAttacks(dt);
   stepSlime(dt);
   stepGraves(dt);
+  stepTethers(dt);
 }

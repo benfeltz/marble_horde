@@ -41,7 +41,15 @@ function fly(e, dt, game) {
   e.out += (game.isSlowed() ? 0.5 : 1) * HOOK.speed * dt;
   const [x, z] = [e.x + e.ax * e.out, e.z + e.az * e.out];
   for (const o of game.enemies())
-    if (o !== e && !o.mode && !o.gone && o.kind === 'grunt' && !o.big && Math.hypot(o.x - x, o.z - z) < HOOK.catches + 0.5 * o.s) game.trample(e, o);
+    if (
+      o !== e &&
+      !o.mode &&
+      !o.gone &&
+      o.kind === 'grunt' &&
+      !o.big &&
+      Math.hypot(o.x - x, o.z - z) < HOOK.catches + 0.5 * o.s
+    )
+      game.trample(e, o);
   const isLow = M.y - you.radius < game.groundY(x, z) + LOW;
   if (isLow && !M.fall && Math.hypot(M.x - x, M.z - z) < HOOK.catches + you.radius) {
     if (game.isImmune()) return letGo(e, game, 'blocked');
@@ -62,7 +70,8 @@ function letGo(e, game, effect) {
 function reel(e, { at, dx, dz, d, dt, game }) {
   const { marble: M, you } = game;
   e.face = at;
-  if (e.tm <= 0 || M.fall || game.isImmune() || d < REEL.close + you.radius || nearPit(M.x, M.z, you.radius)) return letGo(e, game);
+  if (e.tm <= 0 || M.fall || game.isImmune() || d < REEL.close + you.radius || nearPit(M.x, M.z, you.radius))
+    return letGo(e, game);
   const much = Math.min(1, REEL.grip * dt);
   game.pull(((-dx / d) * REEL.speed - M.vx) * much, ((-dz / d) * REEL.speed - M.vz) * much);
   return 0;

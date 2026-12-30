@@ -4,7 +4,7 @@ import { areApart, enemyJoined, enemyLeft, hasRooms, inPit, isFloor, isUpLedge }
 import { dropBomb } from './attacks/bombs.js';
 import { takeHit } from './boss/boss.js';
 import { bury } from './kinds/graves.js';
-import { isFixed, isSpecial, livesAt } from './kinds/index.js';
+import { isFixed, isSpecial, livesAt, whenSmashed } from './kinds/index.js';
 import { block } from './kinds/knight.js';
 import { quit } from './kinds/shared.js';
 import { addEnemy } from './newcomers.js';
@@ -100,6 +100,7 @@ export function smash(e, push, gen, game) {
   if (enemyLeft(e.rm)) game.roomEmpty(e.rm);
   Object.assign(e, { mode: 1, t: 0, gen, vx, vy, vz, spin: rnd(6, 14) });
   game.score(e);
+  if (!inPit(e.x, e.z)) whenSmashed(e, { isHitByYou: gen === 0, isHitByBody: gen < ALONE, game });
   if (e.kind !== 'caller') return;
   for (const o of [...roster.all()])
     // its bones fall apart with it

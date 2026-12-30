@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { SpriteSheet, viewOf } from '../../sprites.js';
 import { clamp } from '../../util.js';
 import { SHOOTERS, SPECIALS, isShooter, isSpecial } from '../kinds/index.js';
-import { hopOf, poseOf } from '../kinds/poses.js';
+import { hopOf, poseOf, rolledBy } from '../kinds/poses.js';
 import { MOST } from '../roster.js';
 import { HIT, ICE } from '../tints.js';
 import { HealthBars } from './health-bars.js';
@@ -19,7 +19,8 @@ const SHEETS = {
   dummies: { id: 'sprite.dummy', grid: [1, 1, 12] },
   horde: { id: 'sprite.horde', grid: [12, 6, MOST] },
   shooters: { id: 'sprite.ranged', grid: [12, Object.keys(SHOOTERS).length, 120] },
-  specials: { id: 'sprite.deep', grid: [12, Object.keys(SPECIALS).length, 90] },
+  specials: { id: 'sprite.deep', grid: [12, 6, 90] },
+  locals: { id: 'sprite.locals', grid: [12, 6, 90] }, // specials too, only in runs with parts
   crows: { id: 'sprite.scarecrows', grid: [4, 1, MOST] },
 };
 /** The crowd's rows: ordinary, big. */
@@ -28,7 +29,10 @@ const ROWS = { imp: [0, 2], bones: [1, 3], slime: [4, 5] };
 
 /** Which picture an enemy has, and how tall it is, metres for one of size 1. @param {Pick<Enemy, 'kind' | 'big' | 'body'>} e @returns {{name: SheetName, row: number, tall: number}} */
 export function pictureOf(e) {
-  if (isSpecial(e)) return { name: 'specials', row: SPECIALS[e.kind].row, tall: SPECIALS[e.kind].h };
+  if (isSpecial(e)) {
+    const { sheet = 'specials', row, h } = SPECIALS[e.kind];
+    return { name: sheet, row, tall: h };
+  }
   if (isShooter(e)) {
     const { row, h } = SHOOTERS[e.kind].stats;
     return { name: 'shooters', row, tall: h };
@@ -36,6 +40,13 @@ export function pictureOf(e) {
   return { name: 'horde', row: ROWS[e.body ?? 'imp'][e.big ? 1 : 0], tall: e.big ? 1.62 : 1.75 };
 }
 
+/** Radians. Thrown ones tumble; the sway of a walk shows from the front and back only. @param {Enemy} e @param {number} view @param {number} sway */
+function leanOf(e, view, sway) {
+  if (e.mode) return e.t * e.spin * (e.ph > 3 ? 1 : -1);
+  return view % 2 ? 0 : sway;
+}
+/** Curled up and rolling, by itself or after you smashed it. @param {Enemy} e */
+const isRolling = e => (e.mode === 1 && e.rolls > 0) || (e.kind === 'wheelback' && e.st === 'run');
 /** Thrown ones shrink away at the end. */
 const fading = e => (e.mode ? clamp((1.3 - e.t) * 3, 0.001, 1) : 1);
 /** A new one grows, unless it was thrown at once. */
@@ -56,6 +67,7 @@ export class HordeArt {
   #bars;
   #last = 0;
   #at = new THREE.Object3D();
+  #middle = new THREE.Vector3();
   /** The ones that have loaded. @type {Partial<Record<SheetName, SpriteSheet>>} */
   sheets = {};
 
@@ -95,7 +107,8 @@ export class HordeArt {
 
   /** @param {readonly Enemy[]} enemies @param {Now} now */
   draw(enemies, now) {
-    this.#load('specials'); // these two come with the art of a later floor
+    this.#load('specials'); // these come with the art of a later floor
+    this.#load('locals');
     if (enemies.some(e => e.look >= 0)) this.#load('crows');
     const dt = clamp(now.time - this.#last, 0, 0.1);
     this.#last = now.time;
@@ -136,14 +149,16 @@ export class HordeArt {
     const s = sizeOf(e);
     const h = tall * s * (this.#shown.assets.manifest.assets[SHEETS[name].id]?.zoom?.[row] ?? 1);
     const view = (e.vw = viewOf(e.face, e.vw));
-    const turn = e.mode ? e.t * e.spin * (e.ph > 3 ? 1 : -1) : view % 2 ? 0 : sway;
+    const isBall = isRolling(e);
+    const turn = isBall ? rolledBy(e) : leanOf(e, view, sway);
     const [colour, amount] = tintOf(e, now);
     const light = amount === 2 ? 1 : now.light(e); // a flash is a flash in the dark too
     sheet.light = light;
     if (this.sheets.extras) this.sheets.extras.light = light;
     const y = e.y + hop + (e.yo || 0);
     const [wide, high] = [h * (1 + hop * 0.4), h * (1 - hop * 0.4)]; // squashed as it hops
-    sheet.add(view + 4 * frame, row, e.x, y, e.z, wide, high, facing, turn, colour, amount);
+    if (isBall) this.#pinBall(sheet, view + 4 * frame, row, e, { h, turn, facing, colour, amount });
+    else sheet.add(view + 4 * frame, row, e.x, y, e.z, wide, high, facing, turn, colour, amount);
     if (e.mode !== 2) this.#shown.shadow(e.x, e.z, 0.46 * s * (e.mode ? 0.7 : 1));
     if (!(e.arm > 0)) return;
     /** @type {[THREE.Color | null, number]} */
@@ -151,6 +166,15 @@ export class HordeArt {
     const body = { tall: h, up: hop, turn, view, s, tint };
     if (this.sheets.extras) this.#helmets.addPicture(this.sheets.extras, e, body, facing);
     else this.#helmets.addCap(e, body, facing);
+  }
+
+  /** It turns about the middle of its body, which is lower than the middle of the picture. @param {SpriteSheet} sheet @param {number} col @param {number} row @param {Enemy} e @param {{h: number, turn: number, facing: THREE.Quaternion, colour: THREE.Color, amount: number}} how */
+  #pinBall(sheet, col, row, e, { h, turn, facing, colour, amount }) {
+    const { middle } = SPECIALS[e.kind];
+    const off = (0.5 - middle) * h;
+    this.#at.position.set(e.x, e.y, e.z);
+    const from = this.#middle.set(-Math.sin(turn) * off, middle * h + Math.cos(turn) * off, 0).applyQuaternion(facing);
+    sheet.pin(col, row, from.add(this.#at.position), h, h, facing, turn, colour, amount);
   }
 
   /** @param {Enemy} e @param {Now} now */

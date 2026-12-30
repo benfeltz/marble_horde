@@ -17,6 +17,7 @@ import { TRAITS, bossName, rollBoss } from './enemies/boss/traits.js';
 import * as graves from './enemies/kinds/graves.js';
 import { SPECIALS, pickSpecials } from './enemies/kinds/index.js';
 import * as slime from './enemies/kinds/slime.js';
+import * as tethers from './enemies/kinds/tethers.js';
 import * as roster from './enemies/roster.js';
 import { DEBUG } from './flags.js';
 import { nextWave } from './game/arena-mode.js';
@@ -96,6 +97,7 @@ const looking = {
   get hordeS() { return hordeArt.sheets.horde ?? null; },
   get rangeS() { return hordeArt.sheets.shooters; },
   get specialS() { return hordeArt.sheets.specials; },
+  get localS() { return hordeArt.sheets.locals; },
   get extraS() { return hordeArt.sheets.extras; },
   get crowS() { return hordeArt.sheets.crows; },
   get bossS() { return bossArt.sheet; },
@@ -160,6 +162,7 @@ const data = {
   foe: attacks.forTests,
   booms: bombs.forTests,
   slime: slime.forTests,
+  tethers: tethers.views,
   ...graves.forTests,
   shots: shots.forTests,
   ability: ability.forTests,

@@ -61,6 +61,36 @@ const POSE = {
     const casting = e.st === 'cast' || e.mode;
     return [casting ? 2 : e.still < 0.1 ? 1 : 0, 0.12 + Math.sin(time * 3 + e.ph) * 0.08, 0]; // floats
   },
+  gong(e, { dt, time }) {
+    if (e.mode) return [1, 0, 0];
+    return isReeling(e) ? [0, 0, reel(e, time)] : walk(e, dt, 1.5);
+  },
+  hookhand(e, { dt, time }) {
+    if (e.mode || e.st === 'throw' || e.st === 'reel') return [2, 0, 0]; // his hand is empty
+    if (isReeling(e)) return [0, 0, reel(e, time)];
+    const [frame, lift, sway] = walk(e, dt, 1.5);
+    return e.wind > 0 ? [0, 0, Math.sin(time * 40) * 0.05] : [frame ? 1 : 0, lift, sway];
+  },
+  wheelback(e, { dt, time }) {
+    const [frame, lift, sway] = walk(e, dt, 1.4);
+    if (e.mode || e.st === 'run') return [2, 0, 0]; // a ball
+    if (isReeling(e)) return [0, 0, reel(e, time)];
+    return e.wind > 0 ? [2, Math.abs(Math.sin(time * 20)) * 0.08, 0] : [frame ? 1 : 0, lift, sway];
+  },
+  goblin(e, { dt, time }) {
+    if (e.mode) return [1, 0, 0];
+    return isReeling(e) ? [0, 0, reel(e, time)] : walk(e, dt, 1.4);
+  },
+  leech(e, { dt, time }) {
+    stride(e, dt, 1.5 * e.s);
+    return [e.mode ? 0 : Math.floor(time * 2.5 + e.ph) % 3, 0, 0];
+  },
+  plugfish(e, { time }) {
+    if (e.mode) return [0, 0, 0];
+    if (e.st === 'plug') return [1, 0, Math.sin(time * 40) * 0.05];
+    const bob = 0.06 + Math.sin(time * 3 + e.ph) * 0.05;
+    return e.st === 'whirl' ? [2, 0, Math.sin(time * 25) * 0.1] : [0, bob, isReeling(e) ? reel(e, time) : 0];
+  },
   grunt(e, { dt, frozen }) {
     if (e.mode) return [e.ph > 3 ? 2 : 1, 0, 0];
     if (e.body === 'slime') return wobble(e, dt, frozen);
@@ -89,6 +119,9 @@ export function poseOf(e, now) {
   if (isSpecial(e) && !e.mode) stride(e, now.dt, 1.5 * e.s); // so its own step length below never counts; kept, because changing it changes how they walk
   return POSE[e.kind](e, now);
 }
+
+/** Radians one that rolls has turned on the screen: to the right it goes clockwise. @param {Enemy} e */
+export const rolledBy = e => -Math.sign(Math.sin(e.face) - Math.cos(e.face)) * (e.wk ?? 0) * 0.6;
 
 /** For a built-in shape, which can only hop: metres off the floor. @param {Enemy} e @param {{time: number, frozen: boolean}} now */
 export const hopOf = (e, { time, frozen }) =>

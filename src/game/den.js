@@ -6,6 +6,7 @@ import { bossSpot, landingSpot, planWave } from '../den/waves.js';
 import * as attacks from '../enemies/attacks/attacks.js';
 import * as graves from '../enemies/kinds/graves.js';
 import * as slime from '../enemies/kinds/slime.js';
+import * as tethers from '../enemies/kinds/tethers.js';
 import * as roster from '../enemies/roster.js';
 import { marble, radiusNow } from '../marble/marble.js';
 import * as cards from '../menus/cards.js';
@@ -39,6 +40,7 @@ const packUp = () => ({
   pickups: keepPickups(),
   graves: graves.keepGraves(),
   slime: slime.keepSlime(),
+  tethers: tethers.keepTethers(),
 });
 
 export function enterDen() {
@@ -166,6 +168,7 @@ export function backToFloor() {
   restorePickups(back.pickups);
   graves.restoreGraves(back.graves);
   slime.restoreSlime(back.slime);
+  tethers.restoreTethers(back.tethers);
   level.enterWorld(back.world);
   level.useDoor(); // before its walls are built, so the gate is drawn shut
   enterLevel(back.world);

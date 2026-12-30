@@ -54,8 +54,12 @@ export interface Enemy {
   yo?: number;
   /** seconds until it charges or shoots, and along which way */
   wind?: number; ax?: number; az?: number;
-  /** how long a minotaur's marked line is */
+  /** how long its marked line is, for one that charges or throws a hook */
   len?: number;
+  /** how far a hookhand's hook is out, metres */
+  out?: number;
+  /** smashed: seconds it still rolls */
+  rolls?: number;
   /** a jump: from, and to */
   x0?: number; z0?: number; x1?: number; z1?: number;
   /** the id of the mark it has put on the floor */
@@ -130,6 +134,8 @@ export type Effect =
   | 'charge' | 'leap' | 'dig' | 'raise' | 'call' | 'run' | 'crash' | 'bounce' | 'lob' | 'spit' | 'bolts' | 'dazed'
   /* it took the hit: armor, a knight's shield, or a boss's */
   | 'hit' | 'armor' | 'blocked' | 'broken' | 'shield' | 'shieldDown' | 'held'
+  /* the monsters that only live in one part of a run */
+  | 'gong' | 'whirl' | 'hook' | 'hooked' | 'caught' | 'chainSnap'
   /* a ring of fire closed */
   | 'loop'
   /* your ability */
@@ -194,7 +200,7 @@ export interface Game {
   roomEmpty(room: number): void;
   /** It lands with its weight on whatever is within `r` metres. */
   pound(e: Enemy, r: number): void;
-  /** A charging minotaur runs into another enemy. */
+  /** One that charges, whirls or throws a hook hits another enemy, along `ax`, `az`. */
   trample(e: Enemy, other: Enemy): void;
 
   /* Bosses only */

@@ -17,6 +17,21 @@ export function enemyFeel({ shake, shakeTo, shakeAtLeast, say }) {
     lob: () => sfx('spit', 0.7, 0.7) || thump(150, 0.4, 0.3),
     spit: () => sfx('spit', 0.4, rnd(0.92, 1.08)) || thump(180, 0.12, 0.2),
     bolts: () => sfx('shots', 0.35) || thump(420, 0.12, 0.1),
+    gong() {
+      shakeAtLeast(0.5);
+      sfx('gong', 0.8) || thump(196, 0.6, 1.2);
+    },
+    whirl: () => sfx('splash', 0.7, 0.55) || thump(90, 0.4, 0.6),
+    hook: () => sfx('twang', 0.45, 1.5) || thump(620, 0.2, 0.12),
+    hooked: () => sfx('rail', 0.6, 1.3) || thump(300, 0.3, 0.2),
+    caught() {
+      shakeAtLeast(0.35);
+      sfx('twang', 0.7, 0.6) || thump(140, 0.4, 0.25);
+    },
+    chainSnap() {
+      shakeAtLeast(0.5);
+      sfx('snap', 0.8) || thump(500, 0.4, 0.2);
+    },
     /* running into things */
     crash() {
       shakeTo(0.7);

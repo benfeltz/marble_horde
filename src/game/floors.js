@@ -16,7 +16,7 @@ import * as coins from '../pickups/coins.js';
 import { clearPickups } from '../pickups/all.js';
 import * as gems from '../pickups/gems.js';
 import * as powerups from '../pickups/powerups.js';
-import { isDepthsFloor, isMineFloor, lookOf } from '../run/biomes.js';
+import { isDepthsFloor, isMineFloor, lookOf, partAt } from '../run/biomes.js';
 import { clearTimers, heal, nextFloor, run, setStart } from '../run/run.js';
 import { rememberLesson, save } from '../save.js';
 import { say } from '../screen/message.js';
@@ -87,6 +87,7 @@ export function descend() {
   den.resetVisit();
   for (const floor of [run.floor, run.floor + 1]) assets.preload(assets.group('floor.' + floor)); // the next one's art loads while you play this one
   preloadPart(run.floor + 1);
+  if (partAt(run.floor)) assets.preload(['sprite.locals']);
   enterLevel(layFloor(), run.floor > 1 && !isBossFloor(run.floor) && Math.random() < 0.5);
   roster.clear();
   fires.resetFires();

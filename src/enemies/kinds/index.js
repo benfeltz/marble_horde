@@ -1,17 +1,23 @@
 // The kinds of enemy that think or shoot. Grunts, big ones and elites only walk and are made in newcomers.js; bosses are in ../boss/.
-// A new special: a file here, a line in THINKERS, a pose in poses.js, a colour in ../tints.js, and a row in the picture `sprite.deep` with its zoom in the manifest.
+// A new special: a file here, a line in THINKERS, a pose in poses.js, a colour in ../tints.js, and a row in the picture `sprite.deep` or `sprite.locals` with its zoom in the manifest.
 // A new shooter: a file here, a line in SHOOTERS, a pose, a colour, a row in `sprite.ranged` with its zoom in the manifest, how it wears a helmet (`FIT` in ../art/helmets.js), and its place where rooms are filled (../placing.js).
-// Either lives in a part of the dungeon: ../homes.js.
+// Either lives in a part of the dungeon: ../homes.js. How many share a room: ../company.js.
 import { hasRooms, roomAt } from '../../world/level.js';
-import { newestOf, othersOf } from '../homes.js';
+import { othersOf } from '../homes.js';
 import * as caller from './caller.js';
+import * as goblin from './goblin.js';
+import * as gong from './gong.js';
+import * as hookhand from './hookhand.js';
 import * as knight from './knight.js';
+import * as leech from './leech.js';
 import * as minotaur from './minotaur.js';
 import * as mole from './mole.js';
+import * as plugfish from './plugfish.js';
 import * as snake from './snake.js';
 import * as spider from './spider.js';
 import * as toad from './toad.js';
 import * as turret from './turret.js';
+import * as wheelback from './wheelback.js';
 
 /** @typedef {import('../../../types/enemies').Enemy} Enemy */
 /** @typedef {import('../homes.js').Home} Home */
@@ -20,11 +26,16 @@ import * as turret from './turret.js';
 /**
  * What both have. `from`: the floor it starts on in a run without parts. `s`: size. `range`: how far it shoots, metres. `row`: in the picture sheet. `h`: height of the picture.
  * `fixed`: it never moves, hardly gives when hit, and is safe to touch. `armored`: deeper ones can have armor. @typedef {Readonly<{from: number, s: number, range: number, row: number, h: number, fixed: boolean, armored: boolean}>} ShooterStats */
-/** `from`: the floor it starts on in a run without parts. `row`: in the picture sheet. `s`: size. `hp`, `sp`: health and speed against a grunt's 1. `h`: height of the picture. @typedef {Readonly<{from: number, row: number, s: number, hp: number, sp: number, h: number}>} Stats */
+/**
+ * `from`: the floor it starts on in a run without parts; Infinity if it isn't in those. `sheet`: which picture sheet, `row`: where in it. `s`: size. `hp`, `sp`: health and speed against a grunt's 1. `h`: height of the picture.
+ * `middle`: how far up the middle of its body is, for one that rolls, against `h`. `isWet`: it lives in water.
+ * @typedef {Readonly<{from: number, sheet?: 'locals', row: number, s: number, hp: number, sp: number, h: number, middle?: number, isWet?: boolean}>} Stats
+ */
 
 /* ---------- Specials: they think for themselves, and each asks for a different way of rolling ---------- */
 
-const THINKERS = { knight, minotaur, spider, mole, snake, caller }; // in the order they turn up, which the random draws depend on
+/** Without parts the random draws depend on the order. @type {Record<string, {stats: Stats, think: (e: Enemy, look: import('./shared.js').Look) => number, onSmashed?: (e: Enemy, how: Smashed) => void}>} */
+const THINKERS = { knight, minotaur, spider, mole, snake, caller, gong, hookhand, wheelback, goblin, leech, plugfish };
 /** @type {Readonly<Record<string, Stats>>} */
 export const SPECIALS = Object.freeze(Object.fromEntries(Object.entries(THINKERS).map(([k, { stats }]) => [k, stats])));
 
@@ -34,15 +45,20 @@ export const isSpecial = e => e.kind in SPECIALS;
 export const livesAt = (kind, floor, home) =>
   home ? othersOf(home).includes(kind) : (SPECIALS[kind] ?? SHOOTERS[kind].stats).from <= floor;
 
-/** Which kinds a room gets: the newest one always turns up on its first floor, the rest are drawn at random. @param {number} floor @param {Home | null} [home] */
-export function pickSpecials(floor, home = null) {
-  const all = Object.keys(SPECIALS).filter(k => livesAt(k, floor, home));
-  const pack = all.filter(k => (home ? newestOf(home).includes(k) : SPECIALS[k].from === floor));
+/** Which kinds a room gets in a run without parts (with them: ../company.js). The newest one always turns up on its first floor, the rest are drawn at random. @param {number} floor */
+export function pickSpecials(floor) {
+  const all = Object.keys(SPECIALS).filter(k => SPECIALS[k].from <= floor);
+  const pack = all.filter(k => SPECIALS[k].from === floor);
   const others = all.filter(k => !pack.includes(k));
   const size = floor < 5 ? 1 : floor < 7 ? 2 : 3;
   while (pack.length < size && others.length) pack.push(...others.splice((Math.random() * others.length) | 0, 1));
   return pack;
 }
+
+/** What smashed it: your own body, or any body at all. @typedef {{isHitByYou: boolean, isHitByBody: boolean, game: Game}} Smashed */
+
+/** Some have a last trick, once they are thrown. @param {Enemy} e @param {Smashed} how */
+export const whenSmashed = (e, how) => THINKERS[e.kind]?.onSmashed?.(e, how);
 
 /**
  * One step of thinking. Turns `way.dir` to where it wants to go and returns how fast. Not for one that is asleep, stunned or frozen.

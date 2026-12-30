@@ -4,6 +4,7 @@ import * as attacks from '../enemies/attacks/attacks.js';
 import * as bombs from '../enemies/attacks/bombs.js';
 import * as graves from '../enemies/kinds/graves.js';
 import * as slime from '../enemies/kinds/slime.js';
+import * as tethers from '../enemies/kinds/tethers.js';
 import { resetPaths } from '../enemies/paths.js';
 import { marble } from '../marble/marble.js';
 import { clearPickups } from '../pickups/all.js';
@@ -36,6 +37,7 @@ export function clearAttacks() {
   bombs.resetBombs();
   slime.resetSlime();
   graves.resetGraves();
+  tethers.resetTethers();
 }
 
 /** Everything that belongs to the level you leave, and what was still going on. */

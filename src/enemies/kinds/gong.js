@@ -18,7 +18,10 @@ export function think(e, { at, speed }) {
 export function onSmashed(e, { isHitByBody, isHitByYou, game }) {
   if (!isHitByBody) return;
   game.effect('gong');
-  game.burst({ x: e.x, y: e.y + 0.4, z: e.z }, { radius: RING.reach, kill: RING.reach, damage: RING.damage, colour: '#ffd166' });
+  game.burst(
+    { x: e.x, y: e.y + 0.4, z: e.z },
+    { radius: RING.reach, kill: RING.reach, damage: RING.damage, colour: '#ffd166' },
+  );
   if (!isHitByYou) return;
   const { marble: M, you } = game;
   const speed = Math.hypot(M.vx, M.vz) || 1;

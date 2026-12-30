@@ -62,7 +62,9 @@ function cross(tether, game, hit) {
   tethers = tethers.filter(other => other !== tether);
   game.effect('chainSnap');
   const isSwept = o => measure(tether, o).isBetween && Math.abs(measure(tether, o).off) < SWEEP;
-  const taken = game.enemies().filter(o => o === a || o === b || (!o.mode && !o.gone && o.kind !== 'boss' && isSwept(o)));
+  const taken = game
+    .enemies()
+    .filter(o => o === a || o === b || (!o.mode && !o.gone && o.kind !== 'boss' && isSwept(o)));
   for (const o of taken) hit(o, 3, { vx: M.vx + (M.x - o.x), vy: 6, vz: M.vz + (M.z - o.z) }, 1);
 }
 

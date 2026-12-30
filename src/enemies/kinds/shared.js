@@ -16,6 +16,12 @@ export function quit(e) {
   Object.assign(e, { mk: null, st: null, wind: 0, yo: 0, gone: false, tm: rnd(1.4, 2.6) });
 }
 
+/** Smashed, it rolls on the way it was hit instead of flying off (../rolling.js). `speed`: metres a second. @param {Enemy} e @param {{speed: number, seconds: number}} how */
+export function rollOff(e, { speed, seconds }) {
+  const l = Math.hypot(e.vx, e.vz) || 1;
+  Object.assign(e, { rolls: seconds, vx: (e.vx / l) * speed, vz: (e.vz / l) * speed, vy: 0 });
+}
+
 /** `most`: radians. */
 export function turnTo(e, angle, most) {
   const turn = Math.atan2(Math.sin(angle - e.face), Math.cos(angle - e.face));

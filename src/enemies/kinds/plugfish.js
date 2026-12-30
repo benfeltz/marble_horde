@@ -9,7 +9,16 @@ import { quit } from './shared.js';
 /** @typedef {import('./shared.js').Look} Look */
 
 /** See `Stats` in index.js. */
-export const stats = Object.freeze({ from: Infinity, sheet: 'locals', row: 5, s: 1.25, hp: 1, sp: 0, h: 1.6, isWet: true });
+export const stats = Object.freeze({
+  from: Infinity,
+  sheet: 'locals',
+  row: 5,
+  s: 1.25,
+  hp: 1,
+  sp: 0,
+  h: 1.6,
+  isWet: true,
+});
 export const WHIRL = Object.freeze({ warning: 1, lasts: 1, reach: 4.5, sees: 7 }); // seconds, metres
 const PULL = { you: 24, others: 34 }; // metres a second, every second
 const [GULP, LOW, TIRED] = [1.1, 1.2, 1.2]; // metres from it where they go down, metres above it that it still reaches, seconds
@@ -39,7 +48,8 @@ function whirl(e, dt, game) {
   const d = Math.hypot(dx, dz) || 1;
   const isLow = M.y - game.you.radius < e.y + LOW;
   if (d < WHIRL.reach && isLow && !game.isImmune()) game.pull((dx / d) * PULL.you * dt, (dz / d) * PULL.you * dt);
-  for (const o of game.enemies()) if (o !== e && !o.mode && !o.gone && o.kind !== 'boss' && !areApart(e, o)) suck(e, o, dt, game);
+  for (const o of game.enemies())
+    if (o !== e && !o.mode && !o.gone && o.kind !== 'boss' && !areApart(e, o)) suck(e, o, dt, game);
 }
 
 /** @param {Enemy} e @param {Enemy} o @param {number} dt @param {Game} game */

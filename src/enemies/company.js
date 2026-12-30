@@ -7,10 +7,11 @@ import { SPECIALS } from './kinds/index.js';
 
 /** They can take your speed away. That is fine now and then, so a room has one of these kinds at most. */
 const TAKERS = Object.freeze(['toad', 'goblin', 'plugfish', 'hookhand']);
-const COUNT = { goblin: 2, spider: 2, knight: 2, leech: 2 };
+const COUNT = { goblin: 2, spider: 2, knight: 2, leech: 2, turret: 2 };
 
 const oneOf = list => list[(Math.random() * list.length) | 0];
-const isTaker = kind => TAKERS.includes(kind);
+/** @param {string} kind */
+export const isTaker = kind => TAKERS.includes(kind);
 
 /** From the second floor of a part there can be two. @param {string} kind @param {Home} home */
 const countOf = (kind, { nth }) => COUNT[kind] ?? (isTaker(kind) && nth > 1 && Math.random() < 0.5 ? 2 : 1);

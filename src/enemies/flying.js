@@ -4,6 +4,7 @@ import { ground, inPit, isFloor, isUpLedge } from '../world/level.js';
 import { COLUMN_HEIGHT, GRAVITY } from '../world/physics.js';
 import { strike, vineAt } from '../world/surfaces.js';
 import { hit } from './damage.js';
+import { roll } from './rolling.js';
 import * as roster from './roster.js';
 
 /** @typedef {import('../../types/enemies').Enemy} Enemy */
@@ -14,6 +15,7 @@ const BOWLS = 2; // how many bodies in a row can knock over the next; Heavy adds
 
 /** @param {Enemy} e @param {number} dt @param {Game} game */
 export function fly(e, dt, game) {
+  if (e.mode === 1 && e.rolls > 0) return roll(e, dt, game);
   if (e.hung) e.vx = e.vy = e.vz = e.spin = 0;
   else {
     e.vy -= GRAVITY * dt;

@@ -6,7 +6,16 @@ import { rollOff } from './shared.js';
 /** @typedef {import('./shared.js').Look} Look */
 
 /** See `Stats` in index.js. */
-export const stats = Object.freeze({ from: Infinity, sheet: 'locals', row: 2, s: 1.3, hp: 0.8, sp: 0.8, h: 1.75, middle: 0.35 });
+export const stats = Object.freeze({
+  from: Infinity,
+  sheet: 'locals',
+  row: 2,
+  s: 1.3,
+  hp: 0.8,
+  sp: 0.8,
+  h: 1.75,
+  middle: 0.35,
+});
 const CHARGE = Object.freeze({ warning: 0.85, run: 1.4, speed: 13, slowed: 6 });
 
 /** @param {Enemy} e @param {Look} look */

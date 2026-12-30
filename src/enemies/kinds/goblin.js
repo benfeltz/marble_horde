@@ -5,7 +5,7 @@ import * as tethers from './tethers.js';
 /** @typedef {import('./shared.js').Look} Look */
 
 /** See `Stats` in index.js. */
-export const stats = Object.freeze({ from: Infinity, sheet: 'locals', row: 3, s: 1.05, hp: 0.7, sp: 1.3, h: 1.75 });
+export const stats = Object.freeze({ from: Infinity, sheet: 'locals', row: 3, s: 1.05, hp: 0.7, sp: 1.3, h: 1.95 });
 const [AHEAD, ASIDE, THERE] = [5.5, 3, 0.5]; // metres in front of you, either side of the middle, and near enough
 
 /** One on its own just comes at you. @param {Enemy} e @param {Look} look */

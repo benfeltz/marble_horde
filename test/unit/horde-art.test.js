@@ -137,10 +137,10 @@ test('with pictures: one each, a helmet for armour, a shadow, and a bar for the 
   const all = kinds.map(kind => foe({ kind }));
   all.push(foe({ arm: 1, hp: 1, mhp: 2 }), foe({ kind: 'boss' }), foe({ kind: 'mole', gone: true }));
   art.draw(all, now);
-  const { horde, shooters, specials, extras, crows } = art.sheets;
-  assert.deepEqual([horde.n, shooters.n, specials.n, extras.n, crows], [2, 2, 6, 1, undefined]);
+  const { horde, shooters, specials, locals, extras, crows } = art.sheets;
+  assert.deepEqual([horde.n, shooters.n, specials.n, locals.n, extras.n, crows], [2, 2, 6, 6, 1, undefined]);
   assert.deepEqual(shapes(scene).slice(0, 6), [0, 0, 0, 0, 1, 1]);
-  assert.equal(shadows.length, 10);
+  assert.equal(shadows.length, 16);
   assert.deepEqual(spat, [extras]);
   art.draw([], now);
   assert.deepEqual([horde.n, extras.n, ...shapes(scene).slice(0, 6)], [0, 0, 0, 0, 0, 0, 0, 0]);
