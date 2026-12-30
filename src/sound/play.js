@@ -30,19 +30,27 @@ export function setSound(music, fx) {
   mixer.set();
 }
 
+/** By part of the run. @type {Readonly<Record<import('../run/biomes.js').Part['kind'], string>>} */
+const PARTS = Object.freeze({
+  dungeon: 'music.dungeon',
+  mine: 'music.mines',
+  sewers: 'music.sewers',
+  depths: 'music.depths',
+});
+/** By the picture under the floor, for a run without parts. */
 const PLACES = {
   'back.crystal': 'music.crystal',
   'back.forge': 'music.forge',
   'back.ruins': 'music.ruins',
-  'back.mine': 'music.forge', // until the mines have their own
-  'back.sewers': 'music.crystal', // and the sewers
 };
 
-/** Which music fits, or null for silence. `isFight`: a boss, a race or the arena. `view`: the picture under the floor. @param {{isOver: boolean, isPlaying: boolean, isFight: boolean, view: string}} now @returns {string | null} */
-export function musicFor({ isOver, isPlaying, isFight, view }) {
+/** Which music fits, or null for silence. `isDuel`: against your rival. `isFight`: a boss, a race against the clock or the arena. `part`: of the run, if it has any. `view`: the picture under the floor. @param {{isOver: boolean, isPlaying: boolean, isDuel?: boolean, isFight: boolean, part?: keyof typeof PARTS, view: string}} now @returns {string | null} */
+export function musicFor({ isOver, isPlaying, isDuel, isFight, part, view }) {
   if (isOver) return null;
   if (!isPlaying) return 'music.menu';
-  return isFight ? 'music.boss' : (PLACES[view] ?? null);
+  if (isDuel) return 'music.duel';
+  if (isFight) return 'music.boss';
+  return PARTS[part] ?? PLACES[view] ?? null;
 }
 
 /** Say what should be playing, as often as you like: only a change does anything. `isQuiet`: a menu is open over the game. @param {string | null} music @param {boolean} isQuiet */

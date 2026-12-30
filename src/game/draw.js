@@ -14,6 +14,7 @@ import { howSunk } from '../marble/roll.js';
 import * as cards from '../menus/cards.js';
 import * as pause from '../menus/pause.js';
 import * as powerups from '../pickups/powerups.js';
+import { partAt } from '../run/biomes.js';
 import { run } from '../run/run.js';
 import { save } from '../save.js';
 import { drawAbility } from '../screen/ability-button.js';
@@ -118,9 +119,10 @@ function drawBoard() {
 
 /** Called every frame; only a change does anything. */
 function pickMusic() {
-  const isFight = !!run.boss || race.isRacing() || den.isInside() || duel.isFighting();
+  const isFight = !!run.boss || race.isTimed() || den.isInside();
+  const now = { isOver: run.dead, isPlaying: run.on, isDuel: duel.isFighting(), isFight, part: partAt(run.floor)?.kind, view: scenery.backdrop.id };
   const isQuiet = run.on && (cards.isChoosing() || pause.isResting() || isTuning());
-  playMusic(musicFor({ isOver: run.dead, isPlaying: run.on, isFight, view: scenery.backdrop.id }), isQuiet);
+  playMusic(musicFor(now), isQuiet);
 }
 
 /** @param {number} fps frames a second, for the Tune panel */
