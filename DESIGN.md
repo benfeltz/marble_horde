@@ -90,6 +90,7 @@ Follow this for new things. The older texts aren't settled, just not being chang
 
 - **Change the thing itself first** (a crack, a gap, a glow), then give it a sound of its own, then a shake or a buzz.
 - **If it isn't clear without a commentary, fix the picture or the sound.**
+- **Gold means go.** A boss has a golden edge exactly while a hit would hurt it. Use a golden edge for nothing else.
 - **Let players find things out.** Noticing is part of the fun.
 - **A sound that tells you something is used for nothing else,** and is never lost in a crowd's noise (`ALWAYS` in `src/sound/mixer.js`).
 - **People play with the sound off,** so whatever matters must also be visible.

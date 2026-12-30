@@ -48,8 +48,14 @@ export function hit(e, damage, push, gen, game) {
     e.kx += push.vx * 0.7;
     e.kz += push.vz * 0.7;
   }
-  game.effect(e.arm && through < force * 0.5 ? 'armor' : 'hit');
+  game.effect(soundOf(e, through / damage / game.power()));
   return false;
+}
+
+/** What you hear tells you whether it hurt. `share`: how much of the hit got through. @param {Enemy} e @param {number} share */
+function soundOf(e, share) {
+  if (e.kind === 'boss') return share < 1 ? 'armor' : 'sore';
+  return e.arm && share < 0.5 ? 'armor' : 'hit';
 }
 
 /** A rush, a freeze or your shield goes straight through a knight's guard. @param {Enemy} e @param {number} dmg @param {Push} push @param {number} gen @param {Game} game */

@@ -21,6 +21,7 @@ const LEAP = { height: 7, reach: 3.4 };
 const BLINK_REACH = 3;
 const PULL = { reach: 5, from: 17, force: 17, time: 1.9 };
 const MOST_HELPERS = 9;
+const OVERHEAD = 1; // metres up: you roll under it
 
 /* ---------- Making one ---------- */
 
@@ -40,15 +41,21 @@ export function makeHalf(e, parent, side) {
   Object.assign(e, { awake: true, seen: true, tm: side > 0 ? 0.8 : 2 }); // they take turns
 }
 
+/** How much of a hit from x, z would get through now. @param {Boss} e */
+function shareOf(e, { x, z }, isFast) {
+  if (e.b.weak === 'shield') return e.shieldHp <= 0 ? 1.15 : 0;
+  const angle = Math.atan2(x - e.x, z - e.z) - e.face;
+  return hitShare(e.b.weak, { angle, dizzy: e.st === 'dizzy', fast: isFast });
+}
+
+/** Whether you could hurt it now by rolling into it, which is when it has a golden edge. @param {Boss} e @param {{x: number, z: number}} you @param {boolean} isFast near your top speed */
+export const isOpen = (e, you, isFast) => !e.mode && !e.gone && !(e.yo > OVERHEAD) && shareOf(e, you, isFast) >= 1;
+
 /** How much of a hit gets through. 0: the shield took it, and has one less left. @param {Boss} e */
-export function takeHit(e, { x, z }, isFast) {
-  if (e.b.weak !== 'shield') {
-    const angle = Math.atan2(x - e.x, z - e.z) - e.face;
-    return hitShare(e.b.weak, { angle, dizzy: e.st === 'dizzy', fast: isFast });
-  }
-  if (e.shieldHp <= 0) return 1.15;
-  if (--e.shieldHp <= 0) e.shieldT = SHIELD.back;
-  return 0;
+export function takeHit(e, you, isFast) {
+  const share = shareOf(e, you, isFast);
+  if (!share && --e.shieldHp <= 0) e.shieldT = SHIELD.back;
+  return share;
 }
 
 /* ---------- Getting about ---------- */

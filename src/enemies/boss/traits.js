@@ -1,4 +1,4 @@
-// What a boss is made of: one trait from each list. Its name and the hint in its health bar come from them.
+// What a boss is made of: one trait from each list. Its name comes from them; its weakness has no words, you see it (`isOpen` in boss.js).
 
 /** @typedef {{move: string, attack: string, weak: string, twist: string}} Traits */
 
@@ -6,10 +6,10 @@ export const TRAITS = {
   move: { charge: 'Bull', hop: 'Toad', roll: 'Boulder', blink: 'Ghost' },
   attack: { rings: 'of Thunder', lobs: 'of Mortars', fire: 'of Embers', pull: 'of the Void' },
   weak: {
-    back: 'Hit it from behind.',
-    dizzy: 'Hit it while it is dizzy.',
-    thick: 'Only your fastest hits count.',
-    shield: 'Break its shield first.',
+    back: true, // a plate in front: hit it from behind
+    dizzy: true, // only while it is dizzy
+    thick: true, // only near your top speed
+    shield: true, // three hits break its shield, for a while
   },
   twist: { split: 'Splitting', summon: 'Calling', rage: 'Raging', mines: 'Volatile' },
 };
@@ -32,7 +32,6 @@ export function rollBoss() {
 }
 
 export const bossName = b => `${TRAITS.twist[b.twist]} ${TRAITS.move[b.move]} ${TRAITS.attack[b.attack]}`;
-export const bossHint = b => TRAITS.weak[b.weak];
 
 const WEAK_SPOT = 1.3;
 const BLOCKED = 0.15;

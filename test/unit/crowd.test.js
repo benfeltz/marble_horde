@@ -113,6 +113,16 @@ test('armor takes a flat bite, but something always gets through', () => {
   assert.deepEqual(said, [['effect', 'hit'], ['effect', 'armor']]); // prettier-ignore
 });
 
+test('a hit that hurts a boss sounds different from one that bounces off', () => {
+  const at = st => {
+    said.length = 0;
+    const e = Object.assign(add(0, 0), { kind: 'boss', hp: 50, mhp: 50, st, b: { move: 'charge', attack: 'rings', weak: 'dizzy', twist: 'rage' } }); // prettier-ignore
+    hit(e, 2, UP, 9, game);
+    return said.filter(([what]) => what === 'effect').map(([, name]) => name);
+  };
+  assert.deepEqual([at('rest'), at('dizzy')], [['armor'], ['sore']]);
+});
+
 test('a smash breaks it up, rewards you and scores, in that order, once', () => {
   const e = add(0, 0);
   assert.equal(hit(e, 2, UP, 0, game), true);

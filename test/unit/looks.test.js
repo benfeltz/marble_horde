@@ -6,7 +6,7 @@ import { BossArt } from '../../src/enemies/boss/art.js';
 import { TRAITS } from '../../src/enemies/boss/traits.js';
 import { hop } from '../../src/sprites.js';
 
-const now = { light: () => 1, time: 3, frozen: false, facing: new THREE.Quaternion() };
+const now = { light: () => 1, time: 3, frozen: false, facing: new THREE.Quaternion(), isOpen: () => false };
 const room = { id: 0, cx: 0, cz: 0, hx: 15, hz: 15, y: 0, kind: '', depth: 0, rot: 0 };
 
 /** @returns {any} */
@@ -33,6 +33,20 @@ test('every trait can be drawn, painted or in 3D, in every state', () => {
         art.draw([e], now);
         assert.ok(loaded ? art.sheet.n === 1 && art.parts.n >= 2 : scene.children.some(o => o.type === 'Group'), JSON.stringify([traits, st])); // prettier-ignore
       }
+});
+
+test('its edge is its own picture, a little behind it, and only when a hit would hurt', () => {
+  const { art } = newArt(true);
+  const place = new THREE.Matrix4();
+  art.draw([boss({})], { ...now, isOpen: () => true });
+  assert.equal(art.sheet.n, 5);
+  const depth = i => (art.sheet.mesh.getMatrixAt(i, place), place.elements[14]);
+  for (let i = 0; i < 4; i++) {
+    assert.ok(depth(i) < depth(4), 'behind the body');
+    assert.equal(art.sheet.cell.getX(i), art.sheet.cell.getX(4));
+  }
+  art.draw([boss({})], now);
+  assert.equal(art.sheet.n, 1);
 });
 
 test('its bubble shows while its shield holds, and stars only when dizzy', () => {
