@@ -82,12 +82,12 @@ h1{font-size:clamp(54px,17.5vw,84px);line-height:.86;margin:0 0 auto;text-align:
  <div id="loading" aria-label="Loading art"><i id="load"></i></div>
  <button class="go" id="play">Play</button>
  <div class="two"><button id="sheetGo">Your marble</button><button id="shopGo">Shop</button><button id="treeA">Skill tree</button><button class="setGo">Settings</button></div>
- <div class="two" id="dbg" hidden><button id="moreGold">+1,000 gold</button><button id="wipe">Wipe data</button><button id="tuneGo">Tune</button></div>
+ <div class="two" id="dbg" hidden><button id="tuneGo">Tune</button></div>
  <small id="ver">dev</small>
  </div></div>
 <style>
 #pause{position:absolute;right:calc(10px + var(--r));top:136px;width:44px;height:44px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--plate);border:2px solid #ffffff2b;box-shadow:none}#pause svg{width:22px;height:22px;stroke:var(--cream);stroke-width:4;stroke-linecap:round}#map[hidden]~#pause{top:8px}body.debug #pause{top:194px}body.debug #map[hidden]~#pause{top:66px}
-:is(#rest,#set){position:fixed;inset:0;display:grid;place-items:center;background:#0f0a2cb3;padding:20px}:is(#rest,#set)>div{width:min(100%,330px);display:grid;gap:12px;background:var(--panel);border:3px solid var(--sun);border-radius:22px;padding:20px 18px;text-align:center}:is(#rest,#set) h2{font-size:36px;line-height:1;margin:0}:is(#rest,#set) p{margin:-6px 0 2px;font-size:14px;color:var(--dim)}:is(#rest,#set) .two button{padding:0 6px}#dbg button{min-height:36px;font-size:14px;padding:0 6px}#dbg{grid-template-columns:1.2fr 1.2fr 1fr}#dbg #tuneGo{grid-column:auto}#quitRun.sure,#wipe.sure{background:linear-gradient(#ff5a70,#d3283f)}
+:is(#rest,#set){position:fixed;inset:0;display:grid;place-items:center;background:#0f0a2cb3;padding:20px}:is(#rest,#set)>div{width:min(100%,330px);display:grid;gap:12px;background:var(--panel);border:3px solid var(--sun);border-radius:22px;padding:20px 18px;text-align:center}:is(#rest,#set) h2{font-size:36px;line-height:1;margin:0}:is(#rest,#set) p{margin:-6px 0 2px;font-size:14px;color:var(--dim)}:is(#rest,#set) .two button{padding:0 6px}#dbg button{min-height:36px;font-size:14px;padding:0 6px}#quitRun.sure,#wipe.sure{background:linear-gradient(#ff5a70,#d3283f)}
 #pick{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:4px solid var(--sun);border-radius:22px 22px 0 0;padding:18px 18px 24px;max-height:80%;overflow:auto}
 #pick>div{max-width:520px;margin:auto;display:grid;gap:10px}#pick h2{font-size:31px;line-height:1.05;margin:0 0 2px}
 #cards{display:grid;gap:10px}#cards button{display:grid;grid-template-columns:52px minmax(0,1fr);gap:2px 14px;align-items:center;text-align:left;padding:12px 14px;background:var(--raise);min-height:84px}
@@ -175,6 +175,8 @@ h1{font-size:clamp(54px,17.5vw,84px);line-height:.86;margin:0 0 auto;text-align:
  <div id="sliders"></div>
  <small id="sensor" style="display:block;margin-top:10px;user-select:text;-webkit-user-select:text"></small>
  <div class="row" style="margin-top:12px;justify-content:flex-start"><button id="reset">Reset</button><button data-snd="music"><span></span></button><button data-snd="fx"><span></span></button></div>
+ <h2>Your save</h2><small id="tuneGold"></small>
+ <div class="two" style="margin-top:8px"><button id="moreGold">+1,000 gold</button><button id="wipe">Wipe data</button></div>
 </div></div>
 <script type="module" src="src/main.js"></script>
 </body></html>

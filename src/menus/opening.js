@@ -1,11 +1,10 @@
-// The opening page: which mode, which class, your gold, and the buttons only the debug flag shows.
+// The opening page: which mode, which class, and your gold.
 import { CLS } from '../classes/table.js';
 import { clock } from '../downhill/medals.js';
 import { classIcon } from './icons.js';
 
 /** @param {string} id @returns {any} */
 const $ = id => document.getElementById(id);
-const SURE_FOR = 3000; // milliseconds in which a second tap wipes
 
 const MODES = {
   dungeon: { button: 'mDungeon', say: 'Hit them fast, then drop down the hole.' },
@@ -70,21 +69,4 @@ export function connectOpening({ setMode, setClass, hasLab }) {
     .map(k => `<button id="c-${k}"><span>${classIcon(k)}</span>${CLS[k].name}</button>`)
     .join('');
   for (const k in CLS) $('c-' + k).onclick = () => setClass(k);
-}
-
-/** Gold for trying things on, and a fresh start. Only with the debug flag. @param {{giveGold: () => void, wipe: () => void}} doing */
-export function connectDebug({ giveGold, wipe }) {
-  let timer;
-  const button = $('wipe');
-  $('purse').onclick = $('moreGold').onclick = giveGold;
-  button.onclick = () => {
-    clearTimeout(timer);
-    if (button.className === 'sure') return wipe();
-    button.className = 'sure';
-    button.textContent = 'Tap again to wipe';
-    timer = setTimeout(() => {
-      button.className = '';
-      button.textContent = 'Wipe data';
-    }, SURE_FOR);
-  };
 }
