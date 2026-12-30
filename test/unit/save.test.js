@@ -207,6 +207,13 @@ test('every marble that won is kept, and a damaged list is dropped', async () =>
   assert.deepEqual(written().wins, [win, { ...win, cls: 'archer' }]);
 });
 
+test('naming a marble that won changes the latest one only', async () => {
+  const { rememberWin, renameWin } = await start('{}');
+  for (const name of ['Pip', 'Wren']) rememberWin(/** @type {any} */ ({ name, cls: 'mage' }));
+  renameWin('Rolly');
+  assert.deepEqual(written().wins, [{ name: 'Pip', cls: 'mage' }, { name: 'Rolly', cls: 'mage' }]); // prettier-ignore
+});
+
 test('what you wear and choose is kept, and no choice leaves nothing behind', async () => {
   const { wearItem, chooseSetting } = await start('{}');
   wearItem('hat', 'cap');

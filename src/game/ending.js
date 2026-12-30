@@ -14,6 +14,8 @@ import { earnPoints, save, store, tally } from '../save.js';
 import { hideGame } from '../screen/board.js';
 import { hideMessage, say } from '../screen/message.js';
 import { sfx } from '../sound/play.js';
+import { openWinPage } from '../win/page.js';
+import { fadeBack } from '../win/white.js';
 import { award } from './award.js';
 import { leaveDen } from './den.js';
 import { burst } from './game.js';
@@ -27,7 +29,10 @@ const BEAT = 1100; // milliseconds of slow motion on the board before the menu
 /** @type {ReturnType<typeof setTimeout>} */
 let waiting;
 /** A new run doesn't wait for the end of the last one. */
-export const stopWaiting = () => clearTimeout(waiting);
+export function stopWaiting() {
+  clearTimeout(waiting);
+  fadeBack();
+}
 
 export function toMenu() {
   leaveRun();
@@ -77,7 +82,16 @@ function toTree() {
   openTree({ reached: run.isWon ? 'You win!' : reached, points, gold, hat, prize });
 }
 
-/** Also how you quit. A race you stop counts for nothing, but its coins are yours. @param {string} why @param {number} [wait] milliseconds */
+/** The run is won: first your marble, then what every run ends with. */
+function toWinPage() {
+  leaveRun();
+  hideGame();
+  hideMessage();
+  openWinPage(toTree);
+  fadeBack();
+}
+
+/** Also how you quit. A race you stop counts for nothing, but its coins are yours. @param {string} why '' for no words @param {number} [wait] milliseconds */
 export function endRun(why, wait = BEAT) {
   if (run.dead || !run.on) return;
   stopRun();
@@ -87,9 +101,10 @@ export function endRun(why, wait = BEAT) {
   else sfx('over', 0.8);
   const isForFun = run.mode === 'daily' || isDuel(run.mode);
   if (!isForFun) bankRun();
-  say(why, WORDS_STAY, !isForFun && !run.isWon && why !== 'Run over');
-  stopWaiting();
+  if (why) say(why, WORDS_STAY, !isForFun && !run.isWon && why !== 'Run over');
+  clearTimeout(waiting);
+  const next = isForFun ? toMenu : run.isWon ? toWinPage : toTree;
   waiting = setTimeout(() => {
-    if (run.dead) (isForFun ? toMenu : toTree)();
+    if (run.dead) next();
   }, wait);
 }

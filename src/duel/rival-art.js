@@ -4,7 +4,7 @@ import { CLS } from '../classes/table.js';
 import { Ball } from '../marble/ball.js';
 import { START_RADIUS } from '../marble/marble.js';
 import { Outfit } from '../marble/outfit.js';
-import { gearOf } from '../wardrobe/wardrobe.js';
+import { gearOf } from '../wardrobe/marble-stage.js';
 import { rival } from './rival.js';
 
 const CRACKS = 15;

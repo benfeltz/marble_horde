@@ -18,12 +18,13 @@ import { connectAbility, dressAbility } from '../screen/ability-button.js';
 import { say } from '../screen/message.js';
 import { setSound, sfx, startSound, thump } from '../sound/play.js';
 import { forgetTuning, isTuning, openTuning } from '../tuning.js';
+import { connectWinPage } from '../win/page.js';
 import { loadDailyArt } from './downhill.js';
 import { endRun } from './ending.js';
 import { artOrTimeout, paintBall } from './loading.js';
 import { showMode, showPoints, showPurse } from './report.js';
 import { useAbility } from './rolling.js';
-import { assets, wardrobe } from './stage.js';
+import { assets, wardrobe, winStage } from './stage.js';
 import { begin } from './starting.js';
 
 const $ = id => document.getElementById(id);
@@ -104,6 +105,7 @@ function connectOpeningPage() {
       if (!run.on) opening.open();
     },
   });
+  connectWinPage(winStage);
   $('sheetGo').onclick = () => wardrobe.open();
   $('shopGo').onclick = () => wardrobe.open(true);
   $('play').onclick = play;

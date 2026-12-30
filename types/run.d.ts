@@ -9,6 +9,8 @@ export interface Run {
   time: number;
   floor: number; wave: number;
   hp: number; max: number;
+  /** hearts, all through the run */
+  lost: number;
   xp: number; level: number;
   /** smashed, and how many bosses */
   ko: number; bosses: number;

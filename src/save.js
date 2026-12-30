@@ -7,7 +7,11 @@ const KEY = keyFor('marble-save');
 const SOON = 600; // ms
 
 /** A day of the daily downhill. `best`: seconds, by class. `paid`: gold for medals. `coins`: how many you picked up. @typedef {{day: number, best: Record<string, number>, paid: number, coins: number}} Book */
-/** A marble that won a run, as it was: a champion. `skills`: levels, by id. `relics`: ids. `wear`: what it had on, by slot. `rival`: whom it beat. @typedef {{day: string, cls: string, skills: Record<string, number>, relics: string[], wear: Record<string, string>, level: number, floor: number, ko: number, rival: string}} Win */
+/**
+ * A marble that won a run, as it was: a champion. `skills`: levels, by id. `relics`: ids. `wear`: what it had on, by slot. `rival`: whom it beat.
+ * `name`: you can change it. `seconds`: how long the run took. `best`: the longest combo. `lost`: hearts.
+ * @typedef {{day: string, cls: string, skills: Record<string, number>, relics: string[], wear: Record<string, string>, level: number, floor: number, ko: number, rival: string,
+ *   name: string, title: string, seconds: number, best: number, lost: number, gold: number}} Win */
 /**
  * `pts`: points to spend in the skill tree. `own`: skills bought there. `cls`: your class. `have`, `wear`: cosmetics, and which you chose per slot.
  * `hand`: the side of the ability button. `music`, `fx`: on unless false. `taught`: had the first lesson. `daily`: today's downhill. `stats`: for the character sheet. `wins`: every marble that won, oldest first.
@@ -120,6 +124,12 @@ export function tally({ ko, combo, floor = 0, bosses = 0, isRace = false }) {
 /** This marble won a run. @param {Win} win */
 export function rememberWin(win) {
   data.wins = [...(data.wins ?? []), win];
+  store();
+}
+
+/** The latest one. @param {string} name */
+export function renameWin(name) {
+  data.wins = data.wins.map((win, i) => (i === data.wins.length - 1 ? { ...win, name } : win));
   store();
 }
 

@@ -6,7 +6,6 @@
  "src/wardrobe/gear.js: TS2339: Property 'tick' does not exist on type 'Mesh<any, any, Object3DEventMap>'.": 3,
  "src/wardrobe/gear.js: TS2339: Property 'tick' does not exist on type 'Group<Object3DEventMap>'.": 1,
  "src/wardrobe/gear.js: TS2339: Property 'tick' does not exist on type 'InstancedMesh<any, any>'.": 1,
- "src/wardrobe/wardrobe.js: TS2339: Property 'closest' does not exist on type 'EventTarget'.": 1,
  "src/wardrobe/wardrobe.js: TS2339: Property 'disabled' does not exist on type 'HTMLElement'.": 2,
  "src/wardrobe/wardrobe.js: TS2339: Property 'onclick' does not exist on type 'Element'.": 4,
  "src/wardrobe/wardrobe.js: TS2339: Property 'dataset' does not exist on type 'Element'.": 4
