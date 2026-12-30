@@ -1,4 +1,4 @@
-// Where you land when you fall through a hole in a platform of the depths: in the middle of the next, among the horde.
+// Where you land on another platform of the depths: in the middle of the next one, among the horde, when you fall through a hole, and near the middle of the last one when a fire bowl throws you up.
 import { nearBox } from '../world/plan.js';
 
 /** @typedef {import('../../types/world').World} World */
@@ -15,8 +15,9 @@ const SPOTS = (() => {
 })();
 
 /** @param {World} world @param {number} x @param {number} z */
-const isClear = ({ PITS, PILLARS = [] }, x, z) =>
-  !PITS.some(pit => nearBox(pit, x, z, CLEAR)) && !PILLARS.some(c => Math.hypot(c.x - x, c.z - z) < c.r + CLEAR);
+const isClear = ({ PITS, PILLARS = [], bowls = [] }, x, z) =>
+  !PITS.some(pit => nearBox(pit, x, z, CLEAR)) &&
+  ![...PILLARS, ...bowls].some(o => Math.hypot(o.x - x, o.z - z) < o.r + CLEAR);
 
 /** @param {World} world @param {Room} room @returns {number[]} x and z */
 function landing(world, { cx, cz }) {
@@ -33,3 +34,7 @@ export const joinPits = world =>
     const room = rooms.find(m => Math.abs(m.cx - x) < m.hx && Math.abs(m.cz - z) < m.hz);
     return { ...pit, below: landing(world, rooms[room.id + 1]) };
   });
+
+/** The world's fire bowls, each with the place above it. @param {World} world */
+export const joinBowls = world =>
+  world.bowls.map(bowl => ({ ...bowl, above: landing(world, world.D.rooms[bowl.rm - 1]) }));

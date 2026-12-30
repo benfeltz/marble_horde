@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { SpriteSheet } from '../sprites.js';
 import { bowls } from '../world/level.js';
-import { burnedFor, isLit } from './bowls.js';
+import { burnedFor, canThrow, isLit } from './bowls.js';
 
 /** @typedef {import('./bowls.js').Bowl} Bowl */
 /** @typedef {import('../scenery/stone.js').Lamp} Lamp */
@@ -10,6 +10,7 @@ import { burnedFor, isLit } from './bowls.js';
 const MOST = 40;
 const [FRAMES, A_SECOND] = [4, 9]; // pictures of the flames, and how many it shows
 const [TALL, GROWS] = [2.3, 0.35]; // metres, and seconds to get there
+const [ROARS, ROARS_IN] = [2, 0.4]; // times as tall when it can throw you up, and about how many seconds it takes to get there
 const COLD = 0.75; // how much an unlit one shows by itself, so you can find it in the dark
 const PLAIN = 0.12; // of that, for a dish without its picture, or it would be white
 const [SIDES, RINGS] = [28, 5]; // of the dish, so it lies on uneven stone
@@ -21,6 +22,9 @@ export class BowlArt {
   #shown;
   /** @type {THREE.Mesh<THREE.RingGeometry, THREE.MeshLambertMaterial>[]} */
   #dishes = [];
+  /** How far each has grown, 0 to 1. @type {number[]} */
+  #roar = [];
+  #drawn = 0;
   /** Made for the first level with bowls. @type {SpriteSheet | null} */
   #flames = null;
 
@@ -44,6 +48,7 @@ export class BowlArt {
     }
     const map = assets.texture('sprite.firebowl');
     this.#dishes = bowls().map(bowl => this.#lay(bowl, map));
+    this.#roar = bowls().map(() => 0);
     const flames = assets.texture('sprite.flames');
     if (flames && this.#dishes.length && !this.#flames) {
       this.#flames = new SpriteSheet(flames, FRAMES, 1, MOST);
@@ -78,13 +83,26 @@ export class BowlArt {
       material?.emissive.setRGB((COLD + 3.2 * heat) * share, (COLD + 1.1 * heat) * share, (COLD + 0.1 * heat) * share);
     });
     if (!this.#flames) return;
+    const passed = Math.min(0.1, Math.max(0, time - this.#drawn));
+    this.#drawn = time;
     this.#flames.begin();
-    for (const bowl of bowls()) {
+    for (const [i, bowl] of bowls().entries()) {
       if (!isLit(bowl)) continue;
+      this.#roar[i] += ((canThrow(bowl, time) ? 1 : 0) - this.#roar[i]) * Math.min(1, passed / ROARS_IN);
       const { x, z } = bowl;
+      const tall = 1 + (ROARS - 1) * this.#roar[i];
       const size = TALL * Math.min(1, 0.3 + burnedFor(bowl, time) / GROWS);
       const frame = calm ? 0 : Math.floor(time * A_SECOND + x) % FRAMES;
-      this.#flames.add(((frame % FRAMES) + FRAMES) % FRAMES, 0, x, groundY(x, z) + 0.1, z, size, size, facing);
+      this.#flames.add(
+        ((frame % FRAMES) + FRAMES) % FRAMES,
+        0,
+        x,
+        groundY(x, z) + 0.1,
+        z,
+        size * (1 + (tall - 1) / 3),
+        size * tall,
+        facing,
+      );
     }
     this.#flames.end();
   }

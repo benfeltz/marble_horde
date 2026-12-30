@@ -2,7 +2,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
-import { isLit, isRoomLit, burnedFor, strike } from '../../src/bowls/bowls.js';
+import { isLit, isRoomLit, burnedFor, launch, strike } from '../../src/bowls/bowls.js';
+import { isFlying, throwUp } from '../../src/bowls/flight.js';
+import { resetRoll, stepRoll } from '../../src/marble/roll.js';
 import { BowlArt, lampOf } from '../../src/bowls/art.js';
 import { RADIUS } from '../../src/bowls/placing.js';
 import { brightnessAt } from '../../src/scenery/figure-light.js';
@@ -131,5 +133,45 @@ test('a chest never stands on one', () => {
     chests.forTests.length = 0;
     chests.addChest(level.rooms()[1], false, { x: 0, z: 0 });
     for (const { x, z } of chests.forTests) assert.ok(!level.nearBowl(x, z, 1.5));
+  }
+});
+
+/** Everyone on a platform is beaten, or nobody was there. */
+const crowd = (id, n) => {
+  for (let i = 0; i < n; i++) level.enemyJoined(id);
+};
+
+test('a burning bowl throws you up at speed, once its platform is clear and not as you light it', () => {
+  enter(10);
+  const [bowl] = level.bowls();
+  const over = { x: bowl.x, z: bowl.z };
+  crowd(bowl.rm, 1);
+  assert.equal(launch(over, { isFast: true, time: 9 }), undefined, 'it does not burn yet');
+  strike(over, FAST);
+  assert.equal(launch(over, { isFast: true, time: 9 }), undefined, 'there is a fight on');
+  level.enemyLeft(bowl.rm);
+  assert.equal(launch(over, { isFast: true, time: 5.5 }), undefined, 'only just lit');
+  assert.equal(launch(over, { isFast: false, time: 9 }), undefined, 'too slow');
+  assert.equal(launch({ ...over, air: true }, { isFast: true, time: 9 }), undefined, 'over it, not on it');
+  assert.equal(launch(over, { isFast: true, time: 9 }), bowl);
+});
+
+test('it takes you to a clear spot on the platform above, from every bowl', () => {
+  const feel = /** @type {any} */ (new Proxy({}, { get: () => () => {} }));
+  const now = /** @type {any} */ ({ radius: 0.6, push: { sx: 0, sy: 0 }, settings: { top: 14, accel: 20, turn: 1 }, time: () => 0, groundY: (x, z) => level.ground(x, z).h, feel, doing: feel }); // prettier-ignore
+  for (const floor of [10, 11, 12, 13]) {
+    enter(floor);
+    for (const bowl of level.bowls()) {
+      const [x, z] = bowl.above;
+      assert.equal(level.roomAt(x, z), bowl.rm - 1);
+      assert.ok(!level.nearPit(x, z, 1) && !level.nearBowl(x, z, 1));
+      resetRoll();
+      const M = /** @type {any} */ ({ x: bowl.x, z: bowl.z, y: level.ground(bowl.x, bowl.z).h + 0.6, vx: 12, vy: 0, vz: 0, fall: 0 }); // prettier-ignore
+      const seconds = throwUp(M, bowl.above, 0.6);
+      assert.ok(seconds > 1 && seconds < 2);
+      for (let t = 0; t < seconds + 0.3; t += 1 / 120) stepRoll(M, 1 / 120, now);
+      assert.ok(!isFlying() && !M.fall && level.roomAt(M.x, M.z) === bowl.rm - 1);
+      assert.ok(Math.abs(M.y - 0.6 - level.ground(M.x, M.z).h) < 1.5, 'on the floor, or just off it');
+    }
   }
 });
