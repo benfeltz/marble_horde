@@ -1,6 +1,6 @@
 // The marble against walls and columns: stone gives some speed back, flat walls most of it, vines throw it, webs catch it.
 import { relic } from '../pickups/relics.js';
-import { breakRim, inCol, isFloor, rimAt, size } from '../world/level.js';
+import { breakRim, inCol, inPit, isFloor, rimAt, size } from '../world/level.js';
 import { COLUMN_HEIGHT } from '../world/physics.js';
 import * as sling from '../world/sling.js';
 import { springSpeed, strike, stripAt, tryThrow } from '../world/surfaces.js';
@@ -29,7 +29,17 @@ const AXES = [
 
 /** Off the edge of the floor. True if a web caught it. @param {Marble} M @param {Rolling} now */
 export function bounceOffEdges(M, now) {
+  if (inPit(M.x, M.z)?.overLava) return stopPastRim(M, now.radius);
   return AXES.some(axis => bounceOffEdge(M, axis, now));
+}
+
+/** Past a broken rim there is no stone to hit, only the end of the grid: from there it goes straight down. @param {Marble} M @param {number} radius */
+function stopPastRim(M, radius) {
+  for (const axis of AXES) {
+    const at = touching(M, axis, Math.sign(M[axis.va]) * radius);
+    if (!isFloor(at.x, at.z)) M[axis.va] = 0;
+  }
+  return false;
 }
 
 /** Where it touches a wall that way. @param {Marble} M @param {Axis} axis @param {number} by metres */
@@ -68,7 +78,7 @@ function bounceOffEdge(M, axis, now) {
 
 /** Only a boost breaks a piece of rim. It still throws you back, so you never fall by the hit that opens a gap. @param {number} i @param {{x: number, y: number, z: number}} at @param {{nx: number, nz: number}} off @param {number} v how fast it hit @param {Rolling} now */
 function hitRim(i, at, off, v, now) {
-  if (!spendHit(now.time()) || v < BREAKS || !breakRim(i)) return;
+  if (v < BREAKS || !spendHit(now.time()) || !breakRim(i)) return; // a graze doesn't use the boost up
   now.feel.rimBreak(at, off);
   now.doing.brokeRim(i);
 }

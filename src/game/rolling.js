@@ -17,6 +17,7 @@ import { skill } from '../skills/levels.js';
 import { sfx, thump } from '../sound/play.js';
 import { isTuning, tuning } from '../tuning.js';
 import { isBossFloor } from '../world/boss-floors.js';
+import { isOverLava } from '../world/level.js';
 import * as sling from '../world/sling.js';
 import { gainLevels } from './collecting.js';
 import { commit, leaveDen } from './den.js';
@@ -40,7 +41,7 @@ function throughExit() {
   else gainLevels(startDownhill); // XP can still reach you as you fall
 }
 
-/** @param {{exit?: boolean, open?: boolean, out?: readonly number[]}} pit */
+/** @param {{exit?: boolean, out?: readonly number[]}} pit */
 function fellThrough(pit) {
   if (duel.isOn()) return duel.fellInLava();
   if (pit.exit) return throughExit();
@@ -50,13 +51,14 @@ function fellThrough(pit) {
     say('Pit! +2 seconds');
     return putDown();
   }
-  if (pit.open) sfx('sizzle', 0.9) || thump(180, 0.5, 0.6);
+  const isLava = isOverLava();
+  if (isLava) sfx('sizzle', 0.9) || thump(180, 0.5, 0.6);
   putDown();
   if (isTuning()) return;
   const isLast = loseHeart();
   commit();
   shakeTo(0.6);
-  say('Mind the pit');
+  if (!isLava) say('Mind the pit'); // lava is heard
   refreshBoard();
   if (isLast) runOut();
 }

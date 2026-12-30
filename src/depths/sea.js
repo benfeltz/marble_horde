@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Embers, lavaLake } from '../scenery/lava.js';
-import { rims, rooms, size } from '../world/level.js';
+import { isOverLava, rooms, size } from '../world/level.js';
 import { roughness } from './shapes.js';
 
 const BELOW = 11; // metres under the lowest platform
@@ -67,7 +67,7 @@ export class Sea {
 
   /** This level's, if it has one. */
   fill() {
-    this.#group.visible = rims().length > 0;
+    this.#group.visible = isOverLava();
     if (!this.#group.visible) return;
     if (!this.#parts) {
       this.#parts = {

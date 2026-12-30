@@ -1,6 +1,6 @@
 // Draws the rims round the platforms: one mesh, and the pieces you break fall out of it.
 import * as THREE from 'three';
-import { rims } from '../world/level.js';
+import { isOverLava, rims } from '../world/level.js';
 import { rimShape } from './shapes.js';
 
 const FALLS = 1.4; // seconds until a piece is out of sight
@@ -34,7 +34,7 @@ export class RimArt {
     }
     this.#mesh = null;
     this.#falling = [];
-    if (!rims().length) return;
+    if (!isOverLava()) return;
     const { shape, parts } = rimShape(rims());
     this.#parts = parts;
     this.#mesh = new THREE.Mesh(shape, this.#material);
@@ -53,9 +53,13 @@ export class RimArt {
   /** @param {number} time */
   draw(time) {
     if (!this.#falling.length) return;
-    for (const piece of this.#falling) this.#move(piece, time - piece.since);
+    const position = /** @type {THREE.BufferAttribute} */ (this.#mesh.geometry.attributes.position);
+    for (const piece of this.#falling) {
+      this.#move(piece, time - piece.since);
+      position.addUpdateRange(this.#parts[piece.i].first * 3, piece.from.length); // not the whole rim, every frame
+    }
     this.#falling = this.#falling.filter(piece => time - piece.since < FALLS);
-    this.#mesh.geometry.attributes.position.needsUpdate = true;
+    position.needsUpdate = true;
   }
 
   /** Out and down; at the end it shrinks to nothing. @param {{i: number, from: Float32Array}} piece @param {number} t seconds */

@@ -1,6 +1,5 @@
 // The level you are on. This file keeps its data; everyone else asks or tells it through these functions.
 // Layouts handed out are frozen: writing to one is an error. What changes while you play is asked for by room id.
-import { dropBy } from '../depths/rims.js';
 import { clamp } from '../util.js';
 import { moodOf } from './looks.js';
 
@@ -52,8 +51,8 @@ const copy = o => Object.freeze({ ...o });
 
 /** @param {World['PITS']} holes */
 const pitsOf = holes =>
-  list(holes, ({ x0, x1, z0, z1, y, exit, gap, flat, open, out }) =>
-    Object.freeze({ x0, x1, z0, z1, y, exit, gap, flat, open, out: out && Object.freeze([...out]) }),
+  list(holes, ({ x0, x1, z0, z1, y, exit, gap, flat, overLava, out }) =>
+    Object.freeze({ x0, x1, z0, z1, y, exit, gap, flat, overLava, out: out && Object.freeze([...out]) }),
   );
 
 /** @param {World} w */
@@ -185,6 +184,8 @@ export const nearBowl = (x, z, r) => shown.bowls.some(bowl => Math.hypot(bowl.x 
 /* ---------- The rims of the depths ---------- */
 
 export const rims = () => shown.rims; // round the platforms, piece by piece
+/** Platforms with rims instead of walls, and lava all round: the depths. */
+export const isOverLava = () => shown.rims.length > 0;
 /** Which piece stands on the line `at` across axis `a`, at `along`: its place in `rims()`, or -1. @param {string} a @param {number} at @param {number} along */
 export const rimAt = (a, at, along) =>
   shown.rims.findIndex(r => r.a === a && Math.abs(r.at - at) < 0.1 && along >= r.from && along < r.to);
@@ -210,9 +211,8 @@ export function breakRim(i) {
   const rim = WORLD.rims?.[i];
   if (!rim || rim.holds || rim.broken) return false;
   rim.broken = true;
-  const drop = dropBy(rim);
-  openGrid(rim, drop);
-  PITS.push({ ...drop, y: (edgeHeight(rim, rim.from) + edgeHeight(rim, rim.to)) / 2, open: true });
+  openGrid(rim, rim.drop);
+  PITS.push({ ...rim.drop, y: (edgeHeight(rim, rim.from) + edgeHeight(rim, rim.to)) / 2, overLava: true });
   shown = { ...shown, pits: pitsOf(PITS), rims: list(WORLD.rims, copy) };
   layouts.set(WORLD, shown);
   return true;

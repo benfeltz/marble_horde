@@ -1,6 +1,6 @@
 // Where walls stand round the floor, how tall each is, and what can hang on them. They stand outside the floor and change no physics.
 // Tall on the two far sides; low wherever they would stand between the camera and the floor.
-import { exitRoom, hangDoor, isFloor, isGap, nearPit, nearWater, rims, roomAt, rooms, size } from './level.js';
+import { exitRoom, hangDoor, isFloor, isGap, nearPit, nearWater, isOverLava, roomAt, rooms, size } from './level.js';
 import { stripAt } from './surfaces.js';
 
 export const LOW = 0.55; // metres
@@ -20,7 +20,7 @@ const isSolidCell = (i, j) => isFloorCell(i, j) && !isGap(i - size() / 2 + 0.5, 
 export function wallHeights() {
   const N = size();
   const heights = new Map();
-  if (rims().length) return heights; // low rims instead: src/depths/
+  if (isOverLava()) return heights; // low rims instead: src/depths/
   for (let j = -1; j <= N; j++) {
     for (let i = -1; i <= N; i++) {
       if (isFloorCell(i, j)) continue;

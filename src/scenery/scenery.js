@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { BowlArt, lampOf } from '../bowls/art.js';
 import { PadArt } from '../downhill/pad-art.js';
 import { RailArt } from '../rails/art.js';
-import { colours, isBare, isDark, mood, pits, rims, stone } from '../world/level.js';
+import { colours, isBare, isDark, isOverLava, mood, pits, stone } from '../world/level.js';
 import { Backdrop, pictureFor } from './backdrop.js';
 import { Bats } from './bats.js';
 import { Beams } from './beams.js';
@@ -104,7 +104,7 @@ export class Scenery {
     this.#floor = this.#replace(this.#floor, floorShape({ slabs: [slab, otherSlab], ramps: [ramp, otherRamp] }));
     const heights = wallHeights();
     this.#pieces = isBare() ? [] : tallPieces(heights);
-    this.#walls = this.#replace(this.#walls, rims().length ? rockShape() : wallShape(heights, { side, slab }));
+    this.#walls = this.#replace(this.#walls, isOverLava() ? rockShape() : wallShape(heights, { side, slab }));
     this.rim.build();
     this.#walls.castShadow = true;
     this.#floor.visible = this.#walls.visible = !isBare();
@@ -133,7 +133,7 @@ export class Scenery {
     this.vaults.build();
     if (isMine(this.#stoneId)) this.#fetch('mine');
     if (isDark()) this.#fetch('dark');
-    if (rims().length) this.#fetch('depths');
+    if (isOverLava()) this.#fetch('depths');
   }
 
   /** What only some parts of the dungeon have isn't in the first download. @param {'mine' | 'dark' | 'depths'} group */

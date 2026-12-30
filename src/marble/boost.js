@@ -6,15 +6,15 @@ import { overFloor } from './over-floor.js';
 
 const BANKED = 1.2; // times as fast, right after a bounce
 
-const COUNTS = 0.9; // seconds after a flick in which a hit is still the boost's
+const HITS_FOR = 0.9; // seconds after a flick in which a hit is still the boost's
 
 const tank = { full: 1 };
-let since = -COUNTS; // when you last boosted
+let since = -HITS_FOR; // when you last boosted
 
 /** Whether what you hit now is hit by a boost. It counts once. @param {number} time */
 export function spendHit(time) {
-  const isIt = time >= since && time - since < COUNTS;
-  since = -COUNTS;
+  const isIt = time >= since && time - since < HITS_FOR;
+  since = -HITS_FOR;
   return isIt;
 }
 
@@ -22,7 +22,7 @@ export function spendHit(time) {
 export const howFull = () => tank.full;
 export const isReady = () => tank.full >= 1;
 export function refill() {
-  since = -COUNTS;
+  since = -HITS_FOR;
   tank.full = 1;
 }
 
@@ -54,4 +54,4 @@ export function fire(M, sx, sy, { settings, time, feel }) {
   return true;
 }
 
-export const forTests = { tank };
+export const forTests = { tank, boosted: time => void (since = time) };

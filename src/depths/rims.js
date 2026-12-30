@@ -29,7 +29,16 @@ function rimsOf(room, halls, holds) {
   return sidesOf(room).flatMap(side => {
     const { a, at, in: way, from, to } = side;
     /** @returns {Rim} */
-    const rim = (lo, hi, isPost) => ({ a, at, in: way, from: lo, to: hi, rm: room.id, holds: holds || isPost });
+    const rim = (lo, hi, isPost) => ({
+      a,
+      at,
+      in: way,
+      from: lo,
+      to: hi,
+      rm: room.id,
+      holds: holds || isPost,
+      drop: dropBy({ a, at, in: way, from: lo, to: hi }),
+    });
     const rims = [];
     let start = from;
     for (const [lo, hi] of [...mouthsOf(side, halls), [to, to]]) {
@@ -50,7 +59,7 @@ const railsOf = ({ flat, x0, x1, z0, z1 }) =>
   [1, -1].map(way => {
     const [from, to] = flat ? [x0, x1] : [z0, z1];
     const at = flat ? (way > 0 ? z0 : z1) : way > 0 ? x0 : x1;
-    return { a: flat ? 'z' : 'x', at, in: way, from, to, rm: -1, holds: true };
+    return { a: flat ? 'z' : 'x', at, in: way, from, to, rm: -1, holds: true }; // so nothing to fall into
   });
 
 /** `firm`: a room whose whole rim holds. @param {{rooms: readonly Room[], halls: readonly Hall[]}} plan @param {Room | null} firm @returns {Rim[]} */
@@ -59,8 +68,8 @@ export const layRims = ({ rooms, halls }, firm) => [
   ...halls.flatMap(railsOf),
 ];
 
-/** What you can fall into once a piece is gone. @param {Rim} rim */
-export function dropBy({ a, at, in: way, from, to }) {
+/** What you can fall into once a piece is gone. @param {Pick<Rim, 'a' | 'at' | 'in' | 'from' | 'to'>} rim */
+function dropBy({ a, at, in: way, from, to }) {
   const [near, far] = way > 0 ? [at - DROP, at] : [at, at + DROP];
   return a === 'x' ? { x0: near, x1: far, z0: from, z1: to } : { x0: from, x1: to, z0: near, z1: far };
 }

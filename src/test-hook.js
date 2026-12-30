@@ -165,6 +165,7 @@ const data = {
   minis: minis.forTests,
   fires: fires.forTests,
   paused: pause.forTests,
+  breakRim: level.breakRim,
   duel: { rival: rivals.forTests, rim: rim.views, chains: chains.views, breakPiece: rim.breakPiece },
   choice: cards.forTests,
   inp: Object.defineProperty(steering.forTests.input, 'keys', {
