@@ -3,6 +3,7 @@ import { clamp } from '../util.js';
 import { stoneOf } from './boss-floors.js';
 import { PALETTES } from './looks.js';
 import { bankLeft, hill } from './shapes.js';
+import { withoutThrowers } from './terrain.js';
 
 /* The arena's ground is always the same. What stands on it is new each visit, by the rules in DESIGN.md: pits to throw enemies in, or vines and a web to bounce off, never both; and two or three columns.
    Clear of the middle (the way out opens there), of where you and a boss land (KEEP), of the pits' run-ups and landings, and of the space in front of vines and webs. */
@@ -84,12 +85,13 @@ export function arenaWorld(vines = Math.random() < 0.5) {
   };
 }
 /* The arena behind a door: the old arena as a one-room floor, so levels, floor strength and rooms all work as usual. The way out is on the hill in the middle. */
-export function denWorld(floor) {
+/** @param {number} floor @param {boolean} [hasThrowers] */
+export function denWorld(floor, hasThrowers = true) {
   const w = arenaWorld(),
     m = { cx: 0, cz: 0, hx: 24, hz: 24, y: 0, kind: 'den', seen: true, awake: true, alive: 0, id: 0, depth: 0, rot: 0 };
   w.RID.fill(0);
   w.PITS.push({ x0: -2, x1: 2, z0: -2, z1: 2, y: 2.6, exit: true, shut: true });
-  return Object.assign(w, {
+  return Object.assign(w, hasThrowers ? {} : withoutThrowers(w), {
     pal: PALETTES[floor % PALETTES.length],
     tex: stoneOf(floor),
     D: { rooms: [m], halls: [], exit: m, den: true },

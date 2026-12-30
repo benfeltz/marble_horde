@@ -7,9 +7,7 @@ import { overFloor } from '../marble/over-floor.js';
 
 /** Which way it runs there (`tx`, `tz`, length 1) and the middle of the stream. @typedef {import('../rails/track.js').Place} Current */
 
-const FLOW = 0.55; // of your own push
-const GIVES_WAY = 0.95; // of that, when you push right against it: water may cost you a moment, never a room
-const FASTEST = 1.1; // of top speed: from there on it only keeps you there
+const GIVES_WAY = 0.95; // of the water's push, when you push right against it: water may cost you a moment, never a room
 const STEERS = 14; // how fast it turns you along with it, a second, when you don't push
 const LIGHT = 0.25; // of a full push: from there on the steering is all yours
 const ACROSS = 0.3; // of your speed goes along with it, or less: then you are crossing, and keep your line
@@ -51,7 +49,10 @@ export function stepWater(M, dt, { radius, push, time, groundY, settings, feel }
   const mine = overFloor(push.sx, push.sy);
   const against = Math.min(1, Math.max(0, -(mine.x * water.tx + mine.z * water.tz)) * 1.5);
   const along = M.vx * water.tx + M.vz * water.tz;
-  const more = Math.min(settings.accel * FLOW * (1 - GIVES_WAY * against) * dt, settings.top * FASTEST - along);
+  const more = Math.min(
+    settings.accel * settings.flow * (1 - GIVES_WAY * against) * dt,
+    settings.top * settings.swept - along,
+  );
   if (more > 0) {
     M.vx += water.tx * more;
     M.vz += water.tz * more;

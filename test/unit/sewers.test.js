@@ -108,7 +108,7 @@ test('no gate hangs where water would sweep you past it', () => {
 });
 
 const heard = [];
-const settings = { top: 14, accel: 20, turn: 1, boost: 1 };
+const settings = { top: 14, accel: 20, turn: 1, boost: 1, flow: 1, swept: 1.5 };
 /** Some seconds in water that runs along x. `push`: over the floor. */
 function float(
   marble,
@@ -137,14 +137,21 @@ function float(
 
 test('water carries you along, faster than you could roll, but not without end', () => {
   assert.ok(float({}).vx > 8);
-  assert.ok(Math.abs(float({}, { seconds: 9 }).vx - 14 * 1.1) < 0.01);
+  assert.ok(Math.abs(float({}, { seconds: 9 }).vx - 14 * 1.5) < 0.01);
   assert.ok(float({ vx: 25 }).vx > 24.99, 'it never slows you');
+});
+
+test('nothing throws you in the sewers but the water', () => {
+  for (const [k, floor] of FLOORS.entries()) {
+    enter(floor, k);
+    assert.ok([...level.columns(), ...level.strips()].every(thing => !thing.vine && !thing.web));
+  }
 });
 
 test('it gives way when you push against it', () => {
   const lost = push => float({ vx: -8 }, { seconds: 0.5, push }).vx + 8;
-  assert.ok(lost([-1, 0]) < 0.5, `${lost([-1, 0])}`);
-  assert.ok(lost([-0.7, 0]) < 0.5);
+  assert.ok(lost([-1, 0]) < 0.6, `${lost([-1, 0])}`);
+  assert.ok(lost([-0.7, 0]) < 0.6);
   assert.ok(lost([0, 0]) > 4);
 });
 

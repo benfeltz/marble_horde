@@ -1,5 +1,6 @@
 // Where the water runs on a sewer floor: out of a pipe in the first room's wall, down through the rooms and tunnels, into a drain wherever there is no way on.
 import { layTrack } from '../rails/track.js';
+import { withoutThrowers } from '../world/terrain.js';
 import { HALF, WAYS, cheapest, costsIn, explore, heightIn, isClear, wayTo } from './route.js';
 
 /** @typedef {import('../../types/world').World} World */
@@ -177,7 +178,7 @@ function onward(world, room, ins, outs) {
   return { streams: water.streams, drain };
 }
 
-/** @param {World} world a floor with rooms @returns {{streams: Stream[], sources: Source[], drains: {x: number, z: number}[], tunnels: import('../../types/world').Tunnel[], muds: import('../../types/world').Patch[], ices: import('../../types/world').Patch[]}} */
+/** @param {World} world a floor with rooms @returns {{streams: Stream[], sources: Source[], drains: {x: number, z: number}[], tunnels: import('../../types/world').Tunnel[], PILLARS: World['PILLARS'], strips: World['strips'], muds: import('../../types/world').Patch[], ices: import('../../types/world').Patch[]}} */
 export function digSewers(world) {
   const { rooms, halls } = world.D;
   const [streams, sources, drains] = [[], [], []];
@@ -209,6 +210,7 @@ export function digSewers(world) {
   const isDry = o => !streams.some(({ points }) => points.some(p => Math.hypot(p[0] - o.x, p[1] - o.z) < o.r + HALF));
   const [muds, ices] = [world.muds ?? [], world.ices ?? []].map(list => list.filter(isDry)); // the rest is washed away
   return {
+    ...withoutThrowers(world), // the water is what makes you fast here
     streams,
     sources,
     drains,

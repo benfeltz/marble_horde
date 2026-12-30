@@ -36,7 +36,6 @@
     "sprite.beamcolumn": { "src": "textures/beam-column.webp" },
     "sprite.beams":      { "src": "textures/beams.webp" },
     "sprite.sewercolumns": { "src": "textures/sewer-columns.webp" },
-    "sprite.mushrooms":  { "src": "textures/mushrooms.webp" },
     "sprite.outlet":     { "src": "textures/outlet.webp" },
     "sprite.drain":      { "src": "textures/drain.webp" },
     "sprite.grate":      { "src": "textures/grate.webp" },
@@ -101,7 +100,7 @@
       "sfx.hit", "sfx.bones", "sfx.big", "sfx.hurt", "sfx.wall", "sfx.boing", "sfx.coin", "sfx.twang", "sfx.arrow", "sfx.fire", "sfx.boom", "sfx.pound", "sfx.shield", "sfx.spit", "sfx.shots", "sfx.roar", "sfx.orb", "sfx.level", "sfx.pickup", "sfx.hatch", "sfx.hatchshut", "sfx.gate", "sfx.crumble", "sfx.snap", "sfx.rail", "sfx.cart", "sfx.sizzle", "sfx.flare", "sfx.alllit", "sfx.splash", "sfx.tap", "sfx.over"],
     "floor.3": ["sprite.scarecrows", "sprite.bosses", "sprite.traits", "music.boss"],
     "depths": ["sprite.firebowl", "sprite.flames", "sprite.spires", "sprite.crags"],
-    "dark": ["sprite.sewerwalls", "sprite.grate", "sprite.drain", "sprite.outlet", "sprite.bricks", "sprite.sewercolumns", "sprite.mushrooms", "back.sewers"],
+    "dark": ["sprite.sewerwalls", "sprite.grate", "sprite.drain", "sprite.outlet", "sprite.bricks", "sprite.sewercolumns", "back.sewers"],
     "mine": ["sprite.beamcolumn", "sprite.beams", "sprite.bats", "back.mine"],
     "floor.4": ["sprite.deep", "floor.flagstone", "back.forge", "music.forge"],
     "floor.7": ["floor.mossy", "back.ruins", "music.ruins"]

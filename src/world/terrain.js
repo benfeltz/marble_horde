@@ -22,6 +22,12 @@ function shuffle(a) {
   return a;
 }
 
+/** The same columns and walls, but neither vines nor webs on them, so nothing throws you. @param {Pick<import('../../types/world').World, 'PILLARS' | 'strips'>} world */
+export function withoutThrowers({ PILLARS, strips }) {
+  const bare = list => (list ?? []).map(thing => ({ ...thing, vine: false, web: false }));
+  return { PILLARS: bare(PILLARS), strips: bare(strips) };
+}
+
 /** The longest stretch from `lo` to `hi` that no corridor opens into. */
 function widestGap(halls, a, at, lo, hi) {
   let free = [[lo + 4, hi - 4]];

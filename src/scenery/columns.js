@@ -32,7 +32,7 @@ const dimmed = colour => new THREE.Color(colour).multiplyScalar(mood().columns);
 /** Null without the picture. @param {Column} column @param {string} stone the floor's @param {any} assets @returns {Wear | null} */
 export function wearOf(column, stone, assets) {
   const sewer = isDark() && assets.texture('sprite.sewercolumns');
-  if (sewer && !(column.vine && !assets.texture('sprite.mushrooms')))
+  if (sewer)
     return {
       map: sewer,
       cell: Math.max(
@@ -40,7 +40,7 @@ export function wearOf(column, stone, assets) {
         SEWERS.findIndex(look => look.tex === stone),
       ),
       color: dimmed(OF_FOUR),
-    }; // mushrooms grow round the bouncy ones
+    };
   const spires = stone === DEPTHS.tex && assets.texture('sprite.spires');
   if (spires) return { map: spires, cell: Math.abs(Math.round(column.x + column.z)) % 4, color: dimmed(WHOLE) };
   const vines = column.vine && assets.texture('sprite.vinecolumn');

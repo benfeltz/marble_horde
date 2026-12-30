@@ -8,8 +8,6 @@ import { beamShape } from '../../src/scenery/beams.js';
 import { fittingShape, fittingSpots } from '../../src/scenery/fittings.js';
 import { isBehind, wearOf } from '../../src/scenery/columns.js';
 import { TerrainArt } from '../../src/scenery/terrain-art.js';
-import { clumps, squash } from '../../src/scenery/mushrooms.js';
-import { strike } from '../../src/world/surfaces.js';
 import { floorShape } from '../../src/scenery/floor.js';
 import { Stone, lightOn } from '../../src/scenery/stone.js';
 import { burning, torchSpots } from '../../src/scenery/torches.js';
@@ -280,45 +278,15 @@ test('the sewers have a column for each of its floors', () => {
   };
   const sewers = SEWERS.map(look => ({ ...dungeonWorld(4), ...look }));
   assert.deepEqual(sewers.map(world => wear(world, false)[1]), [0, 1, 2]); // prettier-ignore
-  assert.deepEqual(wear(sewers[1], true), ['sprite.sewercolumns', 1], 'mushrooms stand round it');
   assert.deepEqual(wear(dungeonWorld(4), true), ['sprite.vinecolumn', null]);
   assert.deepEqual(wear(dungeonWorld(4), false), ['sprite.decor', 1]);
   assert.deepEqual(wear({ ...dungeonWorld(4), ...MINES[0] }, false), ['sprite.beamcolumn', null]);
 });
 
-test('mushrooms take the place of vines in the sewers: along the walls, on top of the low ones, and round columns', () => {
-  const strip = way => ({ a: 'x', at: way * -5, in: way, from: -3, to: 3, vine: true });
-  const column = { x: 0, y: 0, z: 0, r: 1, vine: true };
-  const enter = look => level.enterWorld({ ...dungeonWorld(4), ...look, strips: [strip(1), strip(-1)], PILLARS: [column, { ...column, x: 9, vine: false }] }); // prettier-ignore
-  const hung = missing => {
-    const assets = { texture: id => (id === missing ? null : id) };
-    const art = new TerrainArt({ scene: new THREE.Scene(), assets, groundY: () => 0 });
-    art.dress();
-    return art.hangings.map(({ mesh }) => mesh.material.map);
-  };
-  enter({});
-  assert.deepEqual([clumps(() => 0).length, hung('')], [0, ['sprite.vinewall', 'sprite.vinewall']]);
-  enter(SEWERS[0]);
-  assert.deepEqual([hung(''), hung('sprite.mushrooms')], [[], ['sprite.vinewall', 'sprite.vinewall']]);
-  const all = clumps(() => 0);
-  assert.deepEqual(
-    clumps(() => 0),
-    all,
-    'the same each time it is drawn again',
-  );
-  const [tall, low, round] = [-5, 5, 0].map(at => all.filter(c => Math.abs(c.x - at) < 1.6));
-  assert.ok(tall.length > 8 && low.length > 8 && round.length > 5);
-  assert.equal(tall.length + low.length + round.length, all.length);
-  assert.ok(tall.every(c => c.x > -5 && c.y === 0) && low.every(c => c.x > 5 && c.y > 0.5));
-  assert.ok(round.every(c => Math.hypot(c.x, c.z) >= 1));
+test('vines hang on the bouncy walls, brass on the flat ones', () => {
+  const strip = way => ({ a: 'x', at: way * -5, in: way, from: -3, to: 3, vine: way > 0 });
+  level.enterWorld(/** @type {any} */ ({ ...dungeonWorld(4), strips: [strip(1), strip(-1)] }));
+  const art = new TerrainArt({ scene: new THREE.Scene(), assets: { texture: id => id }, groundY: () => 0 });
+  art.dress();
+  assert.deepEqual(art.hangings.map(({ mesh }) => mesh.material.map), ['sprite.vinewall']); // prettier-ignore
 });
-
-test('mushrooms are squashed where you hit the wall, and settle', () => {
-  enterSewers();
-  const wall = level.strips()[0];
-  const at = along => squash({ x: 0, y: 0, z: 0, size: 1, kind: 0, on: wall, along }, 10.04);
-  strike(wall, 10, wall.from);
-  assert.ok(at(wall.from) > 0.5 && Math.abs(at(wall.from + 5)) < 0.01);
-  assert.equal(squash({ x: 0, y: 0, z: 0, size: 1, kind: 0, on: wall, along: wall.from }, 11), 0);
-});
-const enterSewers = () => level.enterWorld({ ...dungeonWorld(4), ...SEWERS[0], strips: [{ a: 'x', at: -5, in: 1, from: -3, to: 3, vine: true }] }); // prettier-ignore

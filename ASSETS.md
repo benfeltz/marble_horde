@@ -15,7 +15,6 @@
 | `back.crystal`, `back.forge`, `back.ruins`, `back.mine`, `back.sewers` | the void below floors 1-3, 4-6, 7-9, the mines and the sewers (`src/scenery/backdrop.js`) | must tile; keep it darker and calmer than the floor. `scripts/seamless.py` fixes the edges |
 | `sprite.chests` | chests | 4 cells: wood shut, wood open, gold shut, gold open |
 | `sprite.sewercolumns` | the sewers' columns | 2048x512, laid out like `sprite.decor`: one for each of its floors, the last place empty |
-| `sprite.mushrooms` | its bouncy walls and columns (`src/scenery/mushrooms.js`) | four clumps in a row, 256px each, seen from above at 45 degrees, standing on the lower edge. Without them: vines |
 | `sprite.sewerwalls` | what is on the sewers' walls (`src/scenery/fittings.js`) | three side by side, 256x307 each, reaching from the bottom to the top: barred drain, hatch, two pipes with a valve. No water in them |
 | `sprite.outlet` | where the water comes out of the wall (`src/sewers/outlet.js`) | 2:1, an arch with an empty black opening. The game pours the stream's own water out of it; the opening is `OPENING` of its width |
 | `sprite.drain` | the stones round a drain, under the water | from straight above like the fire bowl, 320px, transparent round it. Without it: a dark disc |
