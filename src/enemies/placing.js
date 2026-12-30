@@ -1,7 +1,7 @@
 // Where enemies stand when a floor is new, and where the arena mode lets the next one in. The order of the random draws matters to the recorded runs.
 import { rnd } from '../util.js';
 import { isBossFloor } from '../world/boss-floors.js';
-import { exitRoom, inPit, nearPit, rooms } from '../world/level.js';
+import { exitRoom, inPit, isOverLava, nearPit, rooms } from '../world/level.js';
 import { SHOOTERS, pickSpecials } from './kinds/index.js';
 import * as roster from './roster.js';
 
@@ -26,12 +26,15 @@ function putInCorners(room, kind, count, enemy) {
   }
 }
 
+const HORDE = 8; // metres from the middle of a platform of the depths: you drop into the thick of them
+
 /** The crowd, all over the room. Deeper down more of them are big. @param {Room} room @param {number} count @param {number} floor @param {Hands['enemy']} enemy */
 function putCrowd(room, count, floor, enemy) {
+  const [wide, deep] = isOverLava() ? [HORDE, HORDE] : [room.hx - 2, room.hz - 2];
   const everyBig = Math.max(5, 10 - floor);
   for (let i = 0, tries = 0; i < count && tries < 900 && roster.all().length < FULL; tries++) {
-    const x = room.cx + rnd(2 - room.hx, room.hx - 2);
-    const z = room.cz + rnd(2 - room.hz, room.hz - 2);
+    const x = room.cx + rnd(-wide, wide);
+    const z = room.cz + rnd(-deep, deep);
     if (nearPit(x, z, 0.8)) continue;
     enemy(x, z, room, { big: i % everyBig === 4 });
     i++;
@@ -53,17 +56,26 @@ function putSpecials(floor, room, enemy) {
   }
 }
 
+/** How many of the crowd stand in a room. Fewer on the platforms of the depths: there you come down fast and need room to stay fast. @param {boolean} isExit @param {number} floor */
+function crowdOf(isExit, floor) {
+  if (isOverLava()) return isExit ? 22 : 19;
+  return (isExit ? 16 : 11) + Math.min(14, floor * 2);
+}
+
+/** Whether a boss waits at the end of the floor you are on. The depths have none: the rival at the bottom is theirs. @param {number} floor */
+export const hasBoss = floor => isBossFloor(floor) && !isOverLava();
+
 /** Every room but the one you start in. Every third floor a boss has the exit room to itself. @param {number} floor @param {Hands} hands @param {number} [as] which floor's enemies */
 export function fillFloor(floor, { enemy, boss }, as = floor) {
   const [, ...others] = rooms();
   for (const room of others) {
     const isExit = room === exitRoom();
-    if (isExit && isBossFloor(floor)) {
+    if (isExit && hasBoss(floor)) {
       boss(room);
       continue;
     }
     putSpecials(as, room, enemy);
-    putCrowd(room, (isExit ? 16 : 11) + Math.min(14, as * 2), as, enemy);
+    putCrowd(room, crowdOf(isExit, as), as, enemy);
   }
 }
 

@@ -6,7 +6,7 @@ import { isOverLava, rooms, size } from '../world/level.js';
 import { roughness } from './shapes.js';
 
 const BELOW = 11; // metres under the lowest platform
-const BEYOND = 130; // metres of sea round the floor
+const BEYOND = 260; // metres of sea more than the floor: from the first platform, high above it, you see far
 const [EVERY, MOVED] = [17, 13]; // metres from rock to rock, and how far one can be off its place
 const [SMALL, BIG] = [8, 17]; // metres wide
 const SHAPE = 0.75; // how tall the picture is for its width
@@ -100,12 +100,13 @@ export class Sea {
     this.#group.add(this.#rocks);
   }
 
-  /** @param {number} time 0 to hold it still @param {{x: number, z: number}} marble */
+  /** @param {number} time 0 to hold it still @param {{x: number, y: number, z: number}} marble */
   draw(time, marble) {
     if (!this.#group.visible || !this.#parts) return;
     this.#time.value = time;
     const { mesh } = this.#parts.embers;
-    mesh.position.set(marble.x, 0, marble.z);
+    const up = marble.y - this.#group.position.y - BELOW;
+    mesh.position.set(marble.x, Math.max(0, up), marble.z); // round the platform you are on, however high
     this.#parts.embers.draw(time, 0);
   }
 }

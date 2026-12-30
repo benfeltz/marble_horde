@@ -1,23 +1,27 @@
-// The floors of the depths: level platforms of obsidian over lava, joined by stone bridges, with fire bowls to light.
+// The floors of the depths: level platforms of obsidian over lava, each a storey below the last, with fire bowls to light.
 import { placeBowls } from '../bowls/placing.js';
-import { isBossFloor } from '../world/boss-floors.js';
 import { dungeonWorld } from '../world/dungeon.js';
 import { DEPTHS } from '../world/looks.js';
+import { hangRims, layChains } from './chains.js';
+import { joinPits } from './landing.js';
 import { layRims } from './rims.js';
-
-const CELL = 42; // metres from room to room: far enough that what you fall into beside one platform never touches the next
+import { staircase } from './staircase.js';
 
 /** Nothing grows down here, and nothing hangs on a rim this low. @param {number} floor @returns {import('../../types/world').World} */
 export function depthsWorld(floor) {
-  const plan = dungeonWorld(floor, { cell: CELL, isOpen: true });
+  const plan = dungeonWorld(floor, { layout: staircase() });
+  const rims = layRims(plan.D);
+  const chains = layChains(plan.D.rooms, rims);
   const world = {
     ...plan,
     ...DEPTHS,
+    PITS: joinPits(plan),
     PILLARS: plan.PILLARS.map(column => ({ ...column, vine: false })),
     strips: [],
     muds: [],
     ices: [],
-    rims: layRims(plan.D, isBossFloor(floor) ? plan.D.exit : null), // a boss can't be dropped into the lava
+    chains,
+    rims: hangRims(rims, chains),
   };
   return { ...world, bowls: placeBowls(world) };
 }

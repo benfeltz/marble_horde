@@ -1,7 +1,7 @@
 // How a gem or a coin moves: thrown up, bouncing, then flying to you once you are close.
 import { skill } from '../skills/levels.js';
 import { rnd } from '../util.js';
-import { isFloor, nearPit } from '../world/level.js';
+import { isFloor, isUpLedge, nearPit } from '../world/level.js';
 import { GRAVITY } from '../world/physics.js';
 
 /** @typedef {import('../../types/pickups').Loose} Loose */
@@ -54,7 +54,7 @@ function bounce(b, dt, groundY) {
   b.vy -= GRAVITY * dt;
   const nx = b.x + b.vx * dt;
   const nz = b.z + b.vz * dt;
-  if (isFloor(nx, nz) && !nearPit(nx, nz, 0.3)) {
+  if (isFloor(nx, nz) && !nearPit(nx, nz, 0.3) && !isUpLedge(b, nx, nz, b.y)) {
     b.x = nx;
     b.z = nz;
   } else {

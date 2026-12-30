@@ -109,6 +109,7 @@ const looking = {
   get water() { return scenery.water.meshes; },
   get sea() { return scenery.sea.meshes; },
   get rimArt() { return scenery.rim.mesh; },
+  get chainArt() { return scenery.chains.meshes; },
   get fittings() { return scenery.fittings.mesh; },
   get lightAt() { return scenery.lightRound({ x: 900, z: 900 }); }, // without the marble's own
   get bats() { return scenery.bats.mesh; },

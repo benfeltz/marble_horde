@@ -1,6 +1,6 @@
 // What your skills do on every step, in the order they act. Collapse, which counts gems, is here too; those that act on a smash or a jump are where that happens.
 import { all } from '../enemies/roster.js';
-import { isFloor } from '../world/level.js';
+import { isFloor, isUpLedge } from '../world/level.js';
 import { isBurning, resetFires, resetLoop, stepFires } from './fires.js';
 import { resetLevels, skill } from './levels.js';
 import { resetMinis, stepMinis } from './minis.js';
@@ -69,9 +69,8 @@ function undertow(dt, game) {
     const aside = -dx * b + dz * a;
     if (ahead <= 0 || ahead >= reach || Math.abs(aside) >= 2.5 + skill.drag || Math.abs(aside) <= 0.3) continue;
     const step = -Math.sign(aside) * 7 * skill.drag * dt;
-    if (!isFloor(e.x - b * step, e.z + a * step)) continue;
-    e.x -= b * step;
-    e.z += a * step;
+    const [x, z] = [e.x - b * step, e.z + a * step];
+    if (isFloor(x, z) && !isUpLedge(e, x, z, e.y)) [e.x, e.z] = [x, z];
   }
 }
 

@@ -1,5 +1,5 @@
 // One step for every enemy: walk, push apart, meet the edges, then meet the marble.
-import { ground, inCol, inPit, isFloor, hasRooms, roomAt } from '../world/level.js';
+import { ground, inCol, inPit, isFloor, isOverLava, isUpLedge, hasRooms, roomAt } from '../world/level.js';
 import { DRIFT, waterAt } from '../sewers/water.js';
 import { iceAt, mudAt, strike, vineAt } from '../world/surfaces.js';
 import { stepBoss } from './boss/boss.js';
@@ -17,6 +17,7 @@ import * as roster from './roster.js';
 /** The way to the marble, and how far. @typedef {{dx: number, dz: number, d: number}} Way */
 /** Where it is heading, metres a second, not counting the push it slides from (`kx`, `kz`). @typedef {{mx: number, mz: number, v: number}} Walk */
 
+const FALLS = 16; // metres a second
 const APPEAR = 0.35; // seconds before a new one does anything
 const DIRECT = 9; // metres: this near, it comes straight at you
 const EDGE = 0.8; // metres it keeps from a gap
@@ -145,8 +146,14 @@ function move(e, walk, way, dt, game) {
     e.mode = 2;
     return false;
   }
-  e.y = ground(e.x, e.z).h;
+  e.y = heightOf(e, dt);
   return true;
+}
+
+/** On the ground, or on its way down a ledge. @param {Enemy} e @param {number} dt */
+function heightOf(e, dt) {
+  const { h } = ground(e.x, e.z);
+  return isOverLava() ? Math.max(h, e.y - FALLS * dt) : h;
 }
 
 /** It never walks into a gap or off a broken rim by itself, but can be thrown in. A charging ram can be lured over a rim. @param {Enemy} e @param {Walk} walk */
@@ -163,9 +170,10 @@ function slide(e, { mx, mz }, dt) {
   const x = e.x + (mx + e.kx) * dt;
   const z = e.z + (mz + e.kz) * dt;
   let stopped = false;
-  if (isFloor(x + Math.sign(x - e.x) * 0.5, e.z)) e.x = x;
+  const isOpen = (atX, atZ) => isFloor(atX, atZ) && !isUpLedge(e, atX, atZ, e.y);
+  if (isOpen(x + Math.sign(x - e.x) * 0.5, e.z)) e.x = x;
   else stopped = true;
-  if (isFloor(e.x, z + Math.sign(z - e.z) * 0.5)) e.z = z;
+  if (isOpen(e.x, z + Math.sign(z - e.z) * 0.5)) e.z = z;
   else stopped = true;
   return stopped;
 }

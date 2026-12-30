@@ -4,7 +4,7 @@ import { depthsWorld } from '../depths/platforms.js';
 import { digSewers } from '../sewers/placing.js';
 import * as race from '../downhill/race.js';
 import { resetPaths, stepPaths } from '../enemies/paths.js';
-import { deepestSideRoom, fillFloor } from '../enemies/placing.js';
+import { deepestSideRoom, fillFloor, hasBoss } from '../enemies/placing.js';
 import * as roster from '../enemies/roster.js';
 import * as steering from '../input/steering.js';
 import { isWanted } from '../lesson/layout.js';
@@ -30,6 +30,7 @@ import * as level from '../world/level.js';
 import { spawnBoss } from './bosses.js';
 import { tuning } from '../tuning.js';
 import { monsterLevel, newEnemy } from './game.js';
+import { isNearEnd, prepareLastDuel } from './last-duel.js';
 import { clearAttacks, lookAtStart, putDown } from './place.js';
 import { refreshBoard } from './report.js';
 import { assets, enterLevel, lesson, scenery } from './stage.js';
@@ -100,6 +101,7 @@ export function descend() {
   teach();
   lookAtStart();
   fill();
+  if (isNearEnd()) prepareLastDuel();
   say('Floor ' + run.floor, 1.4);
   refreshBoard();
 }
@@ -113,7 +115,7 @@ export function openExit() {
 
 /** On boss floors the relic in the chest opens the hole. @param {Room} room */
 function exitCleared(room) {
-  if (!isBossFloor(run.floor)) return openExit();
+  if (!hasBoss(run.floor)) return openExit();
   chests.addChest(room, true, marble);
   say('Take the chest', 1.8);
   sfx('pickup', 0.5, 0.8) || thump(330, 0.35, 0.5);

@@ -16,8 +16,8 @@ import { overFloor } from './over-floor.js';
 
 /** @typedef {import('../../types/run').Marble} Marble */
 /**
- * `fellThrough`: it fell all the way into a hole. `lost`: it is outside the level. `landedHard`, `flickedAway`: from vines, in time. `readyDouble`: the next hit counts twice. `rimHit`: that piece of rim cracked or broke off.
- * @typedef {{fellThrough: (pit: any) => void, lost: () => void, landedHard: () => void, flickedAway: () => void, readyDouble: () => void, rimHit: (i: number, end: 'cracked' | 'broke') => void}} Doing
+ * `fellThrough`: it fell all the way into a hole. `lost`: it is outside the level. `landedHard`: with how it moved before the slope changed that. `flickedAway`: from vines, in time. `readyDouble`: the next hit counts twice. `rimHit`: that piece of rim cracked or broke off.
+ * @typedef {{fellThrough: (pit: any) => void, lost: () => void, landedHard: (before: {vx: number, vy: number, vz: number}) => void, flickedAway: () => void, readyDouble: () => void, rimHit: (i: number, end: 'cracked' | 'broke') => void}} Doing
  */
 /** Metres a second, and what they change by; `turn` is how well it keeps speed in a turn, `boost` times top speed, `smash` is how fast smashing takes. @typedef {{top: number, accel: number, turn: number, boost: number, smash: number}} Settings */
 /**
@@ -151,6 +151,7 @@ function land(M, { radius, feel, doing }) {
   const [nx, ny, nz] = [-g.gx * l, l, -g.gz * l];
   const into = M.vx * nx + M.vy * ny + M.vz * nz;
   if (into < 0) {
+    const { vx, vy, vz } = M;
     const isHard = into < -HARD;
     const b = isHard ? 1.25 : 1;
     M.vx -= b * into * nx;
@@ -158,7 +159,7 @@ function land(M, { radius, feel, doing }) {
     M.vz -= b * into * nz;
     if (isHard) {
       feel.landingDust({ x: M.x, y: h - radius + 0.25, z: M.z });
-      doing.landedHard();
+      doing.landedHard({ vx, vy, vz });
       feel.landingThud();
     }
   }

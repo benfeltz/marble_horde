@@ -1,5 +1,6 @@
 // The spider: leaps to a mark a little ahead of you, and is tired where it lands.
 import { clamp, rnd } from '../../util.js';
+import { isUpLedge } from '../../world/level.js';
 import * as attacks from '../attacks/attacks.js';
 import { aimAhead, orbit, quit } from './shared.js';
 
@@ -17,8 +18,9 @@ export function think(e, look) {
   if (e.st === 'crouch') {
     e.face = Math.atan2(e.x1 - e.x, e.z1 - e.z);
     if (e.tm <= 0) {
-      Object.assign(e, { st: 'leap', tm: LEAP.air, x0: e.x, z0: e.z, gone: true });
-      game.effect('leap');
+      const isShovedOff = isUpLedge(e, e.x1, e.z1, e.y); // down a ledge, away from its mark
+      if (isShovedOff) quit(e);
+      else spring(e, game);
     }
     return 0;
   }
@@ -36,6 +38,12 @@ export function think(e, look) {
   }
   if (spotted) orbit(dir, d, [5, 10], Math.sign(Math.sin(game.time() * 0.8 + e.ph)));
   return speed;
+}
+
+/** @param {Enemy} e @param {Game} game */
+function spring(e, game) {
+  Object.assign(e, { st: 'leap', tm: LEAP.air, x0: e.x, z0: e.z, gone: true });
+  game.effect('leap');
 }
 
 /** @param {Enemy} e @param {Game} game */

@@ -1,5 +1,6 @@
 // How enemies in other rooms find you: steps to the marble from every floor cell, worked out a few times a second.
-import { cellIndex, isFloor, isFloorCell, isGap, size } from '../world/level.js';
+import { cellIndex, corner, isFloor, isFloorCell, isGap, size } from '../world/level.js';
+import { STOREY } from '../world/physics.js';
 
 const EVERY = 0.3; // seconds
 const UNKNOWN = -1;
@@ -24,6 +25,9 @@ export function stepPaths(dt, x, z) {
 /** Only the marble can cross a gap. @param {number} k @param {number} N */
 const isGapCell = (k, N) => isGap((k % N) - N / 2 + 0.5, Math.floor(k / N) - N / 2 + 0.5);
 
+/** @param {number} k @param {number} N */
+const heightOf = (k, N) => corner(k % N, Math.floor(k / N));
+
 function spreadFrom(start) {
   const N = size();
   if (steps.length !== N * N) {
@@ -38,6 +42,7 @@ function spreadFrom(start) {
     const k = queue[at];
     for (const n of [k + 1, k - 1, k + N, k - N]) {
       if (n < 0 || n >= N * N || !isFloorCell(n) || steps[n] !== UNKNOWN || isGapCell(n, N)) continue;
+      if (heightOf(k, N) - heightOf(n, N) > STOREY) continue; // a ledge: they only go down those
       steps[n] = steps[k] + 1;
       queue[end++] = n;
     }

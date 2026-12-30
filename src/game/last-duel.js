@@ -1,6 +1,5 @@
-// How a run is won: after the last downhill you drop onto the platform, beat the rival, and take the Heart of the Mountain.
+// How a run is won: through the last hatch you drop onto the platform, beat the rival, and take the Heart of the Mountain.
 import { HEART, bringHeart, heart, stepHeart } from '../duel/heart.js';
-import * as race from '../downhill/race.js';
 import * as roster from '../enemies/roster.js';
 import { HAS_ENDING } from '../flags.js';
 import * as boosting from '../marble/boost.js';
@@ -8,7 +7,7 @@ import { marble } from '../marble/marble.js';
 import { haptic } from '../native.js';
 import { relic } from '../pickups/relics.js';
 import { isLastFloor } from '../run/last.js';
-import { addHeart, countBoss, healAll, isCounted, run, winRun } from '../run/run.js';
+import { countBoss, healAll, isCounted, run, winRun } from '../run/run.js';
 import { rememberWin, save, wearItem } from '../save.js';
 import { dressBoard } from '../screen/board.js';
 import { say } from '../screen/message.js';
@@ -27,24 +26,21 @@ import { duelArt, ring } from './stage.js';
 const SKILLS = 5; // of the rival: you bring a whole run's worth
 const EXTRA = 2; // hearts it has more than you, for the same reason
 
-/** After this floor's boss comes the end. */
+/** The way down from this floor leads to the end. */
 export const isNearEnd = () => HAS_ENDING && run.mode === 'dungeon' && isLastFloor(run.floor);
 
-/** While you roll down the last downhill. */
+/** While you are on the last floor. */
 export function prepareLastDuel() {
   prepareDuel();
   duelArt.loadHeart();
 }
 
-/** @param {boolean} hasExtra the downhill won you a heart: one more than you had, since you get those back anyway */
-export function startLastDuel(hasExtra) {
-  race.resetRace();
+export function startLastDuel() {
   roster.clear();
   sweep();
   boosting.refill();
   healAll();
   const who = meetRival({ skills: SKILLS, hearts: run.max + EXTRA }, won);
-  if (hasExtra) addHeart();
   lookAtStart();
   dressBoard(false);
   refreshBoard();
