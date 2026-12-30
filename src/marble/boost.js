@@ -26,6 +26,9 @@ export function refill() {
   tank.full = 1;
 }
 
+/** Thrown by someone else's boost: what you hit next, you hit as hard. @param {number} time */
+export const carryHit = time => void (since = time);
+
 /** Smashed something worth `part` of a boost. True if that filled it. @param {number} part */
 export function fill(part) {
   if (isReady()) return false;

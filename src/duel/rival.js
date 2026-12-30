@@ -23,12 +23,13 @@ const DAZED = 0.8; // seconds after that
 const FASTEST = 32; // metres a second, whatever hit it
 const PACE = 0.8; // of your top speed while it circles you
 const CHARGE = 1.25; // of your top speed
+const CARRIES = 0.9; // seconds after your boost hits it: the rim it is thrown into breaks
 const HEAVY = { size: 1.12, mass: 1.4 };
 const BACK = { far: 6, up: 6 }; // metres: where it comes back after a fall
 
 const fresh = () => ({
   isHere: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, radius: 1, mass: 1,
-  hearts: HEARTS, most: HEARTS, worn: 0, safe: 0, shield: 0, falling: 0, flash: 0,
+  hearts: HEARTS, most: HEARTS, worn: 0, safe: 0, shield: 0, falling: 0, flash: 0, carries: 0,
   /** @type {Character | null} */ who: null, mind: brain.newMind(),
 }); // prettier-ignore
 const data = fresh();
@@ -85,6 +86,11 @@ export function shove(vx, vz) {
   data.vx += vx / data.mass;
   data.vz += vz / data.mass;
 }
+
+/** Your boost threw it. */
+export const carryBoost = () => void (data.carries = CARRIES);
+/** Whether what it hits now is hit by a boost: yours that threw it, or its own charge. */
+export const isBoosted = () => data.carries > 0 || data.mind.doing === 'charge';
 
 /** You and it, if you touch. Both are thrown. @param {Roller} you */
 export const meet = you => (data.falling ? null : clash(you, data));
@@ -156,11 +162,12 @@ export function stepRival(dt, { you, settings, time, isStill }, doing) {
   data.safe = Math.max(0, data.safe - dt);
   data.shield = Math.max(0, data.shield - dt);
   data.flash = Math.max(0, data.flash - dt);
+  data.carries = Math.max(0, data.carries - dt);
   if (data.falling) return fall(dt, you, doing.inLava);
   const { push, began } = isStill ? { push: { x: 0, z: 0 }, began: null } : brain.think(data.mind, data, you, dt);
   if (began) doing.began(began);
   roll(push, settings, dt);
-  const hit = strikeRim(data, time);
+  const hit = strikeRim(data, time, isBoosted);
   if (hit) doing.hitRim(hit);
   if (hit && hit.into > 9) brain.tire(data.mind, 0.9);
   if (isOver(data)) {

@@ -9,8 +9,8 @@ export interface Character { name: string; called: string; cls: string; skills: 
 /** What the rival is busy with. `left`: seconds until it does something else. `side`: which way round it circles, 1 or -1. `ax`, `az`: where it charges, length 1. Tired, it still minds the edge; dazed, it doesn't. */
 export interface Mind { doing: 'stalk' | 'aim' | 'charge' | 'tired' | 'dazed'; left: number; side: number; ax: number; az: number }
 
-/** A stretch of the stone rim. `strength`: hits it still takes, 0 is a gap. `fell`: when it broke, on the duel's clock. */
-export interface Piece { strength: number; fell: number }
+/** A stretch of the stone rim. `isGone`: there is a gap. `fell`: when it broke, on the duel's clock. */
+export interface Piece { isGone: boolean; fell: number }
 
-/** One of the four chains. `angle`: where it holds the platform, radians. */
+/** One of the four chains. `angle`: where it holds the platform, radians. `strength`: boosts it still takes. `fell`: as above. */
 export interface Chain { angle: number; strength: number; fell: number }

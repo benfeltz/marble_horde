@@ -169,6 +169,7 @@ const youNow = () => ({ ...marble, radius: radiusNow(), mass: 1 + 0.25 * skill.h
 function meet() {
   if (marble.fall) return;
   const you = youNow();
+  const isCharge = rivals.isBoosted(); // before the hit ends it
   const hit = rivals.meet(you);
   const { x, z, vx, vz } = you;
   Object.assign(marble, { x, z, vx, vz });
@@ -179,11 +180,14 @@ function meet() {
   sfx('wall', Math.min(0.9, hit.closing * 0.05), 0.7) || thump(120, 0.4, 0.15);
   const at = { x: marble.x + nx * radiusNow(), y: marble.y, z: marble.z + nz * radiusNow() };
   feel.chip(at, { nx: -nx, nz: -nz }, hit.closing);
+  const isBoost = boosting.spendHit(run.time);
   if (winner === 'a' && rivals.canBeHurt()) {
+    if (isBoost) rivals.carryBoost();
     rivals.shove(nx * THROWN.rival, nz * THROWN.rival);
     if (boosting.fill(CLEAN_HIT_FILLS)) feel.boostReady();
     if (rivals.takeHit()) rivalHurt(1);
   } else if (winner === 'b' && !ability.isShielded()) {
+    if (isCharge) boosting.carryHit(run.time);
     marble.vx -= nx * THROWN.you;
     marble.vz -= nz * THROWN.you;
     game.hurt();
@@ -198,7 +202,7 @@ function stepYou(dt) {
     return;
   }
   const you = youNow();
-  const hit = rim.strikeRim(you, run.time);
+  const hit = rim.strikeRim(you, run.time, () => boosting.spendHit(run.time));
   if (hit) {
     const { x, z, vx, vz } = you;
     Object.assign(marble, { x, z, vx, vz });

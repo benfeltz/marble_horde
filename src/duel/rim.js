@@ -1,13 +1,11 @@
-// The stone rim round the platform. It holds a marble until a piece breaks: then there is a gap, and nothing between you and the lava.
+// The stone rim round the platform. It holds a marble until a boost breaks a piece off: then there is a gap, and nothing between you and the lava.
 import { readOnly } from '../util.js';
 
 /** @typedef {import('../../types/duel').Roller} Roller */
 
 export const RADIUS = 16; // metres, to the inside of the rim
 export const PIECES = 20; // a multiple of four, so a chain hangs between two
-const STRENGTH = 2;
-const HARD = 6; // metres a second into it that cracks it
-const HARDEST = 12; // and that breaks it at once
+const HARD = 6; // metres a second straight into it: less is a graze, boost or not
 const GIVES_BACK = 0.7; // of the speed
 
 const TURN = Math.PI * 2;
@@ -20,7 +18,7 @@ let isHung = () => false;
 /** @param {(angle: number) => boolean} hung whether a chain holds it up there */
 export function resetRim(hung) {
   isHung = hung;
-  pieces = Array.from({ length: PIECES }, () => ({ strength: STRENGTH, fell: 0 }));
+  pieces = Array.from({ length: PIECES }, () => ({ isGone: false, fell: 0 }));
 }
 
 /** @param {number} x @param {number} z */
@@ -32,30 +30,20 @@ export const middleOf = i => ((i + 0.5) / PIECES) * TURN;
 
 export const views = () => pieces.map(readOnly);
 /** Whether there is nothing to stop you that way. @param {number} x @param {number} z */
-export const isGap = (x, z) => !(pieces[pieceAt(angleOf(x, z))]?.strength > 0);
+export const isGap = (x, z) => pieces[pieceAt(angleOf(x, z))]?.isGone !== false;
 
 /** @param {number} i @param {number} time */
 export function breakPiece(i, time) {
-  if (pieces[i].strength <= 0 && pieces[i].fell) return;
-  Object.assign(pieces[i], { strength: 0, fell: time });
-}
-
-/** @param {number} i @param {number} into @param {number} time */
-function wear(i, into, time) {
-  if (into < HARD) return 'held';
-  pieces[i].strength -= into >= HARDEST ? STRENGTH : 1;
-  if (pieces[i].strength > 0) return 'cracked';
-  breakPiece(i, time);
-  return 'broke';
+  if (!pieces[i].isGone) Object.assign(pieces[i], { isGone: true, fell: time });
 }
 
 /**
- * Keeps a marble in, unless there is a gap. Null if it touches nothing. `into`: how hard it hit.
+ * Keeps a marble in, unless there is a gap. Null if it touches nothing. `into`: how hard it hit. `isBoost`: it was hard, and a boost.
  * One that breaks a piece still bounces off, so you never fall by the hit that opens a gap.
- * @param {Roller} M @param {number} time
- * @returns {{into: number, angle: number, nx: number, nz: number, end: 'held' | 'cracked' | 'broke'} | null}
+ * @param {Roller} M @param {number} time @param {() => boolean} spendBoost whether this hit is a boost's; asked once, when it hits hard
+ * @returns {{into: number, angle: number, nx: number, nz: number, isBoost: boolean, end: 'held' | 'broke'} | null}
  */
-export function strikeRim(M, time) {
+export function strikeRim(M, time, spendBoost) {
   const far = Math.hypot(M.x, M.z);
   if (far + M.radius <= RADIUS || isGap(M.x, M.z)) return null;
   const [ox, oz] = [M.x / far, M.z / far];
@@ -66,7 +54,10 @@ export function strikeRim(M, time) {
   M.vx -= (1 + GIVES_BACK) * into * ox;
   M.vz -= (1 + GIVES_BACK) * into * oz;
   const angle = angleOf(ox, oz);
-  return { into, angle, nx: -ox, nz: -oz, end: isHung(angle) ? 'held' : wear(pieceAt(angle), into, time) };
+  const isBoost = into >= HARD && spendBoost();
+  const breaks = isBoost && !isHung(angle);
+  if (breaks) breakPiece(pieceAt(angle), time);
+  return { into, angle, nx: -ox, nz: -oz, isBoost, end: breaks ? 'broke' : 'held' };
 }
 
 /** Over the edge: most of it hangs over nothing. @param {{x: number, z: number}} at */

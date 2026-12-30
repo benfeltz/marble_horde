@@ -1,4 +1,4 @@
-// Draws the platform of the duel: the disc, the stone rim that cracks and falls, and the four chains. It leans exactly as the floor under you does.
+// Draws the platform of the duel: the disc, the stone rim that breaks and falls, and the four chains. It leans exactly as the floor under you does.
 import * as THREE from 'three';
 import * as chains from './chains.js';
 import { PIECES, RADIUS, views as rimPieces } from './rim.js';
@@ -37,7 +37,6 @@ export class PlatformArt {
   #group = new THREE.Group();
   #top;
   #whole = lambert(STONE);
-  #cracked = lambert('#5b4a6e', { emissive: '#c23a10', emissiveIntensity: 0.55 });
   /** @type {THREE.Mesh[]} */
   #rim;
   #links;
@@ -108,13 +107,11 @@ export class PlatformArt {
   }
 
   /** @param {THREE.Mesh} mesh @param {Readonly<import('../../types/duel').Piece>} piece @param {number} i @param {number} time */
-  #drawPiece(mesh, { strength, fell }, i, time) {
-    const isGone = strength <= 0;
+  #drawPiece(mesh, { isGone, fell }, i, time) {
     const since = isGone ? time - fell : 0;
     mesh.visible = since < FALLS;
-    mesh.material = strength > 1 ? this.#whole : this.#cracked;
     const middle = ((i + 0.5) / PIECES) * TURN;
-    const out = since * 2.5 + (strength === 1 ? 0.07 : 0);
+    const out = since * 2.5;
     mesh.position.set(Math.cos(middle) * out, -13 * since * since, Math.sin(middle) * out);
     mesh.rotation.y = (-i / PIECES) * TURN;
   }
