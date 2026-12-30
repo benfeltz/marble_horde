@@ -28,6 +28,7 @@ with sync_playwright() as p:
             T(n+f': {what} clear',pg.evaluate(IN,['#sheetX','#sheetH','#sheet .gold','#slots button','#sheet section','#sheetB']),lambda v:v==[]);pg.click('#sheetX')
         pg.evaluate("()=>{const P=proto;P.setMode('dungeon');P.begin();for(let i=0;i<20;i++){P.update(1/60);P.render()}}");pg.wait_for_timeout(100)
         pg.screenshot(path=f'shots/inset-{k}-play.png');T(n+': pause, map and score clear',pg.evaluate(IN,['#pause','#map','#info']),lambda v:v==[])
+        pg.evaluate("()=>{document.querySelector('#bossN').textContent='Splitting Raging Bull of Thunder';document.querySelector('#boss').hidden=false}");T(n+': boss card clear',pg.evaluate(IN,['#boss']),lambda v:v==[])
         T(n+': no page errors',er,lambda v:v==[]);c.close()
     b.close()
 print('bad',bad);sys.exit(1 if bad else 0)

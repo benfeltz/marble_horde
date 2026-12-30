@@ -110,19 +110,33 @@ const heartsOnCard = () =>
     left ? left / 100 : kind === 'off' ? 0 : 1,
   );
 
+const card = (boss, isOpen = false) => showBoss(boss, [{ health: boss.hp, isOpen }]);
+
+test('the halves of a boss that split share a card: all their hearts, and gold when either is open', () => {
+  const half = /** @type {any} */ ({ b: { move: 'hop', attack: 'fire', weak: 'back', twist: 'split' }, mhp: 6, half: true, seen: true }); // prettier-ignore
+  const at = (...alive) => {
+    showBoss(half, alive.map(([health, isOpen]) => ({ health, isOpen }))); // prettier-ignore
+    return [heartsOnCard().reduce((a, b) => a + b, 0), heartsOnCard().length, $('boss').classList.has('open')];
+  };
+  assert.deepEqual(at([6, false], [6, false]), [4, 4, false]);
+  assert.deepEqual(at([3, false], [6, true]), [3, 4, true]);
+  assert.deepEqual(at([6, false]), [2, 4, false], 'one of them is down');
+  assert.deepEqual(at(), [0, 4, false]);
+});
+
 test("a boss's card waits until it has seen you, and its hearts empty bit by bit", () => {
   const boss = /** @type {any} */ ({ b: { move: 'charge', attack: 'rings', weak: 'back', twist: 'split' }, hp: 21, mhp: 21 }); // prettier-ignore
-  showBoss(boss, false);
+  card(boss);
   assert.equal($('boss').hidden, true);
   boss.seen = true;
-  showBoss(boss, false);
+  card(boss);
   assert.equal($('boss').hidden, false);
   assert.deepEqual(heartsOnCard(), [1, 1, 1, 1, 1]);
-  showBoss({ ...boss, hp: 10.5 }, false);
+  card({ ...boss, hp: 10.5 });
   assert.deepEqual(heartsOnCard(), [1, 1, 0.5, 0, 0]);
-  showBoss({ ...boss, hp: 0.01 }, false);
+  card({ ...boss, hp: 0.01 });
   assert.ok(heartsOnCard()[0] > 0, 'never empty while it stands');
-  showBoss({ ...boss, hp: 90, mhp: 90 }, false);
+  card({ ...boss, hp: 90, mhp: 90 });
   assert.equal(heartsOnCard().length, 8, 'a tougher one has more');
   hideCard();
   assert.equal($('boss').hidden, true);
@@ -131,9 +145,9 @@ test("a boss's card waits until it has seen you, and its hearts empty bit by bit
 test('a card turns gold when a hit would hurt, with no hint in words, and a rival never does', () => {
   const boss = /** @type {any} */ ({ b: { move: 'hop', attack: 'fire', weak: 'thick', twist: 'rage' }, hp: 21, mhp: 21, seen: true }); // prettier-ignore
   const isGold = () => $('boss').classList.has('open');
-  showBoss(boss, false);
+  card(boss);
   assert.deepEqual([isGold(), $('bossW').textContent], [false, '']);
-  showBoss(boss, true);
+  card(boss, true);
   assert.ok(isGold());
   const who = /** @type {any} */ ({ name: 'Vesk the Heavy', cls: 'mage', skills: ['heavy'] });
   showRival({ who, hearts: 2, most: 3 });
