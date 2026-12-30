@@ -30,14 +30,16 @@ function show({ name, hearts, most, can = '', isRival = false, isOpen = false })
   $('bossW').textContent = can;
 }
 
-/** Tougher ones have more, half of one that split has few. Each is worth about as much. @param {number} health when whole */
+/** Tougher ones have more, but not in step with their health: it has to fit the card. @param {number} health when whole */
 const heartsFor = health => clamp(Math.round(health / 12) + 3, 3, 8);
 
-/** Once it has seen you. @param {import('../../types/enemies').Enemy} boss @param {boolean} isOpen */
-export function showBoss(boss, isOpen) {
+/** Once it has seen you. The two halves of one that split share a card. @param {import('../../types/enemies').Boss} boss @param {{health: number, isOpen: boolean}[]} alive it, or its halves */
+export function showBoss(boss, alive) {
   if (!boss.seen) return hideCard();
-  const most = heartsFor(boss.mhp);
-  show({ name: bossName(boss.b), hearts: clamp(boss.hp / boss.mhp, 0, 1) * most, most, isOpen });
+  const whole = boss.half ? 2 * boss.mhp : boss.mhp;
+  const most = heartsFor(whole);
+  const left = alive.reduce((sum, { health }) => sum + Math.max(0, health), 0);
+  show({ name: bossName(boss.b), hearts: clamp(left / whole, 0, 1) * most, most, isOpen: alive.some(b => b.isOpen) });
 }
 
 /** @param {{who: Readonly<import('../../types/duel').Character>, hearts: number, most: number}} rival */

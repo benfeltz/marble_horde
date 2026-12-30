@@ -8,7 +8,7 @@ import { HIT, ICE } from '../tints.js';
 import { TRAITS } from './traits.js';
 
 /** @typedef {import('../../../types/enemies').Boss} Boss */
-/** This frame: seconds of game time, seconds since the last picture, and whether everything is frozen. `isOpen`: whether a hit would hurt it now. @typedef {{time: number, dt: number, frozen: boolean, facing: THREE.Quaternion, isOpen: (e: Boss) => boolean}} Now */
+/** This frame: seconds of game time, seconds since the last picture, and whether everything is frozen. `isOpen`: whether a hit would hurt it now. @typedef {{time: number, dt: number, frozen: boolean, facing: THREE.Quaternion, calm?: boolean, isOpen: (e: Boss) => boolean}} Now */
 /** `frame` of the sheet, metres `up`, radians it leans or rolls by, `flip`: -1 mirrors it, `side`: 1 or -1 when seen from the side. @typedef {{frame: number, up: number, turn: number, flip: number, view: number, side: number}} Pose */
 
 /** Per move: a row in the sheet. `top` of the head for each frame, how far forward the `head` is from the side, height and width of the `neck`, all in body heights. */
@@ -179,7 +179,8 @@ export class BossArt {
     middle.set(e.x, e.y + pose.up, e.z).addScaledVector(up, h / 2);
     const [tint, amount] = tintOf(e, now);
     const cell = pose.view + 4 * pose.frame;
-    if (now.isOpen(e)) this.#edge([cell, row], [w * pose.flip, h], pose.turn, { tall, time, facing });
+    if (now.isOpen(e))
+      this.#edge([cell, row], [w * pose.flip, h], pose.turn, { tall, time: now.calm ? 0 : time, facing });
     this.sheet.pin(cell, row, middle, w * pose.flip, h, facing, pose.turn, tint, amount);
     this.#dress(e, pose, now, { tall, squash, mid: h / 2 / tall });
     if (dome) this.#shield(e, dome, tall, time);

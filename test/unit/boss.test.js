@@ -211,3 +211,14 @@ test('it has a golden edge exactly when a hit would hurt, for every weakness', (
         }
   assert.ok(seen.open > 10 && seen.shut > 10, JSON.stringify(seen));
 });
+
+test('no golden edge while it leaps over you, where you roll under it', () => {
+  const e = boss({ move: 'hop', weak: 'shield' }, { shieldHp: 0 });
+  const open = () => isOpen(e, game.marble, true);
+  assert.equal(open(), true);
+  untilIn(e, 'leap');
+  fight(e, 0.4);
+  assert.deepEqual([e.st, open()], ['leap', false]);
+  untilIn(e, 'dizzy');
+  assert.equal(open(), true);
+});

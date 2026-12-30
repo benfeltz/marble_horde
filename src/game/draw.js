@@ -26,6 +26,7 @@ import { drawMap } from '../screen/map.js';
 import { howShaken } from '../screen/shake.js';
 import { musicFor, playMusic } from '../sound/play.js';
 import { isTuning, showSensor, tuning } from '../tuning.js';
+import * as level from '../world/level.js';
 import * as sling from '../world/sling.js';
 import * as duel from './duel.js';
 import { game } from './game.js';
@@ -99,17 +100,27 @@ function drawThings() {
   stage.chestArt.draw(time, isOnBoard());
   const frozen = powerups.isFrozen();
   const bosses = /** @type {any[]} */ (isOnBoard() ? enemies.filter(e => e.kind === 'boss') : []);
-  stage.bossArt.draw(bosses, { time, frozen, facing, isOpen: isOpenNow });
+  stage.bossArt.draw(bosses, { time, frozen, facing, isOpen: isOpenNow, calm: CALM });
   stage.hordeArt.draw(enemies, { time, frozen, marble, facing, light: scenery.lightRound(marble) });
 }
 
 /** Whether a hit from you would hurt that boss now. @param {any} boss */
 const isOpenNow = boss => isOpen(boss, marble, game.isFast());
 
+/** Elsewhere you want the map. */
+const isWithBoss = () => den.isInside() || level.roomAt(marble.x, marble.z) === run.boss.rm;
+
+/** One, or the halves of one that split. */
+const bossesAlive = () =>
+  roster
+    .all()
+    .filter(e => e.kind === 'boss' && !e.mode)
+    .map(boss => ({ health: boss.hp, isOpen: isOpenNow(boss) }));
+
 function drawFoe() {
   if (!isOnBoard()) hideCard();
   else if (duel.isFighting()) showRival(duel.rivalNow());
-  else if (run.boss) showBoss(run.boss, isOpenNow(run.boss));
+  else if (run.boss && isWithBoss()) showBoss(/** @type {any} */ (run.boss), bossesAlive());
   else hideCard();
 }
 

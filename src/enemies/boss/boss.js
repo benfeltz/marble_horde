@@ -21,6 +21,7 @@ const LEAP = { height: 7, reach: 3.4 };
 const BLINK_REACH = 3;
 const PULL = { reach: 5, from: 17, force: 17, time: 1.9 };
 const MOST_HELPERS = 9;
+const OVERHEAD = 1; // metres up: you roll under it
 
 /* ---------- Making one ---------- */
 
@@ -47,8 +48,8 @@ function shareOf(e, { x, z }, isFast) {
   return hitShare(e.b.weak, { angle, dizzy: e.st === 'dizzy', fast: isFast });
 }
 
-/** Whether a hit from you would hurt it now, which is when it has a golden edge. @param {Boss} e @param {{x: number, z: number}} you @param {boolean} isFast near your top speed */
-export const isOpen = (e, you, isFast) => !e.mode && !e.gone && shareOf(e, you, isFast) >= 1;
+/** Whether you could hurt it now by rolling into it, which is when it has a golden edge. @param {Boss} e @param {{x: number, z: number}} you @param {boolean} isFast near your top speed */
+export const isOpen = (e, you, isFast) => !e.mode && !e.gone && !(e.yo > OVERHEAD) && shareOf(e, you, isFast) >= 1;
 
 /** How much of a hit gets through. 0: the shield took it, and has one less left. @param {Boss} e */
 export function takeHit(e, you, isFast) {
