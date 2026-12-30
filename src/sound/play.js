@@ -37,11 +37,13 @@ const PARTS = Object.freeze({
   sewers: 'music.sewers',
   depths: 'music.depths',
 });
-/** By the picture under the floor, for a run without parts. */
+/** By the picture under the floor, where there are no parts: a player's run, or a test room. */
 const PLACES = {
   'back.crystal': 'music.crystal',
   'back.forge': 'music.forge',
   'back.ruins': 'music.ruins',
+  'back.mine': 'music.mines',
+  'back.sewers': 'music.sewers',
 };
 
 /** Which music fits, or null for silence. `isDuel`: against your rival. `isFight`: a boss, a race against the clock or the arena. `part`: of the run, if it has any. `view`: the picture under the floor. @param {{isOver: boolean, isPlaying: boolean, isDuel?: boolean, isFight: boolean, part?: keyof typeof PARTS, view: string}} now @returns {string | null} */

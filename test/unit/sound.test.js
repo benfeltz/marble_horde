@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { trackFeel } from '../../src/downhill/feel.js';
 import { connectSound, forTests, musicFor, playMusic, setSound, sfx, thump } from '../../src/sound/play.js';
+import { pictureFor } from '../../src/scenery/backdrop.js';
 import { enemyFeel } from '../../src/enemies/feel.js';
 import { abilityFeel } from '../../src/classes/feel.js';
 
@@ -22,6 +23,12 @@ test('every part of a run has its own music, a boss there the same as anywhere, 
   assert.equal(musicFor({ ...now, part: 'mine', isFight: true }), 'music.boss');
   assert.equal(musicFor({ ...now, isDuel: true }), 'music.duel');
   assert.equal(musicFor({ ...now, isDuel: true, isPlaying: false }), 'music.menu');
+});
+
+test('without parts every view below a floor has music, or a test room would be silent', () => {
+  const now = { isOver: false, isPlaying: true, isFight: false };
+  const stones = ['', 'floor.flagstone', 'floor.mossy', 'floor.planks', 'floor.slabs'];
+  for (const stone of stones) assert.ok(musicFor({ ...now, view: pictureFor(stone) }), stone);
 });
 
 test('an unknown place is silent, and an ended run is even before you stop playing', () => {

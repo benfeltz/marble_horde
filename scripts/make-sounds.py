@@ -4,7 +4,8 @@
     python3 scripts/make-sounds.py music in.mp3 assets/sounds/music-crystal.m4a BPM
 
 Effects start on their first loud moment (so they feel instant), fade out and share one loudness.
-Music becomes a loop of whole phrases of four bars whose end fades into its beginning. BPM is what you asked for: it measures the real one. It prints the loop length for the manifest: the file has a
+Music becomes a loop of whole phrases of four bars whose end fades into its beginning. BPM is what you asked for: it measures the real one,
+up to a tenth off. A loop has 24 bars at most. It prints the loop length for the manifest: the file has a
 little extra at both ends because players add silence around .m4a audio, so the game loops from 0.1 s to 0.1 s + length.
 """
 import subprocess
@@ -27,10 +28,12 @@ else:
     def fits(bpm): return sum(np.corrcoef(beats[:-lag], beats[lag:])[0, 1] for lag in (round(240 / bpm / 4 * fps * k) for k in (1, 2, 4, 8, 16)))
     asked = float(sys.argv[4]); bpm = max(np.arange(asked * .9, asked * 1.1, .05), key=fits)
     bands = np.stack([spec[:, p:q].mean(1) for p, q in ((1, 6), (6, 14), (14, 30), (30, 70), (70, 160), (160, 400))], 1); bands -= bands.mean(0); found = []
-    for bars in (12, 16, 20, 24):  # where it sounds most like its start, a longer loop if that is nearly as good
+    for bars in (4, 8, 12, 16, 20, 24):  # where it sounds most like its start, a longer loop if that is nearly as good
         for nudge in range(-9, 10):
             k = round(bars * 240 / bpm * fps) + nudge; m = min(int(6 * fps), len(bands) - k)
             if m > fps: found.append((np.corrcoef(bands[:m].ravel(), bands[k:k + m].ravel())[0, 1], k * hop, bars))
+    if not found: sys.exit(f'{src} is too short: it needs four bars and a second more')
+    found = [f for f in found if f[2] > 8] or found  # short loops only if there is nothing longer
     top = max(found)[0]; best = max((f for f in found if f[0] > top - .12), key=lambda f: (f[2], f[0]))
     c, L, bars = best; x = min(x, len(a) - L); t = np.linspace(0, np.pi / 2, x)[:, None]; loop = a[:L].copy(); loop[:x] = a[:x] * np.sin(t) + a[L:L + x] * np.cos(t)
     p = int(.1 * SR); full = np.concatenate([loop[-p:], loop, loop[:int(.4 * SR)]]); full *= .13 / np.sqrt((full ** 2).mean()); full = np.tanh(full)
