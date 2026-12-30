@@ -29,7 +29,7 @@ import { mineWorld } from '../world/mine.js';
 import * as level from '../world/level.js';
 import { spawnBoss } from './bosses.js';
 import { tuning } from '../tuning.js';
-import { newEnemy } from './game.js';
+import { monsterLevel, newEnemy } from './game.js';
 import { clearAttacks, lookAtStart, putDown } from './place.js';
 import { refreshBoard } from './report.js';
 import { assets, enterLevel, lesson, scenery } from './stage.js';
@@ -49,13 +49,14 @@ function teach() {
 }
 
 function fill() {
-  fillFloor(run.floor, {
+  const hands = {
     boss: room => void spawnBoss(room),
     enemy(x, z, room, more) {
       newEnemy({ x, z, rm: room.id, ...more });
       level.enemyJoined(room.id);
     },
-  });
+  };
+  fillFloor(run.floor, hands, monsterLevel());
   const side = deepestSideRoom();
   if (side) chests.addChest(side, false, marble);
 }

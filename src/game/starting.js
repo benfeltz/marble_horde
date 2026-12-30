@@ -25,7 +25,7 @@ import { startDaily } from './downhill.js';
 import { readyForDuel, resetDuel, startDuel } from './duel.js';
 import { stopWaiting } from './ending.js';
 import { descend } from './floors.js';
-import { skipTo } from './head-start.js';
+import { startAsTuned } from './head-start.js';
 import { clearAttacks } from './place.js';
 import { refreshBoard } from './report.js';
 import { ring } from './stage.js';
@@ -60,7 +60,7 @@ function stayAwake() {
 
 function startDungeon() {
   if (DEBUG) planBiomes(tuning); // players don't get the biomes until they are finished
-  if (tuning.floor > 1) skipTo(tuning.floor);
+  startAsTuned();
   descend();
 }
 
