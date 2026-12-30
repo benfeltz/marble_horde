@@ -5,7 +5,7 @@ import { BONE, HORN, SHARD, SKULL, STONE, SPARK as STALK } from '../../bits.js';
 const NEAR = 20; // metres
 const DUSTY = new THREE.Color('#e8d3b0');
 /** How much dust, for a body that isn't an imp's: slimes are nothing else. */
-const WISPS = { bones: 3, slime: 12 };
+const WISPS = { bones: 3, skull: 3, slime: 12 };
 const STRAW = new THREE.Color('#e3b95a');
 
 /** @typedef {import('../../../types/enemies').Enemy} Enemy */
@@ -36,6 +36,7 @@ function bodyPieces(bits, e, { x, y, z }, { dx, dz, force }, isClose) {
   if (e.body === 'slime') return;
   if (e.body === 'bones')
     return bits.chunks([BONE, BONE, SKULL], isClose ? 6 * size : 3, x, y, z, dx, dz, force, 0.72 * size);
+  if (e.body === 'skull') return bits.chunks([BONE], isClose ? 4 : 2, x, y, z, dx, dz, force, 0.55);
   if (e.body === 'miner') return bits.chunks([STONE], isClose ? 4 * size : 2, x, y, z, dx, dz, force, 0.6 * size);
   const isGrunt = e.kind === 'grunt';
   bits.chunks([HORN], isGrunt && isClose ? 2 : 0, x, y, z, dx, dz, force, 0.6 * size, isGrunt ? null : e.c);

@@ -1,9 +1,10 @@
 // Where enemies stand when a floor is new, and where the arena mode lets the next one in. The order of the random draws matters to the recorded runs.
 import { rnd } from '../util.js';
 import { isBossFloor } from '../world/boss-floors.js';
-import { exitRoom, inPit, isOverLava, nearPit, rooms } from '../world/level.js';
+import { exitRoom, inPit, isFloor, isOverLava, nearPit, rooms } from '../world/level.js';
 import { waterAt } from '../sewers/water.js';
 import { companyOf } from './company.js';
+import { swarmsOf } from './homes.js';
 import { SPECIALS, livesAt, pickSpecials } from './kinds/index.js';
 import * as roster from './roster.js';
 
@@ -12,7 +13,7 @@ export const FULL = roster.MOST - 60;
 
 /** @typedef {import('../../types/world').Room} Room */
 /** @typedef {import('./homes.js').Home} Home */
-/** `enemy` puts one down, `boss` the boss of a room. @typedef {{enemy: (x: number, z: number, room: Room, more: {big?: boolean, kind?: string}) => void, boss: (room: Room) => void}} Hands */
+/** `enemy` puts one down, `boss` the boss of a room. @typedef {{enemy: (x: number, z: number, room: Room, more: {big?: boolean, kind?: string, skull?: boolean}) => void, boss: (room: Room) => void}} Hands */
 
 const isCrowded = (x, z) => nearPit(x, z, 1.2) || roster.all().some(e => Math.hypot(e.x - x, e.z - z) < 2.5);
 
@@ -55,6 +56,32 @@ function putCrowd(room, count, floor, enemy) {
   }
 }
 
+const SWARM = 1.7; // times as many as there would be in a crowd
+const NEST = 4; // metres: they wake up in a heap
+
+/** Skulls instead of the crowd, in heaps on both sides of the room. @param {Room} room @param {number} crowd how many of the crowd it would have @param {Hands['enemy']} enemy */
+function putSwarm(room, crowd, enemy) {
+  const count = Math.round(crowd * SWARM);
+  for (let i = 0, tries = 0; i < count && tries < 900 && roster.all().length < FULL; tries++) {
+    const side = i % 2 ? 1 : -1;
+    const x = room.cx + side * room.hx * 0.45 + rnd(-NEST, NEST);
+    const z = room.cz - side * room.hz * 0.45 + rnd(-NEST, NEST);
+    if (nearPit(x, z, 0.8) || !isFloor(x, z)) continue;
+    enemy(x, z, room, { skull: true });
+    i++;
+  }
+}
+
+/** The rooms that skulls have to themselves: never the last one. @param {Home | null} home @returns {Room[]} */
+function swarmRooms(home) {
+  if (!home || !swarmsOf(home)) return [];
+  const free = rooms().slice(1).filter(room => room !== exitRoom()); // prettier-ignore
+  const picked = [];
+  while (picked.length < swarmsOf(home) && free.length)
+    picked.push(...free.splice((Math.random() * free.length) | 0, 1));
+  return picked;
+}
+
 /** Those who live in this part of the run. @param {{floor: number, home: Home}} at @param {Room} room @param {Hands['enemy']} enemy */
 function putLocals(at, room, enemy) {
   for (const { kind, count } of companyOf(at)) putAbout(room, { kind, count, isWet: !!SPECIALS[kind]?.isWet }, enemy);
@@ -86,10 +113,15 @@ export const hasBoss = floor => isBossFloor(floor) && !isOverLava();
 /** Every room but the one you start in. Every third floor a boss has the exit room to itself. @param {number} floor @param {Hands} hands @param {{as?: number, home?: Home | null}} [who] `as`: which floor's enemies, `home`: the part of the run */
 export function fillFloor(floor, { enemy, boss }, { as = floor, home = null } = {}) {
   const [, ...others] = rooms();
+  const swarms = swarmRooms(home);
   for (const room of others) {
     const isExit = room === exitRoom();
     if (isExit && hasBoss(floor)) {
       boss(room);
+      continue;
+    }
+    if (swarms.includes(room)) {
+      putSwarm(room, crowdOf(isExit, as), enemy);
       continue;
     }
     if (home) putLocals({ floor: as, home }, room, enemy);

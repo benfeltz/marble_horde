@@ -20,6 +20,7 @@ const SHEETS = {
   horde: { id: 'sprite.horde', grid: [12, 6, MOST] },
   armoured: { id: 'sprite.armoured', grid: [12, 7, MOST] }, // the same rows in armour, then the turret; from floor 4 on
   miners: { id: 'sprite.miners', grid: [12, 4, MOST] }, // the crowd of the mines: ordinary, big, and both in armour
+  skulls: { id: 'sprite.skulls', grid: [12, 1, MOST] },
   shooters: { id: 'sprite.ranged', grid: [12, Object.keys(SHOOTERS).length, 120] },
   specials: { id: 'sprite.deep', grid: [12, 6, 90] },
   locals: { id: 'sprite.locals', grid: [12, 6, 90] }, // specials too, only in runs with parts
@@ -29,6 +30,7 @@ const SHEETS = {
 const ROWS = { imp: [0, 2], bones: [1, 3], slime: [4, 5] };
 /** Metres a miner is taller, for the candle on top. */
 const CANDLE = 0.35;
+const SKULL = 1.5; // metres, for one of size 1
 /** @typedef {keyof typeof SHEETS} SheetName */
 
 /** Which picture an enemy has, and how tall it is, metres for one of size 1. @param {Pick<Enemy, 'kind' | 'big' | 'body' | 'arm'>} e @returns {{name: SheetName, row: number, tall: number}} */
@@ -43,6 +45,7 @@ export function pictureOf(e) {
     return { name: 'shooters', row, tall: h };
   }
   const [size, tall] = e.big ? [1, 1.62] : [0, 1.75];
+  if (e.body === 'skull') return { name: 'skulls', row: 0, tall: SKULL };
   if (e.body === 'miner') return { name: 'miners', row: e.arm > 0 ? size + 2 : size, tall: tall + CANDLE };
   return { name: e.arm > 0 ? 'armoured' : 'horde', row: ROWS[e.body ?? 'imp'][size], tall };
 }
@@ -118,6 +121,7 @@ export class HordeArt {
     this.#load('locals');
     this.#load('armoured');
     this.#load('miners');
+    this.#load('skulls');
     if (enemies.some(e => e.look >= 0)) this.#load('crows');
     const dt = clamp(now.time - this.#last, 0, 0.1);
     this.#last = now.time;
@@ -144,8 +148,9 @@ export class HordeArt {
 
   /** @param {Enemy} e @param {Now & {dt: number}} now */
   #addEnemy(e, now) {
-    // until the miners have loaded they are skeletons, and until its armour has, one wears a cap
-    const like = e.body === 'miner' && !this.sheets.miners ? { ...e, body: /** @type {const} */ ('bones') } : e;
+    // until miners and skulls have loaded they are skeletons, and until its armour has, one wears a cap
+    const isMissing = (e.body === 'miner' && !this.sheets.miners) || (e.body === 'skull' && !this.sheets.skulls);
+    const like = isMissing ? { ...e, body: /** @type {const} */ ('bones') } : e;
     let picture = pictureOf(like);
     const hasCap = e.arm > 0 && !this.sheets[picture.name];
     if (hasCap) picture = pictureOf({ ...like, arm: 0 });

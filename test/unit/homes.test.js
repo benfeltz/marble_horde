@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { planWave } from '../../src/den/waves.js';
 import { companyOf, takesSpeed } from '../../src/enemies/company.js';
-import { bodiesOf, newestOf, othersOf } from '../../src/enemies/homes.js';
+import { loudnessOf } from '../../src/enemies/chatter.js';
+import { bodiesOf, newestOf, othersOf, swarmsOf } from '../../src/enemies/homes.js';
 import { SHOOTERS, SPECIALS, livesAt } from '../../src/enemies/kinds/index.js';
 import { addEnemy } from '../../src/enemies/newcomers.js';
 import { fillFloor } from '../../src/enemies/placing.js';
@@ -65,7 +66,8 @@ test('a floor is filled with who lives there', () => {
       }
       for (const kind of newestOf(home)) assert.ok(met.has(kind), `no ${kind} in the ${part}`);
       for (const { kind, body } of roster.all())
-        if (kind === 'grunt') assert.ok(bodiesOf(home).includes(body), `${body} in the ${part}`);
+        if (kind === 'grunt')
+          assert.ok(body === 'skull' ? swarmsOf(home) : bodiesOf(home).includes(body), `${body} in the ${part}`);
         else assert.ok(othersOf(home).includes(kind), `${kind} in the ${part}`);
     }
 });
@@ -89,4 +91,46 @@ test('no two places share a crowd', () => {
     bodiesOf(/** @type {any} */ ({ kind, nth: 3 })),
   );
   assert.equal(new Set(crowds).size, crowds.length);
+});
+
+test('skulls have a room to themselves: one on the second floor of the dungeon, two on the third, never the last', () => {
+  for (const [part, nth, wanted] of [
+    ['dungeon', 1, 0],
+    ['dungeon', 2, 1],
+    ['dungeon', 3, 2],
+    ['mine', 2, 0],
+  ])
+    // prettier-ignore
+    for (let n = 0; n < 8; n++) {
+      roster.clear();
+      const [floor, home] = [Number(nth), /** @type {any} */ (at(part, nth))];
+      level.enterWorld(dungeonWorld(floor));
+      const enemy = (x, z, { id }, more) => void addEnemy({ x, z, rm: id, ...more }, { depth: floor, floorOrWave: floor, home }); // prettier-ignore
+      fillFloor(floor, { enemy, boss() {} }, { home });
+      const roomsWith = isSkull => new Set(roster.all().filter(e => (e.body === 'skull') === isSkull).map(e => e.rm)); // prettier-ignore
+      const [skulls, others] = [roomsWith(true), roomsWith(false)];
+      assert.equal(skulls.size, wanted);
+      assert.ok(!skulls.has(level.exitRoom().id) && [...skulls].every(id => !others.has(id)));
+      for (const id of skulls) assert.ok(roster.all().filter(e => e.rm === id).length > 20);
+    }
+});
+
+test('a skull is small, quick and weak, and never armoured or an elite', () => {
+  level.enterWorld(dungeonWorld(9));
+  const [room] = level.rooms();
+  const make = skull => addEnemy({ x: room.cx, z: room.cz, rm: 0, skull, plain: true }, { depth: 9, floorOrWave: 9 });
+  const mean = (list, of) => list.reduce((sum, e) => sum + of(e), 0) / list.length;
+  const [skulls, others] = [true, false].map(isSkull => Array.from({ length: 60 }, () => make(isSkull)));
+  assert.ok(skulls.every(e => e.body === 'skull' && !e.arm && !e.el));
+  assert.ok(mean(skulls, e => e.sp) > 1.2 * mean(others, e => e.sp));
+  assert.ok(mean(skulls, e => e.s) < 0.8 * mean(others, e => e.s) && skulls[0].hp < others[0].hp);
+});
+
+test('you hear skulls that are awake and near, louder with more of them', () => {
+  const skull = more => /** @type {any} */ ({ body: 'skull', x: 4, z: 0, mode: 0, awake: true, stun: 0, ...more });
+  const you = { x: 0, z: 0 };
+  const loud = loudnessOf([skull()], you);
+  assert.ok(loud > 0 && loudnessOf([skull(), skull()], you) > loud && loudnessOf(Array(40).fill(skull()), you) === 1);
+  for (const more of [{ awake: false }, { mode: 1 }, { stun: 1 }, { x: 40 }, { body: 'bones' }])
+    assert.equal(loudnessOf([skull(more)], you), 0);
 });
