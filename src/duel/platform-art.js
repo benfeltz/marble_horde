@@ -108,13 +108,12 @@ export class PlatformArt {
   }
 
   /** @param {THREE.Mesh} mesh @param {Readonly<import('../../types/duel').Piece>} piece @param {number} i @param {number} time */
-  #drawPiece(mesh, { strength, fell }, i, time) {
-    const isGone = strength <= 0;
+  #drawPiece(mesh, { isCracked, isGone, fell }, i, time) {
     const since = isGone ? time - fell : 0;
     mesh.visible = since < FALLS;
-    mesh.material = strength > 1 ? this.#whole : this.#cracked;
+    mesh.material = isCracked || isGone ? this.#cracked : this.#whole;
     const middle = ((i + 0.5) / PIECES) * TURN;
-    const out = since * 2.5 + (strength === 1 ? 0.07 : 0);
+    const out = since * 2.5 + (isCracked && !isGone ? 0.07 : 0);
     mesh.position.set(Math.cos(middle) * out, -13 * since * since, Math.sin(middle) * out);
     mesh.rotation.y = (-i / PIECES) * TURN;
   }

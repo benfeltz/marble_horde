@@ -1,10 +1,9 @@
-// The four chains the platform hangs from. Break one and that corner drops: the rim there falls, and everything rolls towards the gap.
+// The four chains the platform hangs from. A boost cracks one, the next breaks it. Then that corner drops: the rim there falls, and everything rolls towards the gap.
 import { readOnly } from '../util.js';
 import { PIECES, breakPiece, pieceAt } from './rim.js';
 
 const COUNT = 4;
 const STRENGTH = 2;
-const HARD = 6; // metres a second into the rim beside it
 const WIDE = (Math.PI * 2) / PIECES; // radians either side of a chain that it holds up: one piece of the rim
 const DROP = 0.15; // how steep one missing chain makes it: metres down for each metre out
 const TIPS = 1.6; // how fast it tips over
@@ -36,12 +35,12 @@ function dropRim({ angle }, time) {
 
 /**
  * Something hit the rim at `angle`. Null if no chain is there, or it is the last one, which always holds.
- * @param {{angle: number, into: number}} hit @param {number} time
+ * @param {{angle: number, isBoost: boolean}} hit @param {number} time
  * @returns {{end: 'cracked' | 'broke'} | null}
  */
-export function strikeChain({ angle, into }, time) {
+export function strikeChain({ angle, isBoost }, time) {
   const chain = chainAt(angle);
-  if (!chain || into < HARD || (chain.strength === 1 && whole().length === 1)) return null;
+  if (!chain || !isBoost || (chain.strength === 1 && whole().length === 1)) return null;
   chain.strength--;
   if (chain.strength > 0) return { end: 'cracked' };
   chain.fell = time;

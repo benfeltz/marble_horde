@@ -9,6 +9,7 @@ import { duelWorld } from '../../src/duel/platform.js';
 import { dropSlam, resetPowers, stepPowers } from '../../src/duel/powers.js';
 import * as rim from '../../src/duel/rim.js';
 import * as rivals from '../../src/duel/rival.js';
+import * as boost from '../../src/marble/boost.js';
 import * as attacks from '../../src/enemies/attacks/attacks.js';
 import { UP } from '../../src/skills/table.js';
 import { seeded } from '../../src/util.js';
@@ -23,31 +24,44 @@ beforeEach(() => {
   rim.resetRim(chains.isHeld);
 });
 
+const [ROLLS, BOOSTS] = [false, true].map(isBoost => ({ smash: 5.5, spendBoost: () => isBoost }));
+
 test('the rim keeps a marble in, and gives some speed back', () => {
   const M = ball(rim.RADIUS, 0.5, 5);
-  const hit = rim.strikeRim(M, 1);
+  const hit = rim.strikeRim(M, 1, ROLLS);
   assert.equal(hit.end, 'held');
   assert.ok(M.vx < 0 && Math.hypot(M.x, M.z) <= rim.RADIUS - M.radius + 1e-9);
-  assert.equal(rim.strikeRim(ball(3, 0, 20), 1), null, 'nothing to hit in the middle');
+  assert.equal(rim.strikeRim(ball(3, 0, 20), 1, BOOSTS), null, 'nothing to hit in the middle');
 });
 
-test('between the chains two good hits open a gap, one very hard one does too, and only there', () => {
+test('between the chains two smashing hits or one boost open a gap, and only there', () => {
   const free = 11.3; // halfway between two chains, where x is z
-  const hit = speed => rim.strikeRim(ball(free, free - 0.5, speed, speed), 1).end;
-  assert.deepEqual([hit(5.5), hit(5.5)], ['cracked', 'broke']);
+  const hit = (speed, how, x = free) => rim.strikeRim(ball(x, free - 0.5, Math.sign(x) * speed, speed), 1, how).end;
+  assert.deepEqual([hit(3, ROLLS), hit(3, BOOSTS)], ['held', 'held'], 'a graze');
+  assert.deepEqual([hit(6, ROLLS), hit(6, ROLLS)], ['cracked', 'broke']);
   assert.equal(rim.isGap(free, free - 0.5), true);
   assert.equal(rim.isGap(-free, free), false);
-  assert.equal(rim.strikeRim(ball(free, free - 0.5, 8, 8), 1), null, 'nothing stops you there now');
-  assert.equal(rim.strikeRim(ball(-free, free, -10, 10), 1).end, 'broke');
-  assert.equal(rim.views().filter(p => p.strength <= 0).length, 2);
+  assert.equal(rim.strikeRim(ball(free, free - 0.5, 8, 8), 1, ROLLS), null, 'nothing stops you there now');
+  assert.equal(hit(8, BOOSTS, -free), 'broke');
+  assert.equal(rim.views().filter(p => p.isGone).length, 2);
 });
 
-test('the rim holds where a chain does; a broken chain drops its corner', () => {
-  assert.equal(rim.strikeRim(ball(rim.RADIUS, 0.5, 20), 1).end, 'held');
-  const hit = { angle: 0.05, into: 9 };
-  assert.equal(chains.strikeChain({ angle: 0.8, into: 9 }, 1), null, 'no chain there');
-  assert.equal(chains.strikeChain({ ...hit, into: 3 }, 1), null, 'too soft');
-  assert.deepEqual([chains.strikeChain(hit, 1).end, chains.strikeChain(hit, 1).end], ['cracked', 'broke']);
+test('your boost is not spent on nothing, or on a graze', () => {
+  let asked = 0;
+  const spend = { smash: 5.5, spendBoost: () => ++asked > 0 };
+  rim.strikeRim(ball(3, 0, 20), 1, spend);
+  rim.strikeRim(ball(rim.RADIUS, 0.5, 3), 1, spend);
+  assert.equal(asked, 0);
+  rim.strikeRim(ball(rim.RADIUS, 0.5, 20), 1, spend);
+  assert.equal(asked, 1);
+});
+
+test('the rim holds where a chain does; the second boost breaks the chain and drops its corner', () => {
+  const held = rim.strikeRim(ball(rim.RADIUS, 0.5, 20), 1, BOOSTS);
+  assert.deepEqual([held.end, held.isBoost], ['held', true]);
+  assert.equal(chains.strikeChain({ angle: 0.8, isBoost: true }, 1), null, 'no chain there');
+  assert.equal(chains.strikeChain({ ...held, isBoost: false }, 1), null, 'only a boost');
+  assert.deepEqual([chains.strikeChain(held, 1).end, chains.strikeChain(held, 1).end], ['cracked', 'broke']);
   assert.ok(rim.isGap(16, 0.1) && rim.isGap(16, -0.1));
   let lean = { x: 0, z: 0 };
   for (let i = 0; i < 300; i++) lean = chains.stepLean(1 / 60);
@@ -56,7 +70,7 @@ test('the rim holds where a chain does; a broken chain drops its corner', () => 
 });
 
 test('the last chain never breaks', () => {
-  for (let i = 0; i < 40; i++) chains.strikeChain({ angle: ((i % 4) * Math.PI) / 2, into: 9 }, 1);
+  for (let i = 0; i < 40; i++) chains.strikeChain({ angle: ((i % 4) * Math.PI) / 2, isBoost: true }, 1);
   assert.equal(chains.views().filter(c => c.strength > 0).length, 1);
 });
 
@@ -190,4 +204,31 @@ test('a champion is named for its best skill and wears the hat of its class', ()
   const who = newChampion('mage', { split: 2, twin: 1 }, []);
   assert.match(who.name, /^\w+ the Many$/);
   assert.deepEqual([who.hat, who.cls, describe(who)], ['mage', 'mage', 'Mage: Split, Double tap']);
+});
+
+test('its charge and your boost carry it through the rim, its own rolling only cracks it', () => {
+  const free = 11.3;
+  const settings = { top: 14, accel: 20, turn: 2, smash: 5.5 };
+  const doing = { began() {}, hitRim: hit => void ends.push(hit.end), wentOver() {}, inLava() {} };
+  const ends = [];
+  const into = (what, isThrown) => {
+    chains.resetChains();
+    rim.resetRim(chains.isHeld);
+    rivals.arrive(newCharacter({ hats: [], backs: [] }));
+    Object.assign(rivals.forTests, { x: free, z: free - 0.5, y: rivals.rival.radius, vx: 12, vz: 12 });
+    Object.assign(rivals.forTests.mind, { doing: what, left: 5 });
+    if (isThrown) rivals.carryBoost();
+    rivals.stepRival(1 / 120, { you: ball(0, 0), settings, time: 1, isStill: false }, doing);
+  };
+  into('dazed', false);
+  into('dazed', true);
+  into('charge', false);
+  assert.deepEqual(ends, ['cracked', 'broke', 'broke']);
+  rivals.leave();
+});
+
+test('thrown by a charge, the next thing you hit is hit by a boost, once', () => {
+  boost.refill();
+  boost.carryHit(20);
+  assert.deepEqual([boost.spendHit(20.3), boost.spendHit(20.4)], [true, false]);
 });
