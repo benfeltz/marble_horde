@@ -5,7 +5,7 @@ import * as den from '../den/visit.js';
 import * as race from '../downhill/race.js';
 import * as roster from '../enemies/roster.js';
 import { DEBUG } from '../flags.js';
-import { forgetPlan, planBiomes } from '../run/biomes.js';
+import { forgetPlan, isDepthsFloor, planBiomes } from '../run/biomes.js';
 import * as tilt from '../input/tilt.js';
 import * as boosting from '../marble/boost.js';
 import * as cards from '../menus/cards.js';
@@ -21,7 +21,7 @@ import * as skillSteps from '../skills/step.js';
 import { startSound } from '../sound/play.js';
 import { tuning } from '../tuning.js';
 import { startArenaMode } from './arena-mode.js';
-import { startDaily } from './downhill.js';
+import { startDaily, startDownhill } from './downhill.js';
 import { readyForDuel, resetDuel, startDuel } from './duel.js';
 import { stopWaiting } from './ending.js';
 import { descend } from './floors.js';
@@ -62,6 +62,7 @@ function startDungeon() {
   if (DEBUG) planBiomes(tuning); // players don't get the biomes until they are finished
   startAsTuned();
   descend();
+  if (tuning.downhill && !isDepthsFloor(run.floor)) startDownhill(); // the depths have none
 }
 
 export function begin() {
