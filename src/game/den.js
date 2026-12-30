@@ -13,7 +13,7 @@ import { haptic } from '../native.js';
 import { keepPickups, restorePickups } from '../pickups/all.js';
 import { waitForNext } from '../pickups/powerups.js';
 import { unowned } from '../pickups/relics.js';
-import { hasVines, lookOf } from '../run/biomes.js';
+import { hasThrowers, lookOf } from '../run/biomes.js';
 import { addXp, endCombo, healAll, run, setBoss, setHearts, setStart, xpFor } from '../run/run.js';
 import { say } from '../screen/message.js';
 import { shakeTo } from '../screen/shake.js';
@@ -46,7 +46,7 @@ export function enterDen() {
   den.enter(packUp());
   roster.clear();
   sweep();
-  enterLevel({ ...denWorld(run.floor, hasVines(run.floor)), ...lookOf(run.floor) });
+  enterLevel({ ...denWorld(run.floor, hasThrowers(run.floor)), ...lookOf(run.floor) });
   setStart(0, 12);
   healAll();
   putDown();

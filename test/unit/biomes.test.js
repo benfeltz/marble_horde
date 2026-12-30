@@ -1,7 +1,7 @@
 // The parts of the dungeon a run goes through. `just unit`.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { hasVines, isDepthsFloor, forgetPlan, isMineFloor, lookOf, planBiomes } from '../../src/run/biomes.js';
+import { hasThrowers, isDepthsFloor, forgetPlan, isMineFloor, lookOf, planBiomes } from '../../src/run/biomes.js';
 import { SEWERS, STONES, isMine } from '../../src/world/looks.js';
 
 const ALL = { upper: 1, mines: 1, dark: 1, depths: 1 };
@@ -11,7 +11,7 @@ const floors = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => fro
 test('without a plan every floor looks as it always did', () => {
   planBiomes(ALL);
   forgetPlan();
-  assert.ok(floors(1, 12).every(f => lookOf(f) === null && !isMineFloor(f) && hasVines(f)));
+  assert.ok(floors(1, 12).every(f => lookOf(f) === null && !isMineFloor(f) && hasThrowers(f)));
 });
 
 test('a run starts in the dungeon, goes through mines and sewers in either order, and ends in the depths', () => {
@@ -22,7 +22,7 @@ test('a run starts in the dungeon, goes through mines and sewers in either order
     orders.add(floors(1, 14).map(f => (isMineFloor(f) ? 'm' : 'd')).join('')); // prettier-ignore
     uppers.add(lookOf(1).tex);
     assert.equal(lookOf(1).tex, lookOf(3).tex);
-    assert.deepEqual(floors(1, 12).filter(hasVines), [1, 2, 3], 'vines are for the upper dungeon');
+    assert.deepEqual(floors(1, 12).filter(hasThrowers), [1, 2, 3], 'vines and webs are for the upper dungeon');
     const from = isMineFloor(4) ? 7 : 4;
     assert.deepEqual(floors(from, from + 2).map(lookOf), [...SEWERS], 'each of its three floors has its own stone'); // prettier-ignore
     assert.ok(

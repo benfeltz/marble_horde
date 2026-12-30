@@ -22,9 +22,9 @@ function shuffle(a) {
   return a;
 }
 
-/** The same columns and walls, but none of them throws you. @param {Pick<import('../../types/world').World, 'PILLARS' | 'strips'>} world */
-export function withoutVines({ PILLARS, strips }) {
-  const bare = list => (list ?? []).map(thing => ({ ...thing, vine: false }));
+/** The same columns and walls, but neither vines nor webs on them, so nothing throws you. @param {Pick<import('../../types/world').World, 'PILLARS' | 'strips'>} world */
+export function withoutThrowers({ PILLARS, strips }) {
+  const bare = list => (list ?? []).map(thing => ({ ...thing, vine: false, web: false }));
   return { PILLARS: bare(PILLARS), strips: bare(strips) };
 }
 

@@ -1,6 +1,6 @@
 // Where the water runs on a sewer floor: out of a pipe in the first room's wall, down through the rooms and tunnels, into a drain wherever there is no way on.
 import { layTrack } from '../rails/track.js';
-import { withoutVines } from '../world/terrain.js';
+import { withoutThrowers } from '../world/terrain.js';
 import { HALF, WAYS, cheapest, costsIn, explore, heightIn, isClear, wayTo } from './route.js';
 
 /** @typedef {import('../../types/world').World} World */
@@ -210,7 +210,7 @@ export function digSewers(world) {
   const isDry = o => !streams.some(({ points }) => points.some(p => Math.hypot(p[0] - o.x, p[1] - o.z) < o.r + HALF));
   const [muds, ices] = [world.muds ?? [], world.ices ?? []].map(list => list.filter(isDry)); // the rest is washed away
   return {
-    ...withoutVines(world), // the water is what makes you fast here
+    ...withoutThrowers(world), // the water is what makes you fast here
     streams,
     sources,
     drains,

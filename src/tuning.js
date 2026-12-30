@@ -22,8 +22,8 @@ const TUNE = {
   turn: ['Turn grip', 0, 8, 0.5, 3, ''],
   top: ['Top speed', 8, 26, 1, 16, ''],
   smash: ['Speed needed to smash', 2, 12, 0.5, 5.5, ''],
-  flow: ['Water pushes, against your own push', 0.2, 2, 0.05, 0.55, 'x'],
-  swept: ['Water takes you to, against top speed', 1, 2, 0.05, 1.1, 'x'],
+  flow: ['Water pushes, against your own push', 0.2, 2, 0.05, 1, 'x'],
+  swept: ['Water takes you to, against top speed', 1, 2, 0.05, 1.5, 'x'],
   horde: ['Enemies in first wave', 10, 150, 5, 50, ''],
   espeed: ['Enemy speed', 1, 7, 0.25, 3, ''],
 };
