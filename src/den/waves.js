@@ -9,12 +9,14 @@ const CLEAR = 11; // metres from you
 
 /** `kinds`: those that aren't grunts, last first; grunts make up the `count`. @typedef {{kinds: string[], count: number, boss: boolean}} Wave */
 
-/** `depth`: how deep this wave plays, which is one floor more each wave. @param {{wave: number, floor: number, depth: number, home?: import('../enemies/homes.js').Home | null}} at `home`: the part of the run @returns {Wave} */
+/** `depth`: how deep this wave plays, which is one floor more each wave. `home`: the part of the run. @param {{wave: number, floor: number, depth: number, home?: import('../enemies/homes.js').Home | null}} at @returns {Wave} */
 export function planWave({ wave, floor, depth, home = null }) {
   /** @type {string[]} */
   const kinds = [];
-  const toads = livesAt('toad', depth, home) || !home ? Math.min(5, wave - 1) : 0;
+  const hasToads = !home || livesAt('toad', depth, home); // without parts they come from wave 2, whatever the depth
+  const toads = hasToads ? Math.min(5, wave - 1) : 0;
   for (let i = 0; i < toads; i++) kinds.push('toad');
+  if (home && livesAt('turret', depth, home)) kinds.push(...Array(Math.min(3, wave - 1)).fill('turret'));
   if (wave > 1 && (home || depth >= 4)) kinds.push(...pickSpecials(depth, home));
   if (wave > 4) kinds.push(...pickSpecials(depth, home));
   // Only now, though a boss needs no pack: the draws above must happen, or every later one would differ.

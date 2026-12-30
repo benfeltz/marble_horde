@@ -78,11 +78,12 @@ test('the depths come from floor 10, or from the first when nothing else is want
 
 test('each floor knows its part, and which floor of it that is', () => {
   planBiomes(ALL);
-  assert.deepEqual([1, 3, 10, 12, 13].map(partAt), [['dungeon', 1], ['dungeon', 3], ['depths', 1], ['depths', 3], ['depths', 4]].map(([kind, nth]) => ({ kind, nth }))); // prettier-ignore
+  assert.deepEqual([1, 3, 10, 12, 13].map(f => partAt(f)), [['dungeon', 1], ['dungeon', 3], ['depths', 1], ['depths', 3], ['depths', 4]].map(([kind, nth]) => ({ kind, nth }))); // prettier-ignore
   assert.deepEqual(
     [4, 5, 6, 7, 8, 9].map(f => partAt(f).nth),
     [1, 2, 3, 1, 2, 3],
   );
+  assert.deepEqual(partAt(2, 3), { kind: 'dungeon', nth: 5 }, 'waves of the arena count as floors');
   forgetPlan();
   assert.equal(partAt(4), null);
 });

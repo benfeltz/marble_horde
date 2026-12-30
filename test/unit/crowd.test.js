@@ -211,9 +211,9 @@ test('thrown into the edge hard enough it is hurt, and a charging minotaur is da
   const e = Object.assign(add(edge + 0.8, 0), { kx: -20 });
   step();
   assert.equal(e.mode, 1);
-  const ram = Object.assign(add(edge + 0.8, 0, { kind: 'minotaur' }), { st: 'run', tm: 1, ax: -1, az: 0, kx: -5 });
+  const minotaur = Object.assign(add(edge + 0.8, 0, { kind: 'minotaur' }), { st: 'run', tm: 1, ax: -1, az: 0, kx: -5 });
   step(0.1);
-  assert.ok(ram.stun > 1.4 && ram.st === null);
+  assert.ok(minotaur.stun > 1.4 && minotaur.st === null);
 });
 
 test('one that walks into a pit falls without a mess', () => {
@@ -268,10 +268,10 @@ test('straw, turrets, the stunned and the frozen never hurt you', () => {
 });
 
 test('a charging minotaur has to be hit from the side', () => {
-  const ram = () => Object.assign(add(0, 0, { kind: 'minotaur' }), { st: 'run', ax: -1, az: 0 });
-  meet(ram(), 14);
+  const minotaur = () => Object.assign(add(0, 0, { kind: 'minotaur' }), { st: 'run', ax: -1, az: 0 });
+  meet(minotaur(), 14);
   assert.deepEqual(names(), ['hurt']);
-  meet(Object.assign(ram(), { ax: 0, az: 1 }), 14);
+  meet(Object.assign(minotaur(), { ax: 0, az: 1 }), 14);
   assert.equal(names().includes('score'), true);
 });
 
@@ -497,9 +497,9 @@ test('at a gap a walker stops, a charging minotaur is dazed, and one that is thr
   enter({ PITS: [{ x0: 4, x1: 12, z0: -24, z1: 24, y: 0, gap: true }] });
   game.marble.x = 16;
   const walker = add(0, 0);
-  const ram = Object.assign(add(0, 9, { kind: 'minotaur' }), { st: 'run', tm: 1.2, ax: 1, az: 0 });
+  const minotaur = Object.assign(add(0, 9, { kind: 'minotaur' }), { st: 'run', tm: 1.2, ax: 1, az: 0 });
   step(0.5);
-  assert.ok(ram.st === null && ram.stun > 1 && ram.x < 4, 'dazed at the edge');
+  assert.ok(minotaur.st === null && minotaur.stun > 1 && minotaur.x < 4, 'dazed at the edge');
   step(3);
   assert.ok(walker.x > 2 && walker.x < 4 && !walker.mode, 'waits at the edge');
   walker.kx = 15;
