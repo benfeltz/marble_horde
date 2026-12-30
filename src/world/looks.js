@@ -21,25 +21,50 @@ export const MINES = Object.freeze(
 /** Whether a floor of this stone is a mine, with timber on its walls. @param {string} stone */
 export const isMine = stone => MINES.some(look => look.tex === stone);
 
-/** The dark dungeon wears the same stones as the upper one, in cold colours and with few fires. In the same order as PALETTES. */
-export const COLD = Object.freeze(['#10182b', '#b4c3e6', '#a3b3da', '#3a4668', '#ffab2e', '#ffc661']);
+/** The dark dungeon's floors, an old prison, and the cold colours that go with each. As in the mines, the two tiles are almost alike. */
+export const PRISON = Object.freeze(
+  [
+    { tex: 'floor.slabs', pal: ['#10182b', '#aebbdc', '#a8b5d6', '#3a4668', '#ffab2e', '#ffc661'] },
+    { tex: 'floor.ironbound', pal: ['#10182b', '#b9c0d2', '#b2b9cc', '#3c4358', '#ffab2e', '#ffc661'] },
+    { tex: 'floor.crypt', pal: ['#10182b', '#a9c4cf', '#a2bdc9', '#34505e', '#ffab2e', '#ffc661'] },
+  ].map(({ tex, pal }) => Object.freeze({ tex, pal: Object.freeze(pal), dark: true })),
+);
 
-/** How a level is lit. Without its fires, 1 for the upper dungeon: `air` lights everything solid, `below` the view into the void, `timber` the wood on the walls, `columns` the painted columns. Its fires: one of every `torchOf` places for a torch has one, and at most `braziers` a room. `view`: the picture far below, if it isn't the one that goes with the stone.
- * @typedef {{air: number, below: number, timber: number, columns: number, torchOf: number, braziers: number, view?: string}} Mood */
+/** How a level is lit. Without its fires, 1 for the upper dungeon: `air` lights everything solid, `below` the view into the void, `timber` the wood on the walls, `cells` what hangs on a prison's, `columns` the painted columns, `figures` enemies away from any light. Its fires: one of every `torchOf` places for a torch has one, and at most `braziers` a room.
+ * @typedef {{air: number, below: number, timber: number, cells: number, columns: number, figures: number, torchOf: number, braziers: number}} Mood */
 
 /** @type {Readonly<Mood>} */
-const BRIGHT = Object.freeze({ air: 1, below: 1, timber: 1, columns: 1, torchOf: 1, braziers: 3 });
+const BRIGHT = Object.freeze({
+  air: 1,
+  below: 1,
+  timber: 1,
+  cells: 1,
+  columns: 1,
+  figures: 1,
+  torchOf: 1,
+  braziers: 3,
+});
 /** No braziers: with bridges and open drops beside the rooms they would hang in the air. @type {Readonly<Mood>} */
-const MINE = Object.freeze({ air: 0.5, below: 0.5, timber: 0.62, columns: 1, torchOf: 1, braziers: 0 });
-/** Never the glowing forge below: it would warm the whole level. @type {Readonly<Mood>} */
+const MINE = Object.freeze({
+  air: 0.5,
+  below: 0.5,
+  timber: 0.62,
+  cells: 1,
+  columns: 1,
+  figures: 1,
+  torchOf: 1,
+  braziers: 0,
+});
+/** You bring the light: few torches, and no fire that burns before you light it. The prison below is painted dark already. @type {Readonly<Mood>} */
 const DARK = Object.freeze({
-  air: 0.45,
+  air: 0.28,
   below: 0.4,
   timber: 1,
-  columns: 0.6,
-  torchOf: 2,
-  braziers: 1,
-  view: 'back.crystal',
+  cells: 0.5,
+  columns: 0.45,
+  figures: 0.35,
+  torchOf: 3,
+  braziers: 0,
 });
 
 /** @param {string} stone @param {boolean} [isDark] the dark dungeon */

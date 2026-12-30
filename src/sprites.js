@@ -23,8 +23,9 @@ export class SpriteSheet {
           diffuseColor.rgb = vFx.a > 1.5 ? mix(diffuseColor.rgb, vec3(1.), .75) : mix(diffuseColor.rgb, vFx.rgb * min(2.2 * lum + .1, 1.4), vFx.a);`);
     };
     this.mesh = new THREE.InstancedMesh(g, mat, max); this.mesh.frustumCulled = false; this.mesh.count = 0; this.rows = rows; this.max = max; this.n = 0;
+    this.light = 1; /* how bright the next ones are, 0 to 1 */ this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3).fill(1), 3);
   }
-  begin() { this.n = 0; }
+  begin() { this.n = 0; this.light = 1; }
   /** Stand a cut-out with its feet at x,y,z. `turn` tumbles it about its middle. `tint` recolours by `amount` (0..1); 2 means a white flash. */
   add(col, row, x, y, zz, w, h, facing, turn = 0, tint = null, amount = 0) {
     if (this.n >= this.max) return; const n = this.n++;
@@ -36,8 +37,9 @@ export class SpriteSheet {
     if (turn) q.multiply(z.setFromAxisAngle(Z, turn));
     this.mesh.setMatrixAt(n, m.compose(p, q, s.set(w, h, 1)));
     this.cell.setXY(n, col, this.rows - 1 - row); this.fx.setXYZW(n, tint ? tint.r : 1, tint ? tint.g : 1, tint ? tint.b : 1, amount);
+    this.mesh.instanceColor.setXYZ(n, this.light, this.light, this.light);
   }
-  end() { this.mesh.count = this.n; this.mesh.instanceMatrix.needsUpdate = this.cell.needsUpdate = this.fx.needsUpdate = true; }
+  end() { this.mesh.count = this.n; this.mesh.instanceMatrix.needsUpdate = this.cell.needsUpdate = this.fx.needsUpdate = this.mesh.instanceColor.needsUpdate = true; }
 }
 
 /** Which of the four views to show. Sticks to the last one near the diagonals so it doesn't flicker. */

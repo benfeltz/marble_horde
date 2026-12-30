@@ -111,10 +111,12 @@ export class TerrainArt {
     this.meshes = [];
     const art = id => this.assets.texture('sprite.' + id);
     this.hangings = [];
+    const isMushrooms = level.isDark() && art('mushrooms'); // they stand there instead: mushrooms.js
     for (const s of level.strips()) {
       const mid = (s.from + s.to) / 2;
       const inside = s.at + s.in * 0.2;
       const y = s.a === 'x' ? this.groundY(inside, mid) : this.groundY(mid, inside);
+      if (s.vine && isMushrooms) continue;
       if (s.vine || s.web) this.hangings.push(hanging(s, y, art(s.vine ? 'vinewall' : 'webwall')));
       else this.add(edging(s, y));
     }

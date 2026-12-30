@@ -6,7 +6,7 @@ import { BossArt } from '../../src/enemies/boss/art.js';
 import { TRAITS } from '../../src/enemies/boss/traits.js';
 import { hop } from '../../src/sprites.js';
 
-const now = { time: 3, frozen: false, facing: new THREE.Quaternion() };
+const now = { light: () => 1, time: 3, frozen: false, facing: new THREE.Quaternion() };
 const room = { id: 0, cx: 0, cz: 0, hx: 15, hz: 15, y: 0, kind: '', depth: 0, rot: 0 };
 
 /** @returns {any} */

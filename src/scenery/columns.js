@@ -1,7 +1,7 @@
 // The columns: a picture that fades when you are behind it, or plain stone without the picture.
 import * as THREE from 'three';
-import { columns, hasRooms, mood } from '../world/level.js';
-import { STONES, isMine } from '../world/looks.js';
+import { columns, hasRooms, isDark, mood } from '../world/level.js';
+import { PRISON, STONES, isMine } from '../world/looks.js';
 import { COLUMN_HEIGHT } from '../world/physics.js';
 import { swing } from '../world/surfaces.js';
 
@@ -21,14 +21,40 @@ export function isBehind(column, marble) {
   return back > -0.2 && back < COLUMN_HEIGHT + 2.2 && Math.abs(x - z) * Math.SQRT1_2 < HIDES;
 }
 
-/** An upright card at the column's front edge. `cell`: which picture of the sheet, or null for one that fills it. */
-function painted(column, map, cell) {
+/** What a column wears. `cell`: which of four pictures side by side, or null for one that fills the sheet. `color`: what the picture is multiplied by. @typedef {{map: THREE.Texture, cell: number | null, color: THREE.Color}} Wear */
+
+const WHOLE = '#dcdce8';
+const OF_FOUR = '#c9c2e2';
+
+/** Light doesn't reach pictures, so they are painted as dark as the level. */
+const dimmed = colour => new THREE.Color(colour).multiplyScalar(mood().columns);
+
+/** Null without the picture. @param {Column} column @param {string} stone the floor's @param {any} assets @returns {Wear | null} */
+export function wearOf(column, stone, assets) {
+  const prison = isDark() && assets.texture('sprite.prisoncolumns');
+  if (prison && !(column.vine && !assets.texture('sprite.mushrooms')))
+    return {
+      map: prison,
+      cell: Math.max(
+        0,
+        PRISON.findIndex(look => look.tex === stone),
+      ),
+      color: dimmed(OF_FOUR),
+    }; // mushrooms grow round the bouncy ones
+  const vines = column.vine && assets.texture('sprite.vinecolumn');
+  const whole = vines || (isMine(stone) && assets.texture('sprite.beamcolumn'));
+  if (whole) return { map: whole, cell: null, color: dimmed(WHOLE) };
+  const map = assets.texture('sprite.decor'); // one per stone, then the torch
+  return map && { map, cell: hasRooms() ? Math.max(0, STONES.indexOf(stone)) : 0, color: dimmed(OF_FOUR) };
+}
+
+/** An upright card at the column's front edge. @param {Column} column @param {Wear} wear */
+function painted(column, { map, cell, color }) {
   const g = new THREE.PlaneGeometry(SIZE, SIZE * Math.SQRT2).translate(0, SIZE * Math.SQRT2 * (0.5 - FOOT), 0);
   if (cell !== null) {
-    const uv = g.attributes.uv; // four pictures side by side: one per stone, then the torch
+    const uv = g.attributes.uv;
     for (let i = 0; i < 4; i++) uv.setX(i, (uv.getX(i) + cell) / 4);
   }
-  const color = new THREE.Color(cell === null ? '#dcdce8' : '#c9c2e2').multiplyScalar(mood().columns); // light doesn't reach pictures
   const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map, color, transparent: true, alphaTest: 0.03 }));
   mesh.rotation.y = Math.PI / 4;
   mesh.position.set(column.x + column.r * 0.72, column.y, column.z + column.r * 0.72);
@@ -63,12 +89,9 @@ export class Columns {
   build(stone) {
     const { scene, assets } = this.#shown;
     for (const p of this.#posts) scene.remove(p.mesh);
-    const timber = isMine(stone) ? assets.texture('sprite.beamcolumn') : null;
-    const picture = timber || assets.texture('sprite.decor');
-    const style = timber ? null : hasRooms() ? Math.max(0, STONES.indexOf(stone)) : 0;
     this.#posts = columns().map(column => {
-      const vines = column.vine && assets.texture('sprite.vinecolumn');
-      const mesh = !picture ? plain(column) : vines ? painted(column, vines, null) : painted(column, picture, style);
+      const wear = wearOf(column, stone, assets);
+      const mesh = wear ? painted(column, wear) : plain(column);
       mesh.renderOrder = 2;
       scene.add(mesh);
       return { column, mesh, seen: 1 };

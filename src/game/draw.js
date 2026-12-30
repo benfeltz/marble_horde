@@ -96,7 +96,7 @@ function drawThings() {
   const frozen = powerups.isFrozen();
   const bosses = /** @type {any[]} */ (isOnBoard() ? enemies.filter(e => e.kind === 'boss') : []);
   stage.bossArt.draw(bosses, { time, frozen, facing });
-  stage.hordeArt.draw(enemies, { time, frozen, marble, facing });
+  stage.hordeArt.draw(enemies, { time, frozen, marble, facing, light: scenery.lightRound(marble) });
 }
 
 function drawBoard() {

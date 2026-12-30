@@ -55,6 +55,21 @@ export class Stone {
     mesh.geometry.setAttribute('glow', new THREE.BufferAttribute(glow, 2));
   }
 
+  /** One more lamp, lit while you play. `k`: its place among the lamps. @param {THREE.Mesh} mesh @param {Lamp} lamp @param {number} k */
+  brighten(mesh, lamp, k) {
+    const { position, normal, glow } = mesh.geometry.attributes;
+    const [at, turned] = [position.array, normal.array];
+    const spot = { x: 0, y: 0, z: 0 };
+    const facing = { x: 0, y: 0, z: 0 };
+    for (let i = 0, v = 0; i < position.count; i++, v += 3) {
+      if (Math.abs(at[v] - lamp.x) > lamp.r || Math.abs(at[v + 2] - lamp.z) > lamp.r) continue; // most of the level: this has to fit in a frame
+      [spot.x, spot.y, spot.z] = [at[v], at[v + 1], at[v + 2]];
+      [facing.x, facing.y, facing.z] = [turned[v], turned[v + 1], turned[v + 2]];
+      glow.array[i * 2 + (k & 1)] += lightOn(spot, facing, lamp);
+    }
+    glow.needsUpdate = true;
+  }
+
   /** How bright the even and the odd lamps burn now, about 1. */
   flicker(even, odd) {
     this.#flicker.value.set(even, odd);

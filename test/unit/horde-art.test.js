@@ -14,7 +14,14 @@ const RED = new THREE.Color('#f00');
 const foe = more => ({
   kind: 'grunt', x: 0, y: 0, z: 0, s: 1, sp: 1, hp: 1, mhp: 1, arm: 0, mode: 0, t: 5, spin: 2, flash: 0, face: 0, ph: 0, stun: 0, atk: 3, wind: 0, awake: true, el: null, c: RED, ...more,
 }); // prettier-ignore
-const now = { time: 3, dt: 1 / 60, frozen: false, marble: { x: 4, z: 0 }, facing: new THREE.Quaternion() };
+const now = {
+  light: () => 1,
+  time: 3,
+  dt: 1 / 60,
+  frozen: false,
+  marble: { x: 4, z: 0 },
+  facing: new THREE.Quaternion(),
+};
 
 function newArt(isLoaded, facts = {}) {
   const scene = new THREE.Scene();
@@ -219,4 +226,14 @@ test('health bars hang over the hurt, and never over the thrown or untouchable',
       bars(more).map(m => m.count),
       [0, 0],
     );
+});
+
+test('in the dark an enemy and its helmet are dim, but a flash is as bright as ever', () => {
+  const lightOf = more => {
+    const { art } = newArt(() => true);
+    art.draw([foe(more)], { ...now, light: () => 0.4 });
+    return ['horde', 'extras'].map(name => +art.sheets[name].mesh.instanceColor.array[0].toFixed(2));
+  };
+  assert.deepEqual(lightOf({ arm: 1 }), [0.4, 0.4]);
+  assert.equal(lightOf({ flash: 1 })[0], 1);
 });
