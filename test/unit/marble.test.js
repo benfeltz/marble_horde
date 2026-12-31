@@ -246,7 +246,7 @@ test('feeling works without the pictures, falls back to a beep, and gives each h
   assert.deepEqual(heard, ['wall', 'beep']);
   feeling.intoPit(true);
   feeling.intoPit(false);
-  assert.deepEqual(heard.splice(2), ['fall', 'beep', 'beep'], 'over lava, the exit or the platform below no long fall');
+  assert.deepEqual(heard.splice(2), ['fall', 'beep', 'drop', 'beep'], 'over lava, the exit or the platform below no long fall');
   feeling.webCatch(at);
   feeling.webCatch(at);
   assert.equal(heard.filter(h => h === 'Tap to launch!').length, 1);

@@ -135,11 +135,12 @@ export interface You {
 }
 
 export type Effect =
-  | 'charge' | 'leap' | 'dig' | 'raise' | 'call' | 'run' | 'crash' | 'bounce' | 'lob' | 'spit' | 'bolts' | 'dazed'
+  | 'leap' | 'dig' | 'raise' | 'call' | 'run' | 'crash' | 'bounce' | 'lob' | 'spit' | 'bolts' | 'dazed'
   /* it took the hit: armor, a knight's shield, or a boss's */
   | 'hit' | 'armor' | 'sore' | 'blocked' | 'broken' | 'shield' | 'shieldDown' | 'held'
   /* the monsters that only live in one part of a run */
-  | 'gong' | 'whirl' | 'hook' | 'hooked' | 'caught' | 'chainSnap'
+  | 'gong' | 'whirl' | 'hook' | 'hooked' | 'chainWarn' | 'caught' | 'chainSnap'
+  | 'bellow' | 'wheel' | 'rollsOff' | 'bursts'
   /* a ring of fire closed */
   | 'loop'
   /* your ability */

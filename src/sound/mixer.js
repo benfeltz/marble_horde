@@ -13,6 +13,11 @@ const GAP = {
   'sfx.shots': 0.15,
   'sfx.boom': 0.08,
   'sfx.pound': 0.12,
+  'sfx.splat': 0.045,
+  'sfx.offrail': 0.25,
+  'sfx.mud': 0.4,
+  'sfx.ice': 0.4,
+  'sfx.wheelroll': 0.3,
 }; // seconds before the same sound may start again
 const ALWAYS = new Set([
   'sfx.hatch',

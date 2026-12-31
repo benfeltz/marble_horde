@@ -4,7 +4,7 @@ import { isRunOver, orbit, quit, turnTo } from './shared.js';
 
 /** @typedef {import('../../../types/enemies').Enemy} Enemy */
 /** @typedef {import('./shared.js').Look} Look */
-/** `warning`, `run`: seconds. `speed`, and when time is slowed `slowed`: metres a second. @typedef {Readonly<{warning: number, run: number, speed: number, slowed: number}>} Charge */
+/** `warning`, `run`: seconds. `speed`, and when time is slowed `slowed`: metres a second. `sound`: the effect of its warning. @typedef {Readonly<{sound: import('../../../types/enemies').Effect, warning: number, run: number, speed: number, slowed: number}>} Charge */
 
 const FURTHEST = 21; // metres a line is long at most
 const TIRED = 0.7; // seconds it stands still after a charge
@@ -21,7 +21,7 @@ export function chargeAt(e, look, how) {
   e.face = at;
   if (spotted && e.tm <= 0 && d < 15 && d > 3) {
     markLine(e, look, { warning: how.warning, lead: 0.35, most: FURTHEST });
-    game.effect('charge');
+    game.effect(how.sound);
     return 0;
   }
   if (spotted) orbit(dir, d, [5, 9], Math.sign(Math.sin(e.ph)));
