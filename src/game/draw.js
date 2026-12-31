@@ -20,7 +20,7 @@ import { run } from '../run/run.js';
 import { save } from '../save.js';
 import { drawAbility } from '../screen/ability-button.js';
 import { drawSpeedBar, drawPowerupBars } from '../screen/bars.js';
-import { drawRunGold, showClock } from '../screen/board.js';
+import { drawClockChange, drawRunGold, showClock } from '../screen/board.js';
 import { hideCard, showBoss, showRival } from '../screen/foe-card.js';
 import { drawMap } from '../screen/map.js';
 import { howShaken } from '../screen/shake.js';
@@ -129,6 +129,7 @@ function drawBoard() {
   if (DEBUG && run.on) drawSpiritLevel(tuning);
   drawPowerupBars();
   drawRunGold(FRAME);
+  drawClockChange(FRAME);
   drawAbility(save.cls);
   drawFoe();
   if (run.on) drawMap(marble);

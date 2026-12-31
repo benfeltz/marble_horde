@@ -3,7 +3,7 @@ import { sfx, thump } from '../sound/play.js';
 import { rnd } from '../util.js';
 
 /** @param {import('../../types/looks').Looks} looks */
-export function enemyFeel({ shake, shakeTo, shakeAtLeast, say }) {
+export function enemyFeel({ shake, shakeTo, shakeAtLeast }) {
   const blocked = () => sfx('wall', 0.6, 1.5) || thump(1300, 0.2, 0.07);
   return {
     /* getting ready */
@@ -53,7 +53,7 @@ export function enemyFeel({ shake, shakeTo, shakeAtLeast, say }) {
     blocked,
     broken() {
       blocked();
-      say('Guard broken');
+      sfx('guard', 0.8) || thump(700, 0.3, 0.2);
     },
   };
 }

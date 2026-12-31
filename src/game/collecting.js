@@ -12,6 +12,7 @@ import { addXp, heal, levelUp, run, xpNeed } from '../run/run.js';
 import { keepDay, save } from '../save.js';
 import { showXp } from '../screen/board.js';
 import { say } from '../screen/message.js';
+import { shakeAtLeast } from '../screen/shake.js';
 import * as skillSteps from '../skills/step.js';
 import { skill } from '../skills/levels.js';
 import { sfx, thump } from '../sound/play.js';
@@ -36,7 +37,8 @@ function gemCaught() {
   ability.hurry(0.12 * skill.recharge);
   if (skillSteps.countGem(marble)) {
     powerups.rushFor(1.6);
-    say('Collapse!');
+    shakeAtLeast(0.4);
+    sfx('collapse', 0.8) || thump(90, 0.5, 0.5);
   }
   const share = run.xp / xpNeed();
   sfx('orb', 0.2, PLING[Math.min(9, (share * 10) | 0)]) || thump(500 + Math.min(share, 1) * 500, 0.1, 0.09);
@@ -72,7 +74,7 @@ export function bringPowerup(kind) {
 
 /** @param {string} kind */
 export function takePowerup(kind) {
-  const { say: name, glow } = powerups.POWERUPS[kind];
+  const { glow } = powerups.POWERUPS[kind];
   const { x, y, z } = marble;
   const flying = bits();
   if (flying) {
@@ -81,7 +83,6 @@ export function takePowerup(kind) {
     flying.sparks(12, x, y, z, 0, 0, 0, colour);
     flying.flash(x, y + 0.4, z, 2, colour);
   }
-  say(name);
   sfx('pickup', 0.6) || thump(620, 0.3, 0.3);
   powerups.start(kind);
   if (kind === 'heart') {

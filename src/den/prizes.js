@@ -31,7 +31,7 @@ function listOf(prizes) {
 /** `trophy`: something to wear, won from a boss. @param {{alive: boolean, wave: number, done: number, keep: readonly string[], trophy: string}} end */
 export function cardFor({ alive, wave, done, keep, trophy }) {
   const title = alive ? `Out alive! ${waves(done)}` : `Thrown out on wave ${wave}`;
-  const yours = trophy ? `The ${trophy.toLowerCase()} is yours: put it on under Your marble. ` : '';
+  const yours = trophy ? `The ${trophy.toLowerCase()} is yours. ` : '';
   if (keep.length) {
     const lost = alive ? '' : ` You lost the rest of ${waves(done)}.`;
     return {
@@ -40,9 +40,7 @@ export function cardFor({ alive, wave, done, keep, trophy }) {
       say: `${yours}You keep ${listOf(keep)}.${lost}`,
     };
   }
-  const why = done
-    ? 'One wave is not enough to keep a prize. Leave by the hole next time.'
-    : 'Clear a wave to win a prize.';
+  const why = done ? 'Nothing kept.' : 'Clear a wave to win a prize.';
   return { title, button: 'Back to the dungeon', say: yours + why };
 }
 

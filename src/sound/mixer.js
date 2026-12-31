@@ -14,7 +14,18 @@ const GAP = {
   'sfx.boom': 0.08,
   'sfx.pound': 0.12,
 }; // seconds before the same sound may start again
-const ALWAYS = new Set(['sfx.hatch', 'sfx.hatchshut', 'sfx.gate', 'sfx.crumble', 'sfx.snap', 'sfx.sizzle']); // these tell you what happened, with no words on screen, so a noisy crowd never crowds them out
+const ALWAYS = new Set([
+  'sfx.hatch',
+  'sfx.hatchshut',
+  'sfx.gate',
+  'sfx.crumble',
+  'sfx.snap',
+  'sfx.sizzle',
+  'sfx.fall',
+  'sfx.clear',
+  'sfx.collapse',
+  'sfx.chestland',
+]); // these tell you what happened, with no words on screen, so a noisy crowd never crowds them out
 const VOICES = 14,
   FADE = 0.9,
   PAD = 0.1; // PAD: every music file starts this long before its loop does (scripts/make-sounds.py)

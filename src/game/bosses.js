@@ -55,7 +55,6 @@ export function slam(x, z, radius) {
 
 /** @param {Boss} boss */
 function split(boss) {
-  say('It split!');
   for (const side of [-1, 1]) {
     const half = spawnBoss(boss.m, { ...boss.b });
     makeHalf(half, boss, side);
@@ -80,5 +79,4 @@ export function bossDown(boss) {
   for (const o of [...roster.all()]) {
     if (o !== boss && !o.mode && o.rm === boss.rm) smash(o, { vx: rnd(-5, 5), vy: 9, vz: rnd(-5, 5) }, ALONE); // its helpers go with it
   }
-  say('Boss smashed!', 2);
 }

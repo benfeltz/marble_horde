@@ -11,6 +11,7 @@ import * as coins from '../pickups/coins.js';
 import * as gems from '../pickups/gems.js';
 import { relic } from '../pickups/relics.js';
 import { countSmash, endCombo, heal, loseHeart, makeSafe, run, standStill } from '../run/run.js';
+import { showClockChange } from '../screen/board.js';
 import { say } from '../screen/message.js';
 import { shake, shakeTo } from '../screen/shake.js';
 import * as fires from '../skills/fires.js';
@@ -76,8 +77,8 @@ function score(e) {
   countSmash();
   smashSound(e);
   const { combo } = run;
-  if (race.countCombo(combo)) say(combo + ' combo! -1 second');
-  else if (combo >= 5 && combo % 5 === 0) say(combo + ' combo');
+  if (race.countCombo(combo)) showClockChange(-1);
+  if (combo >= 5 && combo % 5 === 0) say(combo + ' combo');
   shake(e.big ? 0.35 : 0.1, 0.7);
   if (e.big) standStill(0.05);
   refreshBoard();

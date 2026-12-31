@@ -2,7 +2,7 @@
 import { sfx, thump } from '../sound/play.js';
 
 /** @param {import('../../types/looks').Looks} looks */
-export function abilityFeel({ shakeTo, say }) {
+export function abilityFeel({ shakeTo }) {
   function shield() {
     shakeTo(0.4);
     sfx('wall', 0.8, 0.8) || thump(1000, 0.3, 0.12);
@@ -16,12 +16,12 @@ export function abilityFeel({ shakeTo, say }) {
     shield,
     shieldDown() {
       shield();
-      say('Shield down!');
+      sfx('shield', 0.7, 0.55) || thump(260, 0.3, 0.4); // as it came up, but falling
     },
     recharged: () => thump(660, 0.12, 0.12),
     /** Ring of fire: you closed the loop. */
     loop() {
-      say('Ring of fire!');
+      sfx('ringoffire', 0.8) || thump(200, 0.4, 0.5);
       shakeTo(0.6);
     },
   };

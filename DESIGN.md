@@ -86,6 +86,8 @@ Resist the urge to tell the player what they can already see. The rule is not "n
 
 Off screen, say that it happened, not where to go or what to do. A sound of its own should come with it.
 
+A number that changes shows where it lives, not in the middle of the screen: "+2" beside the clock. What you won is shown in pictures. A hint is for something nothing else teaches, and comes once.
+
 Follow this for new things. The older texts aren't settled, just not being changed right now: any of them can be rethought later.
 
 - **Change the thing itself first** (a crack, a gap, a glow), then give it a sound of its own, then a shake or a buzz.

@@ -41,14 +41,13 @@ test('before there is any sound, a sound says it could not play and a beep does 
   thump(220);
 });
 
-/** A view that keeps how much it shakes and what was said. */
+/** A view that keeps how much it shakes. */
 function watched() {
-  const seen = { shake: 0, said: /** @type {string[]} */ ([]) };
+  const seen = { shake: 0 };
   const looks = {
     shake: (by, most) => void (seen.shake = Math.min(most, seen.shake + by)),
     shakeTo: much => void (seen.shake = much),
     shakeAtLeast: much => void (seen.shake = Math.max(seen.shake, much)),
-    say: text => void seen.said.push(text),
   };
   return { seen, looks };
 }
@@ -63,12 +62,12 @@ test('a boss that bounces never makes a big shake smaller', () => {
   assert.equal(seen.shake, 0.7);
 });
 
-test('a broken guard, a lost shield and a closed ring of fire say so', () => {
+test('a broken guard, a lost shield and a closed ring of fire can be felt without any sound', () => {
   const { seen, looks } = watched();
   enemyFeel(looks).broken();
   abilityFeel(looks).shieldDown();
   abilityFeel(looks).loop();
-  assert.deepEqual(seen.said, ['Guard broken', 'Shield down!', 'Ring of fire!']);
+  assert.equal(seen.shake, 0.6);
 });
 
 test("enemies and abilities don't share a name, or one would hide the other", () => {

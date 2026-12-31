@@ -14,7 +14,7 @@ import * as pause from '../menus/pause.js';
 import { closeTree } from '../menus/skill-tree.js';
 import { resetPickups } from '../pickups/all.js';
 import { isDuel, run, startRun } from '../run/run.js';
-import { dressBoard, hideRunGold, showGame } from '../screen/board.js';
+import { dressBoard, hideClockChange, hideRunGold, showGame } from '../screen/board.js';
 import { hideMessage } from '../screen/message.js';
 import { shakeTo } from '../screen/shake.js';
 import * as skillSteps from '../skills/step.js';
@@ -35,6 +35,7 @@ import { applyUpgrades } from './upgrades.js';
 function resetAll() {
   forgetPlan();
   hideRunGold();
+  hideClockChange();
   boosting.refill();
   pause.resetPause();
   race.resetRace();

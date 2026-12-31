@@ -39,7 +39,7 @@ test('the clock waits until you roll on the ground, then never stops', () => {
 test('a pit adds two seconds, every fifth in a row takes one off, and it never goes below zero', () => {
   race.startRace({ length: 100, count: 10, smashed: 0 });
   race.stepRace(3, fast);
-  race.hitPit();
+  assert.equal(race.hitPit(), 2, 'the seconds it costs');
   race.hitPit();
   assert.equal(race.timeNow(), 7);
   const paid = Array.from({ length: 11 }, (_, i) => i + 1).filter(n => race.countCombo(n));

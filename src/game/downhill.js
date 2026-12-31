@@ -57,7 +57,7 @@ export function startDownhill(seed = 0) {
   resetPads();
   boosting.refill();
   coins.layCoins(groundY);
-  say(home ? 'Downhill!' : 'Downhill! Combos cut your time', 2.4);
+  say('Downhill', 1.8);
   refreshBoard();
 }
 
@@ -108,7 +108,7 @@ export function finishRace(again) {
 function takePrize() {
   const prize = prizeNow();
   cards.closeCards();
-  if (prize === 'relic') return offerRelics('Gold! Take one relic.', descend);
+  if (prize === 'relic') return offerRelics('Gold medal', descend);
   if (prize === 'level') {
     giveLevel();
     return offerSkills(descend);

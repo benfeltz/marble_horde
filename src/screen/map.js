@@ -20,11 +20,13 @@ const COLOURS = {
   you: '#2447e0',
   line: '#1f1a45',
 };
+const BEATS = 60; // times it is drawn, some five seconds
 const FULL = 7; // radians, more than a whole circle
 
 /** @type {CanvasRenderingContext2D | null} */
 let pen = null;
 let frame = 0;
+let beats = 0; // until the exit that has just opened stops beating
 
 function rect({ x0, x1, z0, z1 }, colour) {
   pen.fillStyle = colour;
@@ -74,8 +76,15 @@ function drawRooms(dotSize) {
     rect({ x0: m.cx - m.hx, x1: m.cx + m.hx, z0: m.cz - m.hz, z1: m.cz + m.hz }, colour);
     if (m !== level.exitRoom() || !level.isSeen(m.id)) continue;
     const hole = level.exitPit();
-    const shade = level.isExitOpen() ? COLOURS.exit : COLOURS.exitShut;
-    dot((hole.x0 + hole.x1) / 2, (hole.z0 + hole.z1) / 2, 7 * dotSize, shade);
+    const isOpen = level.isExitOpen();
+    beats = isOpen ? Math.max(0, beats - 1) : BEATS;
+    const isBig = isOpen && beats % 10 > 4; // it may have opened where you can't see it
+    dot(
+      (hole.x0 + hole.x1) / 2,
+      (hole.z0 + hole.z1) / 2,
+      (isBig ? 13 : 7) * dotSize,
+      isOpen ? COLOURS.exit : COLOURS.exitShut,
+    );
   }
 }
 

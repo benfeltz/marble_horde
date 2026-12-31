@@ -50,7 +50,7 @@ const skillCard = k => ({
 export function offerSkills(then = () => {}) {
   if (!skillsLeft().length) return then();
   afterSkill = then;
-  const title = run.mode === 'dungeon' ? `Level ${run.level}! Pick one.` : `Wave ${run.wave} cleared. Pick one.`;
+  const title = run.mode === 'dungeon' ? `Level ${run.level}` : `Wave ${run.wave}`;
   offer(title, skills.pickThree(save).map(skillCard));
 }
 
