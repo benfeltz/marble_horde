@@ -68,7 +68,7 @@ test('an arena has pits or vines, never both', () => {
 
 test('an arena can do without vines and webs, and keeps its columns and walls', () => {
   for (let seed = 1; seed <= 30; seed++) {
-    const [grown, bare] = [true, false].map(hasThrowers => seeded(seed, () => denWorld(4, hasThrowers)));
+    const [grown, bare] = [true, false].map(hasThrowers => seeded(seed, () => denWorld(4, { hasThrowers })));
     assert.ok(![...bare.PILLARS, ...bare.strips].some(thing => thing.vine || thing.web));
     assert.equal(bare.PILLARS.length, grown.PILLARS.length);
     assert.equal(bare.strips.length, grown.strips.length);

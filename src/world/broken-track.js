@@ -45,9 +45,13 @@ function landing({ x, z }, { vx, vz, vy }, heightAt) {
   return { way: [t / 4, t / 2, (t * 3) / 4].map(at), floor: [t, t + ROLLS].map(at) };
 }
 
-/** Is there floor to land on, for whoever comes from either side? @param {World} world @param {Track} track @param {Room} room @param {Break} gone */
-function landsWell({ PITS, PILLARS = [] }, track, room, gone) {
-  const heightAt = (x, z) => feature(room, x - room.cx, z - room.cz);
+/** The room a break throws you into: its middle, and how high its floor is. @typedef {{cx: number, cz: number, heightAt: (x: number, z: number) => number}} Into */
+
+/** @param {Room} room @returns {Into} */
+const into = room => ({ cx: room.cx, cz: room.cz, heightAt: (x, z) => feature(room, x - room.cx, z - room.cz) });
+
+/** Is there floor to land on, for whoever comes from either side? @param {World} world @param {Track} track @param {Into} room @param {Break} gone */
+function landsWell({ PITS, PILLARS = [] }, track, { heightAt }, gone) {
   const isOpen = ([x, z]) => !PILLARS.some(c => Math.hypot(c.x - x, c.z - z) < c.r + CLEAR);
   const isFree = ([x, z]) => isOpen([x, z]) && !PITS.some(pit => nearBox(pit, x, z, CLEAR));
   return [1, -1].every(way => {
@@ -60,7 +64,7 @@ function landsWell({ PITS, PILLARS = [] }, track, room, gone) {
   });
 }
 
-/** With its middle here, if that will do: on a straight, and where you land on your feet. @param {World} world @param {Track} track @param {Room} room @param {number} s @returns {Break | null} */
+/** With its middle here, if that will do: on a straight, and where you land on your feet. @param {World} world @param {Track} track @param {Into} room @param {number} s @returns {Break | null} */
 function breakHere(world, track, room, s) {
   if ([-GONE, -GONE / 2, 0, GONE / 2, GONE].some(by => isInBend(track, s + by))) return null;
   const { x, z, tx, tz } = placeAt(track, s);
@@ -78,7 +82,7 @@ function breakIn(world, track, { room, from, to }) {
   const most = (to - from) / 2 - RUN_UP - GONE / 2;
   for (let by = 0; by <= most; by += 0.5)
     for (const s of [middle + by, middle - by]) {
-      const gone = breakHere(world, track, room, s);
+      const gone = breakHere(world, track, into(room), s);
       if (gone) return gone;
     }
   return null;
@@ -100,5 +104,18 @@ export function breakTrack(world, track) {
   all.filter(({ room }) => room.hx + room.hz >= LARGE).forEach(tryIn);
   for (const way of waysToExit(all, exit)) if (!way.some(pass => found.get(pass))) way.some(tryIn);
   const breaks = all.map(pass => found.get(pass)).filter(gone => !!gone);
+  return Object.freeze({ ...track, breaks: Object.freeze(breaks) });
+}
+
+/** A loop round one room with pieces missing, by chance but well apart. Fewer if there is no safe landing. @param {World} world @param {Track} track @param {Into} room @param {number} count @returns {Track} */
+export function breakLoop(world, track, room, count) {
+  const breaks = [];
+  const apart = track.length / (count + 1); // metres
+  const isApart = s => breaks.every(({ s0 }) => Math.abs(s - s0) > apart && Math.abs(s - s0) < track.length - apart);
+  for (let tries = 0; tries < 80 && breaks.length < count; tries++) {
+    const s = GONE + Math.random() * (track.length - 2 * GONE);
+    const gone = isApart(s) ? breakHere(world, track, room, s) : null;
+    if (gone) breaks.push(gone);
+  }
   return Object.freeze({ ...track, breaks: Object.freeze(breaks) });
 }

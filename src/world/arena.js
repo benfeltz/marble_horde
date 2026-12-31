@@ -14,7 +14,20 @@ export const KEEP = [
   [-4, -14],
   [4, 14],
 ];
-function growArena(vines) {
+/** In a pit, its run-up or its landing. */
+const isByPit = (x, z) => [1, -1].some(k => x * k > 9 && x * k < 21 && z * k > -3);
+/** In the space in front of a vine wall or a web. */
+const isBefore = ({ a, at, in: inward, from, to }, x, z) => {
+  const [deep, along] = a === 'x' ? [x, z] : [z, x];
+  return (deep - at) * inward < 8 && along > from - 3 && along < to + 3;
+};
+/** @type {(x: number, z: number) => boolean} */
+const nowhere = () => false;
+/** Where you or a boss land. */
+const isKept = (x, z) => KEEP.some(k => Math.hypot(k[0] - x, k[1] - z) < 4.5);
+
+/** @param {boolean} vines @param {(x: number, z: number) => boolean} isTaken where no column may stand */
+function growArena(vines, isTaken) {
   const strips = [],
     PILLARS = [],
     rand = Math.random,
@@ -36,27 +49,20 @@ function growArena(vines) {
     if (
       Math.max(Math.abs(x), Math.abs(z)) < 10 ||
       PILLARS.some(c => Math.hypot(c.x - x, c.z - z) < 9) ||
-      KEEP.some(k => Math.hypot(k[0] - x, k[1] - z) < 4.5)
+      isKept(x, z) ||
+      isTaken(x, z)
     )
       continue;
-    if (!vines && [1, -1].some(k => x * k > 9 && x * k < 21 && z * k > -3)) continue;
-    if (
-      strips.some(s => {
-        const d = ((s.a === 'x' ? x : z) - s.at) * s.in,
-          t = s.a === 'x' ? z : x;
-        return d < 8 && t > s.from - 3 && t < s.to + 3;
-      })
-    )
-      continue;
+    if (vines ? strips.some(strip => isBefore(strip, x, z)) : isByPit(x, z)) continue;
     PILLARS.push({ x, z, r: 0.95, ...(vines && (!PILLARS.length || rand() < 0.4) ? { vine: true } : {}) });
   }
   return { strips, PILLARS };
 }
-export function arenaWorld(vines = Math.random() < 0.5) {
+export function arenaWorld(vines = Math.random() < 0.5, isTaken = nowhere) {
   const N = 48,
     h = 24,
     H = new Float32Array((N + 1) ** 2),
-    grown = growArena(vines),
+    grown = growArena(vines, isTaken),
     shape = (x, z) => {
       let y = clamp((8 - Math.max(Math.abs(x), Math.abs(z))) / 4, 0, 1) * 2.6; // centre plateau
       if (!vines && x >= 13 && x <= 17 && z >= 1 && z <= 7) y += ((z - 1) / 6) * 1.7; // jump ramps before each pit
@@ -85,9 +91,9 @@ export function arenaWorld(vines = Math.random() < 0.5) {
   };
 }
 /* The arena behind a door: the old arena as a one-room floor, so levels, floor strength and rooms all work as usual. The way out is on the hill in the middle. */
-/** @param {number} floor @param {boolean} [hasThrowers] */
-export function denWorld(floor, hasThrowers = true) {
-  const w = arenaWorld(),
+/** @param {number} floor @param {{hasThrowers?: boolean, hasPits?: boolean, isTaken?: (x: number, z: number) => boolean}} [how] `hasPits`: else by chance. `isTaken`: where no column may stand */
+export function denWorld(floor, { hasThrowers = true, hasPits, isTaken } = {}) {
+  const w = arenaWorld(hasPits === undefined ? undefined : !hasPits, isTaken),
     m = { cx: 0, cz: 0, hx: 24, hz: 24, y: 0, kind: 'den', seen: true, awake: true, alive: 0, id: 0, depth: 0, rot: 0 };
   w.RID.fill(0);
   w.PITS.push({ x0: -2, x1: 2, z0: -2, z1: 2, y: 2.6, exit: true, shut: true });

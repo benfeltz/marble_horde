@@ -18,7 +18,7 @@ import * as coins from '../pickups/coins.js';
 import { clearPickups } from '../pickups/all.js';
 import * as gems from '../pickups/gems.js';
 import * as powerups from '../pickups/powerups.js';
-import { isDepthsFloor, isMineFloor, lookOf, partAt } from '../run/biomes.js';
+import { isDepthsFloor, isMineFloor, lookOf } from '../run/biomes.js';
 import { clearTimers, heal, nextFloor, run, setStart } from '../run/run.js';
 import { rememberLesson, save } from '../save.js';
 import { say } from '../screen/message.js';
@@ -75,11 +75,16 @@ function layFloor() {
 }
 
 /** Load what only that part of the dungeon has. @param {number} floor */
-function preloadPart(floor) {
+export function preloadPart(floor) {
   const look = lookOf(floor);
   if (!look) return;
   const groups = [look.dark && 'dark', isMineFloor(floor) && 'mine', isDepthsFloor(floor) && 'depths'];
-  assets.preload([look.tex, ...groups.filter(Boolean).flatMap(group => assets.group(group))]);
+  assets.preload([
+    look.tex,
+    'sprite.locals',
+    'sprite.skulls',
+    ...groups.filter(Boolean).flatMap(group => assets.group(group)),
+  ]);
 }
 
 export function descend() {
@@ -90,7 +95,7 @@ export function descend() {
   for (const floor of [run.floor, run.floor + 1]) assets.preload(assets.group('floor.' + floor)); // the next one's art loads while you play this one
   preloadPart(run.floor + 1);
   if (Math.max(run.floor + 1, monsterLevel()) >= TOUGH_FROM) assets.preload(['sprite.armoured']);
-  if (partAt(run.floor)) assets.preload(['sprite.locals', 'sprite.skulls']);
+  preloadPart(run.floor);
   enterLevel(layFloor(), run.floor > 1 && !isBossFloor(run.floor) && Math.random() < 0.5);
   roster.clear();
   bossArt.forget();

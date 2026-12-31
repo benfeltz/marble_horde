@@ -70,6 +70,8 @@ New things arrive a few floors apart, so each one is learned before the next. Th
 
 **The arena** is new each visit. Either two pits with run-ups, or two facing vine walls and one web, never both. Always two or three columns, clear of the middle, the pits and the landing spots. No mud or ice: slowing down in a full arena is no fun. A charging boss that hits a column knocks itself dizzy.
 
+In the mines and the sewers it has what makes you fast there, and no vines or webs. **Mines:** a loop of track round the edge with two carts, broken in two places, so it throws you into the crowd. **Sewers:** two streams from outlets in the tall walls, each half round the hill to a drain, never straight at a pit. The arena mode is in one of the three all game, by chance.
+
 Vines and webs never go in rooms with a pit, so a throw can't drop you in one. Corridors, corners and the downhill keep their banks.
 
 **The downhill in a run** has the look, the monsters and the one mechanic of the place you are leaving. That mechanic takes you down fast, and the crowd stands beside it: riding it all the way must never win a medal by itself. A hit costs your combo, never a heart, because you have just beaten a boss. Nobody there takes your speed.
