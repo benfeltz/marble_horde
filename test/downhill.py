@@ -8,6 +8,7 @@ with sync_playwright() as p:
     def T(name,v,ok):
         print(('ok  ' if ok(v) else 'FAIL'),name,v);bad.append(name) if not ok(v) else None
     pg=b.new_page(viewport={'width':390,'height':780});pg.on('pageerror',lambda e:errs.append(str(e)));pg.add_init_script('window.__manual=true');pg.goto(serve());ready(pg);ev=pg.evaluate
+    ev('()=>void Object.assign(proto.T,{upper:0,mines:0,dark:0,depths:0})') # without parts, as the daily is: scarecrows and a clock. What each part of a run changes is tested further down
     # a simple player: roll down the middle, cut the corner, aim for the hole at the end
     PLAYER='''()=>{const {S,M,inp}=proto;window.go=(x,z,k=1)=>{const l=Math.hypot(x,z)||1;x*=k/l;z*=k/l;inp.tilt=true;inp.tx=(x-z)*.7071;inp.ty=(-x-z)*.7071};
       window.bot=(k=1)=>{const D=proto.D,g=D.segs[Math.max(0,proto.roomAt(M.x,M.z))],t=(g.ax?M.x-g.x:M.z-g.z)-5,l=g.ax?M.z-g.z:M.x-g.x;if(t>g.L+3.2){if(g.i<D.segs.length-1)return g.ax?go(-.5,1,k):go(1,-.5,k);const p=proto.PITS.find(p=>p.exit);return go((p.x0+p.x1)/2-M.x-M.vx*.3,(p.z0+p.z1)/2-M.z-M.vz*.3,k)}
@@ -32,8 +33,8 @@ with sync_playwright() as p:
         let picked=0;for(let i=0;i<300&&!proto.race;i++){proto.update(1/60);if(proto.choice.open){if(proto.race)return 'cards in the race';picked++;proto.cards[0].go()}}
         const at=proto.medalTimes(),got=S.level;for(let i=0;i<60;i++)proto.update(1/60);const calm=!proto.choice.open&&!!proto.race&&S.floor===3;
         proto.race.before=S.ko-proto.race.count;proto.race.clock=at[1]-.5;proto.finish();proto.cards[0].go();proto.cards[0].go();out.push([picked,got,calm,S.level,S.floor])}return out}'''),lambda v:v==[[0,1,True,2,4],[2,3,True,4,4],[4,5,True,6,4]])
-    # parts only show with the debug tools
-    more=b.new_page(viewport={'width':390,'height':780});more.on('pageerror',lambda e:errs.append(str(e)));more.add_init_script('window.__manual=true');more.goto(serve()+'?debug');ready(more);parts=more.evaluate;parts(PLAYER)
+    # each part of a run
+    more=b.new_page(viewport={'width':390,'height':780});more.on('pageerror',lambda e:errs.append(str(e)));more.add_init_script('window.__manual=true');more.goto(serve());ready(more);parts=more.evaluate;parts(PLAYER)
     T('in each part of a run: its own crowd, no clock, a hit costs no heart, and every ride ends in the next floor',parts('''()=>{const {S,T}=proto,out=[];for(const part of['upper','mines','dark']){for(const k of['upper','mines','dark','depths'])T[k]=+(k===part);
       let done=0,lost=0,on=0;for(let j=0;j<4;j++){proto.setMode('dungeon');proto.begin();S.floor=3;proto.bonus();const hp=S.hp;for(let i=0;i<60*60&&!proto.choice.open;i++){bot(1);proto.update(1/60)}lost+=hp-S.hp;if(proto.choice.open)done++;for(let i=0;i<4&&proto.choice.open;i++)proto.cards[0].go();if(S.floor===4&&!proto.race)on++}
       proto.begin();S.floor=3;proto.bonus();const crowd=proto.E.every(e=>!e.dummy),e=proto.E.find(e=>e.kind==='grunt');S.combo=9;S.safe=0;proto.hurt();out.push([done,lost,on,crowd,S.combo,/^\\d+ of/.test(document.getElementById('ko').textContent),/^Bronze at \\d+$/.test(document.getElementById('wave').textContent)])}
