@@ -1,7 +1,7 @@
 // The picture far below. It fills the screen and slides slower than the floor, so it looks deep. Plain colour until it has loaded.
 import * as THREE from 'three';
 
-/** By floor stone; crystal cavern otherwise. A new one needs music too: PLACES in src/sound/play.js. */
+/** By floor stone; crystal cavern otherwise. */
 const BELOW = {
   'floor.flagstone': 'back.forge',
   'floor.mossy': 'back.ruins',

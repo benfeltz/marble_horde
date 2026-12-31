@@ -9,7 +9,7 @@ import { abilityFeel } from '../../src/classes/feel.js';
 
 test('the music follows what is going on', () => {
   const now = { isOver: false, isPlaying: true, isFight: false, view: 'back.forge' };
-  assert.equal(musicFor(now), 'music.forge');
+  assert.equal(musicFor(now), 'music.dungeon');
   assert.equal(musicFor({ ...now, isFight: true }), 'music.boss');
   assert.equal(musicFor({ ...now, isPlaying: false, isFight: true }), 'music.menu');
   assert.equal(musicFor({ ...now, isPlaying: false, isOver: true }), null);
@@ -31,8 +31,8 @@ test('without parts every view below a floor has music, or a test room would be 
   for (const stone of stones) assert.ok(musicFor({ ...now, view: pictureFor(stone) }), stone);
 });
 
-test('an unknown place is silent, and an ended run is even before you stop playing', () => {
-  assert.equal(musicFor({ isOver: false, isPlaying: true, isFight: false, view: 'back.new' }), null);
+test('an unknown place sounds like the dungeon, and an ended run is silent even before you stop playing', () => {
+  assert.equal(musicFor({ isOver: false, isPlaying: true, isFight: false, view: 'back.new' }), 'music.dungeon');
   assert.equal(musicFor({ isOver: true, isPlaying: true, isFight: true, view: 'back.forge' }), null);
 });
 

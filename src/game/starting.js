@@ -4,7 +4,6 @@ import * as shots from '../classes/shots.js';
 import * as den from '../den/visit.js';
 import * as race from '../downhill/race.js';
 import * as roster from '../enemies/roster.js';
-import { DEBUG } from '../flags.js';
 import { forgetPlan, isDepthsFloor, planBiomes } from '../run/biomes.js';
 import * as tilt from '../input/tilt.js';
 import * as boosting from '../marble/boost.js';
@@ -63,7 +62,7 @@ function stayAwake() {
 }
 
 function startDungeon() {
-  if (DEBUG) planBiomes(tuning); // players don't get the biomes until they are finished
+  planBiomes(tuning);
   startAsTuned();
   descend();
   if (tuning.downhill && !isDepthsFloor(run.floor)) startDownhill(); // the depths have none

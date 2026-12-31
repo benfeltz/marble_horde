@@ -9,6 +9,7 @@ with sync_playwright() as p:
         print(('ok  ' if ok(v) else 'FAIL'),name,v);bad.append(name) if not ok(v) else None
     pg=b.new_page(viewport={'width':390,'height':780});pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.add_init_script('window.__manual=true');pg.goto(serve());ready(pg);ev=pg.evaluate
+    ev('()=>void Object.assign(proto.T,{upper:0,mines:0,dark:0,depths:0})') # no parts, so every kind can turn up: the lab is an ordinary room on every floor
     # an empty flat room on floor f with one enemy at dx,dz from the marble
     ev('''()=>{const P=proto,{S,M}=P;window.lab=(f,kind,dx=6,dz=0,o={})=>{P.setMode('dungeon');P.begin();S.floor=f-1;P.descend();P.E.length=0;const m=P.D.rooms.find(m=>m.kind==='start');for(const r of P.D.rooms)r.alive=0;
         Object.assign(M,{x:m.cx,z:m.cz,y:m.y+.6,vx:0,vy:0,vz:0,fall:0});S.hp=5;S.safe=0;proto.powerTimers.next=999;const e=P.newEnemy(M.x+dx,M.z+dz,false,m.id,kind);m.alive=1;Object.assign(e,{t:1,awake:true,ph:.5},o);return e};
