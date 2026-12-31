@@ -155,7 +155,7 @@ export class Feel {
   /** `isDeep`: nothing down there, not even lava, and it costs you a heart. @param {boolean} isDeep */
   intoPit(isDeep) {
     const { sfx, thump } = this.#senses;
-    sfx(isDeep ? 'fall' : 'drop', isDeep ? 0.7 : 0.5) || thump(200, 0.3, 0.6);
+    (isDeep ? sfx('fall', 0.7) : sfx('drop', 0.5)) || thump(200, 0.3, 0.6);
   }
 
   /** A hard landing: first the ring of dust, then the thud. Apart, because the Quake blast comes between them. @param {Point} at */
