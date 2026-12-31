@@ -30,6 +30,9 @@ const ALWAYS = new Set([
   'sfx.clear',
   'sfx.collapse',
   'sfx.chestland',
+  'sfx.boostready',
+  'sfx.recharged',
+  'sfx.appear',
 ]); // these tell you what happened, with no words on screen, so a noisy crowd never crowds them out
 const VOICES = 14,
   FADE = 0.9,
