@@ -13,12 +13,15 @@ const shortDay = date => say(date, { month: 'short', day: 'numeric' });
 const machineDay = date => date.toISOString().slice(0, 10);
 const time = (date, words) => `<time datetime="${machineDay(date)}">${words}</time>`;
 
-/** The posts by day, in order. */
+/** The posts by day, in the order they come. */
 export function byDay(posts) {
   const days = new Map();
   for (const post of posts) days.set(machineDay(post.date), [...(days.get(machineDay(post.date)) ?? []), post]);
   return [...days.values()];
 }
+
+/** Every list a reader sees starts with the newest, so it isn't buried. `posts` itself runs from the oldest. */
+const newestFirst = posts => [...posts].reverse();
 
 /** `up`: the way back to /blog/ from this page. `open`: the post you are reading, whose headings are listed too. */
 function contents(posts, up, open) {
@@ -26,7 +29,7 @@ function contents(posts, up, open) {
   const inside = headings.length
     ? `<ol>${headings.map(h => `<li><a href="#${h.id}">${h.html.replace(/<\/?a[^>]*>/g, '')}</a></li>`).join('')}</ol>`
     : '';
-  const list = posts.map(post => {
+  const list = newestFirst(posts).map(post => {
     const isOpen = post === open;
     return `<li><a href="${up}${post.slug}/"${isOpen ? ' aria-current="page"' : ''}>${time(post.date, shortDay(post.date))}${escape(post.title)}</a>${isOpen ? inside : ''}</li>`;
   });
@@ -66,7 +69,7 @@ function entry({ slug, title, summary, picture }) {
 }
 
 export function timelinePage(posts, follow) {
-  const days = byDay(posts).map(
+  const days = byDay(newestFirst(posts)).map(
     day => `<li><h2>${time(day[0].date, fullDay(day[0].date))}</h2>${day.map(entry).join('')}</li>`,
   );
   const body = `<div class="cols"><main><h1>${NAME}</h1><p class="lead">${ABOUT}</p><ol class="line">${days.join('\n')}</ol></main>${contents(posts, '')}</div>`;

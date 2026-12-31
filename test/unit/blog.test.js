@@ -131,14 +131,20 @@ test('what a post says about itself is checked', () => {
 
 const FIXTURES = new URL('../fixtures/blog', import.meta.url).pathname;
 
-test('the timeline goes by the day a post is about, the feed by when it was published', () => {
+test('the newest comes first: on the timeline and in the list by the day a post is about, in the feed by when it was published', () => {
   const posts = readPosts(FIXTURES);
   const order = (text, about) => [...text.matchAll(about)].map(m => m[1]);
   assert.deepEqual(
     posts.map(p => p.slug),
     ['first-roll', 'second-day'],
   );
-  assert.deepEqual(order(timelinePage(posts, ''), /<h3><a href="([\w-]+)\//g), ['first-roll', 'second-day']);
+  const timeline = timelinePage(posts, '');
+  assert.deepEqual(order(timeline, /<h3><a href="([\w-]+)\//g), ['second-day', 'first-roll']);
+  assert.deepEqual(order(timeline, /<li><a href="([\w-]+)\//g), ['second-day', 'first-roll']);
+  assert.deepEqual(order(postPage(posts[0], posts, ''), /<li><a href="\.\.\/([\w-]+)\//g), [
+    'second-day',
+    'first-roll',
+  ]);
   assert.deepEqual(order(feed(posts), /<guid>.*\/blog\/([\w-]+)\//g), ['first-roll', 'second-day']);
   const late = posts.map(p => (p.slug === 'second-day' ? { ...p, published: dayOf('2027-01-05') } : p));
   assert.deepEqual(order(feed(late), /<guid>.*\/blog\/([\w-]+)\//g), ['second-day', 'first-roll']);
@@ -151,6 +157,11 @@ test('posts about one day share its place, in the order of their times', () => {
   assert.deepEqual(
     byDay([early, a, b]).map(day => day.map(p => p.slug)),
     [['early', 'first-roll'], ['second-day']],
+  );
+  const shown = timelinePage([early, a, b], '').matchAll(/<h3><a href="([\w-]+)\//g);
+  assert.deepEqual(
+    [...shown].map(m => m[1]),
+    ['second-day', 'first-roll', 'early'],
   );
 });
 
