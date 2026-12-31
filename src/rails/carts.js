@@ -1,7 +1,7 @@
 // Minecarts. They stand on their track until something rams them, then shoot along it and bowl over every enemy in the way.
 // A slow one you can push. A fast one that runs into you throws you off the track, but never hurts you.
 import { breakAt } from './breaks.js';
-import { thrownOff } from './ride.js';
+import { isHeld, thrownOff } from './ride.js';
 import { isTossing, tossedBy } from './toss.js';
 import { onTrack, placeAt } from './track.js';
 import { carts as laid, isFloor, tracks } from '../world/level.js';
@@ -72,6 +72,7 @@ function pushOut(cart, M, x, z) {
 /** False if there is no safe way to throw you. @param {Cart} cart @param {Around} around */
 function toss(cart, { marble: M, radius, toss: told }) {
   const at = placeAt(cart.track, cart.s);
+  if (isHeld()) return false;
   const thrown = tossedBy(M, { ...at, v: cart.v }, radius);
   if (!thrown) return false;
   Object.assign(M, thrown, { air: true });
