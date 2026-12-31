@@ -1,16 +1,18 @@
 // Minecarts. They stand on their track until something rams them, then shoot along it and bowl over every enemy in the way.
-// They shove you, but never hurt you.
+// A slow one you can push. A fast one that runs into you throws you off the track, but never hurts you.
 import { breakAt } from './breaks.js';
+import { isHeld, thrownOff } from './ride.js';
+import { isTossing, tossedBy } from './toss.js';
 import { onTrack, placeAt } from './track.js';
 import { carts as laid, isFloor, tracks } from '../world/level.js';
 
 /** @typedef {import('../../types/world').Track} Track */
-/** `s`: metres along its track, `v`: metres a second that way, `rest`: seconds until you can ram it again. @typedef {{track: Track, s: number, v: number, rest: number, hits: Map<object, number>}} Cart */
+/** `s`: metres along its track, `v`: metres a second that way, `rest`: seconds until you can ram it again. `past`: seconds it can't touch you, after it threw you. @typedef {{track: Track, s: number, v: number, rest: number, past: number, hits: Map<object, number>}} Cart */
 /**
- * What carts may ask and do. `ram`: you hit one at this speed. `stopped`: it ran into the end of its track, or a break in it.
+ * What carts may ask and do. `ram`: you hit one at this speed. `toss`: one going this fast threw you off. `stopped`: it ran into the end of its track, or a break in it.
  * @typedef {{marble: import('../../types/run').Marble, radius: number, topSpeed: number, enemies: () => readonly import('../../types/enemies').Enemy[],
  *   groundY: (x: number, z: number) => number, bowl: (e: any, push: {vx: number, vy: number, vz: number}) => void,
- *   ram: (at: {x: number, z: number}, v: number) => void, stopped: (at: {x: number, z: number}, v: number) => void}} Around
+ *   ram: (at: {x: number, z: number}, v: number) => void, toss: (at: {x: number, z: number}, v: number) => void, stopped: (at: {x: number, z: number}, v: number) => void}} Around
  */
 
 export const HALF = 1; // metres from its middle to its side
@@ -22,13 +24,14 @@ const RAMS = 5; // metres a second: slower, you just bump into it
 const [BOWLS, AGAIN] = [5, 0.5]; // metres a second at which it knocks enemies over, and seconds before it hits the same enemy again
 const BACK = 0.4; // of its speed, off the end of the track
 const REST = 0.2;
+const PAST = 0.6; // seconds
 
 /** @type {Cart[]} */
 let carts = [];
 
 /** For a new level: everything stands where it was put. */
 export function resetCarts() {
-  carts = laid().map(({ track, s }) => ({ track: tracks()[track], s, v: 0, rest: 0, hits: new Map() }));
+  carts = laid().map(({ track, s }) => ({ track: tracks()[track], s, v: 0, rest: 0, past: 0, hits: new Map() }));
 }
 
 /** Where they are, to draw them. `v`: metres a second along `tx`, `tz`. */
@@ -66,12 +69,26 @@ function pushOut(cart, M, x, z) {
   M.z = z;
 }
 
+/** False if there is no safe way to throw you. @param {Cart} cart @param {Around} around */
+function toss(cart, { marble: M, radius, toss: told }) {
+  const at = placeAt(cart.track, cart.s);
+  if (isHeld()) return false;
+  const thrown = tossedBy(M, { ...at, v: cart.v }, radius);
+  if (!thrown) return false;
+  Object.assign(M, thrown, { air: true });
+  cart.past = PAST;
+  thrownOff();
+  told({ x: at.x, z: at.z }, Math.abs(cart.v));
+  return true;
+}
+
 /** @param {Cart} cart @param {Around} around */
-function meetMarble(cart, { marble: M, radius, topSpeed, groundY, ram }) {
+function meetMarble(cart, around) {
+  const { marble: M, radius, topSpeed, groundY, ram } = around;
   const { x, z, tx, tz } = placeAt(cart.track, cart.s);
   const [dx, dz] = [M.x - x, M.z - z];
   const d = Math.hypot(dx, dz) || 0.01;
-  if (d >= HALF + radius || M.fall || M.y - radius > groundY(x, z) + HIGH) return;
+  if (cart.past > 0 || d >= HALF + radius || M.fall || M.y - radius > groundY(x, z) + HIGH) return;
   const [nx, nz] = [dx / d, dz / d];
   pushOut(cart, M, x + nx * (HALF + radius), z + nz * (HALF + radius));
   const into = (M.vx - tx * cart.v) * nx + (M.vz - tz * cart.v) * nz; // below 0: closing in
@@ -80,6 +97,7 @@ function meetMarble(cart, { marble: M, radius, topSpeed, groundY, ram }) {
   const facing = nx * tx + nz * tz;
   const isAtEnd = Math.abs(facing) > 0.6;
   const toCart = -Math.sign(facing);
+  if (isAtEnd && isTossing(cart.v, toCart) && toss(cart, around)) return;
   if (isAtEnd && isRam(cart, toCart, along)) {
     cart.rest = REST;
     cart.v = toCart * rammedTo(along * toCart, cart.v * toCart, topSpeed);
@@ -123,6 +141,7 @@ function meetEnemies(cart, time, { enemies, bowl }) {
 export function stepCarts(dt, time, around) {
   for (const cart of carts) {
     cart.rest -= dt;
+    cart.past -= dt;
     roll(cart, dt, around);
     meetMarble(cart, around);
     meetEnemies(cart, time, around);

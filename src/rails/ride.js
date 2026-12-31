@@ -46,6 +46,12 @@ function letGo() {
   rest = REST;
 }
 
+/** Something threw you off: they leave you alone until you have landed. */
+export function thrownOff() {
+  ride = null;
+  rest = REST_THROWN;
+}
+
 /** Over a gap, or about to be, going that way. @param {Track} track @param {number} s @param {number} way */
 function isByGap(track, s, way) {
   for (let d = 0; d <= HELD_FROM; d++) {
@@ -54,6 +60,9 @@ function isByGap(track, s, way) {
   }
   return false;
 }
+
+/** By a bridge the rails don't let go, whatever hits you. */
+export const isHeld = () => ride !== null && isByGap(ride.track, ride.s, ride.way);
 
 /** Nothing to ride on there: its end, or a break. @param {Track} track */
 const endsAt = (track, s, along) =>
@@ -134,8 +143,7 @@ function throwOff(M, gone, feel) {
     thrownFrom(gone, from, ride.v, (x, z) => ground(x, z).h),
     { air: true },
   );
-  letGo();
-  rest = REST_THROWN;
+  thrownOff();
   feel.offBrokenRail(M);
 }
 
