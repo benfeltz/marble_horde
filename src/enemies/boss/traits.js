@@ -21,7 +21,7 @@ const LOCALS = Object.freeze({
   sewers: ['hop', 'flow'],
   depths: Object.keys(TRAITS.move),
 });
-/** Without parts, as players have it. */
+/** Without parts: the arena mode and the test rooms. */
 const ANYWHERE = ['charge', 'hop', 'roll', 'blink'];
 
 const oneOf = kinds => kinds[(Math.random() * kinds.length) | 0];
