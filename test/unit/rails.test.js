@@ -10,6 +10,7 @@ import { breakAt } from '../../src/rails/breaks.js';
 import { isRiding, resetRide, stepRide } from '../../src/rails/ride.js';
 import { timbers } from '../../src/rails/trestle.js';
 import { wallHeights } from '../../src/world/walls.js';
+import { tossedBy } from '../../src/rails/toss.js';
 import { layTrack, nearest, onTrack, placeAt } from '../../src/rails/track.js';
 import { themedSlope } from '../../src/downhill/themes.js';
 import * as level from '../../src/world/level.js';
@@ -115,10 +116,10 @@ test('holding one way does not throw you off in a bend', () => {
 
 /** @param {any[]} enemies */
 function around(M, enemies = []) {
-  const did = { rams: 0, stops: 0, bowled: [] };
+  const did = { rams: 0, stops: 0, tosses: 0, bowled: [] };
   const doing = {
     marble: M, radius: RADIUS, topSpeed: TOP, enemies: () => enemies, groundY: () => 0,
-    bowl: (e, p) => void did.bowled.push([e.id, p]), ram: () => void did.rams++, stopped: () => void did.stops++,
+    bowl: (e, p) => void did.bowled.push([e.id, p]), ram: () => void did.rams++, toss: () => void did.tosses++, stopped: () => void did.stops++,
   }; // prettier-ignore
   return { did, doing };
 }
@@ -161,14 +162,69 @@ test('jump high enough and you clear it', () => {
 /** Cart 1 stands on a straight stretch along x. Set it rolling. */
 const roll = v => Object.assign(carts.forTests.carts[1], { v });
 
-test('a faster cart that catches you shoves you on: that is no ram, and it gains nothing', () => {
+test('a slow cart that catches you shoves you on: that is no ram, and it gains nothing', () => {
   const [, cart] = carts.views();
-  roll(24);
-  const M = marbleAt(cart.x + 1.4, cart.z, 10, 0);
+  roll(7);
+  const M = marbleAt(cart.x + 1.4, cart.z, 3, 0);
   const { did, doing } = around(M);
   carts.stepCarts(DT, 0, doing);
-  assert.equal(did.rams, 0);
-  assert.ok(M.vx > 23 && carts.views()[1].v <= 24);
+  assert.deepEqual([did.rams, did.tosses], [0, 0]);
+  assert.ok(M.vx > 6.5 && M.vz === 0 && carts.views()[1].v <= 7);
+});
+
+test('a fast cart throws you off the track, from behind or head on, once, and you lose no speed', () => {
+  for (const vx of [10, -6, -26, 0]) {
+    carts.resetCarts();
+    const [, cart] = carts.views();
+    roll(24);
+    const M = marbleAt(cart.x + 1.4, cart.z, vx, 0);
+    const { did, doing } = around(M);
+    for (let t = 0; t < 0.5; t += DT) {
+      carts.stepCarts(DT, t, doing);
+      M.x += M.vx * DT;
+      M.z += M.vz * DT;
+    }
+    assert.deepEqual([did.rams, did.tosses], [0, 1]);
+    assert.ok(Math.abs(M.vz) > Math.abs(M.vx) && M.vy > 5 && Math.hypot(M.vx, M.vz) >= Math.abs(vx) - 0.01);
+    assert.ok(carts.views()[1].v > 20, 'the cart rolls on');
+  }
+});
+
+test('riding the rails, a fast cart throws you off them too', () => {
+  const [, cart] = carts.views();
+  const M = marbleAt(cart.x + 4, cart.z, 12, 0);
+  ride(M, 0.05);
+  assert.ok(isRiding());
+  roll(24);
+  const { did, doing } = around(M);
+  for (let t = 0; t < 1 && !did.tosses; t += DT) {
+    stepRide(M, DT, now);
+    carts.stepCarts(DT, t, doing);
+  }
+  assert.equal(did.tosses, 1);
+  assert.equal(stepRide(M, DT, now), false);
+});
+
+test('in the real mines a cart never throws you off the floor, into a hole or at a column', () => {
+  let seen = 0;
+  for (let n = 0; n < 6; n++) {
+    level.enterWorld(mineWorld(4 + (n % 3)));
+    const [track] = level.tracks();
+    for (let s = 2; s < track.length - 2; s += 1.5)
+      for (const v of [24, -24]) {
+        const at = placeAt(track, s);
+        const M = marbleAt(at.x + at.tx * Math.sign(v) * 1.4, at.z + at.tz * Math.sign(v) * 1.4, 0, 0);
+        const thrown = tossedBy(M, { ...at, v }, RADIUS);
+        if (!thrown) continue;
+        seen++;
+        const l = Math.hypot(thrown.vx, thrown.vz);
+        for (let m = 0.5; m <= l * 0.7; m += 0.5) {
+          const [x, z] = [M.x + (thrown.vx / l) * m, M.z + (thrown.vz / l) * m];
+          assert.ok(!level.inPit(x, z) && (m > 3 || (level.isFloor(x, z) && !level.inCol(x, z, RADIUS))));
+        }
+      }
+  }
+  assert.ok(seen > 200, `${seen}`);
 });
 
 test('head on, the slower one loses', () => {
@@ -176,7 +232,8 @@ test('head on, the slower one loses', () => {
   roll(24);
   let M = marbleAt(cart.x + 1.4, cart.z, -6, 0);
   carts.stepCarts(DT, 0, around(M).doing);
-  assert.ok(M.vx > 0 && carts.views()[1].v > 0, 'you are thrown back');
+  assert.ok(M.vx > 0 && carts.views()[1].v > 0, 'you are thrown off, its way');
+  carts.resetCarts();
   roll(6);
   M = marbleAt(carts.views()[1].x + 1.4, cart.z, -16, 0);
   carts.stepCarts(DT, 1, around(M).doing);
@@ -488,7 +545,7 @@ test('a cart stops at a break and comes back, and none starts in one', () => {
     const [cart] = carts.forTests.carts;
     Object.assign(cart, { s: gone.s0 - 5, v: 20 });
     let stops = 0;
-    const alone = { marble: marbleAt(999, 999, 0, 0), radius: RADIUS, topSpeed: TOP, enemies: () => [], groundY: () => 0, bowl() {}, ram() {}, stopped: () => void stops++ }; // prettier-ignore
+    const alone = { marble: marbleAt(999, 999, 0, 0), radius: RADIUS, topSpeed: TOP, enemies: () => [], groundY: () => 0, bowl() {}, ram() {}, toss() {}, stopped: () => void stops++ }; // prettier-ignore
     for (let t = 0; t < 1; t += DT) carts.stepCarts(DT, t, alone);
     assert.ok(stops === 1 && cart.v < 0 && cart.s < gone.s0);
   }
