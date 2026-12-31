@@ -3,7 +3,7 @@ import { SpriteSheet } from '../../sprites.js';
 
 /** @typedef {import('./traits.js').Traits} Traits */
 /** @typedef {Pick<Traits, 'move' | 'weak'>} Dressed */
-/** `none`: there is no such picture, or it failed to load. @typedef {{sheet: SpriteSheet | null, none: boolean}} Entry */
+/** `isSettled`: it has loaded, or failed to. @typedef {{sheet: SpriteSheet | null, isSettled: boolean}} Entry */
 
 const COLUMNS = 12; // four views of three frames
 const MOST = 30; // drawn at once: up to five for each boss, with its golden edge
@@ -29,26 +29,26 @@ export class BossPictures {
     const id = pictureOf(traits);
     const known = this.#kept.get(id);
     if (known) return known;
-    const entry = { sheet: null, none: !this.#assets.manifest.assets[id] };
+    const entry = { sheet: null, isSettled: false };
     this.#kept.set(id, entry);
-    if (entry.none) return entry;
-    this.#assets.load(id).then(() => {
-      if (this.#kept.get(id) !== entry) return this.#kept.has(id) || this.#assets.release([id]); // cleared while it was loading
-      entry.none = !this.#assets.has(id);
-    });
+    if (this.#assets.has(id)) this.#arrived(id, entry);
+    else if (this.#assets.manifest.assets[id]) this.#assets.load(id).then(() => this.#arrived(id, entry));
     return entry;
   }
 
-  /** Null while it is still loading, undefined if there is none. @param {Dressed} traits @returns {SpriteSheet | null | undefined} */
+  /** @param {string} id @param {Entry} entry */
+  #arrived(id, entry) {
+    entry.isSettled = true;
+    if (!this.#kept.has(id)) return this.#assets.release([id]); // cleared while it was loading
+    const picture = this.#assets.texture(id);
+    if (this.#kept.get(id) !== entry || !picture) return;
+    entry.sheet = new SpriteSheet(picture, COLUMNS, 1, MOST);
+    this.#scene.add(entry.sheet.mesh);
+  }
+
+  /** Null as long as there is none: still loading, failed, or not made. @param {Dressed} traits */
   sheetOf(traits) {
-    const entry = this.expect(traits);
-    if (entry.none) return undefined;
-    const picture = this.#assets.texture(pictureOf(traits));
-    if (!entry.sheet && picture) {
-      entry.sheet = new SpriteSheet(picture, COLUMNS, 1, MOST);
-      this.#scene.add(entry.sheet.mesh);
-    }
-    return entry.sheet;
+    return this.expect(traits).sheet;
   }
 
   /** Of the picture, so that every pose stands as tall as the boss. @param {Dressed} traits */
@@ -63,7 +63,7 @@ export class BossPictures {
 
   /** You are past them: out of memory. */
   clear() {
-    const ids = [...this.#kept.keys()];
+    const settled = [...this.#kept].filter(([, { isSettled }]) => isSettled).map(([id]) => id);
     for (const { mesh } of this.sheets()) {
       this.#scene.remove(mesh);
       mesh.geometry.dispose();
@@ -71,6 +71,6 @@ export class BossPictures {
       mesh.dispose();
     }
     this.#kept.clear();
-    this.#assets.release(ids.filter(id => this.#assets.has(id)));
+    this.#assets.release(settled); // those that failed too, so they get another chance
   }
 }

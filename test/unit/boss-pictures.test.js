@@ -13,18 +13,22 @@ const settled = () => new Promise(done => setTimeout(done));
 /** @param {{fails?: boolean, listed?: any}} [how] */
 function make({ fails = false, listed = LISTED } = {}) {
   const loaded = new Map();
+  const asked = [];
+  const cached = new Set(); // as the real one: asked once, until it is released
   const assets = {
     manifest: { assets: listed },
     load: async id => {
+      if (!cached.has(id)) asked.push(id);
+      cached.add(id);
       await null; // it takes a moment
       if (!fails) loaded.set(id, new THREE.Texture());
     },
     has: id => loaded.has(id),
     texture: id => loaded.get(id) ?? null,
-    release: ids => ids.forEach(id => loaded.delete(id)),
+    release: ids => ids.forEach(id => (loaded.delete(id), cached.delete(id))),
   };
   const scene = new THREE.Scene();
-  return { loaded, scene, pictures: new BossPictures(scene, assets) };
+  return { loaded, asked, scene, pictures: new BossPictures(scene, assets) };
 }
 
 test('every boss you can meet has a picture that shows its weakness', () => {
@@ -64,10 +68,14 @@ test('past them it is out of memory, also when it was still loading, and can com
   assert.ok(pictures.sheetOf(BULL));
 });
 
-test('without a picture it says so at once, and after one that fails', async () => {
-  assert.equal(make({ listed: {} }).pictures.sheetOf(BULL), undefined);
-  const { pictures } = make({ fails: true });
-  assert.equal(pictures.sheetOf(BULL), null);
-  await settled();
-  assert.equal(pictures.sheetOf(BULL), undefined);
+test('without a picture there is none, and one that failed gets another chance on the next floor', async () => {
+  assert.equal(make({ listed: {} }).pictures.sheetOf(BULL), null);
+  const { pictures, asked } = make({ fails: true });
+  for (let floor = 0; floor < 2; floor++) {
+    pictures.expect(BULL);
+    await settled();
+    assert.equal(pictures.sheetOf(BULL), null);
+    pictures.clear();
+  }
+  assert.equal(asked.length, 2);
 });

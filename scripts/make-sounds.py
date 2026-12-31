@@ -1,7 +1,7 @@
 """Turns raw clips into game sounds. Needs numpy and ffmpeg.
 
     python3 scripts/make-sounds.py effect in.mp3 assets/sounds/hit.m4a
-    python3 scripts/make-sounds.py music in.mp3 assets/sounds/music-crystal.m4a BPM
+    python3 scripts/make-sounds.py music in.mp3 assets/sounds/music-mines.m4a BPM
 
 Effects start on their first loud moment (so they feel instant), fade out and share one loudness.
 Music becomes a loop of whole phrases of four bars whose end fades into its beginning. BPM is what you asked for: it measures the real one,
