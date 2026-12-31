@@ -1,4 +1,4 @@
-"""The end of a run: the way down from floor 12 leads straight to the duel, and winning gives the Heart of the Mountain. Also who gets to see it before it is out."""
+"""The end of a run: the way down from floor 12 leads straight to the duel, and winning gives the Heart of the Mountain. Also that the experimental page keeps it a secret."""
 import sys
 from playwright.sync_api import sync_playwright
 from page import serve,ready
@@ -24,7 +24,7 @@ with sync_playwright() as p:
             pg.route(lambda u:u.split('?')[0]==url,mark)
         pg.goto(url+q);ready(pg);pg.evaluate(SETUP);return pg
     AFTER="floor=>{fall(floor);if(proto.race)race(floor);return [proto.S.floor,proto.duel.rival.isHere]}"
-    for name,q,isNext,want in(('players','',False,[13,False]),('players who know','?ending',False,[13,False]),('the experimental page','',True,[13,False]),('the experimental page, if you know','?ending',True,[12,True]),('debug','?debug',False,[12,True])):
+    for name,q,isNext,want in(('players','',False,[12,True]),('the experimental page','',True,[13,False]),('the experimental page, if you know','?ending',True,[12,True]),('debug','?debug',False,[12,True])):
         pg=page(q,isNext);T(f'{name}: after floor 12',pg.evaluate(AFTER,12),lambda v:v==want);T(f'{name}: the shop keeps the prize a secret',[pg.evaluate("()=>proto.DEBUG"),pg.evaluate("()=>{proto.wardrobe.open(true);const r=[...document.querySelectorAll('#items [data-item]')].map(e=>e.dataset.item);proto.wardrobe.close();return [r.includes('swirl'),r.includes('heart')]}")],lambda v:v==[isNext or q=='?debug',[True,False]])
         if q!='?debug':pg.close()
     ev=pg.evaluate

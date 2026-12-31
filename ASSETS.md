@@ -17,7 +17,7 @@
 | `boss.charge`, `.hop`, `.roll`, `.blink`, `.throw`, `.flow` | bosses, one file for each | one row laid out as a row of `sprite.horde`, 340px cells. Bull: stand, run, run. Toad: sit, gather, leap. Boulder: stand, step, tucked in. Ghost: float, sway, boo. Skeleton: stand, step, without its skull. Slime: stand, step, wave |
 | `boss.charge.back`, `boss.charge.thick` and so on | the same boss in armour: in front only, or all round | 300px cells laid exactly over the plain ones, with the same `zoom`. Only the one you are about to meet is loaded (`src/enemies/boss/pictures.js`) |
 | `sprite.traits` | loose things of bosses | 2 cells of 256px: dizzy star, the skull a skeleton throws |
-| `back.crystal`, `back.forge`, `back.ruins`, `back.mine`, `back.sewers` | the void below floors 1-3, 4-6, 7-9, the mines and the sewers (`src/scenery/backdrop.js`) | must tile; keep it darker and calmer than the floor. `scripts/seamless.py` fixes the edges |
+| `back.crystal`, `back.forge`, `back.ruins`, `back.mine`, `back.sewers` | the void below the dungeon's three stones, the mines and the sewers (`src/scenery/backdrop.js`) | must tile; keep it darker and calmer than the floor. `scripts/seamless.py` fixes the edges |
 | `sprite.chests` | chests | 4 cells: wood shut, wood open, gold shut, gold open |
 | `sprite.sewercolumns` | the sewers' columns | 2048x512, laid out like `sprite.decor`: one for each of its floors, the last place empty |
 | `sprite.sewerwalls` | what is on the sewers' walls (`src/scenery/fittings.js`) | three side by side, 256x307 each, reaching from the bottom to the top: barred drain, hatch, two pipes with a valve. No water in them |
@@ -53,8 +53,7 @@
 | `sfx.*` | one per event; search `src/` for `sfx('name'` | must be in `core`. A missing one falls back to a beep |
 | `floor.slabs`, `floor.ironbound`, `floor.crypt` | the sewers (`SEWERS` in `src/world/looks.js`) | as for the mines, below |
 | `floor.planks`, `floor.earth`, `floor.obsidian` | the mines and the depths (`MINES` and `DEPTHS` in `src/world/looks.js`; every other floor of the depths has the duel's `floor.flagstone`) | same rules. `scripts/floor-picture.py` makes a generated picture seamless, bright and nearly colourless. Paint nothing that seems to stick up: the player would steer round it |
-| `music.menu`, `.crystal`, `.forge`, `.ruins`, `.boss` | menu, floors 1-3, 4-6, 7-9, boss fights (`pickMusic`) | `loop` is the loop length in seconds, printed by `scripts/make-sounds.py` |
-| `music.dungeon`, `.mines`, `.sewers`, `.depths`, `.duel` | the parts of a run and the final duel (`musicFor`) | the same. Each has a second track, `music.dungeon2` and so on. For another, add it to `TAKES` in `src/sound/takes.js` |
+| `music.menu`, `.boss`, `.dungeon`, `.mines`, `.sewers`, `.depths`, `.duel` | menu, boss fights, the four parts of a run, the duel (`musicFor` in `src/sound/play.js`) | `loop` is the loop length in seconds, printed by `scripts/make-sounds.py`. The parts and the duel each have a second track, `music.dungeon2` and so on. For another, add it to `TAKES` in `src/sound/takes.js` |
 
 Other ids need a line of code in `useArt()` first.
 

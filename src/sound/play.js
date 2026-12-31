@@ -38,11 +38,8 @@ const PARTS = Object.freeze({
   sewers: 'music.sewers',
   depths: 'music.depths',
 });
-/** By the picture under the floor, where there are no parts: a player's run, or a test room. */
+/** By the picture under the floor, where there are no parts: a test room. Anything else sounds like the dungeon. */
 const PLACES = {
-  'back.crystal': 'music.crystal',
-  'back.forge': 'music.forge',
-  'back.ruins': 'music.ruins',
   'back.mine': 'music.mines',
   'back.sewers': 'music.sewers',
 };
@@ -53,7 +50,7 @@ export function musicFor({ isOver, isPlaying, isDuel, isFight, part, view }) {
   if (!isPlaying) return 'music.menu';
   if (isDuel) return 'music.duel';
   if (isFight) return 'music.boss';
-  return PARTS[part] ?? PLACES[view] ?? null;
+  return PARTS[part] ?? PLACES[view] ?? 'music.dungeon';
 }
 
 /** Say what should be playing, as often as you like: only a change does anything. `isQuiet`: a menu is open over the game. `floor`: a new one may bring another track for the same place. @param {string | null} music @param {boolean} isQuiet @param {number} floor */

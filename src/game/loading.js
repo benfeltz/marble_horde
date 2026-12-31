@@ -53,5 +53,5 @@ export async function loadMusic() {
   await artReady;
   readySound();
   await assets.load('music.menu');
-  await assets.load('music.crystal');
+  await assets.preload(['music.dungeon', 'music.dungeon2']);
 }

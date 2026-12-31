@@ -30,6 +30,21 @@ export function isClear({ PITS, PILLARS = [], muds = [], ices = [] }, x, z, gap)
   return ![...PILLARS, ...muds, ...ices].some(o => Math.hypot(o.x - x, o.z - z) < o.r + gap);
 }
 
+/** One number for each place: water goes by whole and half metres. */
+const keyOf = (x, z) => (x * 2 + 2048) * 4096 + z * 2 + 2048;
+
+/** Works something out once for each place: the same metre is looked at from every side. @template T @param {(x: number, z: number) => T} find @returns {(x: number, z: number) => T} */
+function remembered(find) {
+  /** @type {Map<number, T>} */
+  const known = new Map();
+  return (x, z) => {
+    const key = keyOf(x, z);
+    let found = known.get(key);
+    if (found === undefined) known.set(key, (found = find(x, z)));
+    return found;
+  };
+}
+
 /** What a metre of water costs, headed `way` into a place; Infinity where it can't be. `doors`: where it may cross the room's edge, headed inwards. @param {World} world @param {Room} room @param {Spot[]} doors */
 export function costsIn(world, room, doors) {
   const isInDoor = (x, z) =>
@@ -39,22 +54,25 @@ export function costsIn(world, room, doors) {
       return deep >= 0 && deep <= INSET && Math.abs((x - door.x) * dz) + Math.abs((z - door.z) * dx) < 0.1;
     });
   const solid = { ...world, muds: [], ices: [] };
+  const isOpen = remembered((x, z) => isClear(solid, x, z, HALF + 0.5));
+  const isDry = remembered((x, z) => isClear(world, x, z, HALF + 0.5));
+  const height = remembered((x, z) => heightIn(room, x, z));
   return (x, z, way) => {
     if (insetOf(room, x, z) < INSET && !isInDoor(x, z)) return Infinity;
-    if (!isClear(solid, x, z, HALF + 0.5)) return Infinity;
+    if (!isOpen(x, z)) return Infinity;
     if (!room.id && Math.hypot(x - room.cx, z - room.cz) < ARRIVE) return Infinity;
     const [dx, dz] = WAYS[way];
-    const climb = heightIn(room, x, z) - heightIn(room, x - dx, z - dz);
-    const tilt = Math.abs(heightIn(room, x + dz, z + dx) - heightIn(room, x - dz, z - dx));
-    const washed = isClear(world, x, z, HALF + 0.5) ? 0 : WASH;
+    const climb = height(x, z) - height(x - dx, z - dz);
+    const tilt = Math.abs(height(x + dz, z + dx) - height(x - dz, z - dx));
+    const washed = isDry(x, z) ? 0 : WASH;
     return 1 + Math.max(0, climb) * CLIMB + tilt * TILT + washed;
   };
 }
 
 /** Everywhere water can get to from any of `starts`, and what it costs. @param {Spot[]} starts @param {(x: number, z: number, way: number) => number} costOf @returns {Reached[]} */
 export function explore(starts, costOf) {
-  const key = ({ x, z, way }) => `${x},${z},${way}`;
-  /** @type {Map<string, Reached>} */
+  const key = ({ x, z, way }) => keyOf(x, z) * 4 + way;
+  /** @type {Map<number, Reached>} */
   const reached = new Map();
   /** @type {Reached[]} */
   const queue = starts.map(start => ({ ...start, cost: 0, from: null }));

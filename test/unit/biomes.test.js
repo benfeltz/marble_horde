@@ -65,7 +65,7 @@ test('what you switch off is left out, and the rest moves up', () => {
   planBiomes(NONE);
   assert.ok(
     floors(1, 14).every(f => lookOf(f) === null && !isMineFloor(f)),
-    'the game as players have it',
+    'as the arena mode and the test rooms have it',
   );
 });
 
