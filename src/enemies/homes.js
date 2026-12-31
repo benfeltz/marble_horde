@@ -1,5 +1,5 @@
 // Which monsters live in which part of a run. Each floor of a part brings a new one, and those from its earlier floors stay.
-// A run without parts, and the arena mode, have no homes: there the floor number alone decides, as in kinds/index.js.
+// A run without parts and the usual arena of the arena mode have no homes: there the floor number alone decides, as in kinds/index.js.
 
 /** Where you are: a part of the run, and which floor of it, from 1. @typedef {{kind: import('../run/biomes.js').Part['kind'], nth: number}} Home */
 /** What the crowd is: looks only. @typedef {'imp' | 'bones' | 'slime' | 'miner' | 'skull'} Body */
