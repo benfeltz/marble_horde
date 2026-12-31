@@ -61,6 +61,9 @@ function isByGap(track, s, way) {
   return false;
 }
 
+/** By a bridge the rails don't let go, whatever hits you. */
+export const isHeld = () => ride !== null && isByGap(ride.track, ride.s, ride.way);
+
 /** Nothing to ride on there: its end, or a break. @param {Track} track */
 const endsAt = (track, s, along) =>
   !!breakAt(track, s, NO_CATCH) || (!track.isLoop && (along > 0 ? s > track.length - 1 : s < 1));
