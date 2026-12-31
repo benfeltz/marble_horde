@@ -3,7 +3,7 @@ import { newestOf, othersOf } from './homes.js';
 import { SPECIALS } from './kinds/index.js';
 
 /** @typedef {import('./homes.js').Home} Home */
-/** `isDry`: no water there. @typedef {{home: Home, floor: number, isDry?: boolean}} Place */
+/** `isDry`: nobody who only lives in water. @typedef {{home: Home, floor: number, isDry?: boolean}} Place */
 
 /** They can take your speed away. That is fine now and then, so a room has one of these kinds at most. */
 const SPEED_TAKERS = Object.freeze(['toad', 'goblin', 'plugfish', 'hookhand']);

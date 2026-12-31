@@ -2,7 +2,7 @@
 import { bossTier } from '../world/boss-floors.js';
 import { DEPTHS, MINES, SEWERS, STONES } from '../world/looks.js';
 
-/** `stone`: what the upper dungeon is made of. @typedef {{kind: 'dungeon' | 'sewers' | 'mine' | 'depths', stone?: string}} Part */
+/** `stone`: what the upper dungeon is made of. `look`: the same all the way, for a game in one place. @typedef {{kind: 'dungeon' | 'sewers' | 'mine' | 'depths', stone?: string, look?: Look}} Part */
 /** @typedef {{tex: string, pal?: readonly string[], dark?: boolean, deep?: boolean}} Look */
 
 const [PLANKS, EARTH] = MINES;
@@ -32,8 +32,18 @@ export function planBiomes(wanted) {
   if (parts.length === 1 && parts[0].stone) parts = STONES.map(stone => ({ ...parts[0], stone })); // nothing else to see, so all its stones
 }
 
-/** @param {number} floor */
-const partOf = floor => parts[Math.min(parts.length, Math.ceil(bossTier(floor))) - 1];
+/** For a game of the arena mode, which stays in one place: the arena as it always was, the mines or the sewers. @param {Wanted} wanted */
+export function planArena(wanted) {
+  /** @type {Part[]} */
+  const places = [];
+  if (wanted.mines) places.push({ kind: 'mine', look: pick(MINES) });
+  if (wanted.dark) places.push({ kind: 'sewers', look: pick(SEWERS) });
+  const place = (Math.random() * (places.length + (wanted.upper ? 1 : 0))) | 0;
+  parts = places.slice(place, place + 1); // none: the usual arena
+}
+
+/** @param {number} floor 0 in the arena mode */
+const partOf = floor => parts[Math.max(1, Math.min(parts.length, Math.ceil(bossTier(floor)))) - 1];
 
 /** The part a floor is in, and which of its floors it is, from 1. Null without a plan. @param {number} floor @param {number} [deeper] floors to count on top: the arena's waves @returns {{kind: Part['kind'], nth: number} | null} */
 export function partAt(floor, deeper = 0) {
@@ -50,13 +60,11 @@ export const isMineFloor = floor => partOf(floor)?.kind === 'mine';
 /** The depths are platforms over lava. @param {number} floor */
 export const isDepthsFloor = floor => partOf(floor)?.kind === 'depths';
 
-/** Each part has one thing that makes you fast: in the upper dungeon that is what throws you, vines and webs. No other arena has them. @param {number} floor */
-export const hasThrowers = floor => (partOf(floor)?.kind ?? 'dungeon') === 'dungeon';
-
 /** What to change on a floor's level, its arena and its downhill, if anything. @param {number} floor @returns {Look | null} */
 export function lookOf(floor) {
   const part = partOf(floor);
   if (!part) return null;
+  if (part.look) return part.look;
   if (part.kind === 'dungeon') return { tex: part.stone };
   if (part.kind === 'sewers') return SEWERS[(floor - 1) % SEWERS.length];
   if (part.kind === 'depths') return floor % 2 ? FLAGSTONE : OBSIDIAN;

@@ -13,7 +13,7 @@ with sync_playwright() as p:
     # flat test bench: arena with hand-placed enemies. pack(n,r) = ring of n at radius r
     B='''const {S,M,LV,E:_,inp,update}=proto,O={x:0,z:0},flat=()=>{const w=proto.arenaWorld();w.H.fill(0);w.PITS=[];w.ramp=()=>false;return w};
       const mk=(x,z,big)=>({x:O.x+x,z:O.z+z,rm:-1,awake:true,y:proto.ground(O.x+x,O.z+z).h,vx:0,vy:0,vz:0,kx:0,kz:0,s:big?1.7:1,kind:'grunt',arm:0,hp:big?2:1,mhp:big?2:1,stun:0,hitT:0,flash:0,atk:9,big:!!big,mode:0,t:1,gen:0,sp:0,ph:0,face:0,spin:0,c:{r:1,g:0,b:0,isColor:true}});
-      const start=(o={},max)=>{proto.setMode('arena');proto.begin();proto.setWorld(flat());proto.E.length=0;S.queue=0;S.quiet=-999;proto.powerTimers.next=999;S.safe=0;for(const k in o)LV[k]=o[k];proto.applyUps();S.hp=S.max;proto.ability.charges=1+LV.twin;Object.assign(M,{x:O.x,z:O.z,y:proto.ground(O.x,O.z).h+.6,vx:0,vy:0,vz:0,fall:0,air:false});inp.tilt=true;inp.tx=inp.ty=inp.sx=inp.sy=0};
+      const start=(o={},max)=>{Object.assign(proto.T,{mines:0,dark:0});proto.setMode('arena');proto.begin();proto.setWorld(flat());proto.E.length=0;S.queue=0;S.quiet=-999;proto.powerTimers.next=999;S.safe=0;for(const k in o)LV[k]=o[k];proto.applyUps();S.hp=S.max;proto.ability.charges=1+LV.twin;Object.assign(M,{x:O.x,z:O.z,y:proto.ground(O.x,O.z).h+.6,vx:0,vy:0,vz:0,fall:0,air:false});inp.tilt=true;inp.tx=inp.ty=inp.sx=inp.sy=0};
       const run=s=>{for(let i=0;i<s*60;i++)update(1/60)},ring=(n,r,big)=>{for(let i=0;i<n;i++){const a=i/n*6.283;proto.E.push(mk(Math.cos(a)*r,Math.sin(a)*r,big))}};'''
     def T(name,js,ok):
         v=ev('()=>{'+B+js+'}');print(('ok  ' if ok(v) else 'FAIL'),name,v);bad.append(name) if not ok(v) else None

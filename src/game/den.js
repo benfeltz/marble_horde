@@ -1,6 +1,7 @@
 // The arena behind a gate: waves until you leave or drop. After each wave the way out opens, and stays open until you smash something or get hurt.
 // src/den/ keeps the visit; here is what it does to the rest of the game. The floor you came from is put back exactly as it was.
 import { cardFor, goldOf, inWords, sumUp } from '../den/prizes.js';
+import { denIn } from '../den/places.js';
 import * as den from '../den/visit.js';
 import { bossSpot, landingSpot, planWave } from '../den/waves.js';
 import * as attacks from '../enemies/attacks/attacks.js';
@@ -14,13 +15,12 @@ import { haptic } from '../native.js';
 import { keepPickups, restorePickups } from '../pickups/all.js';
 import { waitForNext } from '../pickups/powerups.js';
 import { unowned } from '../pickups/relics.js';
-import { hasThrowers, lookOf } from '../run/biomes.js';
+import { lookOf, partAt } from '../run/biomes.js';
 import { addXp, endCombo, healAll, run, setBoss, setHearts, setStart, xpFor } from '../run/run.js';
 import { say, sayNext, showPrizes } from '../screen/message.js';
 import { shakeTo } from '../screen/shake.js';
 import * as fires from '../skills/fires.js';
 import { sfx, thump } from '../sound/play.js';
-import { denWorld } from '../world/arena.js';
 import * as level from '../world/level.js';
 import { award } from './award.js';
 import { spawnBoss } from './bosses.js';
@@ -48,7 +48,7 @@ export function enterDen() {
   den.enter(packUp());
   roster.clear();
   sweep();
-  enterLevel({ ...denWorld(run.floor, hasThrowers(run.floor)), ...lookOf(run.floor) });
+  enterLevel({ ...denIn(run.floor, partAt(run.floor)?.kind), ...lookOf(run.floor) });
   setStart(0, 12);
   healAll();
   putDown();

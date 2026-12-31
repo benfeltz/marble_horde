@@ -12,7 +12,7 @@ const CLEAR = 11; // metres from you
 
 /** @typedef {{wave: number, floor: number, depth: number, home?: import('../enemies/homes.js').Home | null}} At `depth`: how deep this wave plays, which is one floor more each wave. `home`: the part of the run */
 
-/** Those who live in this part of the run. From wave 5 twice as many, but not of those that take your speed. @param {At} at @returns {string[]} */
+/** Those who live in this part of the run, but for those who need water under them: they land anywhere. From wave 5 twice as many, but not of those that take your speed. @param {At} at @returns {string[]} */
 function localsFor({ wave, depth, home }) {
   if (wave < 2) return [];
   const times = kind => (wave > 4 && !takesSpeed(kind) ? 2 : 1);
