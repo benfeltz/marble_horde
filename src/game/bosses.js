@@ -18,7 +18,7 @@ import { bossTier } from '../world/boss-floors.js';
 import * as level from '../world/level.js';
 import { canBeHit, game, home, monsterLevel, newEnemy, smash } from './game.js';
 import { refreshBoard } from './report.js';
-import { ring } from './stage.js';
+import { bossArt, ring } from './stage.js';
 
 /** @typedef {import('../../types/enemies').Boss} Boss */
 
@@ -28,6 +28,7 @@ const HALF = 3; // metres: smaller than this is half of one that split
 export function spawnBoss(room, traits = rollBoss(home())) {
   const body = newEnemy({ x: room.cx - 4, z: room.cz - 4, rm: room.id, big: true, kind: 'boss', plain: true });
   const tough = Math.max(den.isInside() ? 2 : 0, bossTier(monsterLevel()));
+  bossArt.expect(traits);
   const boss = makeBoss(body, traits, room, tough);
   level.enemyJoined(room.id);
   return boss;

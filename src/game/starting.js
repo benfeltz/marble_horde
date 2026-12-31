@@ -29,7 +29,7 @@ import { descend } from './floors.js';
 import { startAsTuned } from './head-start.js';
 import { clearAttacks } from './place.js';
 import { refreshBoard } from './report.js';
-import { ring } from './stage.js';
+import { bossArt, ring } from './stage.js';
 import { applyUpgrades } from './upgrades.js';
 
 function resetAll() {
@@ -45,6 +45,7 @@ function resetAll() {
   closeWinPage();
   hideMessage();
   roster.clear();
+  bossArt.forget();
   resetPickups();
   shots.resetShots();
   clearAttacks();

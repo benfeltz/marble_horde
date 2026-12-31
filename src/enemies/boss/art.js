@@ -4,27 +4,27 @@ import { SpriteSheet, hop, stride, viewOf } from '../../sprites.js';
 import { clamp } from '../../util.js';
 import { BossBodies } from './body-3d.js';
 import { isMad } from './boss.js';
+import { BossPictures } from './pictures.js';
 import { HIT, ICE } from '../tints.js';
 
 /** @typedef {import('../../../types/enemies').Boss} Boss */
 /** This frame: seconds of game time, seconds since the last picture, and whether everything is frozen. `isOpen`: whether a hit would hurt it now. @typedef {{time: number, dt: number, frozen: boolean, facing: THREE.Quaternion, calm?: boolean, isOpen: (e: Boss) => boolean}} Now */
 /** `frame` of the sheet, metres `up`, radians it leans or rolls by, `flip`: -1 mirrors it, `side`: 1 or -1 when seen from the side. @typedef {{frame: number, up: number, turn: number, flip: number, view: number, side: number}} Pose */
 
-/** Per move: a row in the sheet and one for each armour. `top` of the head for each frame and how far forward the `head` is from the side, in body heights. */
+/** Per move: `top` of the head for each frame and how far forward the `head` is from the side, in body heights. */
 const BODY = {
-  charge: { row: 0, armour: { back: 0, thick: 4 }, top: [0.84, 0.8, 0.8], head: 0.15 },
-  hop: { row: 1, armour: { back: 1, thick: 5 }, top: [0.88, 0.76, 1.2], head: 0.14 },
-  roll: { row: 2, armour: { thick: 6 }, top: [0.95, 0.95, 0.84], head: 0 }, // never open from behind only
-  blink: { row: 3, armour: { thick: 7 }, top: [0.95, 0.95, 0.95], head: 0 }, // nor this one
-  throw: { row: 4, armour: { back: 2, thick: 8 }, top: [0.95, 0.95, 0.8], head: 0.1 },
-  flow: { row: 5, armour: { back: 3, thick: 9 }, top: [0.9, 0.86, 0.36], head: 0.06 },
+  charge: { top: [0.84, 0.8, 0.8], head: 0.15 },
+  hop: { top: [0.88, 0.76, 1.2], head: 0.14 },
+  roll: { top: [0.95, 0.95, 0.84], head: 0 },
+  blink: { top: [0.95, 0.95, 0.95], head: 0 },
+  throw: { top: [0.95, 0.95, 0.8], head: 0.1 },
+  flow: { top: [0.9, 0.86, 0.36], head: 0.06 },
 };
 /** Columns in the sheet of loose things. */
 const PART = { star: 0, skull: 1 };
 
 const MAD = new THREE.Color('#ff3a1a');
 const SKULL = { size: 0.36, up: 0.24, spin: 11 }; // in body heights, radians a second
-const SHEETS = ['sprite.bosses', 'sprite.bossarmour', 'sprite.traits'];
 const MOST_SHIELDS = 3;
 const GOLD = new THREE.Color('#ffb400');
 const FLAT = 3; // that colour all over
@@ -138,9 +138,8 @@ export class BossArt {
   #domes;
   #bodies;
   #last = 0;
-  /** The bosses, the same ones in armour, and loose things, once loaded. */
-  sheet = null;
-  armour = null;
+  pictures;
+  /** Loose things, once loaded. @type {SpriteSheet | null} */
   parts = null;
 
   /** `shadow(x, z, r)` lays one on the floor. */
@@ -150,6 +149,17 @@ export class BossArt {
     this.#shadow = shadow;
     this.#domes = newDomes(scene);
     this.#bodies = new BossBodies(scene);
+    this.pictures = new BossPictures(scene, assets);
+  }
+
+  /** One is on its way: have its picture ready. @param {import('./traits.js').Traits} traits */
+  expect(traits) {
+    this.pictures.expect(traits);
+  }
+
+  /** You are past them all. */
+  forget() {
+    this.pictures.clear();
   }
 
   /** @param {Boss[]} bosses @param {Omit<Now, 'dt'>} now */
@@ -157,37 +167,33 @@ export class BossArt {
     const dt = clamp(now.time - this.#last, 0, 0.1);
     this.#last = now.time;
     for (const d of this.#domes) d.visible = false;
-    if (!this.#load()) return this.#bodies.draw(bosses, now.time);
-    this.#bodies.draw([], now.time);
-    for (const sheet of [this.sheet, this.armour, this.parts]) sheet.begin();
-    const seen = bosses.filter(e => e.st !== 'gone' || e.mode);
+    this.#loadParts();
+    const isPainted = e => this.pictures.sheetOf(e.b) !== undefined;
+    this.#bodies.draw(
+      bosses.filter(e => !isPainted(e)),
+      now.time,
+    );
+    const seen = bosses.filter(e => isPainted(e) && (e.st !== 'gone' || e.mode));
+    const sheets = [...this.pictures.sheets(), ...(this.parts ? [this.parts] : [])];
+    for (const sheet of sheets) sheet.begin();
     seen.forEach((e, i) => this.#paint(e, this.#domes[i], { ...now, dt }));
-    for (const sheet of [this.sheet, this.armour, this.parts]) sheet.end();
+    for (const sheet of sheets) sheet.end();
   }
 
-  #load() {
-    if (this.sheet) return true;
-    const [bodies, armoured, parts] = SHEETS.map(id => this.#assets.texture(id));
-    if (!bodies || !armoured || !parts) return false;
-    this.sheet = new SpriteSheet(bodies, 12, 6, 30); // each with its edge
-    this.armour = new SpriteSheet(armoured, 12, 10, 30);
-    this.parts = new SpriteSheet(parts, 2, 1, 20);
-    this.#scene.add(this.sheet.mesh, this.armour.mesh, this.parts.mesh);
-    return true;
-  }
-
-  /** Which sheet and row it is drawn from: its armour is part of the picture. @param {Boss} e @returns {[SpriteSheet, number]} */
-  #pictureOf({ b }) {
-    const { row, armour } = BODY[b.move];
-    return b.weak in armour ? [this.armour, armour[b.weak]] : [this.sheet, row];
+  #loadParts() {
+    const picture = this.#assets.texture('sprite.traits');
+    if (this.parts || !picture) return;
+    this.parts = new SpriteSheet(picture, 2, 1, 20);
+    this.#scene.add(this.parts.mesh);
   }
 
   /** @param {Boss} e @param {THREE.Mesh | undefined} dome @param {Now} now */
   #paint(e, dome, now) {
-    const [sheet, row] = this.#pictureOf(e);
+    const sheet = this.pictures.sheetOf(e.b);
+    if (!sheet) return; // a moment, while it loads
     const grown = e.mode ? clamp((1.3 - e.t) * 2, 0.001, 1) : Math.min(1, e.t / 0.3);
     const tall = 1.5 * e.s * grown;
-    const zoom = this.#assets.manifest.assets['sprite.bosses']?.zoom?.[BODY[e.b.move].row] ?? 1;
+    const zoom = this.pictures.zoomOf(e.b);
     const pose = poseOf(e, now, tall);
     const { time, facing } = now;
     const squash = squashOf(e, time);
@@ -200,8 +206,8 @@ export class BossArt {
     const [tint, amount] = tintOf(e, now);
     const cell = pose.view + 4 * pose.frame;
     if (now.isOpen(e))
-      this.#edge(sheet, [cell, row], [w * pose.flip, h], pose.turn, { tall, time: now.calm ? 0 : time, facing });
-    sheet.pin(cell, row, middle, w * pose.flip, h, facing, pose.turn, tint, amount);
+      this.#edge(sheet, cell, [w * pose.flip, h], pose.turn, { tall, time: now.calm ? 0 : time, facing });
+    sheet.pin(cell, 0, middle, w * pose.flip, h, facing, pose.turn, tint, amount);
     this.#stars(e, pose, now, { tall, squash, mid: h / 2 / tall });
     if (e.skull) this.#looseSkull(e, tall, now);
     if (dome) this.#shield(e, dome, tall, time);
@@ -209,20 +215,20 @@ export class BossArt {
     if (e.mode !== 2) this.#shadow(e.x, e.z, 0.42 * e.s * grown * (1 - high));
   }
 
-  /** Gold all round it: its own picture four times, a little to each side. @param {SpriteSheet} sheet @param {number[]} at column and row @param {number[]} size */
-  #edge(sheet, [col, row], [w, h], turn, { tall, time, facing }) {
+  /** Gold all round it: its own picture four times, a little to each side. @param {SpriteSheet} sheet @param {number} col @param {number[]} size */
+  #edge(sheet, col, [w, h], turn, { tall, time, facing }) {
     const out = tall * EDGE.width * (1 + 0.35 * Math.sin(time * 9));
     for (const [x, y] of CORNERS) {
       at.copy(middle)
         .addScaledVector(right, x * out)
         .addScaledVector(up, y * out);
-      sheet.pin(col, row, at.addScaledVector(near, -tall * EDGE.behind), w, h, facing, turn, GOLD, FLAT);
+      sheet.pin(col, 0, at.addScaledVector(near, -tall * EDGE.behind), w, h, facing, turn, GOLD, FLAT);
     }
   }
 
   /** Four stars round its head while it is dazed, turning with the body. @param {Boss} e @param {Pose} pose @param {Now} now */
   #stars(e, pose, { time, facing }, { tall, squash, mid }) {
-    if (!isDazed(e) || e.mode) return;
+    if (!this.parts || !isDazed(e) || e.mode) return;
     const { top, head } = BODY[e.b.move];
     const [cos, sin] = [Math.cos(pose.turn), Math.sin(pose.turn)];
     for (let i = 0; i < 4; i++) {
@@ -240,6 +246,7 @@ export class BossArt {
 
   /** Tumbling along the floor. @param {Boss} e @param {number} tall @param {Now} now */
   #looseSkull({ skull }, tall, { time, facing }) {
+    if (!this.parts) return;
     const size = SKULL.size * tall;
     at.set(skull.x, skull.y + SKULL.up * tall, skull.z);
     this.parts.pin(PART.skull, 0, at, size, size, facing, -time * SKULL.spin);
