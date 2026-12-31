@@ -69,7 +69,7 @@ export function gainLevels(then) {
 
 /** @param {string} [kind] any, if you don't say */
 export function bringPowerup(kind) {
-  if (powerups.appear(marble, { isLow: run.hp < 4, kind })) thump(520, 0.12, 0.2);
+  if (powerups.appear(marble, { isLow: run.hp < 4, kind })) sfx('appear', 0.4) || thump(520, 0.12, 0.2);
 }
 
 /** @param {string} kind */

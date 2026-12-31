@@ -2,6 +2,7 @@
 import { rollOff } from './shared.js';
 
 /** @typedef {import('../../../types/enemies').Enemy} Enemy */
+/** @typedef {import('../../../types/enemies').Game} Game */
 /** @typedef {import('./shared.js').Look} Look */
 
 /** See `Stats` in index.js. */
@@ -23,5 +24,9 @@ export function think(e, { at, speed }) {
   return speed;
 }
 
-/** Fire and blasts give it no way to roll. @param {Enemy} e @param {{isStruck: boolean}} how */
-export const onSmashed = (e, { isStruck }) => void (isStruck && rollOff(e, { speed: 15, seconds: 3 }));
+/** Fire and blasts give it no way to roll. @param {Enemy} e @param {{isStruck: boolean, game: Game}} how */
+export function onSmashed(e, { isStruck, game }) {
+  if (!isStruck) return;
+  rollOff(e, { speed: 15, seconds: 3 });
+  game.effect('bursts');
+}

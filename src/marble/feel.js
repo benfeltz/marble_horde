@@ -106,11 +106,11 @@ export class Feel {
   }
   /** You flicked away from them just in time. @param {Point} at @param {Off} off */
   vineShot({ x, y, z }, { nx, nz }) {
-    const { thump, haptic } = this.#senses;
+    const { sfx, thump, haptic } = this.#senses;
     const bits = this.#bits;
     bits?.flash(x, y, z, 2, GOLD);
     bits?.sparks(9, x, y, z, nx, nz, 10, GOLD);
-    thump(640, 0.25, 0.25);
+    sfx('vineshot', 0.6) || thump(640, 0.25, 0.25);
     haptic('HEAVY');
   }
 
@@ -118,8 +118,7 @@ export class Feel {
   webCatch({ x, y, z }) {
     const { sfx, thump, haptic } = this.#senses;
     this.#bits?.dust(6, x, y, z, 3, 0.9, SILK, 0.9);
-    sfx('wall', 0.3, 0.5);
-    thump(110, 0.35, 0.3);
+    sfx('web', 0.6) || thump(110, 0.35, 0.3);
     haptic('MEDIUM');
     this.#hint('Tap to launch!', 1.2);
   }
@@ -139,7 +138,7 @@ export class Feel {
     this.#bits?.chunks([PUFF], 1 + v * 0.15, x, y - 0.3, z, -vx / v, -vz / v, 3, 0.4, MUD);
   }
   intoMud() {
-    this.#senses.thump(80, 0.35, 0.2);
+    this.#senses.sfx('mud', 0.5) || this.#senses.thump(80, 0.35, 0.2);
     this.#senses.haptic('LIGHT');
   }
   /** @param {Point} marble @param {number} v how fast */
@@ -150,13 +149,13 @@ export class Feel {
     haptic('LIGHT');
   }
   ontoIce() {
-    this.#senses.thump(900, 0.12, 0.2);
+    this.#senses.sfx('ice', 0.35) || this.#senses.thump(900, 0.12, 0.2);
     this.#senses.haptic('LIGHT');
   }
   /** `isDeep`: nothing down there, not even lava, and it costs you a heart. @param {boolean} isDeep */
   intoPit(isDeep) {
     const { sfx, thump } = this.#senses;
-    (isDeep && sfx('fall', 0.7)) || thump(200, 0.3, 0.6);
+    (isDeep ? sfx('fall', 0.7) : sfx('drop', 0.5)) || thump(200, 0.3, 0.6);
   }
 
   /** A hard landing: first the ring of dust, then the thud. Apart, because the Quake blast comes between them. @param {Point} at */
@@ -178,7 +177,7 @@ export class Feel {
   }
   offRail({ x, y, z }) {
     this.#bits?.dust(5, x, y - 0.3, z, 3, 0.8, DUST, 0.8);
-    this.#senses.thump(300, 0.2, 0.12);
+    this.#senses.sfx('offrail', 0.4) || this.#senses.thump(300, 0.2, 0.12);
     this.#senses.haptic('LIGHT');
   }
   /** @param {{x: number, y: number, z: number, vx: number, vz: number}} marble */
@@ -198,7 +197,7 @@ export class Feel {
   }
 
   boostReady() {
-    this.#senses.thump(880, 0.14, 0.14);
+    this.#senses.sfx('boostready', 0.4) || this.#senses.thump(880, 0.14, 0.14);
     this.#senses.haptic('LIGHT');
   }
   /** Off it goes, `x`, `z` being the way. `isBank`: right after a bounce. @param {Point} at @param {{x: number, z: number}} way @param {boolean} isBank */

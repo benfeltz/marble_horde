@@ -63,11 +63,13 @@ function reward(e, gen) {
   if (e.kind !== 'boss' && (e.big || e.el)) coins.spill({ x: e.x, y: e.y + 0.6, z: e.z }, 2);
 }
 
+/** What it is made of. @type {Record<string, string>} */
+const SOUND_OF = Object.freeze({ bones: 'bones', skull: 'bones', slime: 'splat' });
+
 /** Higher with every one in a row. @param {Enemy} e */
 function smashSound(e) {
   const high = Math.min(run.combo, TOP_PITCH);
-  const isBony = e.body === 'bones' || e.body === 'skull';
-  const name = e.big ? 'big' : isBony ? 'bones' : 'hit';
+  const name = e.big ? 'big' : (SOUND_OF[e.body] ?? 'hit');
   const pitch = (e.big ? 0.95 : 0.92) + high * 0.02 + rnd(-0.04, 0.04);
   sfx(name, e.big ? 0.8 : 0.5, pitch) || thump(150 + high * 16, 0.28);
 }

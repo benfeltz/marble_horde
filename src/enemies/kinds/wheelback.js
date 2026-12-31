@@ -3,6 +3,7 @@ import { chargeAt } from './charge.js';
 import { rollOff } from './shared.js';
 
 /** @typedef {import('../../../types/enemies').Enemy} Enemy */
+/** @typedef {import('../../../types/enemies').Game} Game */
 /** @typedef {import('./shared.js').Look} Look */
 
 /** See `Stats` in index.js. */
@@ -16,10 +17,15 @@ export const stats = Object.freeze({
   h: 1.75,
   middle: 0.35,
 });
-const CHARGE = Object.freeze({ warning: 0.85, run: 1.4, speed: 13, slowed: 6 });
+/** @type {import('./charge.js').Charge} */
+const CHARGE = Object.freeze({ sound: 'wheel', warning: 0.85, run: 1.4, speed: 13, slowed: 6 });
 
 /** @param {Enemy} e @param {Look} look */
 export const think = (e, look) => chargeAt(e, look, CHARGE);
 
-/** Fire and blasts give it no way to roll. @param {Enemy} e @param {{isStruck: boolean}} how */
-export const onSmashed = (e, { isStruck }) => void (isStruck && rollOff(e, { speed: 20, seconds: 2.6 }));
+/** Fire and blasts give it no way to roll. @param {Enemy} e @param {{isStruck: boolean, game: Game}} how */
+export function onSmashed(e, { isStruck, game }) {
+  if (!isStruck) return;
+  rollOff(e, { speed: 20, seconds: 2.6 });
+  game.effect('rollsOff');
+}

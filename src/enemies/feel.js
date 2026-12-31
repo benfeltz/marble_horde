@@ -7,7 +7,9 @@ export function enemyFeel({ shake, shakeTo, shakeAtLeast }) {
   const blocked = () => sfx('wall', 0.6, 1.5) || thump(1300, 0.2, 0.07);
   return {
     /* getting ready */
-    charge: () => sfx('roar', 0.25, 1.9) || thump(240, 0.25, 0.2),
+    bellow: () => sfx('bellow', 0.5) || thump(110, 0.35, 0.5),
+    wheel: () => sfx('wheelroll', 0.45) || thump(240, 0.25, 0.2),
+    chainWarn: () => sfx('chaintight', 0.3, 1.25) || thump(420, 0.2, 0.2),
     leap: () => sfx('spit', 0.3, 1.5) || thump(500, 0.12, 0.12),
     dig: () => sfx('pound', 0.25, 1.7) || thump(70, 0.4, 0.12),
     raise: () => sfx('bones', 0.5, 0.6) || thump(300, 0.6, 0.25),
@@ -21,17 +23,20 @@ export function enemyFeel({ shake, shakeTo, shakeAtLeast }) {
       shakeAtLeast(0.5);
       sfx('gong', 0.8) || thump(196, 0.6, 1.2);
     },
-    whirl: () => sfx('splash', 0.7, 0.55) || thump(90, 0.4, 0.6),
-    hook: () => sfx('twang', 0.45, 1.5) || thump(620, 0.2, 0.12),
-    hooked: () => sfx('rail', 0.6, 1.3) || thump(300, 0.3, 0.2),
+    whirl: () => sfx('whirl', 0.7) || thump(90, 0.4, 0.6),
+    hook: () => sfx('hookthrow', 0.55) || thump(620, 0.2, 0.12),
+    hooked: () => sfx('hookgrab', 0.6) || thump(300, 0.3, 0.2),
     caught() {
       shakeAtLeast(0.35);
-      sfx('twang', 0.7, 0.6) || thump(140, 0.4, 0.25);
+      sfx('chaintight', 0.75) || thump(140, 0.4, 0.25);
     },
     chainSnap() {
       shakeAtLeast(0.5);
       sfx('snap', 0.8) || thump(500, 0.4, 0.2);
     },
+    /* smashed, and off it rolls */
+    rollsOff: () => sfx('wheelroll', 0.6, 1.2) || thump(160, 0.4, 0.4),
+    bursts: () => sfx('leechpop', 0.7) || thump(180, 0.4, 0.2),
     /* running into things */
     crash() {
       shakeTo(0.7);
@@ -48,7 +53,7 @@ export function enemyFeel({ shake, shakeTo, shakeAtLeast }) {
     /* you hit one, and it held */
     held: () => shake(0.12, 0.6),
     hit: () => sfx('hit', 0.25, 0.75) || thump(220, 0.16, 0.07),
-    sore: () => sfx('big', 0.55, 1.1) || thump(150, 0.4, 0.16), // a boss, where it hurts
+    sore: () => sfx('bosshurt', 0.75) || thump(150, 0.4, 0.16), // a boss, where it hurts
     armor: () => sfx('wall', 0.4, 1.7) || thump(1300, 0.16, 0.07),
     blocked,
     broken() {
