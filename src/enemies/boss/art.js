@@ -168,7 +168,7 @@ export class BossArt {
     this.#last = now.time;
     for (const d of this.#domes) d.visible = false;
     this.#loadParts();
-    const isPainted = e => this.pictures.sheetOf(e.b) !== undefined;
+    const isPainted = e => !!this.pictures.sheetOf(e.b); // in 3D until its picture is there
     this.#bodies.draw(
       bosses.filter(e => !isPainted(e)),
       now.time,
@@ -190,7 +190,6 @@ export class BossArt {
   /** @param {Boss} e @param {THREE.Mesh | undefined} dome @param {Now} now */
   #paint(e, dome, now) {
     const sheet = this.pictures.sheetOf(e.b);
-    if (!sheet) return; // a moment, while it loads
     const grown = e.mode ? clamp((1.3 - e.t) * 2, 0.001, 1) : Math.min(1, e.t / 0.3);
     const tall = 1.5 * e.s * grown;
     const zoom = this.pictures.zoomOf(e.b);

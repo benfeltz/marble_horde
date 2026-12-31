@@ -79,10 +79,10 @@ Things the marble wears are not listed here: they come in packs, see `PACKS.md`.
   The cloth pictures (`.webp`) were made with Gemini Nano Banana 3 (`google/gemini-nano-banana-3`) through OpenRouter.
   Up to build 518564 the hats, bands, collar and pole were generated with Tencent Hunyuan3D 3.6; none of those are left.
 - `textures/title.webp`: the opening page picture, set in the page's CSS rather than the manifest. Same source as the next line.
-- `textures/horde.webp`, `ranged.webp`, `deep.webp`, `decor.webp`, `bosses.webp`, `bosses-armoured.webp`, `traits.webp`, `back-*.webp`, `chests.webp`, `pickups.webp`, `bits.webp`, `beam-column.webp`, `beams.webp`, `bats.webp`, `vine-column.webp`, `vine-wall.webp`, `web-wall.webp`, `mud.webp`, `ice.webp`, `brazier.webp`: generated with Gemini Nano Banana 3 through OpenRouter, December 2026, on a
+- `textures/horde.webp`, `ranged.webp`, `deep.webp`, `decor.webp`, `bosses/*.webp`, `traits.webp`, `back-*.webp`, `chests.webp`, `pickups.webp`, `bits.webp`, `beam-column.webp`, `beams.webp`, `bats.webp`, `vine-column.webp`, `vine-wall.webp`, `web-wall.webp`, `mud.webp`, `ice.webp`, `brazier.webp`: generated with Gemini Nano Banana 3 through OpenRouter, December 2026, on a
   flat green background, then cut out with `scripts/cut-sprites.py`. Ask for a camera looking down 45 degrees and four even views.
   For movement, send the still picture back as a reference and ask for the same four views in two rows of poses.
-  `bosses-armoured.webp` was painted over the plain bosses, all twelve poses in one picture, and each cell fitted back onto its plain one; the paintings and the script (`sheet.py`) are with the other originals, not in the repo.
+  The armoured bosses (`bosses/*-back.webp`, `*-thick.webp`) were painted over the plain ones, all twelve poses in one picture, and each cell fitted back onto its plain one; the paintings, the whole sheets and the scripts (`sheet.py`, `cut-files.py`) are with the other originals, not in the repo.
 - `textures/floor-*.webp`: generated with FLUX 3 Image (`black-forest-labs/flux-3-image`) through OpenRouter, December 2026, then
   brightened and neutralised so floor colours stay true.
 
