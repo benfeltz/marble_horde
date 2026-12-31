@@ -18,7 +18,7 @@ import * as coins from '../pickups/coins.js';
 import { clearPickups } from '../pickups/all.js';
 import * as gems from '../pickups/gems.js';
 import * as powerups from '../pickups/powerups.js';
-import { isDepthsFloor, isMineFloor, lookOf, partAt } from '../run/biomes.js';
+import { isDepthsFloor, isMineFloor, lookOf } from '../run/biomes.js';
 import { clearTimers, heal, nextFloor, run, setStart } from '../run/run.js';
 import { rememberLesson, save } from '../save.js';
 import { say } from '../screen/message.js';
@@ -35,7 +35,7 @@ import { home, monsterLevel, newEnemy } from './game.js';
 import { isNearEnd, prepareLastDuel } from './last-duel.js';
 import { clearAttacks, lookAtStart, putDown } from './place.js';
 import { refreshBoard } from './report.js';
-import { assets, enterLevel, lesson, scenery } from './stage.js';
+import { assets, bossArt, enterLevel, lesson, scenery } from './stage.js';
 import { offerRelics } from './upgrades.js';
 
 /** @typedef {import('../../types/world').Room} Room */
@@ -75,11 +75,16 @@ function layFloor() {
 }
 
 /** Load what only that part of the dungeon has. @param {number} floor */
-function preloadPart(floor) {
+export function preloadPart(floor) {
   const look = lookOf(floor);
   if (!look) return;
   const groups = [look.dark && 'dark', isMineFloor(floor) && 'mine', isDepthsFloor(floor) && 'depths'];
-  assets.preload([look.tex, ...groups.filter(Boolean).flatMap(group => assets.group(group))]);
+  assets.preload([
+    look.tex,
+    'sprite.locals',
+    'sprite.skulls',
+    ...groups.filter(Boolean).flatMap(group => assets.group(group)),
+  ]);
 }
 
 export function descend() {
@@ -90,9 +95,10 @@ export function descend() {
   for (const floor of [run.floor, run.floor + 1]) assets.preload(assets.group('floor.' + floor)); // the next one's art loads while you play this one
   preloadPart(run.floor + 1);
   if (Math.max(run.floor + 1, monsterLevel()) >= TOUGH_FROM) assets.preload(['sprite.armoured']);
-  if (partAt(run.floor)) assets.preload(['sprite.locals', 'sprite.skulls']);
+  preloadPart(run.floor);
   enterLevel(layFloor(), run.floor > 1 && !isBossFloor(run.floor) && Math.random() < 0.5);
   roster.clear();
+  bossArt.forget();
   fires.resetFires();
   clearPickups();
   clearAttacks();
@@ -113,7 +119,6 @@ export function descend() {
 export function openExit() {
   level.openExit();
   scenery.hatch.open();
-  say('The way down is open', 1.8);
   sfx('hatch', 0.9, 1, 0.25) || thump(330, 0.35, 0.5); // a beat after the smash that did it, so you hear it
 }
 
@@ -121,8 +126,7 @@ export function openExit() {
 function exitCleared(room) {
   if (!hasBoss(run.floor)) return openExit();
   chests.addChest(room, true, marble);
-  say('Take the chest', 1.8);
-  sfx('pickup', 0.5, 0.8) || thump(330, 0.35, 0.5);
+  sfx('chestland', 0.8, 1, 0.25) || thump(330, 0.35, 0.5);
 }
 
 /** @param {Room} room */
@@ -133,8 +137,10 @@ export function roomCleared(room) {
   chests.unlock(room.id);
   if (isExit) return exitCleared(room);
   const hasGate = level.door()?.id === room.id && !level.isDoorUsed();
-  say(hasGate ? 'A door opens' : 'Room cleared', 1.4);
-  if (hasGate) sfx('gate', 0.9, 1, 0.25) || thump(220, 0.5, 0.4);
+  if (hasGate) {
+    say('A door opens', 1.4);
+    sfx('gate', 0.9, 1, 0.25) || thump(220, 0.5, 0.4);
+  } else sfx('clear', 0.45, 1, 0.3) || thump(660, 0.2, 0.25); // a beat after the last smash
   powerups.rewardRoom(room, run.hp < run.max);
 }
 
@@ -148,9 +154,8 @@ export function chestOpened(chest) {
   shakeTo(0.4);
   haptic('MEDIUM');
   sfx('chest', 0.6) || thump(560, 0.35, 0.3);
-  if (chest.gold) return offerRelics('Boss chest! Take one relic.', openExit);
+  if (chest.gold) return offerRelics('Boss chest', openExit);
   const at = { x: chest.x, y: chest.y + 1.2, z: chest.z };
-  say('Treasure!');
   coins.spill(at, 8, 6);
   gems.burstOfGems(at, { count: 10 + run.floor * 2, out: [2, 6], up: [6, 11] });
   heal();

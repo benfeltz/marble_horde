@@ -29,7 +29,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 #bar{height:16px;border-radius:8px;background:#0f0a2c;box-shadow:inset 0 2px 3px #0008;position:relative;overflow:hidden;flex:1}
 #fill{position:absolute;inset:0;background:var(--blue);transform-origin:0 0;transform:scaleX(0)}
 #mark{position:absolute;top:0;bottom:0;width:3px;background:#fff}
-#spd{min-width:84px}#boost{position:absolute;left:0;right:0;bottom:0;height:13px;background:#6b5424;border-top:4px solid var(--panel)}#boost i{display:block;height:100%;border-radius:0 3px 3px 0;background:#e0a326;transform-origin:0 0}.full #boost i{background:var(--sun)}#bar.boosts{height:27px}#bar.boosts #mark,#bar.boosts #fill{bottom:13px}#bar.full{box-shadow:0 0 0 2px var(--sun),0 0 12px 2px #ffc53199}
+#boost{position:absolute;left:0;right:0;bottom:0;height:13px;background:#6b5424;border-top:4px solid var(--panel)}#boost i{display:block;height:100%;border-radius:0 3px 3px 0;background:#e0a326;transform-origin:0 0}.full #boost i{background:var(--sun)}#bar.boosts{height:27px}#bar.boosts #mark,#bar.boosts #fill{bottom:13px}#bar.full{box-shadow:0 0 0 2px var(--sun),0 0 12px 2px #ffc53199}
 #knob{position:fixed;border-radius:50%;border:3px solid #fff3d8b0;background:#1f1a4540;pointer-events:none}
 #knob i{position:absolute;left:calc(50% - 22px);top:calc(50% - 22px);width:44px;height:44px;border-radius:50%;background:var(--sun);box-shadow:inset 0 -5px 0 #d98e00}
 #level{align-self:center;margin:auto 0 12px;width:96px;height:96px;border-radius:50%;background:var(--plate);border:3px solid var(--sun);position:relative}
@@ -48,7 +48,7 @@ body:has(#tune:not([hidden])) #level{margin:auto 0 calc(56vh - 20px)}
 </style>
 <canvas id="c" aria-label="Marble arena"></canvas>
 <div id="hud" hidden>
- <div class="row"><div id="info" class="plate"><div id="wave">Wave 1</div><div id="hp"></div><div id="mine" hidden></div><div id="xp" hidden><i></i></div><div id="gold" aria-live="off"><i class="coin"></i><span id="goldN">0</span></div><div><span id="ko">0</span> smashed</div><div id="fx"><div class="rush" hidden><i></i><span>Rush</span></div><div class="freeze" hidden><i></i><span>Freeze</span></div></div></div>
+ <div class="row"><div id="info" class="plate"><div id="wave">Wave 1</div><b id="late" aria-hidden="true"></b><div id="hp"></div><div id="mine" hidden></div><div id="xp" hidden><i></i></div><div id="gold" aria-live="off"><i class="coin"></i><span id="goldN">0</span></div><div><span id="ko">0</span> smashed</div><div id="fx"><div class="rush" hidden><i></i><span>Rush</span></div><div class="freeze" hidden><i></i><span>Freeze</span></div></div></div>
  <div class="row"><button id="recenter" hidden>Recenter</button><button id="tuneBtn" hidden>Tune</button></div></div>
  <div id="boss" hidden><b id="bossN"></b><p id="bossL" class="hearts"></p><span id="bossW"></span></div>
  <div class="far" hidden></div><div class="far" hidden></div><div class="far" hidden></div><div class="far" hidden></div><div class="far" hidden></div><div class="far" hidden></div>
@@ -57,7 +57,7 @@ body:has(#tune:not([hidden])) #level{margin:auto 0 calc(56vh - 20px)}
  <div id="pop" role="status"></div>
  <button id="act"><span id="actI"></span><span id="chg"></span></button>
  <div id="level" aria-hidden="true" hidden><div id="flat"></div><div id="dot"></div></div>
- <div class="row plate" style="align-items:center;padding:7px 12px;min-height:45px"><span id="spd">Roll faster</span><div id="bar" class="boosts"><div id="fill"></div><div id="mark"></div><div id="boost"><i></i></div></div></div>
+ <div class="row plate" style="align-items:center;padding:7px 12px;min-height:45px"><div id="bar" class="boosts"><div id="fill"></div><div id="mark"></div><div id="boost"><i></i></div></div></div>
 </div>
 <div id="knob" hidden><i></i></div>
 <style>
@@ -125,7 +125,7 @@ h1{font-size:clamp(54px,17.5vw,84px);line-height:.86;margin:0 0 auto;text-align:
 #loading{height:6px;border-radius:3px;background:#0f0a2c;overflow:hidden}#load{display:block;height:100%;background:var(--sun);transform:scaleX(0);transform-origin:0 0}
 #boss{position:absolute;top:8px;left:calc(50% + var(--l)/2 - var(--r)/2 + 4px);right:calc(10px + var(--r));max-width:260px;margin:0 0 0 auto;background:var(--plate);border:2px solid var(--hot);border-radius:14px;padding:6px 8px 7px;text-align:center;font-size:12px;line-height:1.2}body.debug #boss{top:66px}#boss b{display:block;font-size:17px;line-height:1.05}#boss.open{border-color:var(--sun);box-shadow:0 0 0 2px var(--sun)}#boss:not([hidden])~#map{visibility:hidden}
 @media(max-height:680px){#tree header{padding:8px 14px}#treeSay{padding:0 14px 8px;font-size:14px}#sel{padding:8px 14px}#treeGo{min-height:50px}}
-#pop.lost{color:#ff6478}#pop{padding:0 20px;text-wrap:balance}
+#pop.lost{color:#ff6478}#pop .won{display:inline-flex;align-items:center;gap:8px}#pop .won svg{width:52px;height:52px}#pop .won .coin{width:34px;height:34px;margin-left:4px}#pop .won b{font-weight:400}#late{position:absolute;right:12px;top:9px;font:400 26px/1.2 "Lilita One",Rubik,sans-serif;color:var(--sun);opacity:0;transition:opacity .25s;pointer-events:none}#late.worse{color:#ff6478}#late.on{opacity:1}@media(max-width:360px){#pop .won{gap:5px}#pop .won svg{width:40px;height:40px}#pop .won .coin{width:28px;height:28px}#pop .won b{font-size:34px}}#pop{padding:0 20px;text-wrap:balance}
 #set p{margin:0}body.right #act{left:auto;right:16px}#act{--k:0deg;--c:#0c8a5b;position:absolute;left:16px;bottom:62px;width:84px;height:84px;padding:0;border-radius:50%;background:conic-gradient(var(--sun) var(--k),#1f1a45d0 0);box-shadow:0 4px 0 #1a1340;touch-action:none}
 #actI{position:absolute;inset:8px;opacity:.45}#act.ready #actI{opacity:1}#act.hint{animation:hint .9s ease-in-out infinite alternate}@keyframes hint{to{box-shadow:0 4px 0 #1a1340,0 0 22px 7px #ffc531b0}}#actI svg{width:100%;height:100%;display:block}#chg{position:absolute;right:0;top:0;min-width:26px;line-height:26px;border-radius:13px;background:#fff;color:var(--ink);font-size:15px}#chg:empty{display:none}
 #ups{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:7px 10px;max-height:min(189px,28vh);overflow-y:auto;font-size:14px;line-height:1.15;text-align:left}#ups:empty{display:none}#ups li{display:flex;align-items:center;gap:7px;min-width:0}#ups svg{flex:none;width:28px;height:28px;display:block}#ups b{color:var(--sun)}

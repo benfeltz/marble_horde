@@ -5,25 +5,62 @@ import * as THREE from 'three';
 
 const TEXTURE = 4; // metres one copy of the stone's picture covers
 
+/** Numbers added one by one, in an array that doubles when it is full: a level has a hundred thousand of them. */
+class Numbers {
+  #kept = new Float32Array(3 * 2 ** 12);
+  count = 0;
+
+  /** @param {number} a @param {number} b */
+  pair(a, b) {
+    if (this.count + 2 > this.#kept.length) this.#grow();
+    this.#kept[this.count++] = a;
+    this.#kept[this.count++] = b;
+  }
+
+  /** @param {number} a @param {number} b @param {number} c */
+  three(a, b, c) {
+    if (this.count + 3 > this.#kept.length) this.#grow();
+    this.#kept[this.count++] = a;
+    this.#kept[this.count++] = b;
+    this.#kept[this.count++] = c;
+  }
+
+  #grow() {
+    const more = new Float32Array(this.#kept.length * 2);
+    more.set(this.#kept);
+    this.#kept = more;
+  }
+
+  /** @param {number} each how many numbers a corner has */
+  attribute(each) {
+    return new THREE.BufferAttribute(this.#kept.slice(0, this.count), each);
+  }
+}
+
 export class Triangles {
-  #points = [];
-  #colours = [];
-  #uv = [];
+  #points = new Numbers();
+  #colours = new Numbers();
+  #uv = new Numbers();
+
+  /** @param {Point} at @param {THREE.Color} colour @param {boolean} lies */
+  #corner([x, y, z], { r, g, b }, lies) {
+    this.#points.three(x, y, z);
+    this.#colours.three(r, g, b);
+    if (lies) this.#uv.pair(x / TEXTURE, z / TEXTURE);
+    else this.#uv.pair((x + z) / TEXTURE, y / TEXTURE); // upright: the picture runs along the wall
+  }
 
   /** @param {Point} a @param {Point} b @param {Point} c @param {THREE.Color} colour */
   #add(a, b, c, colour) {
-    this.#points.push(...a, ...b, ...c);
     const lies = Math.abs((b[0] - a[0]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[0] - a[0])) > 0.01;
-    for (const [x, y, z] of [a, b, c]) {
-      this.#colours.push(colour.r, colour.g, colour.b);
-      if (lies) this.#uv.push(x / TEXTURE, z / TEXTURE);
-      else this.#uv.push((x + z) / TEXTURE, y / TEXTURE); // upright: the picture runs along the wall
-    }
+    this.#corner(a, colour, lies);
+    this.#corner(b, colour, lies);
+    this.#corner(c, colour, lies);
   }
 
   /** Corners so far. */
   get count() {
-    return this.#points.length / 3;
+    return this.#points.count / 3;
   }
 
   /** Corners in order round the face. @param {Point} a @param {Point} b @param {Point} c @param {Point} d @param {THREE.Color} colour */
@@ -34,9 +71,9 @@ export class Triangles {
 
   geometry() {
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.#points, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.#colours, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.#uv, 2));
+    g.setAttribute('position', this.#points.attribute(3));
+    g.setAttribute('color', this.#colours.attribute(3));
+    g.setAttribute('uv', this.#uv.attribute(2));
     g.computeVertexNormals();
     return g;
   }

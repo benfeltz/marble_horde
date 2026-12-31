@@ -7,6 +7,13 @@ import { BR, UP } from '../skills/table.js';
 export const STAR = '<path d="M26 14l4 8 9 1-6.500 6 1.500 9-8-4.500-8 4.500 1.500-9-6.500-6 9-1z"/>';
 export const HOUSE = '<path d="M12 27l14-13 14 13h-4v12h-7v-8h-6v8h-7V27z"/>';
 
+const HEART =
+  '<path d="M26 40C11 30 12 16 19.500 16c3.500 0 5.500 2 6.500 4.500 1-2.500 3-4.500 6.500-4.500C40 16 41 30 26 40z"/>';
+const GEM = '<path d="M26 11l10 13-10 17-10-17z"/>';
+const RING =
+  '<path d="M26 20a10.500 10.500 0 1 0 0 21 10.500 10.500 0 0 0 0-21zm0 4.500a6 6 0 1 1 0 12 6 6 0 0 1 0-12zM20 11h12l-6 8z"/>';
+const CROWN = '<path d="M12 18l7 6 7-11 7 11 7-6-3 19H15z"/>';
+
 const CREAM_RIM = ['#fff3d8', '#c9b88a'];
 
 /** A coloured disc with a white sign on it. `sign`: what is inside an svg of 52 by 52. `lip`: the edge under the rim. */
@@ -19,3 +26,14 @@ export const skillIcon = (k, off = false) =>
 
 export const relicIcon = k => medal('#a86f00', RELIC[k].g, ...CREAM_RIM);
 export const classIcon = k => medal(CLS[k].col, CLS[k].g, ...CREAM_RIM);
+
+/** What a wave in the arena can win, and something to wear. */
+const PRIZES = Object.freeze({
+  xp: ['#1f8dff', GEM],
+  heart: ['#e8324b', HEART],
+  level: ['#2f9e63', STAR],
+  relic: ['#a86f00', RING],
+  trophy: ['#7a3fe0', CROWN],
+});
+export const prizeIcon = kind => medal(PRIZES[kind][0], PRIZES[kind][1]);
+export const coinIcon = '<i class="coin"></i>';

@@ -93,7 +93,7 @@ test('a knight turns slowly, so you can get round it', () => {
 test('a minotaur warns, charges straight on and tires', () => {
   const e = enemy('minotaur', 10);
   live(e, DT);
-  assert.ok(e.wind > 0 && e.len > 9 && game.effects[0] === 'charge');
+  assert.ok(e.wind > 0 && e.len > 9 && game.effects[0] === 'bellow');
   const small = enemy('grunt', 4);
   const brute = enemy('grunt', 2, { big: true });
   assert.equal(live(e, 2, () => e.st === 'run'), 0, 'it stands still while it warns'); // prettier-ignore

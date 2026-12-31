@@ -15,7 +15,6 @@ import * as powerups from '../pickups/powerups.js';
 import { relic } from '../pickups/relics.js';
 import { partAt } from '../run/biomes.js';
 import { run, useDouble } from '../run/run.js';
-import { say } from '../screen/message.js';
 import { shake, shakeAtLeast, shakeTo } from '../screen/shake.js';
 import { skill } from '../skills/levels.js';
 import { isTuning, tuning } from '../tuning.js';
@@ -26,7 +25,7 @@ import { ring } from './stage.js';
 /** @typedef {import('../../types/enemies').Enemy} Enemy */
 /** What happens to you and to the level: those who own it say what it means. @typedef {Pick<Game, 'hurt' | 'pound' | 'clang' | 'breakUp' | 'reward' | 'score' | 'roomEmpty' | 'bossDown' | 'meetBoss' | 'slam'>} Events */
 
-const looks = { shake, shakeTo, shakeAtLeast, say };
+const looks = { shake, shakeTo, shakeAtLeast };
 const EFFECTS = { ...enemyFeel(looks), ...abilityFeel(looks), ...trackFeel(looks) };
 
 /** The floor your enemies are as tough as: the one you are on, unless Tune says otherwise. Which ones you meet is up to `home`. */
@@ -35,7 +34,7 @@ export const monsterLevel = () => (run.mode === 'dungeon' && tuning.monsters) ||
 export const depth = () => (level.hasRooms() ? monsterLevel() + den.floorsDeeper() : 1);
 const power = () => (level.hasRooms() ? 1 + 0.04 * (run.level - 1) : 1) * (relic.glass ? 1.6 : 1);
 /** The part of the run whose monsters you meet, with the arena's waves counted as floors. Null without parts. */
-export const home = () => (level.hasRooms() ? partAt(run.floor, den.floorsDeeper()) : null);
+export const home = () => partAt(run.floor, den.floorsDeeper());
 const floorOrWave = () => (level.hasRooms() ? monsterLevel() : run.wave);
 
 /** Which way you push, in the level's own directions. */

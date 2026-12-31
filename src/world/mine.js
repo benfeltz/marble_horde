@@ -1,10 +1,9 @@
 // A floor of the mines: the dungeon's rooms with one long track through all of them, over corridors that have lost their floor, and carts on it.
-import { breakAt } from '../rails/breaks.js';
-import { placeAt } from '../rails/track.js';
 import { clamp } from '../util.js';
 import { breakTrack } from './broken-track.js';
 import { dungeonWorld } from './dungeon.js';
 import { layPerimeter } from './mine-track.js';
+import { putCarts } from './put-carts.js';
 import { withoutThrowers } from './terrain.js';
 
 /** @typedef {import('../../types/world').World} World */
@@ -17,8 +16,6 @@ const CELL = 52; // metres from room to room: 14 more than in the dungeon, all o
 const BRIDGES = 0.6; // chance of one in a corridor that needn't have one
 const CLEAR = 1.4; // metres between a track and a column
 const FROM_WALL = 5.7; // metres: columns stand inside the track
-const CARTS_APART = 40; // metres along the track
-const FROM_BREAK = 4; // metres
 
 /** A corridor without its floor. @param {Hall} hall */
 const gapIn = ({ x0, x1, z0, z1, flat, a, b }) => ({
@@ -34,17 +31,11 @@ function pickGaps({ halls, exit }) {
   return halls.filter(h => isWayOut(h) || (h.a.id && h.b.id && Math.random() < BRIDGES)).map(gapIn);
 }
 
-/** In side rooms, well apart: never in a corridor, where you couldn't get past. @param {Track} track @param {Room[]} rooms @param {number} count @returns {World['carts']} */
-function putCarts(track, rooms, count) {
-  const isInRoom = ({ x, z }) => rooms.some(m => m.id && Math.abs(x - m.cx) < m.hx && Math.abs(z - m.cz) < m.hz);
-  const carts = [];
-  for (let tries = 0; tries < 60 && carts.length < count; tries++) {
-    const s = Math.random() * track.length;
-    const isApart = carts.every(c => Math.abs(c.s - s) > CARTS_APART);
-    if (isApart && !breakAt(track, s, FROM_BREAK) && isInRoom(placeAt(track, s))) carts.push({ track: 0, s });
-  }
-  return carts;
-}
+/** In side rooms: never in a corridor, where you couldn't get past. @param {Room[]} rooms */
+const inSideRoom =
+  rooms =>
+  ({ x, z }) =>
+    rooms.some(m => m.id && Math.abs(x - m.cx) < m.hx && Math.abs(z - m.cz) < m.hz);
 
 /** @param {number} floor @returns {World} */
 export function mineWorld(floor) {
@@ -66,6 +57,6 @@ export function mineWorld(floor) {
     PILLARS: columns,
     strips,
     tracks: [track],
-    carts: putCarts(track, world.D.rooms, 2 + (floor % 2)),
+    carts: putCarts(track, 2 + (floor % 2), inSideRoom(world.D.rooms)),
   };
 }

@@ -23,7 +23,7 @@ import {
   stretchCombo,
 } from '../run/run.js';
 import { save } from '../save.js';
-import { say } from '../screen/message.js';
+import { showClockChange } from '../screen/board.js';
 import { shakeTo } from '../screen/shake.js';
 import { skill } from '../skills/levels.js';
 import { sfx, thump } from '../sound/play.js';
@@ -62,9 +62,9 @@ function fellThrough(pit) {
   if (pit.exit) return throughExit();
   if (pit.below) return dropTo(pit.below);
   if (race.isRacing()) {
-    race.hitPit();
+    const late = race.hitPit();
     setStart(pit.out[0], pit.out[1]);
-    if (race.isTimed()) say('Pit! +2 seconds');
+    if (race.isTimed()) showClockChange(late);
     else endCombo();
     return putDown();
   }
@@ -75,7 +75,6 @@ function fellThrough(pit) {
   const isLast = loseHeart();
   commit();
   shakeTo(0.6);
-  if (!isLava) say('Mind the pit'); // lava is heard
   refreshBoard();
   if (isLast) runOut();
 }

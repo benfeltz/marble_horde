@@ -40,7 +40,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [bowls, sewers, depths, assets, sound, floors, columns, terrain, downhill, daily, arena, pause, insets, steady, lesson, debug, ending, controls, boost, gold, wardrobe, packs, sprites, deep, skills, boss, smoke, dungeon, site, replay, save]
+        suite: [whole, bowls, sewers, depths, assets, sound, floors, columns, terrain, downhill, daily, arena, pause, insets, steady, lesson, debug, ending, controls, boost, gold, wardrobe, packs, sprites, deep, skills, boss, smoke, dungeon, site, replay, save]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

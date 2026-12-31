@@ -207,6 +207,11 @@ test('every marble that won is kept, and a damaged list is dropped', async () =>
   assert.deepEqual(written().wins, [win, { ...win, cls: 'archer' }]);
 });
 
+test('how to steer is said once, ever', async () => {
+  const { rememberHint } = await start('{}');
+  assert.deepEqual([rememberHint(), rememberHint(), written().hinted], [true, false, true]);
+});
+
 test('naming a marble that won changes the latest one only', async () => {
   const { rememberWin, renameWin } = await start('{}');
   for (const name of ['Pip', 'Wren']) rememberWin(/** @type {any} */ ({ name, cls: 'mage' }));

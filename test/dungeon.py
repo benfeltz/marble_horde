@@ -11,6 +11,7 @@ with sync_playwright() as p:
     remote=[];pg.on('request',lambda q:remote.append(q.url) if '127.0.0.1' not in q.url and not q.url.startswith(('data:','blob:')) else None)
     pg.add_init_script('window.__manual=true')
     pg.goto(serve());ready(pg);ev=pg.evaluate
+    ev('()=>void Object.assign(proto.T,{mines:0,dark:0,depths:0})') # the bot can't ride rails, so all floors are the upper dungeon; test/whole.py goes through the rest
     LIB='''const path=(N,F,PITS,x,z,pad)=>{const h=N/2,d=new Int16Array(N*N).fill(-1),q=[Math.floor(z+h)*N+Math.floor(x+h)];d[q[0]]=0;
       const bad=k=>{const X=k%N-h+.5,Z=Math.floor(k/N)-h+.5;return PITS.some(p=>!p.exit&&X>p.x0-pad&&X<p.x1+pad&&Z>p.z0-pad&&Z<p.z1+pad)};
       for(let a=0;a<q.length;a++){const k=q[a];for(const n of [k+1,k-1,k+N,k-N])if(n>=0&&n<N*N&&F[n]&&d[n]<0&&!bad(n)){d[n]=d[k]+1;q.push(n)}}return d};'''
@@ -22,7 +23,7 @@ with sync_playwright() as p:
     pg.click('#play');ev('()=>{for(let i=0;i<70;i++){proto.update(1/60);proto.render()}}');pg.screenshot(path='shots/d1.png')
     if PART in('','floors'):
         # roll start to exit on empty floors, using only tilt
-        nav=ev('()=>{'+LIB+'''const {S,M,inp}=proto,out=[];inp.tilt=true;for(let f=0;f<16;f++){
+        nav=ev('()=>{'+LIB+'''const {S,M,inp}=proto,out=[];inp.tilt=true;for(let f=0;f<14&&proto.D;f++){
           proto.E.length=0;const ex=proto.D.exit,hole=proto.PITS.find(p=>p.exit);hole.shut=false;const down=!!proto.race,N=proto.N,h=N/2,d=path(N,proto.F,proto.PITS,...(down?[(hole.x0+hole.x1)/2,(hole.z0+hole.z1)/2,.7]:[ex.cx,ex.cz,2]));let t=0,falls=0,wig=0,wx=0,wy=0;const fl=S.floor;
           for(;t<60*120&&S.floor===fl&&!proto.choice.open&&!!proto.race===down;t++){S.hp=5;proto.powerTimers.next=99;let x=M.x,z=M.z;for(let s=0;s<5;s++){const k=Math.floor(z+h)*N+Math.floor(x+h);let bk=k,bd=d[k]<0?1e9:d[k];for(const a of[-1,0,1])for(const b of[-1,0,1]){const n=k+b*N+a;if(proto.F[n]&&d[n]>=0&&d[n]<bd){bd=d[n];bk=n}}x=bk%N-h+.5;z=Math.floor(bk/N)-h+.5}
             const w=M.fall;const gx=x-M.x-M.vx*.18,gz=z-M.z-M.vz*.18,l=Math.hypot(gx,gz)||1,p=.6;inp.tx=(gx-gz)/l*.7071*p;inp.ty=(-gx-gz)/l*.7071*p;if(wig>0){wig--;inp.tx=wx;inp.ty=wy}else if(t>60&&Math.hypot(M.vx,M.vz)<.3){wig=40;const a=Math.random()*7;wx=Math.cos(a);wy=Math.sin(a)}proto.update(1/60);if(M.fall&&!w&&!M.pit.exit)falls++}

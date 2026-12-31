@@ -243,15 +243,12 @@ test('what the card says', () => {
     button: 'Take what is left',
     say: 'You keep bonus XP, a heart, 2 levels. You lost the rest of 8 waves.',
   });
-  assert.equal(
-    card(true, 1, ['xp'], 'Crown').say,
-    'The crown is yours: put it on under Your marble. You keep bonus XP.',
-  );
+  assert.equal(card(true, 1, ['xp'], 'Crown').say, 'The crown is yours. You keep bonus XP.');
   assert.equal(card(false, 0, []).say, 'Clear a wave to win a prize.');
   assert.deepEqual(card(false, 1, [], 'Crown'), {
     title: 'Thrown out on wave 2',
     button: 'Back to the dungeon',
-    say: 'The crown is yours: put it on under Your marble. One wave is not enough to keep a prize. Leave by the hole next time.',
+    say: 'The crown is yours. Nothing kept.',
   });
 });
 

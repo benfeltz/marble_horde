@@ -96,7 +96,7 @@ export function stepTethers(dt, game, hit) {
     if (a.stun > 0 || b.stun > 0) turn(tether, 'slack');
     else if (st === 'slack' && tether.t <= 0 && isReady(tether, game)) {
       turn(tether, 'warn');
-      game.effect('charge');
+      game.effect('chainWarn');
     } else if (st === 'warn' && tether.t <= 0) {
       turn(tether, 'tight');
       tether.side = Math.sign(measure(tether, game.marble).off);

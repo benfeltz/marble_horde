@@ -108,7 +108,9 @@ const start = ({ mode, cls, seed: from, skills, floor = 1, den = false, stay = f
   P.begin();
   P.inp.tilt = true;
   while (P.S.floor < floor && mode === 'dungeon') P.descend();
-  if (den) P.enterDen();
+  if (!den) return;
+  while (!P.D.door) { P.S.floor--; P.descend(); } // you come back out of its gate
+  P.enterDen();
 };
 
 window.replay = run => {

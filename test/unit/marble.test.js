@@ -244,9 +244,16 @@ test('feeling works without the pictures, falls back to a beep, and gives each h
   assert.deepEqual(heard, []);
   feeling.wall(at, { nx: 1, nz: 0 }, 9, [1, 1]);
   assert.deepEqual(heard, ['wall', 'beep']);
-  feeling.boostReady();
-  feeling.boostReady();
-  assert.equal(heard.filter(h => h === 'Flick to boost!').length, 1);
+  feeling.intoPit(true);
+  feeling.intoPit(false);
+  assert.deepEqual(
+    heard.splice(2),
+    ['fall', 'beep', 'drop', 'beep'],
+    'over lava, the exit or the platform below no long fall',
+  );
+  feeling.webCatch(at);
+  feeling.webCatch(at);
+  assert.equal(heard.filter(h => h === 'Tap to launch!').length, 1);
 });
 
 test('a new level ends whatever the marble was in the middle of', () => {
@@ -327,13 +334,13 @@ test('chips fly only from a hard knock', () => {
   assert.ok(said.some(s => s[0] === 'chunks'));
 });
 
-test('a boost leaves its sparks behind you, and a bank shot says so', () => {
+test('a boost leaves its sparks behind you, and a bank shot leaves more', () => {
   const { feeling, of } = noted();
   feeling.boost({ x: 0, y: 0, z: 0 }, { x: 1, z: 0 }, false);
   assert.equal(of('sparks')[0][4], -1);
   assert.deepEqual([of('say'), of('shake')], [[], [[0.2, 0.5]]]);
   feeling.boost({ x: 0, y: 0, z: 0 }, { x: 1, z: 0 }, true);
-  assert.deepEqual(of('say'), [['Bank shot!', 0.9]]);
+  assert.deepEqual(of('say'), []);
   for (let i = 0; i < 2; i++) feeling.webCatch({ x: 0, y: 0, z: 0 });
-  assert.deepEqual(of('say').length, 2, 'the hint about webs comes once');
+  assert.deepEqual(of('say').length, 1, 'the hint about webs comes once');
 });

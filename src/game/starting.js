@@ -4,7 +4,6 @@ import * as shots from '../classes/shots.js';
 import * as den from '../den/visit.js';
 import * as race from '../downhill/race.js';
 import * as roster from '../enemies/roster.js';
-import { DEBUG } from '../flags.js';
 import { forgetPlan, isDepthsFloor, planBiomes } from '../run/biomes.js';
 import * as tilt from '../input/tilt.js';
 import * as boosting from '../marble/boost.js';
@@ -14,7 +13,7 @@ import * as pause from '../menus/pause.js';
 import { closeTree } from '../menus/skill-tree.js';
 import { resetPickups } from '../pickups/all.js';
 import { isDuel, run, startRun } from '../run/run.js';
-import { dressBoard, hideRunGold, showGame } from '../screen/board.js';
+import { dressBoard, hideClockChange, hideRunGold, showGame } from '../screen/board.js';
 import { hideMessage } from '../screen/message.js';
 import { shakeTo } from '../screen/shake.js';
 import * as skillSteps from '../skills/step.js';
@@ -29,12 +28,13 @@ import { descend } from './floors.js';
 import { startAsTuned } from './head-start.js';
 import { clearAttacks } from './place.js';
 import { refreshBoard } from './report.js';
-import { ring } from './stage.js';
+import { bossArt, ring } from './stage.js';
 import { applyUpgrades } from './upgrades.js';
 
 function resetAll() {
   forgetPlan();
   hideRunGold();
+  hideClockChange();
   boosting.refill();
   pause.resetPause();
   race.resetRace();
@@ -44,6 +44,7 @@ function resetAll() {
   closeWinPage();
   hideMessage();
   roster.clear();
+  bossArt.forget();
   resetPickups();
   shots.resetShots();
   clearAttacks();
@@ -61,7 +62,7 @@ function stayAwake() {
 }
 
 function startDungeon() {
-  if (DEBUG) planBiomes(tuning); // players don't get the biomes until they are finished
+  planBiomes(tuning);
   startAsTuned();
   descend();
   if (tuning.downhill && !isDepthsFloor(run.floor)) startDownhill(); // the depths have none

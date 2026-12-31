@@ -9,10 +9,10 @@ import { clearAway } from './flight.js';
 
 /** In the order of their pictures. `bg`: behind the icon, `glow`: the light around it. */
 export const POWERUPS = Object.freeze({
-  rush: { say: 'Rush!', bg: '#f0364f', glow: '#ffc531' },
-  freeze: { say: 'Freeze!', bg: '#2447e0', glow: '#3fa8ff' },
-  blast: { say: 'Blast!', bg: '#ff7a1a', glow: '#ff7a1a' },
-  heart: { say: '+1 health', bg: '#ffffff', glow: '#ff4a6a' },
+  rush: { bg: '#f0364f', glow: '#ffc531' },
+  freeze: { bg: '#2447e0', glow: '#3fa8ff' },
+  blast: { bg: '#ff7a1a', glow: '#ff7a1a' },
+  heart: { bg: '#ffffff', glow: '#ff4a6a' },
 });
 for (const p of Object.values(POWERUPS)) Object.freeze(p);
 const LASTS = Object.freeze({ rush: 5, freeze: 4.5 }); // seconds

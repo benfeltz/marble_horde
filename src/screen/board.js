@@ -2,9 +2,11 @@
 import { clock } from '../downhill/medals.js';
 
 const GOLD_STAYS = 2.5; // seconds after the last coin
+const CHANGE_STAYS = 1.4; // seconds
 
 const $ = id => document.getElementById(id);
 let goldLeft = 0;
+let changeLeft = 0;
 
 /**
  * What the board needs to know. `race`: only while racing the clock. `medal`: the next one downhill, and how many to smash for it. `champion`: only in a duel. `arenaWave`: only in the arena behind a gate, 0 before the first wave.
@@ -33,6 +35,24 @@ export function showBoard(place, { hp, max, smashed }) {
 /** The clock of a race, every frame. @param {number} time seconds */
 export function showClock(time) {
   $('wave').textContent = clock(time);
+}
+
+/** What a pit adds to the clock, or a combo takes off, right beside it. @param {number} seconds */
+export function showClockChange(seconds) {
+  const box = $('late');
+  box.textContent = seconds > 0 ? `+${seconds}` : `\u2212${-seconds}`;
+  box.className = `on ${seconds > 0 ? 'worse' : 'better'}`;
+  changeLeft = CHANGE_STAYS;
+}
+
+export function hideClockChange() {
+  changeLeft = 0;
+  $('late').classList.remove('on');
+}
+
+/** @param {number} dt */
+export function drawClockChange(dt) {
+  if (changeLeft > 0 && (changeLeft -= dt) <= 0) hideClockChange();
 }
 
 /** How far to the next level. @param {number} share 0 to 1 */
