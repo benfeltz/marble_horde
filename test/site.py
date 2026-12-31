@@ -36,11 +36,11 @@ with sync_playwright() as p:
         c.close()
     # the blog: from the front page to the timeline, a post, and the next one, on a phone and a wide screen
     WIDE='document.documentElement.scrollWidth<=innerWidth'
-    pg.click('.story a');ok('the front page leads to the timeline, oldest day first',pg.url==urljoin(url,'blog/') and pg.eval_on_selector_all('.line time','t=>t.map(e=>e.textContent)')==['December 24, 2026','December 25, 2026'])
+    pg.click('.story a');ok('the front page leads to the timeline, newest day first',pg.url==urljoin(url,'blog/') and pg.eval_on_selector_all('.line time','t=>t.map(e=>e.textContent)')==['December 25, 2026','December 24, 2026'])
     ok('the timeline fits a phone, where it is the only list',pg.evaluate(WIDE) and not pg.is_visible('.toc'));pg.set_viewport_size({'width':1280,'height':800});ok('wide screens have the list at the side',pg.evaluate("()=>document.querySelector('.toc').getBoundingClientRect().left>document.querySelector('main').getBoundingClientRect().right"))
     SOCIAL="()=>[...document.querySelectorAll('.follow a')].filter(a=>a.offsetHeight>40&&a.querySelector('svg')).map(a=>new URL(a.href).host)"
     ok('our YouTube and Instagram are at the bottom',pg.evaluate(SOCIAL)==['www.youtube.com','www.instagram.com'])
-    pg.click('.line h3 a');ok('and under a post',pg.evaluate(SOCIAL)==['www.youtube.com','www.instagram.com']);ok('a post opens with its picture, and the list says where you are',pg.url==urljoin(url,'blog/first-roll/') and pg.evaluate("async()=>{const i=document.querySelector('.first img');await i.decode();return i.naturalWidth>0&&document.querySelector('.toc [aria-current]').href===location.href}"))
+    pg.click('.line h3 a[href^=first-roll]');ok('and under a post',pg.evaluate(SOCIAL)==['www.youtube.com','www.instagram.com']);ok('a post opens with its picture, and the list says where you are',pg.url==urljoin(url,'blog/first-roll/') and pg.evaluate("async()=>{const i=document.querySelector('.first img');await i.decode();return i.naturalWidth>0&&document.querySelector('.toc [aria-current]').href===location.href}"))
     pg.click('.toc ol ol a');ok('its headings are in the list',pg.url.endswith('#why-its-round'));pg.click('.next');ok('and it leads on to the next',pg.url==urljoin(url,'blog/second-day/'));pg.set_viewport_size({'width':390,'height':844});ok('a post fits a phone',pg.evaluate(WIDE))
     feed=pg.evaluate("async()=>{const d=new DOMParser().parseFromString(await (await fetch('../feed.xml')).text(),'text/xml');return [!d.querySelector('parsererror'),d.querySelectorAll('item').length]}");ok('the feed can be read',feed==[True,2])
     ok('the way a post is written stays out of the site',not list((ROOT/'_site/blog').rglob('*.md')))

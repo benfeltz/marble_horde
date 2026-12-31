@@ -20,7 +20,7 @@ The text, in Markdown.
 | | |
 |---|---|
 | `title`, `summary` | Needed. The summary is on the timeline, in search results and when someone shares the post |
-| `date` | Needed. The day the post is about, which decides its place on the timeline. Two about the same day? Add a time: `2026-12-25 08:50` |
+| `date` | Needed. The day the post is about, which decides its place on the timeline and in the list at the side, the newest first. Two about the same day? Add a time: `2026-12-25 08:50` |
 | `published` | The day it went online, for the feed. Without it, `date` |
 | `picture`, `pictureAlt` | The picture at the top and on the timeline, and what you see on it |
 
