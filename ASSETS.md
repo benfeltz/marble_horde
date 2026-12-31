@@ -14,8 +14,8 @@
 | `sprite.deep` | enemies that think for themselves | same layout, six rows. Knight: walk. Minotaur: stand, charge, gather. Spider: stand, crouch, leap. Mole: stand, burst up, dizzy. Snake: two sways. Caller: stand, glide, cast |
 | `sprite.locals` | enemies that live in one part of a run only | same layout, six rows. Gong warden: walk. Hookhand: stand, step, hook thrown (empty hand). Wheelback: stand, step, curled up in a ball. Tether goblin: walk. Leech: three breaths. Plugfish: rest, breathe in, pull. The wheelback's ball and the leech roll about `middle` in their `stats` |
 | `sprite.decor` | columns and wall torch | 4 cells of 512px: column for floors 1-3, 4-6, 7-9, then the torch, mounted on the left-hand wall (the game mirrors it). If you replace the torch, update `PLATE` and `FIRE` in `src/scenery/torches.js` |
-| `sprite.bosses` | bosses, one row per move | same layout, 340px cells. Bull: stand, run, run. Toad: sit, gather, leap. Boulder: stand, step, tucked in. Ghost: float, sway, boo. Skeleton: stand, step, without its skull. Slime: stand, step, wave |
-| `sprite.bossarmour` | bosses in armour | 12 columns as `sprite.bosses`, 300px cells laid exactly over the plain ones (its zoom counts here too). Rows: armoured in front only (bull, toad, skeleton, slime), then all round (bull, toad, boulder, ghost, skeleton, slime) |
+| `boss.charge`, `.hop`, `.roll`, `.blink`, `.throw`, `.flow` | bosses, one file for each | one row laid out as a row of `sprite.horde`, 340px cells. Bull: stand, run, run. Toad: sit, gather, leap. Boulder: stand, step, tucked in. Ghost: float, sway, boo. Skeleton: stand, step, without its skull. Slime: stand, step, wave |
+| `boss.charge.back`, `boss.charge.thick` and so on | the same boss in armour: in front only, or all round | 300px cells laid exactly over the plain ones, with the same `zoom`. Only the one you are about to meet is loaded (`src/enemies/boss/pictures.js`) |
 | `sprite.traits` | loose things of bosses | 2 cells of 256px: dizzy star, the skull a skeleton throws |
 | `back.crystal`, `back.forge`, `back.ruins`, `back.mine`, `back.sewers` | the void below floors 1-3, 4-6, 7-9, the mines and the sewers (`src/scenery/backdrop.js`) | must tile; keep it darker and calmer than the floor. `scripts/seamless.py` fixes the edges |
 | `sprite.chests` | chests | 4 cells: wood shut, wood open, gold shut, gold open |
@@ -79,10 +79,10 @@ Things the marble wears are not listed here: they come in packs, see `PACKS.md`.
   The cloth pictures (`.webp`) were made with Gemini Nano Banana 3 (`google/gemini-nano-banana-3`) through OpenRouter.
   Up to build 518564 the hats, bands, collar and pole were generated with Tencent Hunyuan3D 3.6; none of those are left.
 - `textures/title.webp`: the opening page picture, set in the page's CSS rather than the manifest. Same source as the next line.
-- `textures/horde.webp`, `ranged.webp`, `deep.webp`, `decor.webp`, `bosses.webp`, `bosses-armoured.webp`, `traits.webp`, `back-*.webp`, `chests.webp`, `pickups.webp`, `bits.webp`, `beam-column.webp`, `beams.webp`, `bats.webp`, `vine-column.webp`, `vine-wall.webp`, `web-wall.webp`, `mud.webp`, `ice.webp`, `brazier.webp`: generated with Gemini Nano Banana 3 through OpenRouter, December 2026, on a
+- `textures/horde.webp`, `ranged.webp`, `deep.webp`, `decor.webp`, `bosses/*.webp`, `traits.webp`, `back-*.webp`, `chests.webp`, `pickups.webp`, `bits.webp`, `beam-column.webp`, `beams.webp`, `bats.webp`, `vine-column.webp`, `vine-wall.webp`, `web-wall.webp`, `mud.webp`, `ice.webp`, `brazier.webp`: generated with Gemini Nano Banana 3 through OpenRouter, December 2026, on a
   flat green background, then cut out with `scripts/cut-sprites.py`. Ask for a camera looking down 45 degrees and four even views.
   For movement, send the still picture back as a reference and ask for the same four views in two rows of poses.
-  `bosses-armoured.webp` was painted over the plain bosses, all twelve poses in one picture, and each cell fitted back onto its plain one; the paintings and the script (`sheet.py`) are with the other originals, not in the repo.
+  The armoured bosses (`bosses/*-back.webp`, `*-thick.webp`) were painted over the plain ones, all twelve poses in one picture, and each cell fitted back onto its plain one; the paintings, the whole sheets and the scripts (`sheet.py`, `cut-files.py`) are with the other originals, not in the repo.
 - `textures/floor-*.webp`: generated with FLUX 3 Image (`black-forest-labs/flux-3-image`) through OpenRouter, December 2026, then
   brightened and neutralised so floor colours stay true.
 

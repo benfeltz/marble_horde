@@ -18,10 +18,14 @@ const boss = traits => ({
 function newArt(loaded) {
   const scene = new THREE.Scene();
   const shadows = [];
-  const assets = { texture: () => (loaded ? new THREE.Texture() : null), manifest: { assets: {} } };
+  const picture = new THREE.Texture();
+  const listed = new Proxy({}, { get: () => (loaded ? {} : undefined) });
+  const assets = { texture: () => (loaded ? picture : null), manifest: { assets: listed }, load: async () => {}, has: () => loaded, release() {} }; // prettier-ignore
   const art = new BossArt({ scene, assets, shadow: (...a) => shadows.push(a) });
   return { scene, art, shadows };
 }
+/** How many cut-outs of bosses it drew. */
+const drawn = art => art.pictures.sheets().reduce((n, sheet) => n + sheet.n, 0);
 const everyTrait = Object.entries(TRAITS).flatMap(([list, kinds]) => Object.keys(kinds).map(kind => ({ [list]: kind }))); // prettier-ignore
 
 test('every trait can be drawn, painted or in 3D, in every state', () => {
@@ -31,7 +35,7 @@ test('every trait can be drawn, painted or in 3D, in every state', () => {
         const { art, scene } = newArt(loaded);
         const e = { ...boss(traits), st, T: 1 };
         art.draw([e], now);
-        assert.ok(loaded ? art.sheet.n + art.armour.n === 1 : scene.children.some(o => o.type === 'Group'), JSON.stringify([traits, st])); // prettier-ignore
+        assert.ok(loaded ? drawn(art) === 1 : scene.children.some(o => o.type === 'Group'), JSON.stringify([traits, st])); // prettier-ignore
       }
 });
 
@@ -40,7 +44,7 @@ test('a skeleton without its skull has it lying elsewhere, and a wave is only a 
     const { art } = newArt(true);
     art.draw([{ ...boss({ move }), ...more }], now);
     const cells = Array.from({ length: art.parts.n }, (_, i) => art.parts.cell.getX(i));
-    return [art.sheet.n, cells.includes(1), art.parts.n];
+    return [drawn(art), cells.includes(1), art.parts.n];
   };
   const skull = { x: 5, z: 5, ux: 1, uz: 0, bounces: 0, isBack: false, isStruck: false };
   assert.deepEqual(draw('throw', { st: 'rest' }).slice(0, 2), [1, false]);
@@ -52,30 +56,22 @@ test('its edge is its own picture, a little behind it, and only when a hit would
   const { art } = newArt(true);
   const place = new THREE.Matrix4();
   art.draw([boss({})], { ...now, isOpen: () => true });
-  assert.equal(art.sheet.n, 5);
-  const depth = i => (art.sheet.mesh.getMatrixAt(i, place), place.elements[14]);
+  const [sheet] = art.pictures.sheets();
+  assert.equal(sheet.n, 5);
+  const depth = i => (sheet.mesh.getMatrixAt(i, place), place.elements[14]);
   for (let i = 0; i < 4; i++) {
     assert.ok(depth(i) < depth(4), 'behind the body');
-    assert.equal(art.sheet.cell.getX(i), art.sheet.cell.getX(4));
+    assert.equal(sheet.cell.getX(i), sheet.cell.getX(4));
   }
   art.draw([boss({})], now);
-  assert.equal(art.sheet.n, 1);
+  assert.equal(sheet.n, 1);
 });
 
-test('armour is part of the picture: its own sheet, a row for each boss, and the same edge', () => {
+test('armour is part of the picture: a sheet of its own, with the same edge', () => {
   const { art } = newArt(true);
-  const rows = weak =>
-    Object.keys(TRAITS.move).map(move => {
-      art.draw([boss({ move, weak })], { ...now, isOpen: () => true });
-      const sheet = art.armour.n ? art.armour : art.sheet;
-      assert.deepEqual([sheet.n, art.sheet.n + art.armour.n, art.parts.n], [5, 5, 0]);
-      return [sheet === art.armour, sheet.rows - 1 - sheet.cell.getY(4)];
-    });
-  assert.deepEqual(rows('dizzy'), [0, 1, 2, 3, 4, 5].map(row => [false, row])); // prettier-ignore
-  const worn = weak => rows(weak).map(([isWorn, row]) => (isWorn ? row : null));
-  // charge, hop, roll, blink, throw, flow; the boulder and the ghost are never open from behind only
-  assert.deepEqual(worn('back'), [0, 1, null, null, 2, 3]);
-  assert.deepEqual(worn('thick'), [4, 5, 6, 7, 8, 9]);
+  for (const weak of ['dizzy', 'back']) art.draw([boss({ weak })], { ...now, isOpen: () => true });
+  const [plain, armoured] = art.pictures.sheets();
+  assert.deepEqual([plain.n, armoured.n, art.parts.n], [0, 5, 0]);
 });
 
 test('its bubble shows while its shield holds, and stars only when dizzy', () => {
@@ -93,7 +89,7 @@ test('its bubble shows while its shield holds, and stars only when dizzy', () =>
 test('a boss that has blinked away leaves no picture and no shadow', () => {
   const { art, shadows } = newArt(true);
   art.draw([{ ...boss({ move: 'blink' }), st: 'gone' }], now);
-  assert.deepEqual([art.sheet.n, art.parts.n, shadows.length], [0, 0, 0]);
+  assert.deepEqual([drawn(art), art.parts.n, shadows.length], [0, 0, 0]);
 });
 
 test('in 3D it vanishes too when it blinks away, and shows again when it lands', () => {

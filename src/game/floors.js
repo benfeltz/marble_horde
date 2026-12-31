@@ -35,7 +35,7 @@ import { home, monsterLevel, newEnemy } from './game.js';
 import { isNearEnd, prepareLastDuel } from './last-duel.js';
 import { clearAttacks, lookAtStart, putDown } from './place.js';
 import { refreshBoard } from './report.js';
-import { assets, enterLevel, lesson, scenery } from './stage.js';
+import { assets, bossArt, enterLevel, lesson, scenery } from './stage.js';
 import { offerRelics } from './upgrades.js';
 
 /** @typedef {import('../../types/world').Room} Room */
@@ -93,6 +93,7 @@ export function descend() {
   if (partAt(run.floor)) assets.preload(['sprite.locals', 'sprite.skulls']);
   enterLevel(layFloor(), run.floor > 1 && !isBossFloor(run.floor) && Math.random() < 0.5);
   roster.clear();
+  bossArt.forget();
   fires.resetFires();
   clearPickups();
   clearAttacks();
